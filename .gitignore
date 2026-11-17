@@ -46,3 +46,6 @@ app.*.map.json
 
 .widget_preview/
 *.md
+
+integration_test/
+

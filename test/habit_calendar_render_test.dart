@@ -1,12 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/entities/habit_day_log_entity.dart';
 import 'package:floww/core/habits/models/habit.dart';
@@ -15,6 +13,8 @@ import 'package:floww/core/habits/view_models/habit_calendar_view_model.dart';
 import 'package:floww/core/habits/views/habit_calendar_view.dart';
 
 import 'fakes/fake_habit_service.dart';
+
+import 'support/test_app.dart';
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)
@@ -76,8 +76,8 @@ void main() {
     addTearDown(viewModel.dispose);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         home: ChangeNotifierProvider.value(
           value: viewModel,
           child: const HabitCalendarView(),

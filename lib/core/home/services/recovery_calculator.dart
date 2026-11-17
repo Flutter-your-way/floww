@@ -71,8 +71,9 @@ class RecoveryCalculator {
 
   RecoveryMetric? _sleepMetric(HealthDayLog today, double? targetHours) {
     if (today.sleepMinutes <= 0) return null;
+    final hours = targetHours ?? 0;
     final target =
-        (targetHours ?? defaultSleepTargetHours) * Duration.minutesPerHour;
+        (hours > 0 ? hours : defaultSleepTargetHours) * Duration.minutesPerHour;
     final percent = _percent(today.sleepMinutes / target);
     return RecoveryMetric(
       emoji: '😴',

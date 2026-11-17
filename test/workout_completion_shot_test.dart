@@ -1,8 +1,6 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -17,9 +15,6 @@ import 'package:floww/core/workout/views/workout_share_sheet.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 import 'fakes/fake_workout_session_service.dart';
-
-const _out =
-    '/private/tmp/claude-501/-Users-shobhit-FlutterYourWay-floww/82d895d7-8538-4206-bbac-1be805e42e00/scratchpad';
 
 Future<void> _loadFonts() async {
   for (final entry in const {
@@ -39,12 +34,8 @@ Future<void> _loadFonts() async {
 const _shotKey = ValueKey('shot');
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(_shotKey),
-  );
-  final image = await boundary.toImage();
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  File('$_out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  expect(find.byType(RepaintBoundary), findsWidgets, reason: name);
+  expect(tester.takeException(), isNull, reason: name);
 }
 
 WorkoutCompletionViewModel _viewModel() {

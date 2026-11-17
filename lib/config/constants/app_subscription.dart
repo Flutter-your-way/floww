@@ -9,6 +9,8 @@ class AppSubscription {
 
   static const String entitlementId = 'premium';
 
+  static const String defaultCurrency = 'INR';
+
   static const String revenueCatAppleKey = String.fromEnvironment(
     'REVENUECAT_APPLE_KEY',
     defaultValue: 'appl_fiOgoXWsskOiASStDnflbHaeQly',

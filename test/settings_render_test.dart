@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/core/health/providers/health_provider.dart';
 import 'package:floww/core/health/services/health_service.dart';
 import 'package:floww/core/settings/models/settings_view_data.dart';
@@ -21,6 +20,8 @@ import 'package:floww/core/settings/views/notification_settings_view.dart';
 import 'package:floww/core/settings/views/privacy_data_view.dart';
 import 'package:floww/core/settings/views/units_view.dart';
 
+import 'support/settle.dart';
+import 'support/test_app.dart';
 import 'support/fake_services.dart';
 
 Future<void> _loadFont(String family, String path) async {
@@ -41,8 +42,8 @@ Future<void> _pumpView<T extends ChangeNotifier>(
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.buildTheme(AppThemeMode.flow),
+    TestApp(
+      mode: AppThemeMode.flow,
       home: ChangeNotifierProvider<T>.value(value: viewModel, child: view),
     ),
   );
@@ -110,7 +111,7 @@ void main() {
     );
     final viewModel = UnitsViewModel(SettingsService(), profileService);
     await _pumpView(tester, viewModel, const UnitsView());
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Units & Measurements'), findsOneWidget);
     expect(find.text('Metric'), findsOneWidget);

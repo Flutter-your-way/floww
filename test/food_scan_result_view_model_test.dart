@@ -10,6 +10,7 @@ import 'package:floww/core/nutrition/models/nutrition_goal.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/food_scan_result_view_model.dart';
 
+import 'fakes/fake_custom_food_service.dart';
 import 'fakes/fake_nutrition_log_service.dart';
 
 void main() {
@@ -24,7 +25,13 @@ void main() {
   });
 
   FoodScanResultViewModel build(FakeNutritionLogService service) =>
-      FoodScanResultViewModel(food, NutritionGoal.defaults, service, date);
+      FoodScanResultViewModel(
+        food,
+        NutritionGoal.defaults,
+        service,
+        date,
+        customFoodService: FakeCustomFoodService(),
+      );
 
   test('review labels come from the scanned food and daily goals', () {
     final viewModel = build(FakeNutritionLogService());
@@ -57,15 +64,12 @@ void main() {
 
     expect(viewModel.isEditing, isTrue);
     expect(viewModel.draftName, 'Grilled chicken rice bowl');
-    expect(
-      viewModel.macroInputs.map((input) => (input.nutrient, input.text)),
-      [
-        (FoodNutrient.calories, '567'),
-        (FoodNutrient.protein, '53'),
-        (FoodNutrient.carbs, '58.2'),
-        (FoodNutrient.fat, '11.9'),
-      ],
-    );
+    expect(viewModel.macroInputs.map((input) => (input.nutrient, input.text)), [
+      (FoodNutrient.calories, '567'),
+      (FoodNutrient.protein, '53'),
+      (FoodNutrient.carbs, '58.2'),
+      (FoodNutrient.fat, '11.9'),
+    ]);
     expect(viewModel.microInputs.map((input) => input.nutrient), [
       FoodNutrient.fiber,
       FoodNutrient.sugar,
@@ -96,7 +100,7 @@ void main() {
       ..finishEditing();
 
     expect(viewModel.mealName, 'Grilled chicken rice bowl (estimated)');
-    expect(viewModel.food, same(food));
+    expect(viewModel.food.toJson(), food.toJson());
   });
 
   test('a blank meal name blocks saving while editing', () {
@@ -134,7 +138,7 @@ void main() {
     final viewModel = build(service);
 
     expect(await viewModel.addToLog(), isTrue);
-    expect(service.foodLogs.single.food, same(food));
+    expect(service.foodLogs.single.food.toJson(), food.toJson());
   });
 
   test('a failed save shows the error and allows retry', () async {

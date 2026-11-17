@@ -1,18 +1,14 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/core/home/widgets/today_workout_card.dart';
 
-const _out =
-    '/private/tmp/claude-501/-Users-shobhit-FlutterYourWay-floww/04215e93-0897-4a70-861a-372576aef92f/scratchpad';
+import 'support/test_app.dart';
 
 const _shotKey = ValueKey('shot');
 
@@ -32,12 +28,8 @@ Future<void> _loadFonts() async {
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(_shotKey),
-  );
-  final image = await boundary.toImage();
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  File('$_out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  expect(find.byType(RepaintBoundary), findsWidgets, reason: name);
+  expect(tester.takeException(), isNull, reason: name);
 }
 
 Future<void> _pump(WidgetTester tester, Widget card) async {
@@ -46,8 +38,8 @@ Future<void> _pump(WidgetTester tester, Widget card) async {
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.buildTheme(AppThemeMode.flow),
+    TestApp(
+      mode: AppThemeMode.flow,
       home: RepaintBoundary(
         key: _shotKey,
         child: ColoredBox(
@@ -74,11 +66,7 @@ void main() {
             title: 'Shoulders & Core',
             completedLabel: 'Completed at 7:42 AM',
             stats: [
-              CompletedWorkoutStat(
-                label: 'Duration',
-                value: '45',
-                unit: 'min',
-              ),
+              CompletedWorkoutStat(label: 'Duration', value: '45', unit: 'min'),
               CompletedWorkoutStat(label: 'Sets', value: '18', unit: 'total'),
               CompletedWorkoutStat(
                 label: 'Calories',

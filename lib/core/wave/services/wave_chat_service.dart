@@ -45,6 +45,7 @@ class WaveChatService {
 
   static const int quickFoodCount = 8;
   static const double waterQuickAmountMl = 250;
+  static const int _maxFlowScore = 100;
 
   static const List<catalog.Equipment> _lowLoadEquipment = [
     catalog.Equipment.machine,
@@ -53,15 +54,30 @@ class WaveChatService {
   ];
 
   static const Map<MuscleGroup, List<String>> _painKeywords = {
-    MuscleGroup.shoulders: ['shoulder', 'delt', 'rotator'],
-    MuscleGroup.back: ['back', 'lat', 'spine', 'lower back'],
-    MuscleGroup.chest: ['chest', 'pec'],
-    MuscleGroup.biceps: ['bicep', 'elbow'],
-    MuscleGroup.triceps: ['tricep'],
-    MuscleGroup.quadriceps: ['quad', 'knee'],
-    MuscleGroup.hamstrings: ['hamstring'],
-    MuscleGroup.glutes: ['glute', 'hip'],
-    MuscleGroup.calves: ['calf', 'calves', 'ankle'],
+    MuscleGroup.shoulders: [
+      'shoulder',
+      'shoulders',
+      'delt',
+      'delts',
+      'deltoid',
+      'deltoids',
+      'rotator',
+    ],
+    MuscleGroup.back: ['back', 'lat', 'lats', 'spine', 'lower back'],
+    MuscleGroup.chest: ['chest', 'pec', 'pecs', 'pectoral', 'pectorals'],
+    MuscleGroup.biceps: ['bicep', 'biceps', 'elbow', 'elbows'],
+    MuscleGroup.triceps: ['tricep', 'triceps'],
+    MuscleGroup.quadriceps: ['quad', 'quads', 'quadriceps', 'knee', 'knees'],
+    MuscleGroup.hamstrings: ['hamstring', 'hamstrings'],
+    MuscleGroup.glutes: ['glute', 'glutes', 'hip', 'hips'],
+    MuscleGroup.calves: ['calf', 'calves', 'ankle', 'ankles'],
+  };
+
+  static final Map<MuscleGroup, RegExp> _painPatterns = {
+    for (final entry in _painKeywords.entries)
+      entry.key: RegExp(
+        '\\b(?:${entry.value.map(RegExp.escape).join('|')})\\b',
+      ),
   };
 
   static const List<String> _dietPlanKeywords = [
@@ -181,7 +197,7 @@ class WaveChatService {
 
     return WaveScoreReport(
       score: context.flowScore,
-      potentialLabel: 'Could be ${_potentialOf(context)}+',
+      potentialLabel: _potentialLabelOf(_potentialOf(context)),
       factors: factors,
     );
   }
@@ -209,8 +225,8 @@ class WaveChatService {
 
   MuscleGroup? painAreaOf(String text) {
     final normalized = text.toLowerCase();
-    for (final entry in _painKeywords.entries) {
-      if (entry.value.any(normalized.contains)) return entry.key;
+    for (final entry in _painPatterns.entries) {
+      if (entry.value.hasMatch(normalized)) return entry.key;
     }
     return null;
   }
@@ -570,10 +586,14 @@ class WaveChatService {
 
   static String _liters(double ml) => (ml / 1000).toStringAsFixed(1);
 
+  static String _potentialLabelOf(int potential) => potential >= _maxFlowScore
+      ? 'Could be $_maxFlowScore'
+      : 'Could be $potential+';
+
   static int _potentialOf(WaveContext context) {
     final breakdown = context.snapshot.flowScoreBreakdown;
     final reachable = context.flowScore + breakdown.pointsLeftPercent;
-    return reachable.clamp(context.flowScore, 100);
+    return reachable.clamp(context.flowScore, _maxFlowScore);
   }
 
   static List<String> _focusItemsOf(WaveContext context) {

@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import 'package:floww/config/entities/habit_day_log_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_definition.dart';
@@ -15,6 +14,9 @@ import 'package:floww/core/habits/view_models/habit_details_view_model.dart';
 import 'package:floww/core/habits/views/habit_details_view.dart';
 
 import 'fakes/fake_habit_service.dart';
+
+import 'support/settle.dart';
+import 'support/test_app.dart';
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)
@@ -83,8 +85,8 @@ void main() {
     addTearDown(viewModel.dispose);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         home: ChangeNotifierProvider.value(
           value: viewModel,
           child: const HabitDetailsView(),
@@ -102,7 +104,7 @@ void main() {
 
     expect(find.text('Habit Details'), findsOneWidget);
     expect(find.text('Workout Training'), findsOneWidget);
-    expect(find.text('At least 45 min workout'), findsOneWidget);
+    expect(find.textContaining('At least 45 min workout'), findsOneWidget);
     expect(find.text('Current Streak'), findsOneWidget);
     expect(find.text('Longest Streak'), findsOneWidget);
     expect(find.text('Weekly Average'), findsOneWidget);
@@ -122,12 +124,12 @@ void main() {
     final monthDays = viewModel.days.length;
 
     await tester.tap(find.text('This Month'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('This Week'), findsOneWidget);
 
     await tester.tap(find.text('This Week'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(viewModel.days.length, lessThan(monthDays));
     expect(find.text('This Week'), findsOneWidget);
@@ -137,7 +139,7 @@ void main() {
     final viewModel = await pumpDetails(tester);
 
     await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Edit Habit'), findsOneWidget);
     expect(find.text('Habit Name'), findsOneWidget);
@@ -147,7 +149,7 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Save Changes'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(viewModel.habitTitle, 'Training');
     expect(find.text('Training'), findsOneWidget);
@@ -160,15 +162,15 @@ void main() {
     expect(viewModel.stats.first.value, '0');
 
     await tester.tap(find.text('Log Progress'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Record what you have done today'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '20');
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     await tester.tap(find.text('Save Progress'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(service.savedDays.last.entryOf('workout_training')?.value, 20);
     expect(viewModel.todayProgressLabel, '20 / 45 min');

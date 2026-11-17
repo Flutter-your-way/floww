@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:floww/core/health/models/health_vitals.dart';
 import 'package:floww/core/health/models/health_snapshot.dart';
 import 'package:floww/core/health/providers/health_provider.dart';
 import 'package:floww/core/health/services/health_service.dart';
@@ -23,6 +24,15 @@ class _FakeHealthService extends HealthService {
 
   @override
   Future<bool> isSupported() async => supported;
+
+  @override
+  Future<bool> needsHealthConnectInstall() async => false;
+
+  @override
+  Future<void> requestExtendedPermissions() async {}
+
+  @override
+  Future<HealthVitals> fetchVitals() async => HealthVitals.empty;
 
   @override
   Future<bool> requestPermissions() async {
@@ -53,7 +63,10 @@ void main() {
 
     expect(snapshot.stepsLabel, '8,432');
     expect(snapshot.sleepLabel, '7h 12m');
-    expect(snapshot.summaryLabel, '8,432 steps · 7h 12m sleep · 54 bpm resting');
+    expect(
+      snapshot.summaryLabel,
+      '8,432 steps · 7h 12m sleep · 54 bpm resting',
+    );
   });
 
   test('connect grants access, syncs and persists the connection', () async {
@@ -70,6 +83,7 @@ void main() {
     final provider = HealthProvider(service);
 
     await provider.connect();
+    await pumpEventQueue();
 
     expect(provider.status, HealthConnectionStatus.connected);
     expect(provider.snapshot.steps, 1200);
@@ -79,19 +93,25 @@ void main() {
     expect(prefs.getBool(HealthProvider.connectedKey), isTrue);
   });
 
-  test('denied access leaves the provider disconnected with a message', () async {
-    final provider = HealthProvider(_FakeHealthService(granted: false));
+  test(
+    'denied access leaves the provider disconnected with a message',
+    () async {
+      final provider = HealthProvider(_FakeHealthService(granted: false));
 
-    await provider.connect();
+      await provider.connect();
+      await pumpEventQueue();
+      await pumpEventQueue();
 
-    expect(provider.status, HealthConnectionStatus.disconnected);
-    expect(provider.errorMessage, isNotNull);
-  });
+      expect(provider.status, HealthConnectionStatus.disconnected);
+      expect(provider.errorMessage, isNotNull);
+    },
+  );
 
   test('unsupported platform reports unavailable', () async {
     final provider = HealthProvider(_FakeHealthService(supported: false));
 
     await provider.connect();
+    await pumpEventQueue();
 
     expect(provider.status, HealthConnectionStatus.unavailable);
   });
@@ -100,6 +120,7 @@ void main() {
     final provider = HealthProvider(_FakeHealthService(fetchFails: true));
 
     await provider.connect();
+    await pumpEventQueue();
 
     expect(provider.isConnected, isTrue);
     expect(provider.errorMessage, 'boom');
@@ -120,6 +141,7 @@ void main() {
     );
 
     await provider.connect();
+    await pumpEventQueue();
     await provider.disconnect();
 
     expect(provider.isConnected, isFalse);
@@ -132,6 +154,7 @@ void main() {
   test('restore reconnects from the persisted flag and refreshes', () async {
     SharedPreferences.setMockInitialValues({
       HealthProvider.connectedKey: true,
+      HealthProvider.permissionsVersionKey: HealthService.permissionsVersion,
     });
     final service = _FakeHealthService();
     final provider = HealthProvider(service);

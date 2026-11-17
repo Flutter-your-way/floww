@@ -41,6 +41,7 @@ import 'package:floww/core/workout/services/workout_course_presenter.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_history_analyzer.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
+import 'package:floww/core/workout/services/workout_level_rule.dart';
 import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 import 'package:floww/core/workout/services/workout_plan_generator_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
@@ -133,9 +134,8 @@ class WorkoutViewModel extends ChangeNotifier {
   static const int _strongAdherenceMinPlanned = 3;
   static const int _agendaMinEntries = 2;
   static const int _reportWeeks = 4;
-  static const double _readyAdherence = 0.8;
-  static const double _steadyAdherence = 0.6;
-  static const double _minComfortReserve = 1;
+  static const double _readyAdherence = WorkoutLevelRule.readyAdherence;
+  static const double _steadyAdherence = WorkoutLevelRule.steadyAdherence;
   static const int _challengeEpochYear = 2024;
   static const String _gymExperienceKey = 'gym_experience';
   static const String _yogaExperienceKey = 'yoga_experience';
@@ -2834,7 +2834,20 @@ class WorkoutViewModel extends ChangeNotifier {
     final next = _nextLevelLabel;
     final levelLabel = _currentLevelLabel;
     final periods = [week.item, month.item];
-    if (weeksLeft > 0) {
+    if (_discipline == WorkoutDiscipline.yoga) {
+      return _yogaLevelReport(
+        levelLabel: levelLabel,
+        weeksLeft: weeksLeft,
+        adherence: adherence,
+        periods: periods,
+      );
+    }
+    final verdict = WorkoutLevelRule.verdictOf(
+      weeksLeft: weeksLeft,
+      adherence: adherence,
+      averageReserve: reserve,
+    );
+    if (verdict == WorkoutLevelVerdict.checkPending) {
       return WorkoutLevelReportItem(
         levelLabel: levelLabel,
         verdictTitle:
@@ -2848,21 +2861,31 @@ class WorkoutViewModel extends ChangeNotifier {
         periods: periods,
       );
     }
-    if (adherence >= _readyAdherence &&
-        reserve != null &&
-        reserve < _minComfortReserve) {
+    if (verdict == WorkoutLevelVerdict.needsEffortData) {
+      return WorkoutLevelReportItem(
+        levelLabel: levelLabel,
+        verdictTitle: 'Log your reps in reserve',
+        verdictMessage:
+            'You completed ${(adherence * _percent).round()}% of your planned '
+            'sessions. Log how many reps you had left on your sets so WAVE '
+            'can confirm you are ready to move up.',
+        isReady: false,
+        periods: periods,
+      );
+    }
+    if (verdict == WorkoutLevelVerdict.holdLowReserve) {
       return WorkoutLevelReportItem(
         levelLabel: levelLabel,
         verdictTitle: 'Hold this level',
         verdictMessage:
             'Your consistency is there, but sets are ending with almost '
-            'nothing left (${reserve.toStringAsFixed(1)} reps in reserve on '
+            'nothing left (${reserve?.toStringAsFixed(1)} reps in reserve on '
             'average). Stay here until they feel more comfortable.',
         isReady: false,
         periods: periods,
       );
     }
-    if (adherence >= _readyAdherence) {
+    if (verdict == WorkoutLevelVerdict.ready) {
       return WorkoutLevelReportItem(
         levelLabel: levelLabel,
         verdictTitle: next == null
@@ -2889,6 +2912,46 @@ class WorkoutViewModel extends ChangeNotifier {
           'You completed ${(adherence * _percent).round()}% of your planned '
           'sessions over the last $_reportWeeks weeks. Reach '
           '${(_readyAdherence * _percent).round()}% to level up.',
+      isReady: false,
+      periods: periods,
+    );
+  }
+
+  WorkoutLevelReportItem _yogaLevelReport({
+    required String levelLabel,
+    required int weeksLeft,
+    required double adherence,
+    required List<WorkoutLevelPeriodItem> periods,
+  }) {
+    final percent = (adherence * _percent).round();
+    final String title;
+    final String message;
+    if (weeksLeft > 0) {
+      title =
+          'Progress check in $weeksLeft '
+          '${weeksLeft == 1 ? 'week' : 'weeks'}';
+      message =
+          'WAVE reviews how consistently you practise after $_reportWeeks '
+          'weeks on the course.';
+    } else if (adherence >= _readyAdherence) {
+      title = 'Course practice on track';
+      message =
+          'You completed $percent% of your planned sessions. More Hatha '
+          'levels are on the way. Keep deepening your holds and breath '
+          'inside this course.';
+    } else {
+      title = adherence >= _steadyAdherence
+          ? 'On track'
+          : 'Build consistency first';
+      message =
+          'You completed $percent% of your planned sessions over the last '
+          '$_reportWeeks weeks. Aim for ${(_readyAdherence * _percent).round()}% '
+          'to get the most from the course.';
+    }
+    return WorkoutLevelReportItem(
+      levelLabel: levelLabel,
+      verdictTitle: title,
+      verdictMessage: message,
       isReady: false,
       periods: periods,
     );
@@ -2947,6 +3010,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   String get _currentLevelLabel => switch (_discipline) {
     WorkoutDiscipline.calisthenics => calLevel.label,
+    WorkoutDiscipline.yoga => ProgramLevel.beginner.label,
     _ => _primaryLevel?.label ?? 'Your level',
   };
 
@@ -2964,11 +3028,12 @@ class WorkoutViewModel extends ChangeNotifier {
     return null;
   }
 
-  ProgramLevel? get _nextProgramLevel => switch (_primaryLevel) {
-    ProgramLevel.beginner => ProgramLevel.intermediate,
-    ProgramLevel.intermediate => ProgramLevel.advanced,
-    _ => null,
-  };
+  ProgramLevel? get _nextProgramLevel =>
+      _discipline == WorkoutDiscipline.yoga ? null : switch (_primaryLevel) {
+        ProgramLevel.beginner => ProgramLevel.intermediate,
+        ProgramLevel.intermediate => ProgramLevel.advanced,
+        _ => null,
+      };
 
   String? get _nextLevelLabel => switch (_discipline) {
     WorkoutDiscipline.calisthenics => calLevel.next?.label,
@@ -2993,11 +3058,11 @@ class WorkoutViewModel extends ChangeNotifier {
   Future<void> levelUp() async {
     final next = _nextProgramLevel;
     if (next == null || _isBuildingPlan) return;
-    final key = _discipline == WorkoutDiscipline.yoga
-        ? _yogaExperienceKey
-        : _gymExperienceKey;
     try {
-      await _answersService.saveAnswers({..._answers, key: next.label});
+      await _answersService.saveAnswers({
+        ..._answers,
+        _gymExperienceKey: next.label,
+      });
     } on OnboardingAnswersException catch (error) {
       _planBuildError = error.message;
       notifyListeners();

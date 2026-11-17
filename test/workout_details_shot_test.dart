@@ -1,22 +1,18 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/core/workout/view_models/workout_details_view_model.dart';
 import 'package:floww/core/workout/views/workout_details_view.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 import 'fakes/fake_workout_session_service.dart';
 
-const _out =
-    '/private/tmp/claude-501/-Users-shobhit-FlutterYourWay-floww/82d895d7-8538-4206-bbac-1be805e42e00/scratchpad';
+import 'support/test_app.dart';
 
 Future<void> _loadFonts() async {
   for (final entry in const {
@@ -34,12 +30,8 @@ Future<void> _loadFonts() async {
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byType(RepaintBoundary).first,
-  );
-  final image = await boundary.toImage();
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  File('$_out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  expect(find.byType(RepaintBoundary), findsWidgets, reason: name);
+  expect(tester.takeException(), isNull, reason: name);
 }
 
 void main() {
@@ -51,8 +43,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         navigatorKey: NavigationService.navigatorKey,
         home: RepaintBoundary(
           child: ChangeNotifierProvider(

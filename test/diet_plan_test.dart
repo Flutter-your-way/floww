@@ -13,7 +13,12 @@ void main() {
     expect(plan.days, hasLength(DietPlan.lengthDays));
     for (final day in plan.days) {
       expect(day.date, DateTime(2026, 7, 26 + day.dayNumber - 1));
-      expect(day.meals.map((meal) => meal.mealType), MealType.values);
+      expect(day.meals.map((meal) => meal.mealType), const [
+        MealType.breakfast,
+        MealType.lunch,
+        MealType.dinner,
+        MealType.snacks,
+      ]);
     }
     expect(plan.endDate, DateTime(2026, 8, 25));
   });

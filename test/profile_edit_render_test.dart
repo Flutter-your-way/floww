@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import 'package:floww/config/entities/measurement_system.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/core/profile/services/profile_avatar_service.dart';
 import 'package:floww/core/profile/view_models/edit_daily_targets_view_model.dart';
@@ -15,6 +14,8 @@ import 'package:floww/core/profile/view_models/edit_personal_info_view_model.dar
 import 'package:floww/core/profile/views/edit_daily_targets_view.dart';
 import 'package:floww/core/profile/views/edit_personal_info_view.dart';
 
+import 'support/settle.dart';
+import 'support/test_app.dart';
 import 'support/fake_services.dart';
 
 Future<void> _loadFont(String family, String path) async {
@@ -30,10 +31,8 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.buildTheme(AppThemeMode.flow), home: child),
-  );
-  await tester.pumpAndSettle();
+  await tester.pumpWidget(TestApp(mode: AppThemeMode.flow, home: child));
+  await settle(tester);
 }
 
 void main() {
@@ -52,7 +51,10 @@ void main() {
     WidgetTester tester,
     FakeProfileService service,
   ) async {
-    final viewModel = EditPersonalInfoViewModel(service, ProfileAvatarService());
+    final viewModel = EditPersonalInfoViewModel(
+      service,
+      ProfileAvatarService(),
+    );
     addTearDown(viewModel.dispose);
 
     await _pump(

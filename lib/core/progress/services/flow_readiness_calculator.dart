@@ -17,8 +17,9 @@ class FlowReadinessCalculator {
     var weight = 0.0;
 
     if (sleepMinutes > 0) {
+      final target = sleepTargetHours ?? 0;
       final targetMinutes =
-          (sleepTargetHours ?? defaultSleepTargetHours) *
+          (target > 0 ? target : defaultSleepTargetHours) *
           Duration.minutesPerHour;
       total += (sleepMinutes / targetMinutes).clamp(0.0, 1.0) * sleepWeight;
       weight += sleepWeight;

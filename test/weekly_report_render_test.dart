@@ -5,10 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/core/nutrition/models/nutrition_day.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/weekly_report_cards.dart';
+
+import 'support/test_app.dart';
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)
@@ -46,8 +47,8 @@ void main() {
     ];
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         home: Scaffold(
           body: ListView(
             padding: const EdgeInsets.all(16),
@@ -79,7 +80,10 @@ void main() {
                 title: 'Calories',
                 averageLabel: '1,317 avg',
                 goalLabel: 'goal 2,450 kcal/day',
-                bars: [for (final bar in bars) ChartBar(label: bar.label, value: bar.value)],
+                bars: [
+                  for (final bar in bars)
+                    ChartBar(label: bar.label, value: bar.value),
+                ],
                 color: const Color(0xFFF97316),
                 totalLabel: '7,902',
                 weeklyGoalLabel: '17,150',
@@ -103,7 +107,8 @@ void main() {
                     progress: 0.57,
                   ),
                 ],
-                tip: 'Hitting your protein goal every day is the fastest way to '
+                tip:
+                    'Hitting your protein goal every day is the fastest way to '
                     'grow your nutrition Flow contribution — worth up to '
                     '+35 pts/week.',
               ),

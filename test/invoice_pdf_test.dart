@@ -17,6 +17,8 @@ const PremiumCustomer customer = PremiumCustomer(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const service = InvoicePdfService();
 
   group('invoice PDF', () {
@@ -37,10 +39,7 @@ void main() {
     });
 
     test('the billing period spans the plan term', () {
-      final yearly = buildInvoice(
-        id: 'yearly',
-        paidAt: DateTime(2026, 9, 16),
-      );
+      final yearly = buildInvoice(id: 'yearly', paidAt: DateTime(2026, 9, 16));
       expect(
         InvoicePdfService.billingPeriod(yearly),
         'Sep 16, 2026 to Sep 16, 2027',
@@ -94,9 +93,10 @@ void main() {
       final pdf = FakeInvoicePdfService();
       final share = FakeShareService();
       final viewModel = PremiumViewModel(
-        FakePremiumService(subscription: buildSubscription(), invoices: [
-          invoice,
-        ]),
+        FakePremiumService(
+          subscription: buildSubscription(),
+          invoices: [invoice],
+        ),
         pdf,
         share,
       );
@@ -150,36 +150,40 @@ void main() {
       expect(viewModel.errorMessage, 'There are no invoices to export yet.');
     });
 
-    test('a failed share surfaces its message and clears the busy state',
-        () async {
-      final viewModel = PremiumViewModel(
-        FakePremiumService(subscription: buildSubscription(), invoices: [
-          buildInvoice(id: 'one', paidAt: DateTime(2026, 9, 16)),
-        ]),
-        FakeInvoicePdfService(),
-        FakeShareService(
-          failure: const ShareException(
-            ShareErrorCode.shareFailed,
-            'Could not open the share sheet. Please try again.',
+    test(
+      'a failed share surfaces its message and clears the busy state',
+      () async {
+        final viewModel = PremiumViewModel(
+          FakePremiumService(
+            subscription: buildSubscription(),
+            invoices: [buildInvoice(id: 'one', paidAt: DateTime(2026, 9, 16))],
           ),
-        ),
-      );
-      addTearDown(viewModel.dispose);
-      await Future<void>.delayed(Duration.zero);
+          FakeInvoicePdfService(),
+          FakeShareService(
+            failure: const ShareException(
+              ShareErrorCode.shareFailed,
+              'Could not open the share sheet. Please try again.',
+            ),
+          ),
+        );
+        addTearDown(viewModel.dispose);
+        await Future<void>.delayed(Duration.zero);
 
-      expect(await viewModel.downloadInvoice('one'), isFalse);
-      expect(
-        viewModel.errorMessage,
-        'Could not open the share sheet. Please try again.',
-      );
-      expect(viewModel.isBusyWithPdf, isFalse);
-    });
+        expect(await viewModel.downloadInvoice('one'), isFalse);
+        expect(
+          viewModel.errorMessage,
+          'Could not open the share sheet. Please try again.',
+        );
+        expect(viewModel.isBusyWithPdf, isFalse);
+      },
+    );
 
     test('a failed PDF build surfaces its message', () async {
       final viewModel = PremiumViewModel(
-        FakePremiumService(subscription: buildSubscription(), invoices: [
-          buildInvoice(id: 'one', paidAt: DateTime(2026, 9, 16)),
-        ]),
+        FakePremiumService(
+          subscription: buildSubscription(),
+          invoices: [buildInvoice(id: 'one', paidAt: DateTime(2026, 9, 16))],
+        ),
         FakeInvoicePdfService(
           failure: InvoicePdfException('Could not create the PDF.'),
         ),

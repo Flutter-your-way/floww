@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/widgets/animations/rolling_text.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/core/nutrition/models/food_model.dart';
 import 'package:floww/core/nutrition/models/nutrition_goal.dart';
@@ -14,7 +14,11 @@ import 'package:floww/core/nutrition/view_models/food_scan_result_view_model.dar
 import 'package:floww/core/nutrition/views/food_scan_result_sheet.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
+import 'fakes/fake_custom_food_service.dart';
 import 'fakes/fake_nutrition_log_service.dart';
+
+import 'support/settle.dart';
+import 'support/test_app.dart';
 
 void main() {
   late FoodModel food;
@@ -33,8 +37,8 @@ void main() {
 
     final service = FakeNutritionLogService();
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         navigatorKey: NavigationService.navigatorKey,
         home: const Scaffold(),
       ),
@@ -47,11 +51,12 @@ void main() {
           NutritionGoal.defaults,
           service,
           DateTime.now(),
+          customFoodService: FakeCustomFoodService(),
         ),
         child: const FoodScanResultSheet(),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
     return service;
   }
 
@@ -62,7 +67,7 @@ void main() {
     expect(find.text('Grilled chicken rice bowl (estimated)'), findsOneWidget);
 
     await tester.tap(find.text('Edit Meal'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Edit Nutrients'), findsOneWidget);
 
     await tester.enterText(
@@ -71,13 +76,16 @@ void main() {
     );
     await tester.enterText(find.widgetWithText(TextFormField, '567'), '480');
     await tester.tap(find.text('Back'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Chicken bowl'), findsOneWidget);
-    expect(find.text('480'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is RollingText && w.text == '480'),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('Start Workout'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to Log'));
+    await settle(tester);
 
     final saved = service.foodLogs.single;
     expect(saved.food.name, 'Chicken bowl');
@@ -91,9 +99,9 @@ void main() {
     final service = await openSheet(tester);
 
     await tester.tap(find.text('Edit Meal'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('AI Food Scan'), findsOneWidget);
     expect(find.text('Edit Nutrients'), findsNothing);
@@ -104,7 +112,7 @@ void main() {
     final service = await openSheet(tester);
 
     await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(service.foodLogs, isEmpty);
     expect(find.byType(FoodScanResultSheet), findsNothing);

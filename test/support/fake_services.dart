@@ -6,6 +6,7 @@ import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/config/utils/share/share_service.dart';
 import 'package:floww/core/premium/services/invoice_pdf_service.dart';
+import 'package:floww/core/premium/models/store_offer.dart';
 import 'package:floww/core/premium/services/premium_service.dart';
 import 'package:floww/core/profile/models/profile_account.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
@@ -50,6 +51,9 @@ ProfileAccount buildAccount({
   subscription: subscription,
 );
 
+final DateTime _defaultStart = DateTime(DateTime.now().year - 1, 8, 12);
+final DateTime _defaultRenewal = DateTime(DateTime.now().year + 1, 8, 12);
+
 SubscriptionEntity buildSubscription({
   SubscriptionStatus status = SubscriptionStatus.active,
   SubscriptionTerm term = SubscriptionTerm.yearly,
@@ -67,10 +71,10 @@ SubscriptionEntity buildSubscription({
   price: price,
   periodLabel: periodLabel,
   planLabel: planLabel,
-  startedAt: startedAt ?? DateTime(2025, 8, 12),
-  renewsOn: renewsOn ?? DateTime(2026, 8, 12),
+  startedAt: startedAt ?? _defaultStart,
+  renewsOn: renewsOn ?? _defaultRenewal,
   isSimulated: true,
-  updatedAt: startedAt ?? DateTime(2025, 8, 12),
+  updatedAt: startedAt ?? _defaultStart,
   planId: term.planId,
   trialEndsOn: trialEndsOn,
   currency: currency,
@@ -180,6 +184,44 @@ class FakePremiumService extends PremiumService {
   @override
   Stream<SubscriptionEntity?> watchSubscription() => Stream.value(subscription);
 
+  @override
+  String? get userId => null;
+
+  @override
+  Stream<String?> watchUserId() => Stream.value(null);
+
+  @override
+  Future<void> identify(String? uid) async {}
+
+  @override
+  Future<List<StoreOffer>> loadOffers() async => offers;
+
+  List<StoreOffer> offers = const [
+    StoreOffer(
+      term: SubscriptionTerm.monthly,
+      productId: AppSubscription.monthlyPlanId,
+      price: testMonthlyPrice,
+      priceLabel: '₹499',
+      currencyCode: 'INR',
+      freeTrialLabel: '7-day free trial',
+    ),
+    StoreOffer(
+      term: SubscriptionTerm.yearly,
+      productId: AppSubscription.yearlyPlanId,
+      price: testYearlyPrice,
+      priceLabel: '₹3,999',
+      currencyCode: 'INR',
+    ),
+  ];
+
+  bool didOpenManage = false;
+
+  @override
+  Future<bool> openManageSubscription() async {
+    didOpenManage = true;
+    return true;
+  }
+
   Future<void> cancel() async {
     didCancel = true;
     final current = subscription;
@@ -248,6 +290,27 @@ class FakeShareService extends ShareService {
   }) async {
     if (failure != null) throw failure!;
     sharedNames.add('$name$extension');
+    sharedMimeType = mimeType;
+  }
+
+  @override
+  Future<SavedFile> saveFile(
+    Uint8List bytes, {
+    required String name,
+    required String extension,
+    String failureMessage = 'Could not save your file. Please try again.',
+  }) async {
+    if (failure != null) throw failure!;
+    sharedNames.add('$name$extension');
+    return SavedFile(
+      name: '$name$extension',
+      path: '/tmp/$name$extension',
+      location: SavedFileLocation.appFolder,
+    );
+  }
+
+  @override
+  Future<void> openFile(String path, {String? mimeType}) async {
     sharedMimeType = mimeType;
   }
 }

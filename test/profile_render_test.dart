@@ -1,14 +1,13 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/entities/measurement_system.dart';
 import 'package:floww/config/entities/subscription_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/profile/models/profile_account.dart';
 import 'package:floww/core/profile/view_models/profile_view_model.dart';
@@ -16,6 +15,7 @@ import 'package:floww/core/profile/views/profile_view.dart';
 import 'package:floww/core/profile/widgets/profile_log_out_button.dart';
 import 'package:floww/navigation/app_router.dart';
 
+import 'support/test_app.dart';
 import 'support/fake_services.dart';
 
 Future<void> _loadFont(String family, String path) async {
@@ -53,8 +53,8 @@ void main() {
     addTearDown(viewModel.dispose);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         home: ChangeNotifierProvider<ProfileViewModel>.value(
           value: viewModel,
           child: const ProfileView(),
@@ -124,7 +124,7 @@ void main() {
     expect(find.text('Currently: Imperial (lbs, in)'), findsOneWidget);
   });
 
-  testWidgets('a user without a plan sees the live trial countdown', (
+  testWidgets('a user without a plan sees the free plan message', (
     tester,
   ) async {
     final viewModel = await pumpProfile(
@@ -135,7 +135,10 @@ void main() {
     );
 
     expect(find.text('FLOWW PREMIUM'), findsOneWidget);
-    expect(find.text('Free trial active · 5 days remaining'), findsOneWidget);
+    expect(
+      find.text('Free plan · Unlock the full WAVE experience'),
+      findsOneWidget,
+    );
     expect(find.text('Upgrade to Premium'), findsOneWidget);
     expect(find.byType(AppStatusChip), findsNothing);
 
@@ -160,14 +163,23 @@ void main() {
   });
 
   testWidgets('an active subscription renders the manage card', (tester) async {
+    final renewsOn = DateTime.now().add(const Duration(days: 30));
     final viewModel = await pumpProfile(
       tester,
-      buildAccount(subscription: buildSubscription()),
+      buildAccount(
+        subscription: buildSubscription(
+          startedAt: DateTime.now().subtract(const Duration(days: 335)),
+          renewsOn: renewsOn,
+        ),
+      ),
     );
 
     expect(find.text('FLOWW PREMIUM'), findsOneWidget);
     expect(
-      find.text('All features unlocked · Renews Aug 2026'),
+      find.text(
+        'All features unlocked · Renews '
+        '${AppDateUtils.shortMonthYear(renewsOn)}',
+      ),
       findsOneWidget,
     );
     expect(find.text('Manage'), findsOneWidget);
@@ -214,7 +226,7 @@ void main() {
   testWidgets('every settings row carries a route target', (tester) async {
     final viewModel = await pumpProfile(tester, buildAccount());
 
-    expect(viewModel.settings.length, 4);
+    expect(viewModel.settings.length, 7);
     for (final item in viewModel.settings) {
       expect(item.route, startsWith('/'));
     }

@@ -34,8 +34,20 @@ class AuthViewModel extends ChangeNotifier {
 
   String get passwordHint => 'Password';
 
-  bool get canSubmitEmail =>
-      _email.trim().contains('@') && _password.length >= 6 && !isBusy;
+  static const int minPasswordLength = 6;
+
+  String get missingEmailMessage => 'Enter your email address.';
+
+  String get shortPasswordMessage =>
+      'Password must be at least $minPasswordLength characters.';
+
+  bool get canSubmitEmail => !isBusy;
+
+  String? get _emailFormError {
+    if (_email.trim().isEmpty) return missingEmailMessage;
+    if (_password.length < minPasswordLength) return shortPasswordMessage;
+    return null;
+  }
 
   void updateEmail(String value) {
     _email = value;
@@ -55,6 +67,12 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<bool> signInWithEmail() async {
     if (!canSubmitEmail) return false;
+    final formError = _emailFormError;
+    if (formError != null) {
+      errorMessage = formError;
+      notifyListeners();
+      return false;
+    }
     errorMessage = null;
     isEmailLoading = true;
     notifyListeners();

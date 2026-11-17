@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/home/services/home_service.dart';
 
 class FakeHomeService implements HomeService {
   FakeHomeService([this._records = HomeRecords.empty]);
 
-  final List<DailyFlowEntry> savedFlow = [];
   final List<List<Habit>> savedHabitDays = [];
 
   HomeRecords _records;
@@ -18,10 +16,6 @@ class FakeHomeService implements HomeService {
   Stream<HomeRecords> watchRecords(DateTime date) async* {
     yield _records;
     yield* _controller.stream;
-  }
-
-  Future<void> saveDailyFlow(DailyFlowEntry entry) async {
-    savedFlow.add(entry);
   }
 
   @override

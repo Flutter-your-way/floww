@@ -22,7 +22,6 @@ class FakeProgressService implements ProgressService {
 
   final ProgressException? addWeightError;
 
-  final List<DailyFlowEntry> savedFlow = [];
   final List<ProgressState> savedStates = [];
 
   late ProgressRecords _records;
@@ -73,10 +72,6 @@ class FakeProgressService implements ProgressService {
         ],
       ),
     );
-  }
-
-  Future<void> saveDailyFlow(List<DailyFlowEntry> entries) async {
-    savedFlow.addAll(entries);
   }
 
   @override

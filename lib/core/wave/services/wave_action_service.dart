@@ -559,6 +559,7 @@ class WaveActionService {
 
   Future<WaveActionOutcome> _regeneratePlan() async {
     final previous = (await _programService.loadState()).activeProgram;
+    await _catalogService.ensureSeeded();
     final program = await WorkoutPlanBuildService(
       generatorService: _generatorService,
       programService: _programService,

@@ -5,9 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/config/entities/habit_day_log_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_definition.dart';
@@ -15,6 +15,9 @@ import 'package:floww/core/habits/view_models/habits_view_model.dart';
 import 'package:floww/core/habits/views/habits_view.dart';
 
 import 'fakes/fake_habit_service.dart';
+
+import 'support/settle.dart';
+import 'support/test_app.dart';
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)
@@ -100,8 +103,10 @@ void main() {
     final viewModel = HabitsViewModel(service);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
+        premium: activePremiumAccess(),
+        navigatorKey: NavigationService.navigatorKey,
         home: ChangeNotifierProvider.value(
           value: viewModel,
           child: const HabitsView(),
@@ -122,7 +127,8 @@ void main() {
     expect(find.text('Habit Score'), findsOneWidget);
     expect(find.text('Weekly Progress'), findsOneWidget);
     expect(find.text('Meditation'), findsOneWidget);
-    expect(find.text('8,432 / 10,000 Steps'), findsOneWidget);
+    expect(find.text('8,432 steps'), findsOneWidget);
+    expect(find.text('of 10,000 steps'), findsOneWidget);
     expect(viewModel.completedCount, 1);
 
     await viewModel.toggleHabit('meditation');
@@ -142,7 +148,7 @@ void main() {
     final viewModel = await pumpHabits(tester, service);
 
     await tester.tap(find.text('CREATE FIRST HABIT'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(
       find.text('Choose from suggested or create your own'),
@@ -152,22 +158,25 @@ void main() {
     expect(find.text('Improve Recovery'), findsOneWidget);
 
     await tester.tap(find.text('Try another'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Sharpen Focus'), findsOneWidget);
 
     await tester.tap(find.text('Create Custom Habit'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Custom Habit'), findsOneWidget);
-    expect(find.text('Build something uniquely yours'), findsOneWidget);
+    expect(
+      find.text('Build, limit or quit something on your terms'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byType(TextField).first, 'Morning Run');
     await tester.enterText(find.byType(TextField).last, '30');
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     await tester.tap(find.text('Add Habit'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(viewModel.showEmptyState, isFalse);
     expect(viewModel.habits.single.title, 'Morning Run');
@@ -188,7 +197,7 @@ void main() {
     expect(find.text('Reading'), findsOneWidget);
 
     await tester.tap(find.text('Reading'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(viewModel.showEmptyState, isFalse);
     expect(find.text('Habit Score'), findsOneWidget);

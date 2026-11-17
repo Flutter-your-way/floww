@@ -5,14 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
 import 'package:floww/core/premium/view_models/premium_view_model.dart';
 import 'package:floww/core/premium/views/premium_upgrade_view.dart';
 import 'package:floww/core/premium/views/premium_view.dart';
 
+import 'support/settle.dart';
+import 'support/test_app.dart';
 import 'support/fake_services.dart';
 
 Future<void> _loadFont(String family, String path) async {
@@ -28,9 +30,7 @@ Future<void> _pumpView(WidgetTester tester, Widget child) async {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.buildTheme(AppThemeMode.flow), home: child),
-  );
+  await tester.pumpWidget(TestApp(mode: AppThemeMode.flow, home: child));
   await tester.pump();
 }
 
@@ -96,10 +96,8 @@ void main() {
   testWidgets('premium view renders the active plan from Firestore', (
     tester,
   ) async {
-    await pumpPremium(
-      tester,
-      FakePremiumService(subscription: buildSubscription()),
-    );
+    final subscription = buildSubscription();
+    await pumpPremium(tester, FakePremiumService(subscription: subscription));
 
     expect(find.text('Floww Premium'), findsOneWidget);
     expect(find.text('My Plan'), findsOneWidget);
@@ -107,9 +105,15 @@ void main() {
     expect(find.text("You're a Floww Pro!"), findsOneWidget);
     expect(find.text('Yearly Plan · ₹3,999/year'), findsOneWidget);
     expect(find.text('Your Active Features'), findsOneWidget);
-    expect(find.text('WAVE AI Coach'), findsOneWidget);
-    expect(find.text('Renews on · Aug 12, 2026 · ₹3,999/year'), findsOneWidget);
-    expect(find.text('Cancel Subscription'), findsOneWidget);
+    expect(find.text('WAVE AI Coaching'), findsOneWidget);
+    expect(
+      find.text(
+        'Renews on · ${AppDateUtils.monthDayYear(subscription.renewsOn)} '
+        '· ₹3,999/year',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Manage Subscription'), findsOneWidget);
   });
 
   testWidgets('a user without a plan sees the upgrade prompt', (tester) async {
@@ -119,7 +123,7 @@ void main() {
     expect(find.text('Free plan'), findsOneWidget);
     expect(find.text('Premium Features'), findsOneWidget);
     expect(find.text('Upgrade to Premium'), findsOneWidget);
-    expect(find.text('Cancel Subscription'), findsNothing);
+    expect(find.text('Manage Subscription'), findsNothing);
   });
 
   testWidgets('premium view renders invoices recorded in Firestore', (
@@ -144,9 +148,9 @@ void main() {
     expect(find.text('2 payments'), findsOneWidget);
     expect(find.text('Since Jul 2025'), findsOneWidget);
     expect(find.text('Yearly Plan · Jul 12, 2026'), findsOneWidget);
-    expect(find.text('Paid'), findsNWidgets(2));
+    expect(find.text('Sandbox'), findsNWidgets(2));
     expect(find.text('Payment Method'), findsOneWidget);
-    expect(find.text('Simulated checkout'), findsOneWidget);
+    expect(find.text('App Store Sandbox'), findsOneWidget);
   });
 
   testWidgets('the payments tab is empty until a plan is bought', (
@@ -161,58 +165,58 @@ void main() {
     expect(find.text('Export All Invoices'), findsNothing);
   });
 
-  testWidgets('cancelling the subscription writes through the service', (
+  testWidgets('managing the subscription opens the App Store page', (
     tester,
   ) async {
     final service = FakePremiumService(subscription: buildSubscription());
     final viewModel = await pumpPremium(tester, service);
 
-    await tester.tap(find.text('Cancel Subscription'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage Subscription'));
+    await settle(tester);
 
-    expect(find.text('Cancel Subscription?'), findsOneWidget);
     expect(find.text('Keep Premium'), findsOneWidget);
+    await tester.tap(find.text('Open App Store'));
+    await settle(tester);
 
-    await tester.tap(find.text('Cancel Plan'));
-    await tester.pumpAndSettle();
-
-    expect(service.didCancel, isTrue);
+    expect(service.didOpenManage, isTrue);
     expect(viewModel.errorMessage, isNull);
   });
 
-  testWidgets('tapping PDF exports that invoice, export all sends a statement', (
-    tester,
-  ) async {
-    final pdfService = FakeInvoicePdfService();
-    final shareService = FakeShareService();
-    final viewModel = await pumpPremium(
-      tester,
-      FakePremiumService(
-        subscription: buildSubscription(),
-        invoices: [
-          buildInvoice(id: 'invoice-1', paidAt: DateTime(2026, 7, 12)),
-        ],
-      ),
-      pdfService: pdfService,
-      shareService: shareService,
-    );
+  testWidgets(
+    'tapping PDF exports that invoice, export all sends a statement',
+    (tester) async {
+      final pdfService = FakeInvoicePdfService();
+      final shareService = FakeShareService();
+      final viewModel = await pumpPremium(
+        tester,
+        FakePremiumService(
+          subscription: buildSubscription(),
+          invoices: [
+            buildInvoice(id: 'invoice-1', paidAt: DateTime(2026, 7, 12)),
+          ],
+        ),
+        pdfService: pdfService,
+        shareService: shareService,
+      );
 
-    viewModel.selectTab(PremiumTab.payments);
-    await tester.pump();
+      viewModel.selectTab(PremiumTab.payments);
+      await tester.pump();
 
-    await tester.tap(find.text('PDF'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('PDF'));
+      await settle(tester);
 
-    expect(pdfService.builtInvoice?.id, 'invoice-1');
-    expect(shareService.sharedNames, ['invoice.pdf']);
+      expect(pdfService.builtInvoice?.id, 'invoice-1');
+      expect(shareService.sharedNames, ['invoice.pdf']);
 
-    await tester.tap(find.text('Export All Invoices'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Export All Invoices'));
+      await settle(tester);
 
-    expect(pdfService.builtStatement?.length, 1);
-    expect(shareService.sharedNames, ['invoice.pdf', 'statement.pdf']);
-    expect(viewModel.errorMessage, isNull);
-  });
+      expect(pdfService.builtStatement?.length, 1);
+      expect(shareService.sharedNames, ['invoice.pdf', 'statement.pdf']);
+      expect(viewModel.errorMessage, isNull);
+      await settle(tester, const Duration(seconds: 6));
+    },
+  );
 
   testWidgets('upgrade view switches between monthly and yearly plans', (
     tester,
@@ -222,9 +226,12 @@ void main() {
     expect(find.text('Upgrade to Premium'), findsOneWidget);
     expect(find.text('₹499'), findsOneWidget);
     expect(find.text('/month'), findsOneWidget);
-    expect(find.text('Start Monthly Plan'), findsOneWidget);
+    expect(find.text('Start 7-day free trial'), findsOneWidget);
     expect(
-      find.text('7-day free trial · Cancel anytime · No commitment'),
+      find.text(
+        '7-day free trial · Then ₹499/month · Auto-renews · '
+        'Cancel anytime in Settings',
+      ),
       findsOneWidget,
     );
     expect(find.text('BEST VALUE'), findsNothing);
@@ -235,7 +242,7 @@ void main() {
     expect(find.text('BEST VALUE'), findsOneWidget);
     expect(find.text('₹3,999'), findsOneWidget);
     expect(find.text('/year'), findsOneWidget);
-    expect(find.text('~₹333/month · Save ₹1,989'), findsOneWidget);
+    expect(find.text('~₹333.25/month · Save ₹1,989'), findsOneWidget);
     expect(find.text('Start Yearly Plan'), findsOneWidget);
   });
 
@@ -245,12 +252,13 @@ void main() {
     final service = FakePremiumService();
     final viewModel = await pumpUpgrade(tester, service);
 
-    await tester.tap(find.text('Start Monthly Plan'));
-    await tester.pumpAndSettle();
-
+    await tester.tap(find.text('Start 7-day free trial'));
+    await settle(tester);
     expect(find.text('Floww Pro Complete!'), findsOneWidget);
     expect(
-      find.text('All premium features are unlocked and active on your account.'),
+      find.text(
+        'All premium features are unlocked and active on your account.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Go Active Plan'), findsOneWidget);

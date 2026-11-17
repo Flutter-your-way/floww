@@ -5,6 +5,9 @@ import 'package:floww/core/nutrition/models/food_model.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/view_models/log_food_view_model.dart';
 
+import 'fakes/fake_custom_food_service.dart';
+import 'fakes/fake_food_scan_service.dart';
+import 'fakes/fake_nutrition_goal_service.dart';
 import 'fakes/fake_nutrition_log_service.dart';
 
 extension on LogFoodViewModel {
@@ -16,15 +19,27 @@ extension on LogFoodViewModel {
       isAdded(food) ? remove(food) : savePortion(food, food);
 }
 
+LogFoodViewModel _viewModel(FakeNutritionLogService service, MealType meal) =>
+    LogFoodViewModel(
+      service,
+      _date,
+      meal,
+      '',
+      FakeCustomFoodService(),
+      FakeFoodScanService(),
+      FakeNutritionGoalService(),
+    );
+
+final _date = DateTime(2026, 8, 3);
+
 void main() {
-  final date = DateTime(2026, 8, 3);
   final chicken = FoodCatalog.items.firstWhere(
     (food) => food.name == 'Chicken Breast',
   );
 
   test('adding a catalog food logs it to the selected meal and day', () async {
     final service = FakeNutritionLogService();
-    final viewModel = LogFoodViewModel(service, date, MealType.lunch);
+    final viewModel = _viewModel(service, MealType.lunch);
     await pumpEventQueue();
 
     await viewModel.add(chicken);
@@ -49,7 +64,7 @@ void main() {
 
   test('toggling a logged food unlogs it from the selected meal', () async {
     final service = FakeNutritionLogService();
-    final viewModel = LogFoodViewModel(service, date, MealType.lunch);
+    final viewModel = _viewModel(service, MealType.lunch);
     await viewModel.toggle(chicken);
     await pumpEventQueue();
     expect(viewModel.isAdded(chicken), isTrue);
@@ -66,7 +81,7 @@ void main() {
 
   test('unlogging only removes the food from the selected meal', () async {
     final service = FakeNutritionLogService();
-    final viewModel = LogFoodViewModel(service, date, MealType.lunch);
+    final viewModel = _viewModel(service, MealType.lunch);
     await viewModel.add(chicken);
     await pumpEventQueue();
     viewModel.selectMeal(MealType.dinner);
@@ -83,7 +98,7 @@ void main() {
 
   test('added state is per meal', () async {
     final service = FakeNutritionLogService();
-    final viewModel = LogFoodViewModel(service, date, MealType.lunch);
+    final viewModel = _viewModel(service, MealType.lunch);
     await viewModel.add(chicken);
     await pumpEventQueue();
 
@@ -94,11 +109,7 @@ void main() {
   });
 
   test('search filters the catalog by name', () {
-    final viewModel = LogFoodViewModel(
-      FakeNutritionLogService(),
-      date,
-      MealType.breakfast,
-    );
+    final viewModel = _viewModel(FakeNutritionLogService(), MealType.breakfast);
 
     viewModel.search('  yog ');
 
@@ -113,7 +124,7 @@ void main() {
 
   test('signed-out users see an error instead of a silent failure', () async {
     final service = FakeNutritionLogService(userId: null);
-    final viewModel = LogFoodViewModel(service, date, MealType.snacks);
+    final viewModel = _viewModel(service, MealType.snacks);
 
     await viewModel.add(chicken);
 

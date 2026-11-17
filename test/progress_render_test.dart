@@ -10,16 +10,20 @@ import 'package:floww/config/entities/progress_state_entity.dart';
 import 'package:floww/config/entities/weight_log_entity.dart';
 import 'package:floww/config/entities/workout_session_log_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/progress/services/progress_service.dart';
 import 'package:floww/core/progress/view_models/progress_view_model.dart';
 import 'package:floww/core/progress/views/progress_view.dart';
+import 'package:floww/core/progress/services/strength_service.dart';
+import 'package:floww/core/progress/view_models/strength_level_view_model.dart';
 
 import 'fakes/fake_nutrition_log_service.dart';
 import 'fakes/fake_progress_service.dart';
+
+import 'support/settle.dart';
+import 'support/test_app.dart';
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)
@@ -98,6 +102,11 @@ ProgressRecords _activeRecords() {
   );
 }
 
+class _FakeStrengthService extends StrengthService {
+  @override
+  Stream<StrengthRecords> watch() => Stream.value(StrengthRecords.empty);
+}
+
 Future<void> _pumpProgressView(
   WidgetTester tester,
   ProgressViewModel viewModel,
@@ -107,10 +116,16 @@ Future<void> _pumpProgressView(
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.buildTheme(AppThemeMode.flow),
-      home: ChangeNotifierProvider.value(
-        value: viewModel,
+    TestApp(
+      mode: AppThemeMode.flow,
+      premium: activePremiumAccess(),
+      home: MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: viewModel),
+          ChangeNotifierProvider(
+            create: (_) => StrengthLevelViewModel(_FakeStrengthService()),
+          ),
+        ],
         child: const ProgressView(),
       ),
     ),
@@ -140,8 +155,8 @@ void main() {
     await _pumpProgressView(tester, viewModel);
 
     expect(find.text('Progress'), findsOneWidget);
-    expect(find.text('AVERAGE FLOW'), findsOneWidget);
-    expect(find.text('Flow Score'), findsOneWidget);
+    expect(find.text('AVERAGE FLOWW'), findsOneWidget);
+    expect(find.text('FLOWW Score'), findsOneWidget);
     expect(find.text('WAVE Insights'), findsOneWidget);
     expect(find.text('Weight Tracking'), findsOneWidget);
     expect(find.text('78.80'), findsOneWidget);
@@ -151,7 +166,6 @@ void main() {
     expect(find.text('Getting Started'), findsNothing);
     expect(viewModel.flowScore.hasScores, isTrue);
     expect(viewModel.streakDays, greaterThan(0));
-    expect(service.savedFlow, isNotEmpty);
 
     await tester.pumpWidget(const SizedBox.shrink());
     viewModel.dispose();
@@ -186,16 +200,16 @@ void main() {
     await _pumpProgressView(tester, viewModel);
 
     await tester.tap(find.text('LOG FIRST WEIGHT'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Log Weight'), findsOneWidget);
     expect(find.text('Save Changes'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '76');
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     await tester.tap(find.text('Save Changes'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Log Weight'), findsNothing);
     expect(viewModel.weight.hasEntries, isTrue);

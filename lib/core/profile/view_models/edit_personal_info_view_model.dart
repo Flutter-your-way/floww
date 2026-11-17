@@ -22,6 +22,11 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
   final TextEditingController heightController = TextEditingController();
   final TextEditingController weightController = TextEditingController();
 
+  static const double _minHeightCm = 50;
+  static const double _maxHeightCm = 272;
+  static const double _minWeightKg = 20;
+  static const double _maxWeightKg = 635;
+
   HeightUnit _heightUnit = HeightUnit.cm;
   WeightUnit _weightUnit = WeightUnit.kg;
   String? _goalId;
@@ -165,8 +170,8 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
       !_isLoading &&
       !_isSaving &&
       nameController.text.trim().isNotEmpty &&
-      _parse(heightController.text) != null &&
-      _parse(weightController.text) != null &&
+      _isValidHeight(_parse(heightController.text)) &&
+      _isValidWeight(_parse(weightController.text)) &&
       _goalId != null &&
       _dietId != null &&
       _experienceId != null;
@@ -361,6 +366,22 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
       if (choice.id.toLowerCase() == value.toLowerCase()) return choice.id;
     }
     return null;
+  }
+
+  bool _isValidHeight(double? value) {
+    if (value == null) return false;
+    final cm = _heightUnit == HeightUnit.cm
+        ? value
+        : MeasurementConverter.inchesToCm(value);
+    return cm >= _minHeightCm && cm <= _maxHeightCm;
+  }
+
+  bool _isValidWeight(double? value) {
+    if (value == null) return false;
+    final kg = _weightUnit == WeightUnit.kg
+        ? value
+        : MeasurementConverter.lbsToKg(value);
+    return kg >= _minWeightKg && kg <= _maxWeightKg;
   }
 
   double? _parse(String value) {

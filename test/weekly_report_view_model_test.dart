@@ -69,18 +69,15 @@ void main() {
     expect(viewModel.daysLoggedLabel, '6/7');
     expect(viewModel.calorieStreakLabel, '3 d');
     expect(viewModel.proteinStreakLabel, '3 d');
-    expect(
-      viewModel.dayStatuses.map((item) => item.status),
-      [
-        DayLogStatus.full,
-        DayLogStatus.full,
-        DayLogStatus.full,
-        DayLogStatus.none,
-        DayLogStatus.full,
-        DayLogStatus.full,
-        DayLogStatus.full,
-      ],
-    );
+    expect(viewModel.dayStatuses.map((item) => item.status), [
+      DayLogStatus.full,
+      DayLogStatus.full,
+      DayLogStatus.full,
+      DayLogStatus.none,
+      DayLogStatus.full,
+      DayLogStatus.full,
+      DayLogStatus.full,
+    ]);
     viewModel.dispose();
   });
 

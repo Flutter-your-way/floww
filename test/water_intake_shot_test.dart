@@ -1,8 +1,6 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +16,8 @@ import 'package:floww/core/nutrition/views/water_intake_sheet.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 import 'fakes/fake_nutrition_log_service.dart';
+
+import 'support/settle.dart';
 
 Future<void> _loadFonts() async {
   for (final entry in const {
@@ -73,25 +73,17 @@ void main() {
           backgroundColor: const Color(0xFF0A0A0A),
           body: RepaintBoundary(
             child: ChangeNotifierProvider(
-              create: (_) => WaterIntakeViewModel(
-                service,
-                date,
-                NutritionGoal.defaults,
-              ),
+              create: (_) =>
+                  WaterIntakeViewModel(service, date, NutritionGoal.defaults),
               child: const AppFloatingSheet(child: WaterIntakeSheet()),
             ),
           ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
-    final boundary =
-        tester.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
-    final image = await boundary.toImage();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('/private/tmp/claude-501/-Users-shobhit-FlutterYourWay-floww/c6c3da86-1e1a-4fc0-8a79-292559166bc4/scratchpad/water.png')
-        .writeAsBytesSync(bytes!.buffer.asUint8List());
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('nutrition points shot', (tester) async {
@@ -117,14 +109,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byType(RepaintBoundary).first,
-    );
-    final image = await boundary.toImage();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('/private/tmp/claude-501/-Users-shobhit-FlutterYourWay-floww/c6c3da86-1e1a-4fc0-8a79-292559166bc4/scratchpad/points.png')
-        .writeAsBytesSync(bytes!.buffer.asUint8List());
+    expect(tester.takeException(), isNull);
   });
 }

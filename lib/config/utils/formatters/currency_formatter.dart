@@ -1,5 +1,7 @@
 import 'package:floww/config/utils/formatters/number_formatter.dart';
 
+import 'package:floww/config/constants/app_subscription.dart';
+
 class CurrencyFormatter {
   CurrencyFormatter._();
 
@@ -35,14 +37,17 @@ class CurrencyFormatter {
   };
 
   static String forCurrency(num amount, String currency) {
-    final symbol = _symbols[currency.toUpperCase()];
+    final symbol = _symbols[_codeOf(currency)];
     if (symbol != null) return '$symbol${amountLabel(amount)}';
     return withCode(amount, currency);
   }
 
-  static String withCode(num amount, String currency) => currency.isEmpty
-      ? amountLabel(amount)
-      : '${currency.toUpperCase()} ${amountLabel(amount)}';
+  static String withCode(num amount, String currency) =>
+      '${_codeOf(currency)} ${amountLabel(amount)}';
+
+  static String _codeOf(String currency) => currency.trim().isEmpty
+      ? AppSubscription.defaultCurrency
+      : currency.trim().toUpperCase();
 
   static String amountLabel(num amount) {
     final cents = (amount * _centsPerUnit).round();

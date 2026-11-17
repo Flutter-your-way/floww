@@ -303,6 +303,7 @@ class _OrbPainter extends CustomPainter {
             c + Offset(-0.3 * r, -0.35 * r),
             r * 1.4,
             [pal.hi, pal.mid, pal.dark],
+            const [0, 0.5, 1],
           ),
       );
     }

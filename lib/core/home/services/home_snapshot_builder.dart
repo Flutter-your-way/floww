@@ -303,8 +303,11 @@ class HomeSnapshotBuilder {
     final units = discipline.unitsNoun;
     final habitsDone = habits.where((habit) => habit.isCompleted).length;
     final waterLiters = NutritionLabels.liters(waterMl);
+    final sleepTarget = sleepTargetHours ?? 0;
     final sleepHours = NumberFormatter.trimmed(
-      sleepTargetHours ?? FlowReadinessCalculator.defaultSleepTargetHours,
+      sleepTarget > 0
+          ? sleepTarget
+          : FlowReadinessCalculator.defaultSleepTargetHours,
     );
 
     return [

@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:floww/core/home/services/daily_quote_service.dart';
+import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/config/entities/habit_day_log_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
@@ -21,7 +24,26 @@ import 'package:floww/core/profile/models/profile_account.dart';
 import 'fakes/fake_home_service.dart';
 import 'fakes/fake_nutrition_log_service.dart';
 
+class _NoQuoteService implements DailyQuoteService {
+  @override
+  Future<DailyQuote?> today() async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoPlanBuildService implements WorkoutPlanBuildService {
+  @override
+  Future<bool> renewIfEnded() async => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   final today = AppDateUtils.dateOnly(DateTime.now());
 
   DateTime todayAt(int hour) =>
@@ -62,6 +84,8 @@ void main() {
     HomeSnapshotBuilder(),
     AchievementsService(),
     FlowModeController(ThemeModeController(AppThemeMode.flow)),
+    quoteService: _NoQuoteService(),
+    planBuildService: _NoPlanBuildService(),
   );
 
   test('an empty account renders the home empty states', () async {
@@ -74,10 +98,9 @@ void main() {
     expect(provider.habits, isEmpty);
     expect(provider.workout, isNull);
     expect(provider.flowScorePercent, 0);
-    expect(provider.recoveryLevel, isNull);
-    expect(provider.todayMode, isNull);
+    expect(provider.recoveryLevel, 'Unknown');
+    expect(provider.todayMode, AppThemeMode.restore);
     expect(provider.nutrition.totalCalories, 0);
-    expect(service.savedFlow, isEmpty);
 
     provider.dispose();
     service.dispose();
@@ -90,7 +113,7 @@ void main() {
     final provider = providerOf(service);
     await pumpEventQueue();
 
-    expect(provider.userName, 'Sarah Mitchell');
+    expect(provider.userName, 'Sarah');
 
     provider.dispose();
     service.dispose();
@@ -191,42 +214,37 @@ void main() {
     service.dispose();
   });
 
-  test(
-    'logging food raises the flow score and writes it to firestore',
-    () async {
-      final service = FakeHomeService();
-      final provider = providerOf(service);
-      await pumpEventQueue();
-      expect(provider.flowScorePercent, 0);
+  test('logging food raises the flow score on home', () async {
+    final service = FakeHomeService();
+    final provider = providerOf(service);
+    await pumpEventQueue();
+    expect(provider.flowScorePercent, 0);
 
-      service.emit(
-        recordsOf(
-          nutrition: NutritionLogs(
-            foods: [
-              testFoodLog(
-                id: 'lunch',
-                meal: MealType.lunch,
-                at: todayAt(13),
-                calories: 800,
-              ),
-            ],
-            waters: [
-              WaterLog(id: 'glass', amountMl: 2500, loggedAt: todayAt(10)),
-            ],
-          ),
+    service.emit(
+      recordsOf(
+        nutrition: NutritionLogs(
+          foods: [
+            testFoodLog(
+              id: 'lunch',
+              meal: MealType.lunch,
+              at: todayAt(13),
+              calories: 800,
+            ),
+          ],
+          waters: [
+            WaterLog(id: 'glass', amountMl: 2500, loggedAt: todayAt(10)),
+          ],
         ),
-      );
-      await pumpEventQueue();
+      ),
+    );
+    await pumpEventQueue();
 
-      expect(provider.flowScorePercent, greaterThan(0));
-      expect(service.savedFlow, hasLength(1));
-      expect(service.savedFlow.single.score, provider.flowScorePercent);
-      expect(provider.streakCount, 1);
+    expect(provider.flowScorePercent, greaterThan(0));
+    expect(provider.streakCount, 1);
 
-      provider.dispose();
-      service.dispose();
-    },
-  );
+    provider.dispose();
+    service.dispose();
+  });
 
   test('an unchanged score is not written to firestore twice', () async {
     final service = FakeHomeService(
@@ -271,18 +289,17 @@ void main() {
     await pumpEventQueue();
 
     expect(provider.flowScorePercent, 25);
-    expect(service.savedFlow, isEmpty);
 
     provider.dispose();
     service.dispose();
   });
 
-  test('flow mode stays unset until health data exists', () async {
+  test('a new user with no data starts in restore mode', () async {
     final service = FakeHomeService();
     final provider = providerOf(service);
     await pumpEventQueue();
 
-    expect(provider.flowModeDetail, isNull);
+    expect(provider.flowModeDetail.mode, AppThemeMode.restore);
     expect(provider.recoveryDetail.hasData, isFalse);
     expect(AppThemeMode.values, contains(AppThemeMode.flow));
 

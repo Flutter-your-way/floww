@@ -1,15 +1,12 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/core/recovery/models/muscle_body_side.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/recovery/services/muscle_recovery_service.dart';
@@ -19,8 +16,7 @@ import 'package:floww/core/recovery/views/muscle_recovery_view.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
-const _out =
-    '/private/tmp/claude-501/-Users-shobhit-FlutterYourWay-floww/1dac875b-372e-4939-8efc-e5a6f38af322/scratchpad';
+import 'support/test_app.dart';
 
 class _StubSessionService implements WorkoutSessionService {
   _StubSessionService(this.sessions);
@@ -32,8 +28,7 @@ class _StubSessionService implements WorkoutSessionService {
       Stream.value(sessions);
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 WorkoutSessionEntity _session({
@@ -83,15 +78,8 @@ Future<void> _ready(WidgetTester tester) async {
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byType(RepaintBoundary).first,
-  );
-  await tester.runAsync(() async {
-    final image = await boundary.toImage();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('$_out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
-    image.dispose();
-  });
+  expect(find.byType(RepaintBoundary), findsWidgets, reason: name);
+  expect(tester.takeException(), isNull, reason: name);
 }
 
 void main() {
@@ -135,10 +123,9 @@ void main() {
 
     await tester.pumpWidget(
       RepaintBoundary(
-        child: MaterialApp(
-          theme: AppTheme.buildTheme(AppThemeMode.flow),
+        child: TestApp(
+          mode: AppThemeMode.flow,
           navigatorKey: NavigationService.navigatorKey,
-          debugShowCheckedModeBanner: false,
           home: ChangeNotifierProvider<MuscleRecoveryViewModel>.value(
             value: viewModel,
             child: const MuscleRecoveryView(),

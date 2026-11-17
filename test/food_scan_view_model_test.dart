@@ -152,7 +152,7 @@ void main() {
 
     final result = await viewModel.captureAndScan();
 
-    expect(result, same(food));
+    expect(result?.food, same(food));
     expect(scanService.lastMimeType, FoodCameraService.photoMimeType);
     expect(viewModel.isScanning, isTrue);
     expect(viewModel.canCapture, isFalse);
@@ -228,7 +228,7 @@ void main() {
 
     final result = await viewModel.pickPhotoAndScan();
 
-    expect(result, same(food));
+    expect(result?.food, same(food));
     expect(libraryService.pickCount, 1);
     expect(scanService.lastMimeType, FoodCameraService.photoMimeType);
     expect(viewModel.scannedPhoto, [4, 5, 6]);
@@ -264,7 +264,7 @@ void main() {
     );
     await viewModel.startCamera();
 
-    expect(await viewModel.captureAndScan(), same(food));
+    expect((await viewModel.captureAndScan())?.food, same(food));
 
     expect(viewModel.scannedPhoto, isNull);
     viewModel.dispose();

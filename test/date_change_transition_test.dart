@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:floww/config/utils/dates/date_change_direction.dart';
 import 'package:floww/config/widgets/animations/date_change_transition.dart';
 
+import 'support/settle.dart';
+
 void main() {
   Future<void> pumpValue(
     WidgetTester tester,
@@ -45,7 +47,7 @@ void main() {
     expect(opacityOf(tester), lessThan(1));
     expect(offsetOf(tester), greaterThan(0));
 
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(opacityOf(tester), 1);
     expect(offsetOf(tester), 0);
   });
@@ -57,7 +59,7 @@ void main() {
 
     expect(offsetOf(tester), lessThan(0));
 
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(offsetOf(tester), 0);
   });
 

@@ -43,26 +43,29 @@ void main() {
     await subscription.cancel();
   });
 
-  test('food is emitted before water arrives and water updates later', () async {
-    final foods = StreamController<List<FoodLog>>();
-    final waters = StreamController<List<WaterLog>>();
-    final emitted = <NutritionLogs>[];
-    final subscription = NutritionLogService.combineLogs(
-      foods.stream,
-      waters.stream,
-    ).listen(emitted.add);
+  test(
+    'food is emitted before water arrives and water updates later',
+    () async {
+      final foods = StreamController<List<FoodLog>>();
+      final waters = StreamController<List<WaterLog>>();
+      final emitted = <NutritionLogs>[];
+      final subscription = NutritionLogService.combineLogs(
+        foods.stream,
+        waters.stream,
+      ).listen(emitted.add);
 
-    foods.add([lunch]);
-    await pumpEventQueue();
-    expect(emitted, hasLength(1));
-    expect(emitted.single.waters, isEmpty);
+      foods.add([lunch]);
+      await pumpEventQueue();
+      expect(emitted, hasLength(1));
+      expect(emitted.single.waters, isEmpty);
 
-    waters.add([glass]);
-    await pumpEventQueue();
-    expect(emitted.last.foods.single.id, 'lunch');
-    expect(emitted.last.waters.single.amountMl, 250);
-    await subscription.cancel();
-  });
+      waters.add([glass]);
+      await pumpEventQueue();
+      expect(emitted.last.foods.single.id, 'lunch');
+      expect(emitted.last.waters.single.amountMl, 250);
+      await subscription.cancel();
+    },
+  );
 
   test('food query errors are still reported', () async {
     final foods = StreamController<List<FoodLog>>();
@@ -80,13 +83,10 @@ void main() {
   });
 
   test('an unreadable document is skipped instead of breaking the day', () {
-    final logs = NutritionLogService.parseDocuments(
-      [
-        lunch.toJson(),
-        {'id': 'broken', 'loggedAt': 'not a date'},
-      ],
-      FoodLog.fromJson,
-    );
+    final logs = NutritionLogService.parseDocuments([
+      lunch.toJson(),
+      {'id': 'broken', 'loggedAt': 'not a date'},
+    ], FoodLog.fromJson);
 
     expect(logs.map((log) => log.id), ['lunch']);
   });
@@ -108,14 +108,14 @@ void main() {
   test('the rollover delay always lands on the next midnight', () {
     final evening = DateTime(2026, 9, 13, 23, 59, 30);
 
+    expect(AppDateUtils.untilNextDay(evening), const Duration(seconds: 30));
     expect(
-      AppDateUtils.untilNextDay(evening),
-      const Duration(seconds: 30),
-    );
-    expect(
-      DateTime(2026, 9, 13, 10).add(
-        AppDateUtils.untilNextDay(DateTime(2026, 9, 13, 10)),
-      ),
+      DateTime(
+        2026,
+        9,
+        13,
+        10,
+      ).add(AppDateUtils.untilNextDay(DateTime(2026, 9, 13, 10))),
       DateTime(2026, 9, 14),
     );
   });

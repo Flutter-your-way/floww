@@ -20,8 +20,24 @@ void main() {
       date: date,
       goal: goal,
       foodLogs: [
-        testFoodLog(id: 'a', meal: MealType.breakfast, at: at(8), calories: 400, proteinG: 30, sodiumMg: 200, waterMl: 150),
-        testFoodLog(id: 'b', meal: MealType.lunch, at: at(13), calories: 600, proteinG: 45, sodiumMg: 500, waterMl: 100),
+        testFoodLog(
+          id: 'a',
+          meal: MealType.breakfast,
+          at: at(8),
+          calories: 400,
+          proteinG: 30,
+          sodiumMg: 200,
+          waterMl: 150,
+        ),
+        testFoodLog(
+          id: 'b',
+          meal: MealType.lunch,
+          at: at(13),
+          calories: 600,
+          proteinG: 45,
+          sodiumMg: 500,
+          waterMl: 100,
+        ),
       ],
       waterLogs: [WaterLog(id: 'w', amountMl: 500, loggedAt: at(10))],
     );
@@ -49,7 +65,11 @@ void main() {
     expect(withMeals([]).logStatus, DayLogStatus.none);
     expect(withMeals([MealType.lunch]).logStatus, DayLogStatus.partial);
     expect(
-      withMeals([MealType.breakfast, MealType.lunch, MealType.dinner]).logStatus,
+      withMeals([
+        MealType.breakfast,
+        MealType.lunch,
+        MealType.dinner,
+      ]).logStatus,
       DayLogStatus.full,
     );
   });
@@ -59,16 +79,64 @@ void main() {
       date: date,
       goal: goal,
       foodLogs: [
-        testFoodLog(id: 'b', meal: MealType.breakfast, at: at(8), calories: 600, proteinG: 50, carbsG: 80, fatG: 20, fiberG: 8, sugarG: 10, sodiumMg: 500),
-        testFoodLog(id: 'l', meal: MealType.lunch, at: at(13), calories: 800, proteinG: 70, carbsG: 100, fatG: 30, fiberG: 10, sugarG: 10, sodiumMg: 700),
-        testFoodLog(id: 'd', meal: MealType.dinner, at: at(19), calories: 800, proteinG: 60, carbsG: 100, fatG: 30, fiberG: 8, sugarG: 10, sodiumMg: 600),
-        testFoodLog(id: 's', meal: MealType.snacks, at: at(16), calories: 250, proteinG: 20, carbsG: 30, fatG: 10, fiberG: 4, sugarG: 10, sodiumMg: 100),
+        testFoodLog(
+          id: 'b',
+          meal: MealType.breakfast,
+          at: at(8),
+          calories: 600,
+          proteinG: 50,
+          carbsG: 80,
+          fatG: 20,
+          fiberG: 8,
+          sugarG: 10,
+          sodiumMg: 500,
+        ),
+        testFoodLog(
+          id: 'l',
+          meal: MealType.lunch,
+          at: at(13),
+          calories: 800,
+          proteinG: 70,
+          carbsG: 100,
+          fatG: 30,
+          fiberG: 10,
+          sugarG: 10,
+          sodiumMg: 700,
+        ),
+        testFoodLog(
+          id: 'd',
+          meal: MealType.dinner,
+          at: at(19),
+          calories: 800,
+          proteinG: 60,
+          carbsG: 100,
+          fatG: 30,
+          fiberG: 8,
+          sugarG: 10,
+          sodiumMg: 600,
+        ),
+        testFoodLog(
+          id: 's',
+          meal: MealType.snacks,
+          at: at(16),
+          calories: 250,
+          proteinG: 20,
+          carbsG: 30,
+          fatG: 10,
+          fiberG: 4,
+          sugarG: 10,
+          sodiumMg: 100,
+        ),
       ],
       waterLogs: [WaterLog(id: 'w', amountMl: 2500, loggedAt: at(12))],
     );
 
     for (final category in FlowCategory.values) {
-      expect(day.pointsFor(category), category.maxPerDay, reason: category.label);
+      expect(
+        day.pointsFor(category),
+        category.maxPerDay,
+        reason: category.label,
+      );
     }
     expect(day.totalFlowPoints, FlowCategory.dailyMax);
     expect(FlowCategory.dailyMax, 25);
@@ -79,7 +147,17 @@ void main() {
       date: date,
       goal: goal,
       foodLogs: [
-        testFoodLog(id: 'l', meal: MealType.lunch, at: at(13), calories: 1837.5, proteinG: 114, carbsG: 310, fatG: 90, sugarG: 60, sodiumMg: 1000),
+        testFoodLog(
+          id: 'l',
+          meal: MealType.lunch,
+          at: at(13),
+          calories: 1837.5,
+          proteinG: 114,
+          carbsG: 310,
+          fatG: 90,
+          sugarG: 60,
+          sodiumMg: 1000,
+        ),
       ],
     );
 
@@ -109,7 +187,14 @@ void main() {
       date: date,
       goal: goal,
       foodLogs: [
-        testFoodLog(id: 'l', meal: MealType.lunch, at: at(13), proteinG: 25, carbsG: 50, fatG: 10),
+        testFoodLog(
+          id: 'l',
+          meal: MealType.lunch,
+          at: at(13),
+          proteinG: 25,
+          carbsG: 50,
+          fatG: 10,
+        ),
       ],
     );
     final split = day.macroSplit;
@@ -121,7 +206,10 @@ void main() {
       closeTo(1, 1e-9),
     );
     expect(
-      NutritionDay(date: date, goal: goal).macroSplit.shareOf(MacroNutrient.carbs),
+      NutritionDay(
+        date: date,
+        goal: goal,
+      ).macroSplit.shareOf(MacroNutrient.carbs),
       0,
     );
   });

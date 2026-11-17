@@ -54,22 +54,26 @@ class _MicronutrientRow extends StatelessWidget {
           ),
           SizedBox(
             width: AppSizes.s96,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                RollingText(
-                  text: item.amount,
-                  style: context.textTheme.labelMedium,
-                ),
-                Text(
-                  ' / ${item.goal}',
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: context.colors.textMuted,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  RollingText(
+                    text: item.amount,
+                    style: context.textTheme.labelMedium,
                   ),
-                ),
-              ],
+                  Text(
+                    ' / ${item.goal}',
+                    style: context.textTheme.labelSmall?.copyWith(
+                      color: context.colors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

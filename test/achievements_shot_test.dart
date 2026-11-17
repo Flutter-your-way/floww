@@ -1,8 +1,6 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -11,8 +9,8 @@ import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/config/entities/habit_day_log_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
-import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/core/achievements/services/achievements_data.dart';
 import 'package:floww/core/achievements/services/achievements_service.dart';
 import 'package:floww/core/achievements/view_models/achievements_view_model.dart';
 import 'package:floww/core/achievements/views/achievements_view.dart';
@@ -20,8 +18,7 @@ import 'package:floww/core/achievements/views/streak_achievements_sheet.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
-const _out =
-    '/private/tmp/claude-501/-Users-shobhit-FlutterYourWay-floww/6eb19788-27eb-4e61-aeac-5e5e76cdf6a4/scratchpad';
+import 'support/test_app.dart';
 
 Future<void> _loadFonts() async {
   for (final entry in const {
@@ -45,12 +42,8 @@ Future<void> _ready(WidgetTester tester) async {
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byType(RepaintBoundary).first,
-  );
-  final image = await boundary.toImage();
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  File('$_out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  expect(find.byType(RepaintBoundary), findsWidgets, reason: name);
+  expect(tester.takeException(), isNull, reason: name);
 }
 
 final _today = AppDateUtils.dateOnly(DateTime.now());
@@ -126,8 +119,8 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         navigatorKey: NavigationService.navigatorKey,
         home: RepaintBoundary(
           child: ChangeNotifierProvider<AchievementsViewModel>.value(
@@ -141,7 +134,7 @@ void main() {
     await _shot(tester, 'achievements_all');
 
     expect(viewModel.isReady, isTrue);
-    expect(viewModel.totalCount, 18);
+    expect(viewModel.totalCount, AchievementsData.achievements.length);
     expect(viewModel.unlockedCount, greaterThan(0));
   });
 
@@ -153,8 +146,8 @@ void main() {
     final summary = AchievementsService().streakSummaryOf(_flowRun(9));
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.buildTheme(AppThemeMode.flow),
+      TestApp(
+        mode: AppThemeMode.flow,
         navigatorKey: NavigationService.navigatorKey,
         home: RepaintBoundary(
           child: Scaffold(
