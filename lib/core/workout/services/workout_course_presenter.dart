@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/entities/workout_program_entity.dart';
-import 'package:floww/core/calisthenics/data/calisthenics_gates_data.dart';
-import 'package:floww/core/calisthenics/data/calisthenics_program_data.dart';
+import 'package:floww/core/calisthenics/data/generated/cal_gates_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
-import 'package:floww/core/calisthenics/models/cal_slot.dart';
-import 'package:floww/core/calisthenics/services/calisthenics_course_service.dart';
+import 'package:floww/core/calisthenics/models/cal_program.dart';
+import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
@@ -53,71 +57,89 @@ class WorkoutCoursePresenter {
   }
 
   static WorkoutCourseItem calisthenics({
-    required CalLevel level,
+    required CalProgram program,
     required ActiveProgramEntry active,
     required DateTime date,
-    required Map<String, dynamic> answers,
+    required CalisthenicsProfile profile,
   }) {
-    final weekNumber = active.weekAt(date).clamp(1, level.weeks);
-    final week = CalisthenicsProgramData.weekOf(level, weekNumber);
-    final results = CalisthenicsCourseService.profileOf(answers).results;
-    final next = level.next;
+    final weekNumber = CalisthenicsPlanMapper.weekOf(
+      program,
+      active,
+      profile,
+      date,
+    );
+    final week = CalisthenicsLibrary.periodWeekOf(program.id, weekNumber);
+    final results = profile.latestResults;
+    final next = program.level.next;
+    final balance = CalisthenicsSessionBuilder.weeklyBalance(
+      program,
+      weekNumber,
+      profile,
+    );
+    final pending = CalisthenicsScreening.pendingOf(profile);
+    final addOn = CalisthenicsPathways.addOnFor(program.id);
     return WorkoutCourseItem(
-      eyebrow: 'CALISTHENICS · ${level.label.toUpperCase()}',
-      title: '${level.title} · ${level.focus}',
+      eyebrow: 'CALISTHENICS · ${program.level.title.toUpperCase()}',
+      title: '${program.id} · ${program.name}',
       subtitle:
-          'Week $weekNumber of ${level.weeks} · ${week.phase} · '
+          'Week $weekNumber of ${program.weeks} · ${week.phase} · '
           '${week.effort}. ${week.note}',
-      badgeLabel: week.isRetest
-          ? 'Retest week'
+      badgeLabel: week.isTest
+          ? 'Test week'
           : week.isDeload
           ? 'Deload week'
           : null,
-      segments: _segmentsOf(weekNumber, level.weeks),
+      segments: _segmentsOf(weekNumber, program.weeks),
       facts: [
         WorkoutCourseFact(
           icon: Icons.trending_up_rounded,
           text: next == null
-              ? 'Top level. Rotate skill priorities each 12-week block.'
-              : _gateTextOf(next, results),
+              ? 'Top level. Rotate your primary and secondary skills each '
+                    '12-week block.'
+              : _gateTextOf(next, results, profile.usesAltGates),
         ),
+        if (addOn != null)
+          WorkoutCourseFact(
+            icon: Icons.add_circle_outline_rounded,
+            text:
+                '$addOn lower-body add-on runs after your Mon and Fri '
+                'sessions, then one combined cooldown.',
+          ),
+        if (profile.state.pathwayNote case final note?)
+          WorkoutCourseFact(icon: Icons.route_rounded, text: note),
+        if (pending.isNotEmpty)
+          WorkoutCourseFact(
+            icon: Icons.health_and_safety_outlined,
+            text:
+                'Screening pending: ${pending.map((s) => s.id).join(', ')}. '
+                'Complete it in the hub to unlock skill tracks.',
+          ),
         WorkoutCourseFact(
           icon: Icons.bar_chart_rounded,
           text:
-              'Weekly working sets (${week.percent}% volume): '
-              '${_volumeOf(level, week.setsFor)}',
+              'This week: push ${balance.push} · pull ${balance.pull} hard sets'
+              '${balance.pull < balance.push ? ' — pull is below push, add rows.' : '.'}',
         ),
-        WorkoutCourseFact(icon: Icons.flag_outlined, text: level.goal),
+        WorkoutCourseFact(icon: Icons.flag_outlined, text: program.goal),
         WorkoutCourseFact(
           icon: Icons.bedtime_outlined,
-          text: level.restGuidance,
+          text: program.level.restGuidance,
         ),
       ],
-      actionLabel: 'Progressions & moves',
+      actionLabel: 'Calisthenics hub',
       action: WorkoutCourseAction.openLibrary,
     );
   }
 
-  static String _gateTextOf(CalLevel next, Map<String, double> results) {
-    final score = CalisthenicsPlacement.scoreOf(next, results);
-    final needed = (score.counted * CalisthenicsGatesData.passThreshold).ceil();
-    return '${next.label} gates: ${score.passed} of ${score.counted} cleared '
-        '(${(CalisthenicsGatesData.passThreshold * _percent).round()}% = '
-        '$needed to move up). Update your tests in retest week.';
-  }
-
-  static String _volumeOf(CalLevel level, int Function(int sets) setsFor) {
-    final totals = <CalPattern, int>{};
-    for (final session in CalisthenicsProgramData.sessionsOf(level)) {
-      for (final slot in session.slots) {
-        if (!slot.pattern.countsTowardVolume) continue;
-        totals[slot.pattern] = (totals[slot.pattern] ?? 0) + setsFor(slot.sets);
-      }
-    }
-    return [
-      for (final pattern in CalPattern.values)
-        if (totals[pattern] case final sets?) '${pattern.label} $sets',
-    ].join(' · ');
+  static String _gateTextOf(
+    CalLevel next,
+    Map<String, double> results,
+    bool useAlt,
+  ) {
+    final score = CalisthenicsPlacement.scoreOf(next, results, useAlt: useAlt);
+    return '${next.title} gates: ${score.passed} of ${score.counted} cleared '
+        '(${(CalGatesData.passThreshold * _percent).round()}% = '
+        '${score.needed} to move up). Retest in the test week.';
   }
 
   static List<WorkoutCourseSegmentState> _segmentsOf(int current, int total) =>

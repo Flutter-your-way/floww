@@ -1,0 +1,575 @@
+import 'package:floww/core/calisthenics/models/cal_exercise.dart';
+import 'package:floww/core/calisthenics/models/cal_plan.dart';
+import 'package:floww/core/calisthenics/models/cal_program.dart';
+import 'package:floww/core/calisthenics/models/cal_schedule.dart';
+import 'package:floww/core/calisthenics/models/cal_session_row.dart';
+import 'package:floww/core/calisthenics/models/cal_taxonomy.dart';
+import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_skill_slots.dart';
+
+class CalisthenicsSessionBuilder {
+  CalisthenicsSessionBuilder._();
+
+  static const String breathBlock = 'C-BREATH';
+  static const String stepUpId = 'EX-0106';
+  static const int olderRest = 120;
+  static const int olderRaiseMinutes = 5;
+  static const int timedDefault = 10;
+  static const int minutesDefault = 20;
+  static const int repsDefault = 5;
+  static const int secondsPerRep = 4;
+  static const int maxRegressions = 6;
+
+  static const CalDrill olderRaise = CalDrill(
+    id: 'cal-wu-extra-easy-movement',
+    name: 'Extra easy movement before the standard warm-up',
+    purpose: 'Slower tissue warm-up (age 50+)',
+  );
+
+  static const String freshNote =
+      'Session order: Prehab → Power → Skill → strength and core. Skill work '
+      'comes early while you are fresh; stop each set before your form breaks.';
+
+  static const String testNote =
+      'Test fresh, strict form, full range. If a joint hurts, stop: that gate '
+      'is "not yet".';
+
+  static int _rank(CalBlock? block) => switch (block) {
+    CalBlock.prehab => 0,
+    CalBlock.power => 1,
+    CalBlock.skill => 2,
+    CalBlock.conditioning || CalBlock.mobility => 4,
+    _ => 3,
+  };
+
+  static double estimateMinutes(CalPlannedItem item) {
+    if (!item.isMain) return item.minutes;
+    final average = (item.min + item.max) / 2;
+    final perSet = switch (item.unit) {
+      CalUnit.seconds ||
+      CalUnit.secondsPerSide => average == 0 ? timedDefault : average,
+      CalUnit.minutes =>
+        (average == 0 ? minutesDefault : average) * Duration.secondsPerMinute,
+      _ => (average == 0 ? repsDefault : average) * secondsPerRep,
+    };
+    final sides = item.unit.isPerSide ? 2 : 1;
+    final seconds = item.sets * (perSet * sides + item.rest);
+    return seconds / Duration.secondsPerMinute;
+  }
+
+  static int minutesOf(List<CalPlannedItem> items) =>
+      items.fold<double>(0, (sum, item) => sum + estimateMinutes(item)).round();
+
+  static CalProgramDay? dayFor(CalProgram program, {String? name, int? index}) {
+    final days = CalisthenicsLibrary.trainingDaysOf(program.id);
+    for (final day in days) {
+      if (day.name == name || day.label == name) return day;
+    }
+    if (index == null || days.isEmpty) return null;
+    return days[index % days.length];
+  }
+
+  static CalPlannedSession build({
+    required CalProgram program,
+    required CalProgramDay day,
+    required int week,
+    required CalisthenicsProfile profile,
+    CalProgram? addOn,
+  }) {
+    final period = CalisthenicsLibrary.periodWeekOf(program.id, week);
+    final restricted = CalisthenicsScreening.isRestricted(profile);
+    final notes = <String>[];
+    final swaps = <String>[];
+    final locks = <String>{};
+    final mains = restricted
+        ? _restrictedRows(program, day, week, period)
+        : _mainItems(program, day, week, period, profile, swaps, locks);
+    final items = <CalPlannedItem>[
+      ..._warmUp(program, day, week, profile),
+      ...mains,
+    ];
+    final calendar = CalisthenicsLibrary.calendarOf(program.id, day.index);
+    var budget = calendar?.budgetMinutes;
+    final addOnDay = addOn == null ? null : _addOnDayOf(addOn, day);
+    if (addOn != null && addOnDay != null && !restricted) {
+      final addOnWeek = week.clamp(1, addOn.weeks);
+      final addOnPeriod = CalisthenicsLibrary.periodWeekOf(addOn.id, addOnWeek);
+      items
+        ..addAll(_routine(addOn, addOnDay, addOnWeek, CalItemKind.warmUp))
+        ..addAll(
+          _mainItems(
+            addOn,
+            addOnDay,
+            addOnWeek,
+            addOnPeriod,
+            profile,
+            swaps,
+            locks,
+          ),
+        );
+      final addOnBudget = CalisthenicsLibrary.calendarOf(
+        addOn.id,
+        addOnDay.index,
+      )?.budgetMinutes;
+      if (budget != null && addOnBudget != null) budget += addOnBudget;
+      notes.add(
+        'Stacked day: ${program.id} workout → ${addOn.id} workout → one '
+        'combined cooldown.',
+      );
+    }
+    items.addAll(
+      _coolDown(
+        program,
+        day,
+        week,
+        addOn: addOnDay == null ? null : addOn,
+        addOnDay: addOnDay,
+      ),
+    );
+    final fitted = budget == null ? items : _fitBudget(items, budget);
+    notes.insertAll(0, _weekNotes(program, period, fitted, restricted));
+    if (swaps.isNotEmpty) notes.add(swaps.join('\n'));
+    notes.addAll(locks);
+    notes.addAll(_adaptationNotes(profile, fitted));
+    final pending = CalisthenicsScreening.pendingOf(profile);
+    if (pending.isNotEmpty) {
+      notes.add(
+        'Screening pending (${pending.map((s) => s.id).join(', ')}): skill '
+        'tracks that need these tests stay on their safe alternative until '
+        'you complete them in the Calisthenics hub.',
+      );
+    }
+    return CalPlannedSession(
+      program: program,
+      day: day,
+      week: period,
+      items: fitted,
+      notes: notes,
+      minutes: minutesOf(fitted),
+      budgetMinutes: budget ?? program.maxMinutes,
+      addOn: addOnDay == null ? null : addOn,
+      isRestricted: restricted,
+    );
+  }
+
+  static CalProgramDay? _addOnDayOf(CalProgram addOn, CalProgramDay day) {
+    for (final item in CalisthenicsLibrary.trainingDaysOf(addOn.id)) {
+      if (item.weekday == day.weekday) return item;
+    }
+    return null;
+  }
+
+  static List<String> _weekNotes(
+    CalProgram program,
+    CalPeriodWeek period,
+    List<CalPlannedItem> items,
+    bool restricted,
+  ) {
+    final level = program.level;
+    final next = level.next;
+    return [
+      if (restricted)
+        'Health readiness (S0): get medical clearance first. Until then '
+            'WAVE only shows walking, mobility and gentle prep work.',
+      'Week ${period.week} of ${program.weeks} — ${period.phase} '
+          '(${period.effort}, ${period.percent}% volume). ${period.note}',
+      if (items.any((item) => item.block?.isFresh == true)) freshNote,
+      if (period.isTest)
+        next == null
+            ? 'Test week: retest the Advanced gates, then rotate your primary '
+                  'and secondary skills for the next block. $testNote'
+            : 'Test week: retest the ${next.title} gates at the end of the '
+                  'week in the Calisthenics hub. Clear '
+                  '${CalisthenicsPlacement.scoreOf(next, const {}).needed} of '
+                  '${CalisthenicsPlacement.gatesOf(next).length} to move on. '
+                  '$testNote',
+    ];
+  }
+
+  static List<String> _adaptationNotes(
+    CalisthenicsProfile profile,
+    List<CalPlannedItem> items,
+  ) {
+    return [
+      if (profile.isOlder)
+        'Age 50+: 5 extra minutes of easy movement, 2 min rest on hard sets, '
+            'step-ups instead of jumps.',
+      if (profile.isTeen)
+        'Age 13–17: supervised, technique-first; no weighted work or maximal '
+            'single reps.',
+      if (profile.isHeavy || profile.hasKneePain)
+        'Jumps and landing drills are swapped for step-ups and tempo squats.',
+      if (profile.isPregnant)
+        'Pregnancy / postpartum: follow your clinician; RPE 6–7 at most, no '
+            'inversion, hollow or dragon-flag work.',
+      if (CalisthenicsScreening.isHypermobile(profile))
+        'Hypermobile track: shorter holds, no end-range positions, extra '
+            'stability work.',
+      if (items.any((item) => item.equipmentNeeded))
+        'Equipment needed for some moves — use a sturdy table for rows, a '
+            'towel over a door or playground bars until you have a pull-up bar.',
+    ];
+  }
+
+  static List<CalPlannedItem> _restrictedRows(
+    CalProgram program,
+    CalProgramDay day,
+    int week,
+    CalPeriodWeek period,
+  ) {
+    final optional = [
+      for (final item in CalisthenicsLibrary.daysOf(program.id))
+        if (item.isOptional) item,
+    ];
+    final rows = <CalSessionRow>[
+      for (final row in CalisthenicsLibrary.rowsOf(program.id, day.index, week))
+        if (row.block == CalBlock.prehab) row,
+      if (optional.isNotEmpty)
+        ...CalisthenicsLibrary.rowsOf(program.id, optional.first.index, week),
+    ];
+    return [
+      for (var index = 0; index < rows.length; index++)
+        _itemOfRow(
+          rows[index],
+          program,
+          day.index,
+          week,
+          index,
+          period,
+          sets: rows[index].sets,
+        ),
+    ];
+  }
+
+  static CalPlannedItem _itemOfRow(
+    CalSessionRow row,
+    CalProgram program,
+    int day,
+    int week,
+    int index,
+    CalPeriodWeek period, {
+    required int sets,
+    CalExercise? exercise,
+    CalSlotChoice? choice,
+    String? swapReason,
+    bool equipmentNeeded = false,
+    int? rest,
+    int? max,
+  }) {
+    final target = exercise ?? CalisthenicsLibrary.exercise(row.exerciseId);
+    final minValue = choice?.min ?? row.minValue;
+    final maxValue = max ?? choice?.max ?? row.maxValue;
+    final effort = program.isTemplate && period.effort.isNotEmpty
+        ? '${period.effort} this week · ${row.effort}'
+        : row.effort;
+    return CalPlannedItem(
+      kind: CalItemKind.main,
+      programId: program.id,
+      day: day,
+      week: program.isTemplate ? 0 : week,
+      seq: index,
+      exerciseId: target?.id ?? row.exerciseId,
+      name: choice?.name ?? target?.name ?? row.name,
+      sets: sets,
+      min: minValue,
+      max: maxValue < minValue ? minValue : maxValue,
+      unit: choice?.unit ?? row.unit,
+      rest: rest ?? choice?.rest ?? row.rest,
+      block: row.block,
+      pattern: row.pattern,
+      effort: effort,
+      note: [row.note, ?choice?.note].where((t) => t.isNotEmpty).join(' '),
+      caution: target?.caution ?? '',
+      tags: choice?.tags ?? row.tags,
+      slot: row.slot,
+      skillId: choice?.skillId ?? target?.skillId,
+      stage: choice?.stage ?? target?.stage,
+      defaultExerciseId: row.exerciseId,
+      equipmentNeeded: equipmentNeeded,
+      swapReason: swapReason,
+    );
+  }
+
+  static CalExercise? _resolve(
+    CalExercise start,
+    bool Function(CalExercise exercise) needsSwap,
+  ) {
+    var current = start;
+    for (var step = 0; step < maxRegressions; step++) {
+      if (!needsSwap(current)) return current;
+      final next = CalisthenicsLibrary.regressionOf(current.id);
+      if (next == null) return null;
+      current = next;
+    }
+    return needsSwap(current) ? null : current;
+  }
+
+  static bool _isWeighted(CalExercise exercise) =>
+      exercise.name.toLowerCase().contains('weighted') ||
+      exercise.name.contains('% BW');
+
+  static bool _isJump(CalExercise exercise) =>
+      exercise.subPattern == 'Power / plyometric' &&
+      exercise.category == CalCategory.legs;
+
+  static List<CalPlannedItem> _mainItems(
+    CalProgram program,
+    CalProgramDay day,
+    int week,
+    CalPeriodWeek period,
+    CalisthenicsProfile profile,
+    List<String> swaps,
+    Set<String> locks,
+  ) {
+    final rows = CalisthenicsLibrary.rowsOf(program.id, day.index, week);
+    final choices = CalisthenicsSkillSlots.planWeek(program, week, profile);
+    final items = <CalPlannedItem>[];
+    final used = <String>{};
+    final hypermobile = CalisthenicsScreening.isHypermobile(profile);
+    for (var index = 0; index < rows.length; index++) {
+      final row = rows[index];
+      final choice = choices[CalisthenicsSkillSlots.rowKey(day.index, index)];
+      if (choice != null && choice.isDropped) {
+        if (choice.note != null) locks.add('${row.name}: ${choice.note}');
+        continue;
+      }
+      final lockNote = choice?.note;
+      if (choice != null && choice.isLock && lockNote != null) {
+        locks.add('${row.name}: $lockNote');
+      }
+      var exercise = CalisthenicsLibrary.exercise(
+        choice?.exerciseId ?? row.exerciseId,
+      );
+      if (exercise == null) continue;
+      String? reason = choice?.isSwap == true ? 'Skill slot' : null;
+      final original = exercise;
+
+      if (profile.isTeen && _isWeighted(exercise)) {
+        exercise = _resolve(exercise, _isWeighted) ?? exercise;
+      }
+      if ((profile.isOlder || profile.isHeavy || profile.hasKneePain) &&
+          _isJump(exercise)) {
+        exercise = CalisthenicsLibrary.exercise(stepUpId) ?? exercise;
+      }
+      final blocked = CalisthenicsScreening.exerciseBlockOf(exercise, profile);
+      if (blocked != null) {
+        final safe = _resolve(
+          exercise,
+          (item) =>
+              CalisthenicsScreening.exerciseBlockOf(item, profile) != null,
+        );
+        if (safe == null) {
+          locks.add('${exercise.name} skipped until screen $blocked passes.');
+          continue;
+        }
+        locks.add('${exercise.name} → ${safe.name} until $blocked passes.');
+        exercise = safe;
+      }
+      var equipmentNeeded = false;
+      if (!exercise.fitsGear(profile.gear)) {
+        final fitting = _resolve(
+          exercise,
+          (item) => !item.fitsGear(profile.gear),
+        );
+        if (fitting != null && fitting.subPattern == exercise.subPattern) {
+          exercise = fitting;
+          reason = 'Matched to your equipment';
+        } else {
+          equipmentNeeded = true;
+        }
+      }
+      if (exercise.id != original.id && reason != 'Skill slot') {
+        reason ??= 'Adapted';
+      }
+      if (used.contains(exercise.id) && exercise.id != row.exerciseId) {
+        continue;
+      }
+      used.add(exercise.id);
+      if (exercise.id != row.exerciseId) {
+        swaps.add(
+          '${row.name} → ${exercise.name}${reason == null ? '' : ' ($reason)'}',
+        );
+      }
+      final baseSets = ((choice?.sets ?? row.sets) * (choice?.volumeShare ?? 1))
+          .round()
+          .clamp(1, 99);
+      final scaled =
+          program.isTemplate &&
+              (row.pattern.isHardSet || row.block == CalBlock.skill)
+          ? period.setsFor(baseSets)
+          : baseSets;
+      final minValue = choice?.min ?? row.minValue;
+      final hard =
+          row.block == CalBlock.strength || row.block == CalBlock.power;
+      items.add(
+        _itemOfRow(
+          row,
+          program,
+          day.index,
+          week,
+          index,
+          period,
+          sets: scaled,
+          exercise: exercise,
+          choice: exercise.id == (choice?.exerciseId ?? row.exerciseId)
+              ? choice
+              : null,
+          swapReason: exercise.id == row.exerciseId ? null : reason,
+          equipmentNeeded: equipmentNeeded,
+          rest: profile.isOlder && hard && row.rest < olderRest
+              ? olderRest
+              : null,
+          max: hypermobile && row.block == CalBlock.skill && row.unit.isTimed
+              ? minValue
+              : null,
+        ),
+      );
+    }
+    final ordered = [...items]
+      ..sort((a, b) {
+        final rank = _rank(a.block).compareTo(_rank(b.block));
+        return rank != 0 ? rank : a.seq.compareTo(b.seq);
+      });
+    return ordered;
+  }
+
+  static List<CalPlannedItem> _warmUp(
+    CalProgram program,
+    CalProgramDay day,
+    int week,
+    CalisthenicsProfile profile,
+  ) => [
+    if (profile.isOlder)
+      CalPlannedItem(
+        kind: CalItemKind.warmUp,
+        programId: program.id,
+        day: day.index,
+        week: program.isTemplate ? 0 : week,
+        seq: 0,
+        exerciseId: olderRaise.id,
+        name: olderRaise.name,
+        sets: 1,
+        min: olderRaiseMinutes * Duration.secondsPerMinute,
+        max: olderRaiseMinutes * Duration.secondsPerMinute,
+        unit: CalUnit.seconds,
+        rest: 0,
+        dose: '$olderRaiseMinutes min',
+        purpose: olderRaise.purpose,
+        minutes: olderRaiseMinutes.toDouble(),
+      ),
+    ..._routine(program, day, week, CalItemKind.warmUp),
+  ];
+
+  static List<CalPlannedItem> _routine(
+    CalProgram program,
+    CalProgramDay day,
+    int week,
+    CalItemKind kind,
+  ) => [
+    for (final step in CalisthenicsLibrary.routineOf(program.id, day.index))
+      if (step.phase.isWarmUp == (kind == CalItemKind.warmUp))
+        _itemOfStep(program, step, week, kind),
+  ];
+
+  static CalPlannedItem _itemOfStep(
+    CalProgram program,
+    CalRoutineStep step,
+    int week,
+    CalItemKind kind,
+  ) {
+    final dose = CalDose.parse(step.dose);
+    return CalPlannedItem(
+      kind: kind,
+      programId: program.id,
+      day: step.day,
+      week: program.isTemplate ? 0 : week,
+      seq: step.seq,
+      exerciseId: step.drillId,
+      name: step.name,
+      sets: dose.sets,
+      min: dose.value,
+      max: dose.value,
+      unit: dose.isTimed ? CalUnit.seconds : CalUnit.reps,
+      rest: 0,
+      effort: step.phase.label,
+      dose: step.dose,
+      purpose: step.purpose,
+      minutes: step.minutes,
+    );
+  }
+
+  static List<CalPlannedItem> _coolDown(
+    CalProgram program,
+    CalProgramDay day,
+    int week, {
+    CalProgram? addOn,
+    CalProgramDay? addOnDay,
+  }) {
+    final main = _routine(program, day, week, CalItemKind.coolDown);
+    if (addOn == null || addOnDay == null) return main;
+    final extra = _routine(addOn, addOnDay, week, CalItemKind.coolDown);
+    final seen = <String>{};
+    final breath = <CalPlannedItem>[];
+    final merged = <CalPlannedItem>[];
+    for (final item in [...main, ...extra]) {
+      if (!seen.add(item.exerciseId)) continue;
+      if (CalisthenicsLibrary.routineOf(item.programId, item.day).any(
+        (step) =>
+            step.drillId == item.exerciseId && step.blockId == breathBlock,
+      )) {
+        breath.add(item);
+      } else {
+        merged.add(item);
+      }
+    }
+    return [...merged, ...breath.take(1)];
+  }
+
+  static List<CalPlannedItem> _fitBudget(
+    List<CalPlannedItem> items,
+    int budget,
+  ) {
+    var fitted = [...items];
+    var minutes = minutesOf(fitted);
+    for (final block in const [CalBlock.accessory, CalBlock.core]) {
+      while (minutes > budget) {
+        final index = fitted.lastIndexWhere(
+          (item) => item.isMain && item.block == block && item.sets > 0,
+        );
+        if (index < 0) break;
+        final item = fitted[index];
+        fitted = [...fitted];
+        if (item.sets <= 1) {
+          fitted.removeAt(index);
+        } else {
+          fitted[index] = item.copyWith(sets: item.sets - 1);
+        }
+        minutes = minutesOf(fitted);
+      }
+    }
+    return fitted;
+  }
+
+  static ({int push, int pull}) weeklyBalance(
+    CalProgram program,
+    int week,
+    CalisthenicsProfile profile,
+  ) {
+    var push = 0;
+    var pull = 0;
+    for (final day in CalisthenicsLibrary.trainingDaysOf(program.id)) {
+      final session = build(
+        program: program,
+        day: day,
+        week: week,
+        profile: profile,
+      );
+      push += session.setsOf(CalPattern.push);
+      pull += session.setsOf(CalPattern.pull);
+    }
+    return (push: push, pull: pull);
+  }
+}

@@ -485,8 +485,10 @@ class ActiveProgramItem {
     required this.progressLabel,
     required this.progress,
     this.isWave = false,
+    this.imageUrl,
   });
 
+  final String? imageUrl;
   final String name;
   final String scheduleLabel;
   final String statusLabel;
@@ -529,10 +531,15 @@ class ProgramDetailItem {
     this.canAddToday = false,
     this.scheduleLabel = 'Weekly schedule',
     this.addTodayNote,
+    this.eyebrow,
+    this.canRetest = false,
   });
+
+  final bool canRetest;
 
   final String id;
   final String name;
+  final String? eyebrow;
   final String description;
   final String logo;
   final List<WorkoutStatItem> stats;
@@ -606,12 +613,14 @@ class ProgramLevelCardItem {
     required this.id,
     required this.title,
     required this.imageUrl,
+    this.caption,
     this.programId,
     this.isCurrent = false,
   });
 
   final String id;
   final String title;
+  final String? caption;
   final String imageUrl;
   final String? programId;
   final bool isCurrent;
@@ -673,9 +682,16 @@ class WorkoutLevelReportItem {
     required this.isReady,
     required this.periods,
     this.actionLabel,
+    this.currentLabel,
+    this.targetLabel,
+    this.secondaryActionLabel,
   });
 
+  final String? targetLabel;
+
   final String levelLabel;
+  final String? currentLabel;
+  final String? secondaryActionLabel;
   final String verdictTitle;
   final String verdictMessage;
   final bool isReady;

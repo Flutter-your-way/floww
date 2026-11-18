@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
+import 'package:floww/core/calisthenics/view_models/calisthenics_hub_view_model.dart';
 import 'package:floww/core/guide/models/guide_step.dart';
 import 'package:floww/core/guide/widgets/guide_target.dart';
 import 'package:floww/config/constants/app_sizes.dart';
@@ -31,7 +34,6 @@ import 'package:floww/core/workout/widgets/change_program_card.dart';
 import 'package:floww/core/workout/models/program_start_config.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
-import 'package:floww/core/workout/models/workout_tab.dart';
 import 'package:floww/core/workout/view_models/exercise_library_view_model.dart';
 import 'package:floww/core/workout/views/exercise_detail_sheet.dart';
 import 'package:floww/core/workout/widgets/workout_course_card.dart';
@@ -284,6 +286,10 @@ class WorkoutView extends StatelessWidget {
               NavigationService.instance.push(AppRouter.yogaCourse);
             }
           : null,
+      onRetest: () {
+        Navigator.of(context).maybePop();
+        _openCalHub(viewModel, section: CalHubSection.retest);
+      },
       onAddToday: (dayIndex) {
         Navigator.of(context).maybePop();
         if (isLocked) {
@@ -314,6 +320,10 @@ class WorkoutView extends StatelessWidget {
     final programId = viewModel.levelUpProgramId;
     if (programId != null) {
       _openProgram(context, viewModel, programId);
+      return;
+    }
+    if (viewModel.opensCalisthenicsRetest) {
+      await _openCalHub(viewModel, section: CalHubSection.retest);
       return;
     }
     final choice = await AppConfirmSheet.show(
@@ -362,7 +372,26 @@ class WorkoutView extends StatelessWidget {
       case WorkoutCourseAction.openYogaCourse:
         _openYogaCourse();
       case WorkoutCourseAction.openLibrary:
-        viewModel.selectTab(WorkoutTab.exercises);
+        _openCalHub(viewModel);
+    }
+  }
+
+  Future<void> _openCalHub(
+    WorkoutViewModel viewModel, {
+    CalHubSection? section,
+  }) async {
+    HapticManager.light();
+    final result = await NavigationService.instance.push(
+      AppRouter.calisthenicsHub,
+      arguments: CalHubArgs(
+        courseId: viewModel.calProgram.courseId,
+        section: section == CalHubSection.program ? null : section,
+      ),
+    );
+    if (result is CalPathwayDecision) {
+      await viewModel.applyCalisthenicsPathway(result);
+    } else {
+      await viewModel.refreshCalisthenicsState();
     }
   }
 
@@ -850,10 +879,11 @@ class WorkoutView extends StatelessWidget {
                                   ),
                                   WorkoutDiscipline.calisthenics =>
                                     CalisthenicsLibrarySection(
-                                      levelLabel: viewModel.calLevelLabel,
-                                      ladders: viewModel.calLadders,
-                                      warmUp: viewModel.calWarmUp,
-                                      coolDown: viewModel.calCoolDown,
+                                      overview: viewModel.calLibrary,
+                                      onOpenSection: (section) => _openCalHub(
+                                        viewModel,
+                                        section: section,
+                                      ),
                                       principlesTitle:
                                           viewModel.calPrinciplesTitle,
                                       principlesSummary:
@@ -890,14 +920,6 @@ class WorkoutView extends StatelessWidget {
                                     ),
                                   ),
                                   SizedBox(height: AppSpacing.xl3),
-                                  if (levelReport != null) ...[
-                                    WorkoutLevelReportCard(
-                                      report: levelReport,
-                                      onLevelUp: () =>
-                                          _levelUp(context, viewModel),
-                                    ),
-                                    SizedBox(height: AppSpacing.xl3),
-                                  ],
                                 ],
                                 if (planRebuildLabel != null) ...[
                                   PillButton(
@@ -928,7 +950,6 @@ class WorkoutView extends StatelessWidget {
                                       _openLevel(context, viewModel, level),
                                   onOpenProgram: (id) =>
                                       _openProgram(context, viewModel, id),
-                                  skills: viewModel.skillPrograms,
                                   challenges: viewModel.challengeBoard,
                                   isPremiumUnlocked: isProgramsUnlocked,
                                   onOpenCollection: () {
@@ -945,6 +966,20 @@ class WorkoutView extends StatelessWidget {
                                         )
                                       : null,
                                 ),
+                                if (levelReport != null &&
+                                    activeProgram != null &&
+                                    activeProgramId != null) ...[
+                                  SizedBox(height: AppSpacing.xl4),
+                                  WorkoutLevelReportCard(
+                                    report: levelReport,
+                                    onLevelUp: () =>
+                                        _levelUp(context, viewModel),
+                                    onSecondaryAction: () => _openCalHub(
+                                      viewModel,
+                                      section: CalHubSection.retest,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ],
                           ),

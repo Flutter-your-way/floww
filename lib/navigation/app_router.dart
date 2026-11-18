@@ -28,6 +28,8 @@ class AppRouter {
   static const String workoutVolume = '/workout_volume';
   static const String healthMetricDetail = '/health_metric_detail';
   static const String yogaCourse = '/yoga_course';
+  static const String calisthenicsHub = '/calisthenics_hub';
+  static const String calisthenicsSkill = '/calisthenics_skill';
   static const String achievements = '/achievements';
   static const String profile = '/profile';
   static const String editPersonalInfo = '/edit_personal_info';

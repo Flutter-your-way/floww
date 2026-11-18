@@ -11,6 +11,8 @@ class LoggedSetEntry {
     this.repsInReserve,
     this.type = SetType.working,
     this.durationSeconds,
+    this.form,
+    this.painScore,
   });
 
   factory LoggedSetEntry.fromJson(Map<String, dynamic> json) => LoggedSetEntry(
@@ -20,6 +22,8 @@ class LoggedSetEntry {
     repsInReserve: (json['repsInReserve'] as num?)?.toInt(),
     type: SetType.fromId(json['type'] as String?),
     durationSeconds: (json['durationSeconds'] as num?)?.toInt(),
+    form: SetForm.fromId(json['form'] as String?),
+    painScore: (json['painScore'] as num?)?.toInt(),
   );
 
   static const int secondsPerEffortRep = 3;
@@ -30,6 +34,8 @@ class LoggedSetEntry {
   final int? repsInReserve;
   final SetType type;
   final int? durationSeconds;
+  final SetForm? form;
+  final int? painScore;
 
   bool get isWorking => type.countsTowardVolume;
 
@@ -51,6 +57,8 @@ class LoggedSetEntry {
     int? repsInReserve,
     SetType? type,
     int? durationSeconds,
+    SetForm? form,
+    int? painScore,
   }) => LoggedSetEntry(
     reps: reps ?? this.reps,
     loggedAt: loggedAt,
@@ -58,6 +66,8 @@ class LoggedSetEntry {
     repsInReserve: repsInReserve ?? this.repsInReserve,
     type: type ?? this.type,
     durationSeconds: durationSeconds ?? this.durationSeconds,
+    form: form ?? this.form,
+    painScore: painScore ?? this.painScore,
   );
 
   Map<String, dynamic> toJson() => {
@@ -67,6 +77,8 @@ class LoggedSetEntry {
     if (repsInReserve != null) 'repsInReserve': repsInReserve,
     'type': type.id,
     if (durationSeconds != null) 'durationSeconds': durationSeconds,
+    if (form != null) 'form': form!.id,
+    if (painScore != null) 'painScore': painScore,
   };
 }
 

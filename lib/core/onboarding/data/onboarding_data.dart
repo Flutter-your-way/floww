@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:floww/core/calisthenics/data/calisthenics_gates_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/calisthenics/models/cal_program.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_skill_slots.dart';
 import '../models/onboarding_models.dart';
 
 class OnboardingData {
@@ -542,58 +545,69 @@ class OnboardingData {
   );
 
   static OnboardingPhase calisthenicsPhaseFor(Map<String, dynamic> answers) {
-    final results = CalisthenicsPlacement.resultsOf(answers);
-    final level = CalisthenicsPlacement.levelFor(results);
+    final profile = CalisthenicsProfileBuilder.profileOf(answers);
+    final results = profile.results;
+    final program = CalisthenicsPlacement.programOfProfile(profile);
     return OnboardingPhase(
       id: 'calisthenics_phase',
       title: 'Calisthenics',
       questions: [
+        _calHealth,
+        _calInjuries,
         _calBodyweight,
-        for (final tier in _calTiers)
+        _calEquipment,
+        for (final tier in CalisthenicsPlacement.tierLevels)
           if (CalisthenicsPlacement.showsTier(tier, results))
             ..._calTestScreensOf(tier),
+        if (profile.usesAltGates &&
+            CalisthenicsPlacement.showsAltTests(results))
+          _calAltTests,
         _calSkills,
-        _calSkillGoals,
-        _calEquipment,
-        _calDaysFor(level),
+        _calPrimarySkill,
+        _calSecondarySkill,
+        _calDaysFor(program),
         _calWorkoutTime,
-        _calInjuries,
       ],
     );
   }
 
-  static const List<int> _calTiers = [1, 2, 3];
   static const int _calTestsPerScreen = 3;
 
-  static const Map<int, String> _calTierTitles = {
-    1: 'Strength Test',
-    2: 'Skill Test',
-    3: 'Elite Test',
+  static const Map<CalLevel, String> _calTierTitles = {
+    CalLevel.bg: 'Beginner Test',
+    CalLevel.bi: 'Beginner → Intermediate Test',
+    CalLevel.ia: 'Intermediate → Advanced Test',
+    CalLevel.ad: 'Advanced Test',
   };
 
-  static const Map<int, String> _calTierSubtitles = {
-    1:
-        'Log your best clean result: strict form, full range, no kipping. '
+  static const Map<CalLevel, String> _calTierSubtitles = {
+    CalLevel.bg:
+        'Log your best CLEAN result: strict form, full range, no kipping. '
         'Leave it at 0 if you cannot do it yet.',
-    2:
-        'You cleared the Level 2 gates. Test these fresh and stop if a joint '
+    CalLevel.bi:
+        'You cleared the Beginner gates. Test fresh and stop if a joint '
         'hurts: that one is "not yet".',
-    3: 'You cleared the Level 3 gates. Three elite gates decide Level 4.',
+    CalLevel.ia:
+        'You cleared the Beginner → Intermediate gates. Skill holds count '
+        'only with clean form.',
+    CalLevel.ad:
+        'You cleared the Intermediate → Advanced gates. These decide '
+        'Advanced.',
   };
 
-  static List<OnboardingQuestion> _calTestScreensOf(int tier) {
-    final tests = CalisthenicsGatesData.ofTier(tier);
+  static List<OnboardingQuestion> _calTestScreensOf(CalLevel tier) {
+    final tests = CalisthenicsPlacement.testsOfTier(tier);
     final screens = (tests.length / _calTestsPerScreen).ceil();
     return [
       for (var screen = 0; screen < screens; screen++)
         OnboardingQuestion(
-          id: 'cal_test_tier${tier}_$screen',
+          id: 'cal_test_${tier.code.toLowerCase()}_$screen',
           title: screens > 1
               ? '${_calTierTitles[tier]} (${screen + 1}/$screens)'
               : _calTierTitles[tier]!,
           subtitle: screen == 0
               ? _calTierSubtitles[tier]
-              : CalisthenicsGatesData.rules[1],
+              : 'Test fresh. Single-sided tests: log your weaker side.',
           inputType: InputType.multiQuestion,
           subQuestions: [
             for (final test
@@ -606,30 +620,70 @@ class OnboardingData {
                 inputType: InputType.inlineSlider,
                 min: 0,
                 max: test.max,
-                suffixText: test.unit,
+                suffixText: test.unit == '% BW' ? '%' : test.unit,
               ),
           ],
         ),
     ];
   }
 
-  static OnboardingQuestion _calDaysFor(CalLevel level) => OnboardingQuestion(
-    id: 'cal_days',
-    title: 'Training Days',
+  static final OnboardingQuestion _calAltTests = OnboardingQuestion(
+    id: 'cal_test_alt',
+    title: 'Alternative Tests',
     subtitle:
-        'You placed at ${level.label} · ${level.focus}: ${level.sessions} '
-        'sessions a week, ${level.minuteRange}. Pick ${level.sessions} days, '
-        'ideally not back-to-back. Fewer days moves you to the level that '
-        'fits.',
+        'Push-ups and pull-ups are relative-strength tests. With a higher '
+        'bodyweight or no pull-up bar these count toward the Beginner gates.',
+    inputType: InputType.multiQuestion,
+    subQuestions: [
+      for (final alt in CalisthenicsPlacement.altGates)
+        OnboardingQuestion(
+          id: alt.id,
+          title: alt.shortName,
+          inputType: InputType.inlineSlider,
+          min: 0,
+          max: alt.max,
+          suffixText: alt.unit,
+        ),
+    ],
+  );
+
+  static OnboardingQuestion _calDaysFor(CalProgram program) =>
+      OnboardingQuestion(
+        id: 'cal_days',
+        title: 'Training Days',
+        subtitle:
+            'You placed at ${program.level.title}: ${program.id} '
+            '${program.name}, ${program.sessionsPerWeek} sessions a week, '
+            '${program.sessionLength}. Pick ${program.sessionsPerWeek} days, '
+            'ideally not back-to-back. Fewer days moves you to the program '
+            'that fits.',
+        inputType: InputType.multiSelect,
+        options: const [
+          QuestionOption(title: 'Monday'),
+          QuestionOption(title: 'Tuesday'),
+          QuestionOption(title: 'Wednesday'),
+          QuestionOption(title: 'Thursday'),
+          QuestionOption(title: 'Friday'),
+          QuestionOption(title: 'Saturday'),
+          QuestionOption(title: 'Sunday'),
+        ],
+      );
+
+  static const OnboardingQuestion _calHealth = OnboardingQuestion(
+    id: 'cal_health',
+    title: 'Health Readiness',
+    subtitle:
+        'Screen S0. Do any of these apply? If so, WAVE keeps you to walking, '
+        'mobility and gentle work until a doctor clears you.',
     inputType: InputType.multiSelect,
-    options: const [
-      QuestionOption(title: 'Monday'),
-      QuestionOption(title: 'Tuesday'),
-      QuestionOption(title: 'Wednesday'),
-      QuestionOption(title: 'Thursday'),
-      QuestionOption(title: 'Friday'),
-      QuestionOption(title: 'Saturday'),
-      QuestionOption(title: 'Sunday'),
+    options: [
+      QuestionOption(title: 'None', description: 'None of these apply'),
+      QuestionOption(title: 'Chest pain or pressure with activity'),
+      QuestionOption(title: 'Fainting or dizziness'),
+      QuestionOption(title: 'Heart or blood-pressure condition'),
+      QuestionOption(title: 'Recent surgery'),
+      QuestionOption(title: 'Pregnant or postpartum'),
+      QuestionOption(title: 'A doctor advised against exercise'),
     ],
   );
 
@@ -662,25 +716,42 @@ class OnboardingData {
     ],
   );
 
-  static const OnboardingQuestion _calSkillGoals = OnboardingQuestion(
-    id: 'cal_skill_goals',
-    title: 'Skill Goals',
-    subtitle: 'What skills do you want to unlock next?',
-    inputType: InputType.multiSelect,
+  static final List<QuestionOption> _calSkillOptions = [
+    for (final skill in CalisthenicsLibrary.skills)
+      if (CalisthenicsSkillSlots.isSlotEligible(skill.id))
+        QuestionOption(
+          title: skill.name,
+          description: 'Tier ${skill.tier}/10 · ${skill.levelsCovered}',
+        ),
+  ];
+
+  static final OnboardingQuestion _calPrimarySkill = OnboardingQuestion(
+    id: 'cal_primary_skill',
+    title: 'Primary Skill',
+    subtitle:
+        'Pick ONE skill to prioritise: it gets two skill slots a week. '
+        'Locked or not-yet-ready skills wait on the safe default.',
+    inputType: InputType.singleSelect,
+    options: _calSkillOptions,
+  );
+
+  static final OnboardingQuestion _calSecondarySkill = OnboardingQuestion(
+    id: 'cal_secondary_skill',
+    title: 'Secondary Skill',
+    subtitle: 'Optional: one more skill for one slot a week.',
+    inputType: InputType.singleSelect,
     options: [
-      QuestionOption(title: 'L-Sit'),
-      QuestionOption(title: 'Handstand'),
-      QuestionOption(title: 'Muscle-Up'),
-      QuestionOption(title: 'Front Lever'),
-      QuestionOption(title: 'Planche'),
-      QuestionOption(title: 'Human Flag'),
+      const QuestionOption(title: 'None', description: 'Primary only'),
+      ..._calSkillOptions,
     ],
   );
 
   static const OnboardingQuestion _calEquipment = OnboardingQuestion(
     id: 'cal_equipment',
     title: 'Equipment',
-    subtitle: 'What calisthenics equipment do you have access to?',
+    subtitle:
+        'What calisthenics equipment do you have access to? A wall, floor, '
+        'mat and a sturdy bench or table are assumed.',
     inputType: InputType.multiSelectPill,
     options: [
       QuestionOption(title: 'Pull-up Bar'),
@@ -688,6 +759,8 @@ class OnboardingData {
       QuestionOption(title: 'Bands'),
       QuestionOption(title: 'Parallettes'),
       QuestionOption(title: 'Dip Bars'),
+      QuestionOption(title: 'Low Bar'),
+      QuestionOption(title: 'Weight Vest / Belt'),
     ],
   );
 
@@ -706,16 +779,22 @@ class OnboardingData {
 
   static const OnboardingQuestion _calInjuries = OnboardingQuestion(
     id: 'cal_injuries',
-    title: 'Injuries / Limitations',
-    subtitle: 'Any joint issues we need to program around?',
+    title: 'Pain & Injury',
+    subtitle:
+        'Screen S7. Any joint pain of 3/10 or more in the last 6 months, '
+        'current tendon pain or a diagnosed injury? WAVE regresses the skills '
+        'that load that joint.',
     inputType: InputType.multiSelectPill,
     options: [
       QuestionOption(title: 'None'),
-      QuestionOption(title: 'Knee'),
-      QuestionOption(title: 'Back'),
-      QuestionOption(title: 'Shoulder'),
-      QuestionOption(title: 'Elbow'),
       QuestionOption(title: 'Wrist'),
+      QuestionOption(title: 'Elbow'),
+      QuestionOption(title: 'Shoulder'),
+      QuestionOption(title: 'Neck'),
+      QuestionOption(title: 'Back'),
+      QuestionOption(title: 'Hip'),
+      QuestionOption(title: 'Knee'),
+      QuestionOption(title: 'Ankle'),
       QuestionOption(title: 'Other'),
     ],
   );

@@ -23,12 +23,14 @@ class ProgramDetailSheet extends StatelessWidget {
     this.onDelete,
     this.onStop,
     this.onCourse,
+    this.onRetest,
     this.onAddToday,
     this.isLocked = false,
   });
 
   static const String courseLabel = 'View course & asana library';
   static const String startLabel = 'Start program';
+  static const String retestLabel = 'Retest my gates';
   static const String unlockLabel = 'Unlock with Premium';
 
   static Future<void> show({
@@ -40,6 +42,7 @@ class ProgramDetailSheet extends StatelessWidget {
     VoidCallback? onDelete,
     VoidCallback? onStop,
     VoidCallback? onCourse,
+    VoidCallback? onRetest,
     ValueChanged<int>? onAddToday,
   }) {
     return showAppFloatingSheet<void>(
@@ -51,6 +54,7 @@ class ProgramDetailSheet extends StatelessWidget {
         onDelete: onDelete,
         onStop: onStop,
         onCourse: onCourse,
+        onRetest: onRetest,
         onAddToday: onAddToday,
         isLocked: isLocked,
       ),
@@ -63,6 +67,7 @@ class ProgramDetailSheet extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onStop;
   final VoidCallback? onCourse;
+  final VoidCallback? onRetest;
   final ValueChanged<int>? onAddToday;
   final bool isLocked;
 
@@ -73,18 +78,22 @@ class ProgramDetailSheet extends StatelessWidget {
     final onDelete = this.onDelete;
     final onStop = this.onStop;
     final onCourse = this.onCourse;
+    final onRetest = detail.canRetest ? this.onRetest : null;
     final onAddToday = detail.canAddToday ? this.onAddToday : null;
     final addTodayNote = detail.addTodayNote;
 
     return AppFloatingSheet(
       child: AppSheetPanel(
         title: detail.name,
+        eyebrow: detail.eyebrow,
         subtitle: detail.description,
         titleStyle: context.textTheme.headlineSmall,
+        isProminent: true,
         leading: ProgramLogoTile(
           imageUrl: detail.logo,
           isHighlighted: true,
           isWave: detail.isWave,
+          size: AppSizes.s72,
         ),
         closeButtonSize: AppSizes.s36,
         closeIconSize: AppSizes.s20,
@@ -97,6 +106,15 @@ class ProgramDetailSheet extends StatelessWidget {
             if (warning != null) ...[
               SizedBox(height: AppSpacing.lg),
               _ProgramWarningBox(message: warning),
+            ],
+            if (onRetest != null) ...[
+              SizedBox(height: AppSpacing.md),
+              PillButton(
+                variant: PillButtonVariant.outline,
+                label: retestLabel,
+                icon: Icons.fact_check_outlined,
+                onPressed: onRetest,
+              ),
             ],
             SizedBox(height: AppSpacing.xl2),
             SectionLabel(label: detail.scheduleLabel),
@@ -236,8 +254,6 @@ class _ScheduleRow extends StatelessWidget {
                 children: [
                   Text(
                     item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelLargeSemiBold.copyWith(
                       color: colors.textPrimary,
                     ),
@@ -245,8 +261,6 @@ class _ScheduleRow extends StatelessWidget {
                   SizedBox(height: AppSpacing.xxs),
                   Text(
                     item.detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySmallRegularTight.copyWith(
                       color: colors.textSecondary,
                     ),

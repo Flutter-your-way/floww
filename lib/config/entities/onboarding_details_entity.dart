@@ -1,4 +1,4 @@
-import 'package:floww/core/calisthenics/data/calisthenics_gates_data.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 import 'package:floww/core/onboarding/data/onboarding_data.dart';
 
@@ -217,28 +217,40 @@ class OnboardingCalisthenicsDetails {
     required this.injuries,
     this.gateResults = const {},
     this.placedLevel = 1,
+    this.programId = '',
+    this.healthFlags = const [],
+    this.primarySkill,
+    this.secondarySkill,
   });
 
   factory OnboardingCalisthenicsDetails.fromAnswers(
     Map<String, dynamic> answers,
   ) {
-    final results = CalisthenicsPlacement.resultsOf(answers);
-    final level = CalisthenicsPlacement.levelFor(results);
+    final profile = CalisthenicsProfileBuilder.profileOf(answers);
+    final results = profile.results;
+    final level = CalisthenicsPlacement.levelOfProfile(profile);
+    final program = CalisthenicsPlacement.programFor(level);
+    final primary = profile.primarySkill;
+    final secondary = profile.secondarySkill;
     return OnboardingCalisthenicsDetails(
       experienceLevel: level.experience,
-      bodyweightKg: (answers['cal_bodyweight'] as num?)?.toDouble() ?? 0,
-      maxPushups: results[CalisthenicsGatesData.pushUps] ?? 0,
-      maxPullups: results[CalisthenicsGatesData.pullUps] ?? 0,
-      maxDips: results[CalisthenicsGatesData.dips] ?? 0,
+      bodyweightKg: profile.bodyweightKg ?? 0,
+      maxPushups: results[CalisthenicsPlacement.pushUps] ?? 0,
+      maxPullups: results[CalisthenicsPlacement.pullUps] ?? 0,
+      maxDips: results[CalisthenicsPlacement.dips] ?? 0,
       currentSkills: _stringList(answers['cal_skills']),
-      skillGoals: _stringList(answers['cal_skill_goals']),
+      skillGoals: [?primary, ?secondary],
       equipment: _stringList(answers['cal_equipment']),
       trainingDays: _stringList(answers['cal_days']),
-      workoutDuration: '${level.minutes} min',
+      workoutDuration: '${program.minutes} min',
       preferredWorkoutTime: answers['cal_workout_time'] as String? ?? '',
       injuries: _stringList(answers['cal_injuries']),
       gateResults: results,
-      placedLevel: level.number,
+      placedLevel: level.order,
+      programId: program.id,
+      healthFlags: profile.healthFlags,
+      primarySkill: primary,
+      secondarySkill: secondary,
     );
   }
 
@@ -256,6 +268,10 @@ class OnboardingCalisthenicsDetails {
   final List<String> injuries;
   final Map<String, double> gateResults;
   final int placedLevel;
+  final String programId;
+  final List<String> healthFlags;
+  final String? primarySkill;
+  final String? secondarySkill;
 
   factory OnboardingCalisthenicsDetails.fromJson(Map<String, dynamic> json) =>
       OnboardingCalisthenicsDetails(
@@ -271,6 +287,10 @@ class OnboardingCalisthenicsDetails {
                 entry.key: (entry.value as num).toDouble(),
         },
         placedLevel: (json['placedLevel'] as num? ?? 1).toInt(),
+        programId: json['programId'] as String? ?? '',
+        healthFlags: _stringList(json['healthFlags']),
+        primarySkill: json['primarySkill'] as String?,
+        secondarySkill: json['secondarySkill'] as String?,
         currentSkills: _stringList(json['currentSkills']),
         skillGoals: _stringList(json['skillGoals']),
         equipment: _stringList(json['equipment']),
@@ -295,6 +315,10 @@ class OnboardingCalisthenicsDetails {
     'injuries': injuries,
     'gateResults': gateResults,
     'placedLevel': placedLevel,
+    'programId': programId,
+    'healthFlags': healthFlags,
+    'primarySkill': primarySkill,
+    'secondarySkill': secondarySkill,
   };
 }
 
@@ -514,8 +538,8 @@ class OnboardingDetailsEntity {
         trainingTypes: trainingTypes,
         experienceLevel: switch (trainingTypes.first) {
           'Gym' => answers['gym_experience'] as String?,
-          'Calisthenics' => CalisthenicsPlacement.levelFor(
-            CalisthenicsPlacement.resultsOf(answers),
+          'Calisthenics' => CalisthenicsPlacement.levelOfProfile(
+            CalisthenicsProfileBuilder.profileOf(answers),
           ).experience,
           'Yoga' => answers['yoga_experience'] as String?,
           _ => null,

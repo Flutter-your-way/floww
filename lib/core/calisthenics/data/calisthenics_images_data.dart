@@ -1,112 +1,96 @@
 import 'package:floww/config/constants/app_images.dart';
+import 'package:floww/core/calisthenics/models/cal_exercise.dart';
+import 'package:floww/core/calisthenics/models/cal_taxonomy.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 
 class CalisthenicsImagesData {
   CalisthenicsImagesData._();
 
-  static String? of(String moveId) => _byMove[moveId];
+  static const String drillPrefix = 'cal-wu-';
 
-  static bool isStandIn(String moveId) => _byMove.containsKey(moveId);
+  static bool isStandIn(String id) =>
+      CalisthenicsLibrary.exercise(id) != null || id.startsWith(drillPrefix);
 
-  static const Map<String, String> _byMove = {
-    'archer-push-up': AppImages.pushUp,
-    'decline-push-up': AppImages.pushUp,
-    'high-incline-push-up': AppImages.pushUp,
-    'low-incline-push-up': AppImages.pushUp,
-    'negative-push-up': AppImages.pushUp,
-    'one-arm-push-up': AppImages.pushUp,
-    'wall-push-up': AppImages.pushUp,
-    'weighted-push-up': AppImages.pushUp,
-    'pseudo-planche-push-up': AppImages.pushUp,
-    'scapular-push-up': AppImages.pushUp,
-    'planche-lean': AppImages.pushUp,
-    'planche-push-up': AppImages.pushUp,
-    'tuck-planche': AppImages.pushUp,
-    'adv-tuck-planche': AppImages.pushUp,
-    'straddle-planche': AppImages.pushUp,
-    'full-planche': AppImages.pushUp,
-    'ring-triceps-extension': AppImages.pushUp,
-    'elevated-pike-push-up': AppImages.pikePushUp,
-    'wall-handstand': AppImages.pikePushUp,
-    'wall-hspu': AppImages.pikePushUp,
-    'wall-hspu-negative': AppImages.pikePushUp,
-    'deficit-hspu': AppImages.pikePushUp,
-    'freestanding-handstand': AppImages.pikePushUp,
-    'freestanding-hspu': AppImages.pikePushUp,
-    'archer-pull-up': AppImages.pullUp,
-    'band-assisted-pull-up': AppImages.pullUp,
-    'chin-up': AppImages.pullUp,
-    'negative-pull-up': AppImages.pullUp,
-    'one-arm-chin-up': AppImages.pullUp,
-    'typewriter-pull-up': AppImages.pullUp,
-    'weighted-chin-up': AppImages.pullUp,
-    'weighted-pull-up': AppImages.pullUp,
-    'wide-grip-pull-up': AppImages.pullUp,
-    'muscle-up': AppImages.pullUp,
-    'scapular-pull-up': AppImages.pullUp,
-    'dead-hang': AppImages.pullUp,
-    'tuck-front-lever': AppImages.pullUp,
-    'adv-tuck-front-lever': AppImages.pullUp,
-    'straddle-front-lever': AppImages.pullUp,
-    'full-front-lever': AppImages.pullUp,
-    'front-lever-raise': AppImages.pullUp,
-    'front-lever-row': AppImages.pullUp,
-    'tuck-back-lever': AppImages.pullUp,
-    'back-lever': AppImages.pullUp,
-    'tuck-human-flag': AppImages.pullUp,
-    'straddle-human-flag': AppImages.pullUp,
-    'human-flag': AppImages.pullUp,
-    'bent-knee-inverted-row': AppImages.invertedRow,
-    'feet-elevated-row': AppImages.invertedRow,
-    'incline-row': AppImages.invertedRow,
-    'ring-row': AppImages.invertedRow,
-    'wide-inverted-row': AppImages.invertedRow,
-    'ring-biceps-curl': AppImages.invertedRow,
-    'hanging-knee-raise': AppImages.hangingLegRaise,
-    'hanging-l-sit-raise': AppImages.hangingLegRaise,
-    'toes-to-bar': AppImages.hangingLegRaise,
-    'bench-dip': AppImages.parallelBarDip,
-    'dip-negative': AppImages.parallelBarDip,
-    'ring-dip': AppImages.parallelBarDip,
-    'weighted-dip': AppImages.parallelBarDip,
-    'ring-support-hold': AppImages.parallelBarDip,
-    'l-sit': AppImages.parallelBarDip,
-    'tuck-l-sit': AppImages.parallelBarDip,
-    'hollow-body-hold': AppImages.deadBug,
-    'hollow-body-rock': AppImages.deadBug,
-    'tuck-hollow-hold': AppImages.deadBug,
-    'dragon-flag': AppImages.deadBug,
-    'dragon-flag-negative': AppImages.deadBug,
-    'v-sit': AppImages.deadBug,
-    'ab-wheel-rollout': AppImages.plank,
-    'side-plank': AppImages.plank,
-    'superman-raise': AppImages.plank,
-    'dynamic-bird-dog': AppImages.deadBug,
-    'pistol-squat': AppImages.bodyweightSquat,
-    'assisted-pistol-squat': AppImages.bodyweightSquat,
-    'weighted-pistol-squat': AppImages.bodyweightSquat,
-    'shrimp-squat': AppImages.bodyweightSquat,
-    'box-squat': AppImages.bodyweightSquat,
-    'bulgarian-split-squat': AppImages.walkingLunges,
-    'weighted-bulgarian-split-squat': AppImages.walkingLunges,
-    'reverse-lunge': AppImages.walkingLunges,
-    'step-up': AppImages.walkingLunges,
-    'single-leg-rdl': AppImages.romanianDeadlift,
-    'nordic-curl': AppImages.romanianDeadlift,
-    'nordic-curl-negative': AppImages.romanianDeadlift,
-    'weighted-nordic-curl': AppImages.romanianDeadlift,
-    'single-leg-glute-bridge': AppImages.gluteBridge,
-    'bodyweight-calf-raise': AppImages.standingCalfRaise,
-    'single-leg-calf-raise': AppImages.standingCalfRaise,
-    'box-jump': AppImages.burpee,
-    'single-leg-box-jump': AppImages.burpee,
-    'jumping-jacks': AppImages.burpee,
-    'prone-ytw': AppImages.bandPullApart,
-    'banded-external-rotation': AppImages.bandPullApart,
-    'shoulder-cars': AppImages.bandPullApart,
-    'worlds-greatest-stretch': AppImages.warriorTwo,
-    'wrist-rocks': AppImages.catCow,
-    'ankle-rocks': AppImages.standingCalfRaise,
-    'doorway-chest-stretch': AppImages.cobraPose,
-    'downshift-breathing': AppImages.seatedMeditation,
-  };
+  static String? of(String id) {
+    final exercise = CalisthenicsLibrary.exercise(id);
+    if (exercise != null) return _ofExercise(exercise);
+    if (!id.startsWith(drillPrefix)) return null;
+    final name = id.substring(drillPrefix.length);
+    if (name.contains('breath')) return AppImages.seatedMeditation;
+    if (name.contains('cat-cow')) return AppImages.catCow;
+    if (name.contains('stretch') || name.contains('pose')) {
+      return AppImages.cobraPose;
+    }
+    if (name.contains('squat')) return AppImages.bodyweightSquat;
+    if (name.contains('bridge')) return AppImages.gluteBridge;
+    if (name.contains('dead-bug')) return AppImages.deadBug;
+    if (name.contains('pull-apart')) return AppImages.bandPullApart;
+    if (name.contains('push-up')) return AppImages.pushUp;
+    if (name.contains('hang') || name.contains('pull-up')) {
+      return AppImages.pullUp;
+    }
+    return null;
+  }
+
+  static String _ofExercise(CalExercise exercise) {
+    final name = exercise.name.toLowerCase();
+    final sub = exercise.subPattern;
+    if (name.contains('dip')) return AppImages.parallelBarDip;
+    if (name.contains('pike') ||
+        name.contains('handstand') ||
+        name.contains('hspu') ||
+        sub == 'Handstand' ||
+        sub == 'Vertical push') {
+      return AppImages.pikePushUp;
+    }
+    if (sub == 'Planche' || sub == 'Horizontal push') return AppImages.pushUp;
+    if (sub == 'Horizontal pull' || name.contains('row')) {
+      return AppImages.invertedRow;
+    }
+    if (const {
+      'Vertical pull',
+      'Front lever',
+      'Back lever',
+      'Inverted hang',
+      'Bar swings',
+      'Human flag',
+    }.contains(sub)) {
+      return AppImages.pullUp;
+    }
+    if (sub == 'Squat / lunge' || sub == 'Frontal-plane legs') {
+      return name.contains('lunge') ||
+              name.contains('step-up') ||
+              name.contains('split')
+          ? AppImages.walkingLunges
+          : AppImages.bodyweightSquat;
+    }
+    if (sub == 'Hinge / posterior chain') {
+      return name.contains('bridge') || name.contains('thrust')
+          ? AppImages.gluteBridge
+          : AppImages.romanianDeadlift;
+    }
+    if (sub == 'Calf') return AppImages.standingCalfRaise;
+    if (sub == 'Power / plyometric') return AppImages.burpee;
+    if (sub == 'Scapular / prehab' || sub == 'Wrist / forearm') {
+      return AppImages.bandPullApart;
+    }
+    if (sub == 'Mobility' || sub == 'Tumbling / rolls') return AppImages.catCow;
+    if (sub == 'Compression' || name.contains('l-sit')) {
+      return AppImages.hangingLegRaise;
+    }
+    if (sub == 'Arm balance') return AppImages.plank;
+    return switch (exercise.category) {
+      CalCategory.core =>
+        name.contains('plank')
+            ? AppImages.plank
+            : name.contains('hanging')
+            ? AppImages.hangingLegRaise
+            : AppImages.deadBug,
+      CalCategory.conditioning => AppImages.burpee,
+      CalCategory.pull => AppImages.pullUp,
+      CalCategory.push => AppImages.pushUp,
+      CalCategory.legs => AppImages.bodyweightSquat,
+      _ => AppImages.plank,
+    };
+  }
 }

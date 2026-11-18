@@ -3,7 +3,9 @@ enum CalGear {
   rings('Rings'),
   bands('Bands'),
   parallettes('Parallettes'),
-  dipBars('Dip Bars');
+  dipBars('Dip Bars'),
+  lowBar('Low Bar'),
+  weightVest('Weight Vest / Belt');
 
   const CalGear(this.label);
 
@@ -16,4 +18,7 @@ enum CalGear {
         if (owned.contains(gear.label.toLowerCase())) gear,
     };
   }
+
+  static bool meets(List<Set<CalGear>> needs, Set<CalGear> owned) =>
+      needs.every((anyOf) => anyOf.any(owned.contains));
 }

@@ -65,9 +65,9 @@ const trainingLine = (details: DocumentData): string | null => {
 
   if (Object.keys(cal).length > 0) {
     return line("Calisthenics", [
-      amount(cal.placedLevel) &&
-        "placed at Calisthenics Training System Level " +
-          `${amount(cal.placedLevel)} (80% gate rule)`,
+      text(cal.programId) &&
+        `placed in program ${text(cal.programId)} (80% gate rule)`,
+      text(cal.primarySkill) && `primary skill ${text(cal.primarySkill)}`,
       text(cal.experienceLevel),
       amount(cal.maxPushups) && `${amount(cal.maxPushups)} pushups`,
       amount(cal.maxPullups) && `${amount(cal.maxPullups)} pullups`,

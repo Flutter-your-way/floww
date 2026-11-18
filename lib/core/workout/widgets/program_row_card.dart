@@ -56,8 +56,6 @@ class ProgramRowCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             program.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: AppTypography.heading4SemiBold.copyWith(
                               color: colors.textPrimary,
                             ),
@@ -85,8 +83,6 @@ class ProgramRowCard extends StatelessWidget {
                     SizedBox(height: AppSpacing.xs),
                     Text(
                       program.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmallRegularTight.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -106,8 +102,6 @@ class ProgramRowCard extends StatelessWidget {
                   children: [
                     Text(
                       program.metaLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelSmallMedium.copyWith(
                         color: colors.textPrimary,
                       ),
@@ -115,8 +109,6 @@ class ProgramRowCard extends StatelessWidget {
                     SizedBox(height: AppSpacing.xxs),
                     Text(
                       program.scheduleLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelSmallMedium.copyWith(
                         color: colors.textMuted,
                       ),

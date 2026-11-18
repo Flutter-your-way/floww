@@ -1,5 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
+import 'package:floww/core/calisthenics/view_models/calisthenics_hub_view_model.dart';
+import 'package:floww/core/calisthenics/views/cal_skill_detail_view.dart';
+import 'package:floww/core/calisthenics/views/calisthenics_hub_view.dart';
 import 'package:floww/core/workout/models/active_workout_args.dart';
 import 'package:floww/core/workout/models/todays_workout_args.dart';
 import 'package:floww/core/workout/models/program_start_config.dart';
@@ -93,6 +97,7 @@ import 'package:floww/core/settings/view_models/wave_memory_view_model.dart';
 import 'package:floww/core/settings/views/wave_memory_view.dart';
 import 'package:floww/core/wave/services/wave_memory_service.dart';
 import 'package:floww/core/settings/views/units_view.dart';
+import 'package:floww/core/workout/view_models/exercise_library_view_model.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_plan_generator_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
@@ -326,6 +331,36 @@ class AppRouterConfig {
               YogaCourseService(),
             )..load(),
             child: const YogaCourseView(),
+          ),
+        );
+      case AppRouter.calisthenicsHub:
+        final hubArgs = settings.arguments is CalHubArgs
+            ? settings.arguments as CalHubArgs
+            : const CalHubArgs();
+        return MaterialPageRoute<CalPathwayDecision>(
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => CalisthenicsHubViewModel(hubArgs),
+            child: const CalisthenicsHubView(),
+          ),
+        );
+      case AppRouter.calisthenicsSkill:
+        final skillArgs = settings.arguments as CalSkillArgs;
+        return MaterialPageRoute(
+          builder: (_) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider(
+                create: (_) => CalisthenicsHubViewModel(
+                  CalHubArgs(courseId: skillArgs.courseId),
+                ),
+              ),
+              ChangeNotifierProvider(
+                create: (_) => ExerciseLibraryViewModel(
+                  WorkoutCatalogService(),
+                  WorkoutSessionService(),
+                ),
+              ),
+            ],
+            child: CalSkillDetailView(skillId: skillArgs.skillId),
           ),
         );
       case AppRouter.programEditor:

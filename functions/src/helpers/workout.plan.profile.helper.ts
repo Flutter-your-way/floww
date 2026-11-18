@@ -2,8 +2,12 @@ import {DocumentData} from "firebase-admin/firestore";
 import {clamp, listOf, numberOf, recordOf} from "../common/utils";
 import {ProgramGoalId} from "../models/workout.plan.model";
 import {
-  CALISTHENICS_LEVELS,
-  CalLevelSpec,
+  CALISTHENICS_EXPERIENCE,
+  CALISTHENICS_LEGACY_LEVELS,
+  CALISTHENICS_LEVEL_COUNT,
+  CALISTHENICS_START_PROGRAMS,
+  CalProgramSpec,
+  calisthenicsProgramOf,
 } from "../constants/calisthenics.constants";
 
 export type TrainingType = "Gym" | "Calisthenics" | "Yoga";
@@ -60,6 +64,7 @@ export interface PlanProfile {
   pushIntensity: string;
   recoverySpeed: string;
   calLevel: number;
+  calProgramId: string;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -234,21 +239,28 @@ const placedLevelOf = (
   level: PlanProfile["level"],
 ): number => {
   const placed = Math.round(numberOf(section.placedLevel));
-  if (placed >= 1 && placed <= CALISTHENICS_LEVELS.length) return placed;
-  if (level === "Advanced") return 3;
-  return level === "Intermediate" ? 2 : 1;
+  const isCurrent = textOf(section.programId) !== "";
+  if (isCurrent && placed >= 1 && placed <= CALISTHENICS_LEVEL_COUNT) {
+    return placed;
+  }
+  const legacy = CALISTHENICS_LEGACY_LEVELS[placed];
+  if (legacy) return legacy;
+  if (level === "Advanced") return 4;
+  return level === "Intermediate" ? 3 : 1;
 };
 
 export const fittingLevelOf = (
   placed: number,
   days: number,
-): CalLevelSpec => {
-  let spec = CALISTHENICS_LEVELS[clamp(placed, 1,
-    CALISTHENICS_LEVELS.length) - 1];
-  while (spec.number > 1 && spec.sessions > days) {
-    spec = CALISTHENICS_LEVELS[spec.number - 2];
+): {order: number; program: CalProgramSpec} => {
+  let order = clamp(placed, 1, CALISTHENICS_LEVEL_COUNT);
+  let program = calisthenicsProgramOf(CALISTHENICS_START_PROGRAMS[order]);
+  while (order > 1 && program && program.sessionsPerWeek > days) {
+    order -= 1;
+    program = calisthenicsProgramOf(CALISTHENICS_START_PROGRAMS[order]);
   }
-  return spec;
+  if (!program) throw new Error("Unknown calisthenics program");
+  return {order, program};
 };
 
 const spreadDays = (weekdays: number[], count: number): number[] =>
@@ -273,7 +285,7 @@ export const planProfileOf = (details: DocumentData): PlanProfile => {
     fittingLevelOf(placedLevelOf(section, level), chosenDays.length) :
     null;
   const weekdays = calSpec ?
-    spreadDays(chosenDays, calSpec.sessions) :
+    spreadDays(chosenDays, calSpec.program.sessionsPerWeek) :
     chosenDays;
   const primaryGoal = textOf(goals.primaryGoal);
   const goal = goalOf(type, section, primaryGoal);
@@ -281,10 +293,12 @@ export const planProfileOf = (details: DocumentData): PlanProfile => {
   return {
     firstName: textOf(recordOf(details.profile).name).split(/\s+/)[0] || "",
     trainingType: type,
-    level: calSpec?.experience ?? level,
+    level: calSpec ?
+      levelOf(CALISTHENICS_EXPERIENCE[calSpec.order]) :
+      level,
     weekdays,
-    sessionMinutes: calSpec?.minutes ?? minutesOf(section.workoutDuration ??
-      section.practiceDuration),
+    sessionMinutes: calSpec?.program.minutes ??
+      minutesOf(section.workoutDuration ?? section.practiceDuration),
     goal,
     goalLabel: GOAL_LABELS[goal],
     primaryGoal,
@@ -302,7 +316,8 @@ export const planProfileOf = (details: DocumentData): PlanProfile => {
     maxDips: numberOf(section.maxDips),
     pushIntensity: textOf(floState.pushIntensity),
     recoverySpeed: textOf(floState.recoverySpeed),
-    calLevel: calSpec?.number ?? 0,
+    calLevel: calSpec?.order ?? 0,
+    calProgramId: calSpec?.program.id ?? "",
   };
 };
 

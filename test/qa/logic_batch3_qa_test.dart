@@ -1,8 +1,9 @@
 import 'package:floww/config/entities/user_model.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/auth/view_models/auth_view_model.dart';
-import 'package:floww/core/calisthenics/data/calisthenics_ladders_data.dart';
-import 'package:floww/core/calisthenics/models/cal_gear.dart';
+import 'package:floww/core/calisthenics/data/generated/cal_routines_data.dart';
+import 'package:floww/core/calisthenics/data/generated/cal_sessions_data.dart';
+import 'package:floww/core/calisthenics/data/generated/cal_skills_data.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
 import 'package:floww/core/onboarding/providers/onboarding_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,22 +95,17 @@ void main() {
     });
   });
 
-  group('CAL-04 every ladder move resolves', () {
-    test('with no equipment and with all equipment', () {
-      final unresolved = <String>[];
-      for (final gear in [<CalGear>{}, CalGear.values.toSet()]) {
-        for (final ladder in CalisthenicsLaddersData.all) {
-          for (final step in ladder.steps) {
-            final move = CalisthenicsPlanMapper.resolveMove(step.moveId, gear);
-            if (move == null) {
-              unresolved.add('${ladder.id}/${step.moveId} gear=${gear.length}');
-            } else if (CalisthenicsPlanMapper.exerciseOf(move, const {}) ==
-                null) {
-              unresolved.add('${ladder.id}/$move has no catalog entry');
-            }
-          }
-        }
-      }
+  group('CAL-04 every calisthenics move resolves to a catalog entry', () {
+    test('session rows, skill stages and warm-up drills', () {
+      final ids = {
+        for (final row in CalSessionsData.rows) row.exerciseId,
+        for (final stage in CalSkillsData.stages) stage.exerciseId,
+        for (final drill in CalRoutinesData.drills) drill.id,
+      };
+      final unresolved = [
+        for (final id in ids)
+          if (CalisthenicsPlanMapper.exerciseOf(id, const {}) == null) id,
+      ];
       expect(unresolved, isEmpty, reason: unresolved.take(8).join('\n'));
     });
   });

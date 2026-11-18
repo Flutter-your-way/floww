@@ -3,39 +3,36 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/widgets/cards/app_card.dart';
-import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
-import 'package:floww/core/calisthenics/widgets/cal_ladder_card.dart';
+import 'package:floww/core/calisthenics/widgets/cal_hub_tile_card.dart';
 import 'package:floww/core/calisthenics/widgets/cal_principles_hero_card.dart';
+import 'package:floww/core/calisthenics/widgets/cal_routine_card.dart';
 
 class CalisthenicsLibrarySection extends StatelessWidget {
   const CalisthenicsLibrarySection({
     super.key,
-    required this.levelLabel,
-    required this.ladders,
-    required this.warmUp,
-    required this.coolDown,
+    required this.overview,
     required this.principlesTitle,
     required this.principlesSummary,
     required this.showPrinciplesBadge,
     required this.onOpenPrinciples,
+    required this.onOpenSection,
     required this.onOpenMove,
   });
 
-  final String levelLabel;
-  final List<CalLadderItem> ladders;
-  final List<CalRoutineItem> warmUp;
-  final List<CalRoutineItem> coolDown;
+  final CalLibraryOverview overview;
   final String principlesTitle;
   final String principlesSummary;
   final bool showPrinciplesBadge;
   final VoidCallback onOpenPrinciples;
+  final ValueChanged<CalHubSection> onOpenSection;
   final ValueChanged<String> onOpenMove;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,87 +43,46 @@ class CalisthenicsLibrarySection extends StatelessWidget {
           onOpen: onOpenPrinciples,
         ),
         SizedBox(height: AppSpacing.xl),
-        const SectionLabel(label: 'Progressions'),
-        SizedBox(height: AppSpacing.md),
+        SectionLabel(label: overview.programTitle),
+        SizedBox(height: AppSpacing.xs),
         Text(
-          'Highlighted steps are the $levelLabel standards.',
+          overview.programSubtitle,
           style: AppTypography.bodySmallRegularTight.copyWith(
-            color: context.colors.textSecondary,
+            color: colors.textSecondary,
           ),
         ),
-        for (final ladder in ladders) ...[
+        for (final tile in overview.tiles) ...[
           SizedBox(height: AppSpacing.lg),
-          CalLadderCard(ladder: ladder, onOpen: onOpenMove),
+          CalHubTileCard(tile: tile, onOpen: onOpenSection),
         ],
+        SizedBox(height: AppSpacing.lg),
+        CalHubTileCard(
+          tile: const CalHubTileItem(
+            section: CalHubSection.program,
+            title: 'Calisthenics hub',
+            subtitle:
+                'Pathway, conditioning, adaptations and the science behind '
+                'every rule.',
+          ),
+          onOpen: onOpenSection,
+        ),
         SizedBox(height: AppSpacing.xl3),
-        _RoutineCard(
+        SectionLabel(label: '${overview.dayName} · day routine'),
+        SizedBox(height: AppSpacing.lg),
+        CalRoutineCard(
           title: 'Warm-up',
           icon: Icons.local_fire_department_outlined,
-          items: warmUp,
+          items: overview.warmUp,
           onOpen: onOpenMove,
         ),
         SizedBox(height: AppSpacing.lg),
-        _RoutineCard(
+        CalRoutineCard(
           title: 'Cooldown',
           icon: Icons.spa_outlined,
-          items: coolDown,
+          items: overview.coolDown,
           onOpen: onOpenMove,
         ),
       ],
-    );
-  }
-}
-
-class _RoutineCard extends StatelessWidget {
-  const _RoutineCard({
-    required this.title,
-    required this.icon,
-    required this.items,
-    required this.onOpen,
-  });
-
-  final String title;
-  final IconData icon;
-  final List<CalRoutineItem> items;
-  final ValueChanged<String> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardHeader(title: title, icon: icon, iconColor: colors.primary),
-          for (final item in items) ...[
-            SizedBox(height: AppSpacing.lg),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onOpen(item.moveId),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.name,
-                    style: AppTypography.bodyMediumSemiBold.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    item.detail,
-                    style: AppTypography.bodySmallRegularTight.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

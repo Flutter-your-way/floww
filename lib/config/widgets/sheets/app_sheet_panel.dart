@@ -11,6 +11,8 @@ class AppSheetPanel extends StatelessWidget {
     required this.body,
     this.footer,
     this.subtitle,
+    this.eyebrow,
+    this.isProminent = false,
     this.icon,
     this.leading,
     this.titleContent,
@@ -23,6 +25,8 @@ class AppSheetPanel extends StatelessWidget {
   final String title;
   final TextStyle? titleStyle;
   final String? subtitle;
+  final String? eyebrow;
+  final bool isProminent;
   final IconData? icon;
   final Widget? leading;
   final Widget? titleContent;
@@ -39,6 +43,40 @@ class AppSheetPanel extends StatelessWidget {
     final icon = this.icon;
     final leading = this.leading;
     final titleContent = this.titleContent;
+    final eyebrow = this.eyebrow;
+    final titleText = Text(
+      title,
+      style:
+          titleStyle ??
+          context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+    );
+    final closeButton = CircularHeaderButton(
+      icon: Icons.close_rounded,
+      size: closeButtonSize,
+      iconSize: closeIconSize,
+      backgroundColor: context.colors.backgroundPrimary,
+      onPressed: onClose,
+    );
+    final header = Row(
+      children: [
+        if (leading != null) ...[
+          leading,
+          SizedBox(width: AppSpacing.lg),
+        ] else if (icon != null) ...[
+          _SheetTitleBadge(icon: icon),
+          SizedBox(width: AppSpacing.md),
+        ],
+        Expanded(
+          child:
+              titleContent ??
+              (eyebrow == null
+                  ? titleText
+                  : _SheetEyebrowTitle(eyebrow: eyebrow, title: titleText)),
+        ),
+        SizedBox(width: AppSpacing.md),
+        closeButton,
+      ],
+    );
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
@@ -47,38 +85,9 @@ class AppSheetPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: AppSpacing.xl2),
-          Row(
-            children: [
-              if (leading != null) ...[
-                leading,
-                SizedBox(width: AppSpacing.lg),
-              ] else if (icon != null) ...[
-                _SheetTitleBadge(icon: icon),
-                SizedBox(width: AppSpacing.md),
-              ],
-              Expanded(
-                child:
-                    titleContent ??
-                    Text(
-                      title,
-                      style:
-                          titleStyle ??
-                          context.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-              ),
-              CircularHeaderButton(
-                icon: Icons.close_rounded,
-                size: closeButtonSize,
-                iconSize: closeIconSize,
-                backgroundColor: context.colors.backgroundPrimary,
-                onPressed: onClose,
-              ),
-            ],
-          ),
+          header,
           if (subtitle != null && titleContent == null) ...[
-            SizedBox(height: AppSpacing.xxs),
+            SizedBox(height: isProminent ? AppSpacing.lg : AppSpacing.xxs),
             Text(
               subtitle,
               style: context.textTheme.bodySmall?.copyWith(
@@ -87,12 +96,37 @@ class AppSheetPanel extends StatelessWidget {
               ),
             ),
           ],
-          SizedBox(height: AppSpacing.xl),
+          SizedBox(height: isProminent ? AppSpacing.lg : AppSpacing.xl),
           Flexible(child: SingleChildScrollView(child: body)),
           if (footer != null) ...[SizedBox(height: AppSpacing.xl), footer],
           SizedBox(height: AppSpacing.xl),
         ],
       ),
+    );
+  }
+}
+
+class _SheetEyebrowTitle extends StatelessWidget {
+  const _SheetEyebrowTitle({required this.eyebrow, required this.title});
+
+  final String eyebrow;
+  final Widget title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          eyebrow,
+          style: context.textTheme.labelSmall?.copyWith(
+            color: context.colors.primary,
+          ),
+        ),
+        SizedBox(height: AppSpacing.xs),
+        title,
+      ],
     );
   }
 }

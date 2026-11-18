@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/placeholders/app_error_card.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
 import 'package:floww/config/widgets/sheets/app_confirm_sheet.dart';
+import 'package:floww/core/calisthenics/widgets/cal_set_rating_card.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/view_models/active_workout_view_model.dart';
 import 'package:floww/core/workout/views/active_exercise_options_sheet.dart';
@@ -187,6 +188,19 @@ class ActiveWorkoutView extends StatelessWidget {
                             viewModel.adjustRest(steps);
                           },
                         ),
+                        if (viewModel.canRateLastSet) ...[
+                          SizedBox(height: AppSpacing.xl),
+                          CalSetRatingCard(
+                            form: viewModel.lastSetForm,
+                            pain: viewModel.lastSetPain,
+                            maxPain: ActiveWorkoutViewModel.maxPain,
+                            onForm: (form) {
+                              HapticManager.selection();
+                              viewModel.rateLastSet(form: form);
+                            },
+                            onPain: (pain) => viewModel.rateLastSet(pain: pain),
+                          ),
+                        ],
                       ],
                     )
                   : _ExerciseContent(

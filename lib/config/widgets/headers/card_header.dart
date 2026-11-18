@@ -39,20 +39,19 @@ class CardHeader extends StatelessWidget {
     final titleTrailing = this.titleTrailing;
     final trailingText = this.trailingText;
     final trailing = this.trailing;
+    final style =
+        titleStyle ??
+        AppTypography.heading4SemiBold.copyWith(
+          color: context.colors.textPrimary,
+        );
+    final fontSize = style.fontSize ?? AppSizes.s16;
+    final lineHeight = MediaQuery.textScalerOf(
+      context,
+    ).scale(fontSize * (style.height ?? 1));
     final titleRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(
-          child: Text(
-            title,
-            overflow: TextOverflow.ellipsis,
-            style:
-                titleStyle ??
-                AppTypography.heading4SemiBold.copyWith(
-                  color: context.colors.textPrimary,
-                ),
-          ),
-        ),
+        Flexible(child: Text(title, style: style)),
         if (titleTrailing != null) ...[
           SizedBox(width: AppSpacing.md),
           titleTrailing,
@@ -74,21 +73,27 @@ class CardHeader extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Row(
         children: [
-          if (leading != null) ...[
-            leading,
-            SizedBox(width: AppSpacing.md),
-          ] else if (icon != null) ...[
-            Icon(
-              icon,
-              color: iconColor ?? context.colors.primary,
-              size: iconSize ?? AppSizes.s20,
-            ),
-            SizedBox(width: AppSpacing.sm),
-          ],
+          if (leading != null) ...[leading, SizedBox(width: AppSpacing.md)],
           if (trailing != null || showChevron)
-            Expanded(child: titleRow)
+            Expanded(
+              child: _IconTitle(
+                icon: leading == null ? icon : null,
+                iconColor: iconColor ?? context.colors.primary,
+                iconSize: iconSize ?? AppSizes.s20,
+                lineHeight: lineHeight,
+                title: titleRow,
+              ),
+            )
           else
-            Flexible(child: titleRow),
+            Flexible(
+              child: _IconTitle(
+                icon: leading == null ? icon : null,
+                iconColor: iconColor ?? context.colors.primary,
+                iconSize: iconSize ?? AppSizes.s20,
+                lineHeight: lineHeight,
+                title: titleRow,
+              ),
+            ),
           if (trailing != null) ...[SizedBox(width: AppSpacing.md), trailing],
           if (showChevron)
             Icon(
@@ -98,6 +103,42 @@ class CardHeader extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _IconTitle extends StatelessWidget {
+  const _IconTitle({
+    required this.icon,
+    required this.iconColor,
+    required this.iconSize,
+    required this.lineHeight,
+    required this.title,
+  });
+
+  final IconData? icon;
+  final Color iconColor;
+  final double iconSize;
+  final double lineHeight;
+  final Widget title;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = this.icon;
+    if (icon == null) return title;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: lineHeight,
+          child: Center(
+            child: Icon(icon, color: iconColor, size: iconSize),
+          ),
+        ),
+        SizedBox(width: AppSpacing.sm),
+        Flexible(child: title),
+      ],
     );
   }
 }

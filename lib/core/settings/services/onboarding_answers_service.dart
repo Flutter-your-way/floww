@@ -138,7 +138,16 @@ class OnboardingAnswersService {
       }
     }
     put('cal_skills', _list(cal?['currentSkills']));
-    put('cal_skill_goals', _list(cal?['skillGoals']));
+    put('cal_health', _list(cal?['healthFlags']));
+    final skillGoals = _list(cal?['skillGoals']);
+    put(
+      'cal_primary_skill',
+      cal?['primarySkill'] ??
+          (skillGoals != null && skillGoals.isNotEmpty
+              ? skillGoals.first
+              : null),
+    );
+    put('cal_secondary_skill', cal?['secondarySkill']);
     put('cal_equipment', _list(cal?['equipment']));
     put('cal_days', _list(cal?['trainingDays']));
     put('cal_workout_time', cal?['preferredWorkoutTime']);

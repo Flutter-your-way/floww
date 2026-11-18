@@ -7,11 +7,10 @@ import {
 } from "../models/workout.plan.model";
 import {CatalogExercise, PlanProfile} from "./workout.plan.profile.helper";
 import {
-  CALISTHENICS_COOL_DOWN,
-  CALISTHENICS_LEVELS,
+  CALISTHENICS_LEVEL_NAMES,
   CALISTHENICS_RESERVE,
-  CALISTHENICS_SESSIONS,
-  CALISTHENICS_WARM_UP,
+  calisthenicsProgramOf,
+  calisthenicsTrainingDaysOf,
 } from "../constants/calisthenics.constants";
 
 type Slot =
@@ -406,22 +405,9 @@ const calisthenicsDaysOf = (
   profile: PlanProfile,
   allowed: Map<string, CatalogExercise>,
 ): PlannedDay[] => {
-  const spec = CALISTHENICS_LEVELS[profile.calLevel - 1];
-  const sessions = CALISTHENICS_SESSIONS[spec.number];
-  const prepOf = (
-    id: string,
-    section: WorkoutSection,
-  ): PlannedExercise[] => {
-    const exercise = allowed.get(id);
-    return exercise ? [{
-      exerciseId: id,
-      section,
-      sets: PREP_SETS,
-      reps: exercise.defaultReps,
-      restSeconds: PREP_REST_SECONDS,
-      repsInReserve: PREP_RESERVE,
-    }] : [];
-  };
+  const program = calisthenicsProgramOf(profile.calProgramId);
+  if (!program) return [];
+  const sessions = calisthenicsTrainingDaysOf(program);
   return profile.weekdays.map((weekday, index) => {
     const session = sessions[index % sessions.length];
     const seen = new Set<string>();
@@ -441,14 +427,10 @@ const calisthenicsDaysOf = (
     return {
       weekday,
       name: session.name,
-      focus: session.focus,
-      goal: session.goal,
-      durationMinutes: spec.minutes,
-      exercises: [
-        ...prepOf(CALISTHENICS_WARM_UP, "warm-up"),
-        ...main,
-        ...prepOf(CALISTHENICS_COOL_DOWN, "cool-down"),
-      ],
+      focus: program.name,
+      goal: `${program.id} · ${CALISTHENICS_LEVEL_NAMES[profile.calLevel]}`,
+      durationMinutes: program.minutes,
+      exercises: main,
     };
   });
 };
@@ -466,10 +448,11 @@ export const standardDaysOf = (
 };
 
 const calisthenicsDescriptionOf = (profile: PlanProfile): string => {
-  const spec = CALISTHENICS_LEVELS[profile.calLevel - 1];
-  return `Calisthenics Level ${spec.number} · ${spec.focus}: ` +
-    `${spec.weeks}-week block, ${profile.weekdays.length}x/week, ` +
-    `${spec.minutes}-minute sessions placed by your strength test.`;
+  const program = calisthenicsProgramOf(profile.calProgramId);
+  if (!program) return "Calisthenics program placed by your level gates.";
+  return `Calisthenics ${program.id} · ${program.name}: ` +
+    `${program.weeks}-week program, ${profile.weekdays.length}x/week, ` +
+    `${program.minutes}-minute sessions placed by your level gates.`;
 };
 
 export const standardDescriptionOf = (profile: PlanProfile): string => {

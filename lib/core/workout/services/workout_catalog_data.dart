@@ -14,7 +14,7 @@ import 'package:floww/core/yoga/services/yoga_catalog.dart';
 class WorkoutCatalogData {
   WorkoutCatalogData._();
 
-  static const int version = 10;
+  static const int version = 12;
 
   static final Map<String, String> _imageById = {
     for (final exercise in exercises)
@@ -2495,7 +2495,6 @@ class WorkoutCatalogData {
       ],
     ),
     ...CalisthenicsCatalog.programs,
-    ...WorkoutExtrasData.skills,
     ...WorkoutExtrasData.challenges,
   ];
 }

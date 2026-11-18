@@ -1,68 +1,54 @@
-import 'package:floww/core/calisthenics/data/calisthenics_program_data.dart';
-import 'package:floww/core/calisthenics/models/cal_level.dart';
-import 'package:floww/core/calisthenics/models/cal_slot.dart';
+import 'package:floww/core/calisthenics/models/cal_plan.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
-
-enum CalEntryKind {
-  warmUp('w', WorkoutSectionKind.warmUp),
-  main('m', WorkoutSectionKind.main),
-  coolDown('c', WorkoutSectionKind.coolDown);
-
-  const CalEntryKind(this.code, this.section);
-
-  final String code;
-  final WorkoutSectionKind section;
-
-  static CalEntryKind? fromCode(String code) {
-    for (final kind in values) {
-      if (kind.code == code) return kind;
-    }
-    return null;
-  }
-}
 
 class CalEntryKey {
   const CalEntryKey({
-    required this.level,
-    required this.session,
+    required this.programCode,
+    required this.day,
+    required this.week,
     required this.kind,
-    required this.index,
+    required this.seq,
   });
 
-  static final RegExp _pattern = RegExp(r'^cal(\d)-(\d+)-([wmc])(\d+)-');
+  static final RegExp _pattern = RegExp(
+    r'^cal-([a-z]{2}\d{2})-(\d+)-(\d+)-([wmc])(\d+)-',
+  );
 
-  final CalLevel level;
-  final int session;
-  final CalEntryKind kind;
-  final int index;
+  final String programCode;
+  final int day;
+  final int week;
+  final CalItemKind kind;
+  final int seq;
 
-  String idFor(String moveId) =>
-      'cal${level.number}-$session-${kind.code}$index-$moveId';
+  String get prefix => 'cal-$programCode-$day-$week-${kind.code}$seq-';
+
+  String idFor(String exerciseId) => '$prefix$exerciseId';
+
+  WorkoutSectionKind get section => switch (kind) {
+    CalItemKind.warmUp => WorkoutSectionKind.warmUp,
+    CalItemKind.main => WorkoutSectionKind.main,
+    CalItemKind.coolDown => WorkoutSectionKind.coolDown,
+  };
+
+  static CalEntryKey of(CalPlannedItem item) => CalEntryKey(
+    programCode: item.programId.replaceAll('-', '').toLowerCase(),
+    day: item.day,
+    week: item.week,
+    kind: item.kind,
+    seq: item.seq,
+  );
 
   static CalEntryKey? parse(String entryId) {
     final match = _pattern.firstMatch(entryId);
     if (match == null) return null;
-    final kind = CalEntryKind.fromCode(match.group(3)!);
+    final kind = CalItemKind.fromCode(match.group(4)!);
     if (kind == null) return null;
     return CalEntryKey(
-      level: CalLevel.of(int.parse(match.group(1)!)),
-      session: int.parse(match.group(2)!),
+      programCode: match.group(1)!,
+      day: int.parse(match.group(2)!),
+      week: int.parse(match.group(3)!),
       kind: kind,
-      index: int.parse(match.group(4)!),
+      seq: int.parse(match.group(5)!),
     );
-  }
-
-  CalSlot? get slot {
-    final slots = switch (kind) {
-      CalEntryKind.warmUp => CalisthenicsProgramData.warmUp,
-      CalEntryKind.coolDown => CalisthenicsProgramData.coolDown,
-      CalEntryKind.main => _sessionSlots,
-    };
-    return index < slots.length ? slots[index] : null;
-  }
-
-  List<CalSlot> get _sessionSlots {
-    final sessions = CalisthenicsProgramData.sessionsOf(level);
-    return session < sessions.length ? sessions[session].slots : const [];
   }
 }

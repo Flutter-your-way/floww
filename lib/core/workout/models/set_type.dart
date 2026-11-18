@@ -29,3 +29,21 @@ enum TrackingMode {
     orElse: () => TrackingMode.reps,
   );
 }
+
+enum SetForm {
+  clean('clean', 'Clean'),
+  ok('ok', 'OK'),
+  broke('broke', 'Broke');
+
+  const SetForm(this.id, this.label);
+
+  final String id;
+  final String label;
+
+  static SetForm? fromId(String? id) {
+    for (final form in values) {
+      if (form.id == id) return form;
+    }
+    return null;
+  }
+}

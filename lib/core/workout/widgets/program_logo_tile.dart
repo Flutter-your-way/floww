@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/images/app_photo_tile.dart';
 import 'package:floww/core/workout/widgets/wave_logo_tile.dart';
@@ -10,7 +11,10 @@ class ProgramLogoTile extends StatelessWidget {
     required this.imageUrl,
     this.isHighlighted = false,
     this.isWave = false,
+    this.size = AppSizes.s48,
   });
+
+  final double? size;
 
   final String imageUrl;
   final bool isHighlighted;
@@ -18,10 +22,11 @@ class ProgramLogoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isWave) return const WaveLogoTile();
+    if (isWave) return WaveLogoTile(size: size ?? AppSizes.s48);
     return AppPhotoTile(
       url: imageUrl,
       fallbackIcon: Icons.fitness_center,
+      size: size,
       borderColor: isHighlighted
           ? context.colors.borderAccent
           : context.colors.borderGlow,

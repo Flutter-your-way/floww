@@ -42,13 +42,14 @@ class ProgramArtwork {
 
   static const List<String> _byCalLevel = [
     AppImages.programHomePhoto,
+    AppImages.programHomePhoto,
     AppImages.programFullBodyPhoto,
     AppImages.programSplitPhoto,
     AppImages.programStrengthPhoto,
   ];
 
   static String ofCalLevel(CalLevel level) =>
-      _byCalLevel[(level.number - 1).clamp(0, _byCalLevel.length - 1)];
+      _byCalLevel[(level.order - 1).clamp(0, _byCalLevel.length - 1)];
 
   static String ofGoal(ProgramGoal goal) =>
       _byGoal[goal] ?? AppImages.programStrengthPhoto;

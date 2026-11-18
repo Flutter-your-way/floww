@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
@@ -240,7 +242,15 @@ class WorkoutPlanService extends WorkoutFirestore {
     required ActiveProgramEntry? activeProgram,
   }) async {
     final document = await _documentOf(date);
-    if (document != null) return _storedPlanOf(document);
+    if (document != null) {
+      final stored = _storedPlanOf(document);
+      if (stored == null ||
+          activeProgram == null ||
+          stored.sessionId != null ||
+          !_isLegacyCalisthenics(stored)) {
+        return stored;
+      }
+    }
     if (activeProgram == null) return null;
 
     final program = await _catalogService.programById(activeProgram.id);
@@ -255,6 +265,12 @@ class WorkoutPlanService extends WorkoutFirestore {
     await savePlan(plan);
     return plan;
   }
+
+  static final RegExp _legacyCalisthenicsEntry = RegExp(r'^cal\d-');
+
+  bool _isLegacyCalisthenics(WorkoutPlanEntity plan) => plan.exercises.any(
+    (entry) => _legacyCalisthenicsEntry.hasMatch(entry.id),
+  );
 
   Future<void> scheduleProgram(
     WorkoutProgramEntity program,
@@ -522,14 +538,29 @@ class WorkoutPlanService extends WorkoutFirestore {
         plan.programId == null) {
       return plan;
     }
+    if (CalisthenicsPlanMapper.isPlan(plan)) {
+      final result = CalisthenicsProgression.adaptWithStages(
+        plan,
+        history: history,
+        catalog: await _catalogMap(),
+        profile: await _calisthenicsService.loadProfile(),
+        readiness: await readiness(),
+      );
+      await savePlan(result.plan);
+      if (result.stages.isNotEmpty) {
+        try {
+          await _calisthenicsService.stateService.recordStages(result.stages);
+        } on WorkoutException catch (error) {
+          debugPrint('recordCalisthenicsStages failed: $error');
+        }
+      }
+      return result.plan;
+    }
     final adapted = adaptPlan(
       plan,
       history: history,
       catalog: await _catalogMap(),
       readiness: await readiness(),
-      calisthenics: CalisthenicsPlanMapper.isPlan(plan)
-          ? await _calisthenicsService.loadProfile()
-          : null,
     );
     await savePlan(adapted);
     return adapted;

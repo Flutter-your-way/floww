@@ -50,12 +50,20 @@ const Map<String, double> _base = {
   'cal_test_squats': 22,
   'cal_test_plank': 40,
 };
+const Map<String, double> _beginner = {
+  'cal_max_pushups': 12,
+  'cal_max_dips': 1,
+  'cal_max_pullups': 2,
+  'cal_test_squats': 25,
+  'cal_test_plank': 40,
+};
 const Map<String, double> _two = {
-  'cal_max_pushups': 14,
-  'cal_max_dips': 6,
-  'cal_max_pullups': 3,
-  'cal_test_squats': 30,
-  'cal_test_plank': 60,
+  'cal_max_pushups': 16,
+  'cal_max_dips': 4,
+  'cal_max_pullups': 6,
+  'cal_test_squats': 32,
+  'cal_test_plank': 65,
+  'cal_test_hollow': 25,
 };
 const Map<String, double> _three = {
   'cal_max_pushups': 28,
@@ -271,23 +279,26 @@ void main() {
   });
 
   group('CAL-01..02 placement matches the seed personas', () {
-    test('starter gate places level 1', () {
-      expect(CalisthenicsPlacement.levelFor(_starter), CalLevel.one);
+    test('starter gate places Ultra Beginner', () {
+      expect(CalisthenicsPlacement.levelFor(_starter), CalLevel.ub);
     });
-    test('base gate places level 1', () {
-      expect(CalisthenicsPlacement.levelFor(_base), CalLevel.one);
+    test('base gate places Ultra Beginner (all 4 Beginner gates needed)', () {
+      expect(CalisthenicsPlacement.levelFor(_base), CalLevel.ub);
     });
-    test('gate two places level 2', () {
-      expect(CalisthenicsPlacement.levelFor(_two), CalLevel.two);
+    test('beginner gate places Beginner', () {
+      expect(CalisthenicsPlacement.levelFor(_beginner), CalLevel.bg);
     });
-    test('gate three places level 3', () {
-      expect(CalisthenicsPlacement.levelFor(_three), CalLevel.three);
+    test('gate two places Beginner → Intermediate', () {
+      expect(CalisthenicsPlacement.levelFor(_two), CalLevel.bi);
     });
-    test('gate four places level 4', () {
-      expect(CalisthenicsPlacement.levelFor(_four), CalLevel.four);
+    test('gate three places Intermediate → Advanced', () {
+      expect(CalisthenicsPlacement.levelFor(_three), CalLevel.ia);
     });
-    test('no results places level 1 without crashing', () {
-      expect(CalisthenicsPlacement.levelFor(const {}), CalLevel.one);
+    test('gate four places Advanced', () {
+      expect(CalisthenicsPlacement.levelFor(_four), CalLevel.ad);
+    });
+    test('no results places Ultra Beginner without crashing', () {
+      expect(CalisthenicsPlacement.levelFor(const {}), CalLevel.ub);
     });
     test('resultsOf keeps only tiers that are unlocked', () {
       final results = CalisthenicsPlacement.resultsOf({

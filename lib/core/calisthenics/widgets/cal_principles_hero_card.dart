@@ -46,8 +46,6 @@ class CalPrinciplesHeroCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.heading4SemiBold.copyWith(
                       color: colors.textPrimary,
                     ),
@@ -55,8 +53,6 @@ class CalPrinciplesHeroCard extends StatelessWidget {
                   SizedBox(height: AppSpacing.xxs),
                   Text(
                     summary,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySmallRegularTight.copyWith(
                       color: colors.textSecondary,
                     ),

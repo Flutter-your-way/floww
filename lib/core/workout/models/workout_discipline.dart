@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
-import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
 
@@ -75,13 +74,13 @@ enum WorkoutDiscipline {
   bool matches(WorkoutProgramEntity program) => switch (this) {
     WorkoutDiscipline.yoga => YogaPlanMapper.isCourse(program.course),
     WorkoutDiscipline.calisthenics =>
-      program.isSkill || CalLevel.fromCourse(program.course) != null,
+      program.isSkill || CalisthenicsPlanMapper.isCourse(program.course),
     WorkoutDiscipline.gym => program.course == null && program.isStandard,
   };
 
   static WorkoutDiscipline ofProgram(WorkoutProgramEntity program) {
     if (YogaPlanMapper.isCourse(program.course)) return WorkoutDiscipline.yoga;
-    if (program.isSkill || CalLevel.fromCourse(program.course) != null) {
+    if (program.isSkill || CalisthenicsPlanMapper.isCourse(program.course)) {
       return WorkoutDiscipline.calisthenics;
     }
     return WorkoutDiscipline.gym;

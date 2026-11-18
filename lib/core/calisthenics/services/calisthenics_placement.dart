@@ -1,5 +1,9 @@
-import 'package:floww/core/calisthenics/data/calisthenics_gates_data.dart';
+import 'package:floww/core/calisthenics/data/generated/cal_gates_data.dart';
+import 'package:floww/core/calisthenics/models/cal_gate.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/calisthenics/models/cal_program.dart';
+import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 
 class CalGateScore {
   const CalGateScore({required this.passed, required this.counted});
@@ -7,57 +11,192 @@ class CalGateScore {
   final int passed;
   final int counted;
 
-  bool get clears =>
-      counted > 0 && passed >= counted * CalisthenicsGatesData.passThreshold;
+  int get needed => (counted * CalGatesData.passThreshold).ceil();
+
+  bool get clears => counted > 0 && passed >= needed;
+}
+
+class CalAltGate {
+  const CalAltGate({
+    required this.id,
+    required this.name,
+    required this.shortName,
+    required this.unit,
+    required this.max,
+    required this.minimum,
+    required this.covers,
+  });
+
+  final String id;
+  final String name;
+  final String shortName;
+  final String unit;
+  final double max;
+  final double minimum;
+  final String covers;
 }
 
 class CalisthenicsPlacement {
   CalisthenicsPlacement._();
 
-  static const List<CalLevel> _gatedLevels = [
-    CalLevel.four,
-    CalLevel.three,
-    CalLevel.two,
+  static const String pushUps = 'cal_max_pushups';
+  static const String dips = 'cal_max_dips';
+  static const String pullUps = 'cal_max_pullups';
+  static const String weightedPullUp = 'cal_test_weighted_pullup';
+  static const String squats = 'cal_test_squats';
+  static const String plank = 'cal_test_plank';
+  static const String hollow = 'cal_test_hollow';
+  static const String lSit = 'cal_test_lsit';
+  static const String handstand = 'cal_test_handstand';
+  static const String muscleUp = 'cal_test_muscle_up';
+
+  static const List<CalAltGate> altGates = [
+    CalAltGate(
+      id: 'cal_alt_incline_pushups',
+      name: 'Low-incline push-ups (bench ~40 cm)',
+      shortName: 'Low-incline push-ups',
+      unit: 'reps',
+      max: 40,
+      minimum: 10,
+      covers: pushUps,
+    ),
+    CalAltGate(
+      id: 'cal_alt_inverted_rows',
+      name: 'Feet-flat inverted rows (table or low bar)',
+      shortName: 'Inverted rows',
+      unit: 'reps',
+      max: 40,
+      minimum: 10,
+      covers: pullUps,
+    ),
+    CalAltGate(
+      id: 'cal_alt_negative',
+      name: 'Slowest negative pull-up',
+      shortName: 'Negative pull-up',
+      unit: 's',
+      max: 30,
+      minimum: 5,
+      covers: pullUps,
+    ),
   ];
 
-  static const int _tiers = 3;
+  static const List<CalLevel> tierLevels = [
+    CalLevel.bg,
+    CalLevel.bi,
+    CalLevel.ia,
+    CalLevel.ad,
+  ];
+
+  static List<CalGate> get gates => CalGatesData.all;
+
+  static List<CalGate> testsOfTier(CalLevel level) => [
+    for (final gate in gates)
+      if (gate.firstLevel == level) gate,
+  ];
+
+  static List<CalGate> gatesOf(CalLevel level) => [
+    for (final gate in gates)
+      if (gate.hasGate(level)) gate,
+  ];
 
   static Map<String, double> resultsOf(Map<String, dynamic> answers) {
     final results = <String, double>{};
-    for (var tier = 1; tier <= _tiers; tier++) {
-      if (!showsTier(tier, results)) break;
-      for (final test in CalisthenicsGatesData.ofTier(tier)) {
-        if (answers[test.id] case final num value) {
-          results[test.id] = value.toDouble();
+    for (final level in tierLevels) {
+      if (!showsTier(level, results)) break;
+      for (final gate in testsOfTier(level)) {
+        if (answers[gate.id] case final num value) {
+          results[gate.id] = value.toDouble();
+        }
+      }
+      if (level == CalLevel.bg) {
+        for (final alt in altGates) {
+          if (answers[alt.id] case final num value) {
+            results[alt.id] = value.toDouble();
+          }
         }
       }
     }
     return results;
   }
 
-  static CalGateScore scoreOf(CalLevel level, Map<String, double> results) {
-    final gates = CalisthenicsGatesData.gatesOf(level);
+  static bool altPasses(String gateId, Map<String, double> results) => [
+    for (final alt in altGates)
+      if (alt.covers == gateId && (results[alt.id] ?? 0) >= alt.minimum) alt,
+  ].isNotEmpty;
+
+  static bool passes(
+    CalGate gate,
+    CalLevel level,
+    Map<String, double> results, {
+    bool useAlt = false,
+  }) {
+    if (gate.passes(level, results[gate.id])) return true;
+    return useAlt && level == CalLevel.bg && altPasses(gate.id, results);
+  }
+
+  static CalGateScore scoreOf(
+    CalLevel level,
+    Map<String, double> results, {
+    bool useAlt = false,
+  }) {
+    final columns = gatesOf(level);
     var passed = 0;
-    for (final test in gates) {
-      if (test.passes(level, results[test.id])) passed++;
+    for (final gate in columns) {
+      if (passes(gate, level, results, useAlt: useAlt)) passed++;
     }
-    return CalGateScore(passed: passed, counted: gates.length);
+    return CalGateScore(passed: passed, counted: columns.length);
   }
 
-  static bool clears(CalLevel level, Map<String, double> results) =>
-      level == CalLevel.one || scoreOf(level, results).clears;
+  static bool clears(
+    CalLevel level,
+    Map<String, double> results, {
+    bool useAlt = false,
+  }) => level == CalLevel.ub || scoreOf(level, results, useAlt: useAlt).clears;
 
-  static CalLevel levelFor(Map<String, double> results) {
-    for (final level in _gatedLevels) {
-      if (clears(level, results)) return level;
+  static CalLevel levelFor(Map<String, double> results, {bool useAlt = false}) {
+    for (final level in tierLevels.reversed) {
+      if (clears(level, results, useAlt: useAlt)) return level;
     }
-    return CalLevel.one;
+    return CalLevel.ub;
   }
 
-  static bool showsTier(int tier, Map<String, double> results) =>
-      switch (tier) {
-        1 => true,
-        2 => clears(CalLevel.two, results),
-        _ => clears(CalLevel.three, results),
-      };
+  static bool showsTier(CalLevel tier, Map<String, double> results) {
+    final previous = tier.previous;
+    return previous == null || clears(previous, results, useAlt: true);
+  }
+
+  static CalGate? gateById(String id) {
+    for (final gate in gates) {
+      if (gate.id == id) return gate;
+    }
+    return null;
+  }
+
+  static bool showsAltTests(Map<String, double> results) => [
+    pushUps,
+    pullUps,
+  ].any((id) => gateById(id)?.passes(CalLevel.bg, results[id]) != true);
+
+  static CalLevel levelOfProfile(CalisthenicsProfile profile) =>
+      levelFor(profile.latestResults, useAlt: profile.usesAltGates);
+
+  static List<CalLevel> allowedStarts(CalLevel placed) => [
+    placed,
+    ?placed.previous,
+  ];
+
+  static CalProgram programFor(CalLevel level) =>
+      CalisthenicsLibrary.startProgramOf(level);
+
+  static CalProgram programOfProfile(CalisthenicsProfile profile) =>
+      programFor(levelOfProfile(profile));
+
+  static List<String> missedGates(
+    CalLevel level,
+    Map<String, double> results, {
+    bool useAlt = false,
+  }) => [
+    for (final gate in gatesOf(level))
+      if (!passes(gate, level, results, useAlt: useAlt)) gate.id,
+  ];
 }

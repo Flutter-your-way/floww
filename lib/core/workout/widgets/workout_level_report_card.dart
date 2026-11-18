@@ -15,15 +15,21 @@ class WorkoutLevelReportCard extends StatelessWidget {
     super.key,
     required this.report,
     this.onLevelUp,
+    this.onSecondaryAction,
   });
 
   final WorkoutLevelReportItem report;
   final VoidCallback? onLevelUp;
+  final VoidCallback? onSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final actionLabel = report.actionLabel;
+    final currentLabel = report.currentLabel;
+    final targetLabel = report.targetLabel;
+    final secondaryActionLabel = report.secondaryActionLabel;
+    final onSecondaryAction = this.onSecondaryAction;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -49,6 +55,24 @@ class WorkoutLevelReportCard extends StatelessWidget {
               ),
             ],
           ),
+          if (currentLabel != null) ...[
+            SizedBox(height: AppSpacing.md),
+            Text(
+              currentLabel,
+              style: AppTypography.labelMediumSemiBold.copyWith(
+                color: colors.primaryAlt,
+              ),
+            ),
+          ],
+          if (targetLabel != null) ...[
+            SizedBox(height: AppSpacing.xs),
+            Text(
+              targetLabel,
+              style: AppTypography.labelMediumSemiBold.copyWith(
+                color: colors.textPrimary,
+              ),
+            ),
+          ],
           SizedBox(height: AppSpacing.md),
           Text(
             report.verdictMessage,
@@ -67,6 +91,16 @@ class WorkoutLevelReportCard extends StatelessWidget {
               label: actionLabel,
               icon: Icons.trending_up_rounded,
               onPressed: onLevelUp,
+            ),
+          ],
+          if (secondaryActionLabel != null && onSecondaryAction != null) ...[
+            SizedBox(height: AppSpacing.md),
+            PillButton(
+              variant: PillButtonVariant.outline,
+              height: AppSizes.s44,
+              label: secondaryActionLabel,
+              icon: Icons.fact_check_outlined,
+              onPressed: onSecondaryAction,
             ),
           ],
         ],

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/entities/exercise_video_entity.dart';
 import 'package:floww/config/services/exercise_video_service.dart';
+import 'package:floww/core/calisthenics/models/cal_entry_key.dart';
+import 'package:floww/core/calisthenics/models/cal_plan.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library_presenter.dart';
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
@@ -179,6 +181,46 @@ class ActiveWorkoutViewModel extends ChangeNotifier
   void markCompletionStarted() => _completionStarted = true;
 
   bool get isResting => _restRemaining > 0;
+
+  static const int maxPain = 10;
+
+  String? _ratedEntryId;
+
+  WorkoutEntryEntity? get _ratedEntry {
+    final id = _ratedEntryId;
+    final session = _session;
+    if (id == null || session == null) return null;
+    for (final entry in session.exercises) {
+      if (entry.id == id) return entry;
+    }
+    return null;
+  }
+
+  bool get canRateLastSet {
+    final entry = _ratedEntry;
+    if (!isResting || entry == null || entry.sets.isEmpty) return false;
+    return CalEntryKey.parse(entry.id)?.kind == CalItemKind.main;
+  }
+
+  SetForm? get lastSetForm => _ratedEntry?.sets.last.form;
+
+  int get lastSetPain => _ratedEntry?.sets.last.painScore ?? 0;
+
+  void rateLastSet({SetForm? form, int? pain}) {
+    final entry = _ratedEntry;
+    final session = _session;
+    if (entry == null || session == null || entry.sets.isEmpty) return;
+    final last = entry.sets.last.copyWith(
+      form: form,
+      painScore: pain?.clamp(0, maxPain),
+    );
+    final rated = entry.copyWith(
+      sets: [...entry.sets.take(entry.sets.length - 1), last],
+    );
+    _session = session.copyWith(exercises: _replaced(session.exercises, rated));
+    notifyListeners();
+    _persist();
+  }
 
   int get restRemaining => _restRemaining;
 
@@ -695,6 +737,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     final logged = exercise.copyWith(
       sets: [...exercise.sets, _setOf(exercise, draft)],
     );
+    _ratedEntryId = logged.id;
     final exercises = _replaced(session.exercises, logged);
     final next = _nextAfter(logged, exercises, draft.type);
     final now = DateTime.now();

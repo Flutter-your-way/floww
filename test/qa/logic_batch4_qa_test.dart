@@ -3,7 +3,9 @@ import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
-import 'package:floww/core/calisthenics/data/calisthenics_gates_data.dart';
+import 'package:floww/core/calisthenics/data/generated/cal_gates_data.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_skill_slots.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_progression.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_definition.dart';
@@ -179,28 +181,24 @@ void main() {
     });
 
     test('gate pass threshold is 80%', () {
-      expect(CalisthenicsGatesData.passThreshold, 0.8);
+      expect(CalGatesData.passThreshold, 0.8);
     });
   });
 
-  group('CAL-05 skill program requirements', () {
-    test('every skill program has requirements tied to real gate tests', () {
-      final gateIds = {for (final t in CalisthenicsGatesData.tests) t.id};
+  group('CAL-05 skill track prerequisites', () {
+    test('every prerequisite targets a real gate and a real track', () {
+      final gateIds = {for (final gate in CalGatesData.all) gate.id};
       final problems = <String>[];
-      for (final skill in WorkoutExtrasData.skills) {
-        if (skill.id == WorkoutExtrasData.firstPullUpId) continue;
-        final reqs = WorkoutExtrasData.requirements[skill.id];
-        if (reqs == null || reqs.isEmpty) {
-          problems.add('${skill.id}: no requirements');
+      for (final skill in CalisthenicsLibrary.skills) {
+        final reqs = CalisthenicsSkillSlots.prerequisites[skill.id];
+        if (reqs == null) {
+          problems.add('${skill.id}: no prerequisite entry');
           continue;
         }
-        for (final r in reqs) {
-          if (!gateIds.contains(r.testId)) {
-            problems.add('${skill.id}: unknown test ${r.testId}');
-          }
-          if (r.minimum <= 0) problems.add('${skill.id}: minimum ${r.minimum}');
+        for (final (id, minimum, _) in reqs) {
+          if (!gateIds.contains(id)) problems.add('${skill.id}: unknown $id');
+          if (minimum <= 0) problems.add('${skill.id}: minimum $minimum');
         }
-        if (!skill.isSkill) problems.add('${skill.id}: not marked as skill');
       }
       expect(problems, isEmpty, reason: problems.join('\n'));
     });

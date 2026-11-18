@@ -19,7 +19,7 @@ class AppPhotoTile extends StatelessWidget {
 
   final String? url;
   final IconData fallbackIcon;
-  final double size;
+  final double? size;
   final double radius;
   final Color? borderColor;
   final bool isLoading;
@@ -47,7 +47,7 @@ class AppPhotoTile extends StatelessWidget {
       child: RemoteImage(
         url: url,
         fallbackIcon: fallbackIcon,
-        fallbackIconSize: size / 2,
+        fallbackIconSize: (size ?? AppSizes.s48) / 2,
         isLoading: isLoading,
         showLoader: showLoader,
       ),

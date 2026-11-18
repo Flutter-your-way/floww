@@ -10,6 +10,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
+import 'package:floww/core/workout/widgets/program_logo_tile.dart';
 import 'package:floww/core/workout/widgets/wave_logo_tile.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 
@@ -52,6 +53,8 @@ class ActiveProgramCard extends StatelessWidget {
                 children: [
                   if (program.isWave)
                     const WaveLogoTile()
+                  else if (program.imageUrl case final url?)
+                    ProgramLogoTile(imageUrl: url, isHighlighted: true)
                   else
                     Container(
                       width: AppSizes.s48,
@@ -75,16 +78,12 @@ class ActiveProgramCard extends StatelessWidget {
                       children: [
                         Text(
                           program.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.heading4SemiBold.copyWith(
                             color: colors.textPrimary,
                           ),
                         ),
                         Text(
                           program.scheduleLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodySmallRegularTight.copyWith(
                             color: colors.textSecondary,
                           ),
@@ -111,8 +110,6 @@ class ActiveProgramCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       program.levelLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmallRegularTight.copyWith(
                         color: colors.textSecondary,
                       ),
