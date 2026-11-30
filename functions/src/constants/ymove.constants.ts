@@ -17,3 +17,5 @@ export const EXERCISE_VIDEO_DAILY_LIMIT = {premium: 300, free: 300};
 export const MAX_EXERCISE_VIDEO_QUERIES = 3;
 export const MIN_EXERCISE_VIDEO_QUERY_LENGTH = 2;
 export const MAX_EXERCISE_VIDEO_QUERY_LENGTH = 80;
+export const YMOVE_RATE_LIMIT_RETRIES = 2;
+export const YMOVE_RATE_LIMIT_MAX_WAIT_MS = 5_000;

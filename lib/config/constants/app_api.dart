@@ -11,6 +11,7 @@ class AppApi {
   static const String foodDescribe = '/describeFood';
   static const String foodImage = '/foodImage';
   static const String exerciseVideo = '/exerciseVideo';
+  static const String dietPlan = '/dietPlan';
   static const String waveChat = '/waveChat';
   static const String waveQuota = '/waveQuota';
   static const String account = '/deleteAccount';
@@ -29,6 +30,7 @@ class AppApi {
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration searchResponseTimeout = Duration(seconds: 20);
   static const Duration aiResponseTimeout = Duration(seconds: 120);
+  static const Duration dietPlanResponseTimeout = Duration(seconds: 90);
   static const Duration accountDeleteTimeout = Duration(seconds: 90);
   static const Duration actionResponseTimeout = Duration(seconds: 30);
   static const Duration premiumSyncTimeout = Duration(seconds: 90);

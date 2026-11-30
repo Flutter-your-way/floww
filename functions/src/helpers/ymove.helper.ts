@@ -6,6 +6,8 @@ import {
   EXERCISE_VIDEO_URL_TTL_MS,
   YMOVE_BASE_URL,
   YMOVE_PREFERRED_TAG,
+  YMOVE_RATE_LIMIT_MAX_WAIT_MS,
+  YMOVE_RATE_LIMIT_RETRIES,
   YMOVE_SEARCH_PAGE_SIZE,
   YMOVE_TIMEOUT_MS,
 } from "../constants/ymove.constants";
@@ -39,6 +41,11 @@ interface YmoveDetailResponse {
   data?: YmoveExercise;
 }
 
+interface YmoveRateLimit {
+  retryAfterMs?: number;
+}
+
+const RATE_LIMITED = 429;
 const MIN_MATCH_SCORE = 0.5;
 const PORTRAIT = "portrait";
 const YOGA_TYPE = "yoga";
@@ -73,14 +80,24 @@ export const ymoveGet = async <T>(
   }
 
   let response: Response;
-  try {
-    response = await fetch(url, {
-      headers: {"X-API-Key": ymoveApiKey.value()},
-      signal: AbortSignal.timeout(YMOVE_TIMEOUT_MS),
-    });
-  } catch (error) {
-    logger.error("ymoveGet: request failed", {path, error});
-    throw failure();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      response = await fetch(url, {
+        headers: {"X-API-Key": ymoveApiKey.value()},
+        signal: AbortSignal.timeout(YMOVE_TIMEOUT_MS),
+      });
+    } catch (error) {
+      logger.error("ymoveGet: request failed", {path, error});
+      throw failure();
+    }
+    if (response.status !== RATE_LIMITED ||
+      attempt >= YMOVE_RATE_LIMIT_RETRIES) break;
+    const body = await response.json().catch(() => ({})) as YmoveRateLimit;
+    const waitMs = Math.min(
+      body.retryAfterMs ?? YMOVE_RATE_LIMIT_MAX_WAIT_MS,
+      YMOVE_RATE_LIMIT_MAX_WAIT_MS,
+    );
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
   }
 
   if (response.status === 404) return null;

@@ -80,12 +80,21 @@ class DietPlanViewModel extends ChangeNotifier {
               meal: meal.mealType,
               name: meal.name,
               macrosLabel:
+                  '${_servingsLabel(meal.servings)}'
                   'P ${meal.proteinG}g   C ${meal.carbsG}g   F ${meal.fatG}g',
               caloriesLabel: '${meal.calories} kcal',
             ),
         ],
       ),
   ];
+
+  static String _servingsLabel(double? servings) {
+    if (servings == null) return '';
+    final amount = servings == servings.roundToDouble()
+        ? servings.toStringAsFixed(0)
+        : servings.toString();
+    return '$amount ${servings == 1 ? 'serving' : 'servings'} · ';
+  }
 
   Future<void> load() async {
     _isLoading = true;

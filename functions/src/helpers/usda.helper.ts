@@ -4,9 +4,12 @@ import {toAmount} from "../common/utils";
 import {usdaApiKey} from "../constants/secrets";
 import {
   FOOD_SEARCH_RESULT_LIMIT,
+  USDA_ABRIDGED_FORMAT,
+  USDA_NUTRIENT_NUMBERS,
   USDA_DATA_TYPES,
   USDA_FOODS_URL,
   USDA_MAX_BATCH_IDS,
+  USDA_MAX_NUTRIENT_FILTER,
   USDA_MINERAL_IDS,
   USDA_NUTRIENT_IDS,
   USDA_PAGE_SIZE,
@@ -25,7 +28,8 @@ interface UsdaNutrient {
 }
 
 interface UsdaDetailNutrient {
-  nutrient?: {id?: number; unitName?: string};
+  number?: string;
+  unitName?: string;
   amount?: number;
 }
 
@@ -43,6 +47,11 @@ interface UsdaDetailFood {
 interface UsdaSearchResponse {
   foods?: UsdaFood[];
 }
+
+const NUTRIENT_ID_OF_NUMBER = new Map(
+  Object.entries(USDA_NUTRIENT_NUMBERS)
+    .map(([id, number]) => [number, Number(id)]),
+);
 
 const KCAL_UNIT = "KCAL";
 const MICRO_DIGITS = 2;
@@ -185,18 +194,37 @@ export const fetchUsdaNutritionPer100g = async (
   const nutrition = new Map<number, FoodNutrition>();
   if (ids.length === 0) return nutrition;
 
-  const foods = await usdaPost<UsdaDetailFood[]>(USDA_FOODS_URL, {
-    fdcIds: ids,
-  });
-  for (const food of Array.isArray(foods) ? foods : []) {
+  const numbers = Object.values(USDA_NUTRIENT_NUMBERS);
+  const chunks: number[][] = [];
+  for (let index = 0; index < numbers.length;
+    index += USDA_MAX_NUTRIENT_FILTER) {
+    chunks.push(numbers.slice(index, index + USDA_MAX_NUTRIENT_FILTER));
+  }
+  const responses = await Promise.all(chunks.map((chunk) =>
+    usdaPost<UsdaDetailFood[]>(USDA_FOODS_URL, {
+      fdcIds: ids,
+      format: USDA_ABRIDGED_FORMAT,
+      nutrients: chunk,
+    })));
+
+  const nutrientsById = new Map<number, UsdaNutrient[]>();
+  for (const food of responses.flatMap((foods) =>
+    Array.isArray(foods) ? foods : [])) {
     if (!food.fdcId) continue;
-    const nutrients = (food.foodNutrients ?? []).map((item) => ({
-      nutrientId: item.nutrient?.id,
-      unitName: item.nutrient?.unitName,
-      value: item.amount,
-    }));
+    const list = nutrientsById.get(food.fdcId) ?? [];
+    for (const item of food.foodNutrients ?? []) {
+      list.push({
+        nutrientId: NUTRIENT_ID_OF_NUMBER.get(Number(item.number)),
+        unitName: item.unitName,
+        value: item.amount,
+      });
+    }
+    nutrientsById.set(food.fdcId, list);
+  }
+
+  for (const [fdcId, nutrients] of nutrientsById) {
     const values = nutritionOf(nutrients);
-    if (values) nutrition.set(food.fdcId, values);
+    if (values) nutrition.set(fdcId, values);
   }
   return nutrition;
 };

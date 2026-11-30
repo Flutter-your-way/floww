@@ -10,6 +10,7 @@ import {
   GLUTEN_WORDS,
   HONEY_WORDS,
   JAIN_WORDS,
+  MEAT_PARTS,
   MEAT_WORDS,
   NOT_A_MEAL_WORDS,
   NUT_WORDS,
@@ -19,6 +20,7 @@ import {
   PORTION_MIN,
   PORTION_STEP,
   PlanSlot,
+  SEAFOOD_PARTS,
   SEAFOOD_WORDS,
   SHELLFISH_WORDS,
   SLOT_CALORIE_SHARE,
@@ -36,12 +38,13 @@ import {
 interface ExclusionRule {
   words: readonly string[];
   safe?: readonly string[];
+  parts?: readonly string[];
 }
 
 type RecipePools = Record<PlanSlot, PoolRecipe[]>;
 
-const MEAT: ExclusionRule = {words: MEAT_WORDS};
-const SEAFOOD: ExclusionRule = {words: SEAFOOD_WORDS};
+const MEAT: ExclusionRule = {words: MEAT_WORDS, parts: MEAT_PARTS};
+const SEAFOOD: ExclusionRule = {words: SEAFOOD_WORDS, parts: SEAFOOD_PARTS};
 const EGG: ExclusionRule = {words: EGG_WORDS, safe: EGG_SAFE_PHRASES};
 const DAIRY: ExclusionRule = {words: DAIRY_WORDS, safe: DAIRY_SAFE_PHRASES};
 const HONEY: ExclusionRule = {words: HONEY_WORDS};
@@ -71,7 +74,7 @@ const ALLERGY_RULES: Record<string, ExclusionRule[]> = {
 const RESTRICTION_RULES: Record<string, ExclusionRule[]> = {
   "halal": [PORK, ALCOHOL],
   "kosher": [PORK, SHELLFISH],
-  "jain": [MEAT, SEAFOOD, EGG, HONEY, JAIN_ROOTS],
+  "jain": [MEAT, SEAFOOD, EGG, HONEY, ALCOHOL, JAIN_ROOTS],
   "lactose free": [DAIRY],
   "gluten free": [GLUTEN],
 };
@@ -101,6 +104,7 @@ const matchesRule = (text: string, rule: ExclusionRule): boolean => {
   for (const phrase of rule.safe ?? []) {
     haystack = haystack.split(phrase).join(" ");
   }
+  if ((rule.parts ?? []).some((part) => haystack.includes(part))) return true;
   return cachedPattern(rule.words).test(haystack);
 };
 

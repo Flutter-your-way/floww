@@ -63,6 +63,12 @@ export const MEAT_WORDS = [
   "chorizo", "salami", "pepperoni", "steak", "ribeye", "sirloin", "brisket",
   "meatball", "meat", "jerky", "venison", "rabbit", "liver", "gelatin",
   "lard", "bone broth", "oxtail", "keema", "kebab", "carnitas", "bresaola",
+  "fillet", "pastrami", "bratwurst", "hot dog", "frankfurter", "mince",
+  "bone marrow", "poultry", "quail", "goose", "pheasant", "bison", "elk",
+  "boar", "tripe", "foie gras", "lardon", "speck", "nduja", "mortadella",
+  "capicola", "biltong", "suet", "giblet", "collagen", "chicharron",
+  "pollo", "carne", "jamon", "bulgogi", "galbi", "pho bo", "worm", "insect",
+  "cricket", "grasshopper", "mopane",
 ] as const;
 
 export const SEAFOOD_WORDS = [
@@ -71,10 +77,21 @@ export const SEAFOOD_WORDS = [
   "catfish", "squid", "calamari", "octopus", "shrimp", "prawn", "crab",
   "lobster", "clam", "mussel", "oyster", "scallop", "fish sauce",
   "squid ink", "bonito", "dashi", "seafood", "caviar", "roe", "eel",
+  "mahi", "mahi-mahi", "swordfish", "pollock", "herring", "hake",
+  "flounder", "grouper", "perch", "barramundi", "branzino", "sea bream",
+  "monkfish", "carp", "kingfish", "surimi", "shellfish", "camarones",
+  "pescado", "langoustine", "crawfish", "crayfish", "whitefish", "sole fillet",
+  "bacalao", "katsuobushi", "nam pla", "kimchi", "laksa", "curry paste",
+  "shrimp paste", "belacan", "worcestershire",
 ] as const;
+
+export const MEAT_PARTS = ["chicken", "beef", "pork", "bacon"] as const;
+
+export const SEAFOOD_PARTS = ["fish", "shrimp", "prawn", "anchov"] as const;
 
 export const EGG_WORDS = [
   "egg", "egg white", "egg yolk", "mayonnaise", "mayo", "aioli", "meringue",
+  "wonton", "custard", "frittata", "omelette", "omelet", "quiche",
 ] as const;
 
 export const DAIRY_WORDS = [
@@ -82,7 +99,7 @@ export const DAIRY_WORDS = [
   "paneer", "whey", "casein", "ricotta", "mozzarella", "parmesan",
   "parmigiano", "feta", "cheddar", "mascarpone", "burrata", "labne",
   "labneh", "kefir", "curd", "buttermilk", "skyr", "quark", "halloumi",
-  "gouda", "brie", "khoa", "khoya", "kulfi",
+  "gouda", "brie", "khoa", "khoya", "kulfi", "pesto", "alfredo",
 ] as const;
 
 export const HONEY_WORDS = ["honey"] as const;
@@ -100,7 +117,11 @@ export const GLUTEN_WORDS = [
   "naan", "chapati", "roti", "paratha", "couscous", "bulgur", "barley",
   "rye", "semolina", "farro", "seitan", "spelt", "cracker", "croissant",
   "bagel", "pastry", "pizza", "pie crust", "soy sauce", "beer", "malt",
-  "gnocchi", "dumpling", "muesli", "granola",
+  "gnocchi", "dumpling", "muesli", "granola", "wonton", "matzo", "biscuit",
+  "cookie", "cake", "muffin", "pancake", "waffle", "crepe", "scone",
+  "brioche", "focaccia", "ciabatta", "sourdough", "udon", "ramen", "soba",
+  "pretzel", "wrap", "phyllo", "filo", "puff pastry", "flatbread",
+  "cornbread", "breadstick", "crouton", "injera",
 ] as const;
 
 export const SOY_WORDS = [
@@ -126,6 +147,8 @@ export const JAIN_WORDS = [
   "onion", "garlic", "potato", "carrot", "beet", "beetroot", "radish",
   "ginger", "turnip", "shallot", "leek", "scallion", "spring onion",
   "green onion", "sweet potato", "yam", "cassava", "mushroom", "chive",
+  "harissa", "marinara", "falafel", "gochujang", "sriracha", "curry paste",
+  "masala paste", "kimchi", "laksa", "salsa", "chipotle", "cocoyam",
 ] as const;
 
 export const NOT_A_MEAL_WORDS = [
@@ -133,5 +156,6 @@ export const NOT_A_MEAL_WORDS = [
   "aioli", "seasoning", "spice blend", "spice mix", "marinade",
   "vinaigrette", "glaze", "syrup", "stock", "tahini", "paste", "pesto",
   "jam", "jelly", "chutney", "relish", "salsa", "dip", "spread", "butter",
-  "dough", "ketchup", "mustard", "gravy", "brine", "pickle",
+  "dough", "ketchup", "mustard", "gravy", "brine", "pickle", "base",
+  "cheddar", "starter", "wrappers", "culture", "puree", "powder",
 ] as const;

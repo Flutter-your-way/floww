@@ -9,7 +9,38 @@ class DietPlanMeal {
     required this.proteinG,
     required this.carbsG,
     required this.fatG,
+    this.servings,
+    this.imageUrl,
   });
+
+  static DietPlanMeal? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final mealType = _mealTypes[json['mealType']];
+    final name = json['name'];
+    final calories = json['calories'];
+    if (mealType == null || name is! String || calories is! num) return null;
+    final servings = json['servings'];
+    final imageUrl = json['imageUrl'];
+    return DietPlanMeal(
+      mealType: mealType,
+      name: name,
+      calories: calories.round(),
+      proteinG: _grams(json['proteinG']),
+      carbsG: _grams(json['carbsG']),
+      fatG: _grams(json['fatG']),
+      servings: servings is num ? servings.toDouble() : null,
+      imageUrl: imageUrl is String ? imageUrl : null,
+    );
+  }
+
+  static const Map<String, MealType> _mealTypes = {
+    'breakfast': MealType.breakfast,
+    'lunch': MealType.lunch,
+    'dinner': MealType.dinner,
+    'snack': MealType.snacks,
+  };
+
+  static int _grams(Object? value) => value is num ? value.round() : 0;
 
   final MealType mealType;
   final String name;
@@ -17,6 +48,8 @@ class DietPlanMeal {
   final int proteinG;
   final int carbsG;
   final int fatG;
+  final double? servings;
+  final String? imageUrl;
 
   DietPlanMeal scaled(double factor) => DietPlanMeal(
     mealType: mealType,
@@ -25,7 +58,49 @@ class DietPlanMeal {
     proteinG: (proteinG * factor).round(),
     carbsG: (carbsG * factor).round(),
     fatG: (fatG * factor).round(),
+    servings: servings == null
+        ? null
+        : (servings! * factor / _servingStep).round() * _servingStep,
+    imageUrl: imageUrl,
   );
+
+  static const double _servingStep = 0.25;
+}
+
+class DietPlanMenu {
+  const DietPlanMenu({
+    required this.startDate,
+    required this.targetCalories,
+    required this.days,
+  });
+
+  static DietPlanMenu? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final startDate = json['startDate'];
+    final targetCalories = json['targetCalories'];
+    final days = json['days'];
+    if (startDate is! String || targetCalories is! num || days is! List) {
+      return null;
+    }
+    final parsedDays = <List<DietPlanMeal>>[];
+    for (final day in days) {
+      final meals = day is Map ? day['meals'] : null;
+      if (meals is! List) return null;
+      final parsed = meals.map(DietPlanMeal.fromJson).nonNulls.toList();
+      if (parsed.length != meals.length || parsed.isEmpty) return null;
+      parsedDays.add(parsed);
+    }
+    if (parsedDays.length < DietPlan.lengthDays) return null;
+    return DietPlanMenu(
+      startDate: startDate,
+      targetCalories: targetCalories.round(),
+      days: parsedDays,
+    );
+  }
+
+  final String startDate;
+  final int targetCalories;
+  final List<List<DietPlanMeal>> days;
 }
 
 class DietPlanDay {
@@ -61,8 +136,27 @@ class DietPlan {
   factory DietPlan.generate({
     required DateTime startDate,
     required int targetCalories,
+    DietPlanMenu? menu,
   }) {
     final start = AppDateUtils.dateOnly(startDate);
+    if (menu != null && menu.targetCalories > 0) {
+      final factor = targetCalories / menu.targetCalories;
+      return DietPlan._(
+        startDate: start,
+        targetCalories: targetCalories,
+        days: [
+          for (var index = 0; index < lengthDays; index++)
+            DietPlanDay(
+              dayNumber: index + 1,
+              date: AppDateUtils.addDays(start, index),
+              meals: [
+                for (final meal in menu.days[index])
+                  factor == 1 ? meal : meal.scaled(factor),
+              ],
+            ),
+        ],
+      );
+    }
     final factor = targetCalories / _averageTemplateCalories;
     final days = List.generate(lengthDays, (index) {
       final meals = [
