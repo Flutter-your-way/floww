@@ -118,7 +118,12 @@ class _MacroColumn extends StatelessWidget {
           ),
         ),
         SizedBox(height: AppSpacing.sm),
-        AppProgressBar(progress: share.share, height: AppSizes.s10),
+        AppProgressBar(
+          progress: share.share,
+          height: AppSizes.s10,
+          gradient: share.macro.fillOf(context),
+          animated: true,
+        ),
         SizedBox(height: AppSpacing.sm),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,

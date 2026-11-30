@@ -83,7 +83,11 @@ class FlowContributionCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: AppSpacing.lg),
-          AppProgressBar(progress: progress, height: AppSizes.s8),
+          AppProgressBar(
+            progress: progress,
+            height: AppSizes.s8,
+            animated: true,
+          ),
           SizedBox(height: AppSpacing.xs),
           Row(
             children: [
@@ -310,6 +314,7 @@ class WeeklyMetricCard extends StatelessWidget {
     required this.goalLabel,
     required this.bars,
     required this.color,
+    this.gradient,
     required this.totalLabel,
     required this.weeklyGoalLabel,
     required this.progress,
@@ -320,6 +325,7 @@ class WeeklyMetricCard extends StatelessWidget {
   final String goalLabel;
   final List<ChartBar> bars;
   final Color color;
+  final LinearGradient? gradient;
   final String totalLabel;
   final String weeklyGoalLabel;
   final double progress;
@@ -362,6 +368,7 @@ class WeeklyMetricCard extends StatelessWidget {
           WeeklyBarChart(
             bars: bars,
             color: color,
+            gradient: gradient,
             barAreaHeight: AppSizes.s160,
           ),
           SizedBox(height: AppSpacing.lg),
@@ -389,7 +396,12 @@ class WeeklyMetricCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: AppSpacing.md),
-          AppProgressBar(progress: progress, height: AppSizes.s8),
+          AppProgressBar(
+            progress: progress,
+            height: AppSizes.s8,
+            gradient: gradient,
+            animated: true,
+          ),
         ],
       ),
     );

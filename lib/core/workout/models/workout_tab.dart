@@ -1,8 +1,8 @@
 enum WorkoutTab {
-  overview('Overview'),
-  history('History'),
+  overview('Today'),
   programs('Programs'),
-  exercises('Exercises');
+  exercises('Exercises'),
+  history('History');
 
   const WorkoutTab(this.label);
 

@@ -1,0 +1,1 @@
+enum EmailAuthMode { signIn, createAccount }

@@ -15,6 +15,7 @@ class GoalRingSummary extends StatelessWidget {
     required this.progress,
     required this.consumedValue,
     required this.consumedUnit,
+    this.gradient,
   });
 
   final String goalValue;
@@ -23,6 +24,7 @@ class GoalRingSummary extends StatelessWidget {
   final double progress;
   final String consumedValue;
   final String consumedUnit;
+  final LinearGradient? gradient;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +77,8 @@ class GoalRingSummary extends StatelessWidget {
         SizedBox(width: AppSpacing.lg),
         AppProgressRing(
           progress: progress,
-          glowColor: colors.textPrimary,
+          gradient: gradient,
+          glowColor: gradient?.colors.last ?? colors.textPrimary,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

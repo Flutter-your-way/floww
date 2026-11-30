@@ -10,11 +10,13 @@ class WorkoutHeroPhoto extends StatelessWidget {
     required this.imageUrl,
     this.height,
     this.fill = false,
+    this.alignment = Alignment.center,
   });
 
   final String? imageUrl;
   final double? height;
   final bool fill;
+  final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +34,7 @@ class WorkoutHeroPhoto extends StatelessWidget {
           RemoteImage(
             url: imageUrl,
             fit: height == null && !fill ? BoxFit.fitWidth : BoxFit.cover,
+            alignment: alignment,
             fallbackIcon: Icons.fitness_center,
             fallbackIconSize: AppSizes.s40,
           ),

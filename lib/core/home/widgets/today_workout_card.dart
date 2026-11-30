@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
 import 'package:floww/config/constants/app_images.dart';
@@ -7,15 +8,17 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
-import 'package:floww/config/widgets/cards/app_icon_tile.dart';
-import 'package:floww/config/widgets/images/app_photo_tile.dart';
-import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/home/widgets/home_card_empty_state.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
+import 'package:floww/core/workout/widgets/difficulty_bolts.dart';
+import 'package:floww/core/workout/widgets/hero_title_text.dart';
+import 'package:floww/core/workout/widgets/workout_meta_pill.dart';
+import 'package:floww/core/workout/widgets/workout_photo_badge.dart';
+import 'package:floww/config/widgets/images/remote_image.dart';
 
 class TodayWorkoutCard extends StatelessWidget {
   const TodayWorkoutCard({
@@ -35,64 +38,153 @@ class TodayWorkoutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final workout = this.workout;
     final completed = this.completed;
-    final activeStatus = completed == null
-        ? workout?.active?.statusLabel
-        : null;
 
-    final card = AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardHeader(
-            title: "Today's Workout",
-            trailing: completed != null
-                ? const AppStatusChip(
-                    label: 'COMPLETED',
-                    icon: Icons.check,
-                    variant: AppStatusChipVariant.outlined,
-                  )
-                : activeStatus != null
-                ? AppStatusChip(
-                    label: activeStatus,
-                    icon: Icons.timelapse_rounded,
-                    variant: AppStatusChipVariant.outlined,
-                  )
-                : null,
-          ),
-          SizedBox(height: AppSpacing.xl),
-          if (completed != null)
-            _CompletedWorkoutBody(
-              completed: completed,
-              onViewSummary: onViewSummary,
-            )
-          else if (workout == null)
+    if (completed != null) {
+      return _WorkoutPhotoShell(
+        imageUrl: completed.imageUrl,
+        onTap: onViewSummary,
+        topLeading: _WorkoutEyebrow(
+          label: completed.completedLabel.toUpperCase(),
+        ),
+        badge: const WorkoutPhotoBadge(
+          label: 'Completed',
+          icon: Icons.check_rounded,
+        ),
+        child: _CompletedWorkoutBody(
+          completed: completed,
+          onViewSummary: onViewSummary,
+        ),
+      );
+    }
+
+    if (workout == null) {
+      return AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const CardHeader(title: "Today's Workout"),
+            SizedBox(height: AppSpacing.xl),
             HomeCardEmptyState(
               iconAsset: AppImages.runIcon,
               message: 'No workout planned yet. Start your first session now.',
               buttonText: 'START WORKOUT',
               buttonIcon: Icons.play_arrow_rounded,
               onPressed: onStartWorkout,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final active = workout.active;
+
+    return _WorkoutPhotoShell(
+      imageUrl: workout.imageUrl,
+      onTap: onStartWorkout,
+      isHighlighted: active != null,
+      topLeading: _WorkoutEyebrow(
+        label: active == null
+            ? "TODAY'S WORKOUT"
+            : active.positionLabel.toUpperCase(),
+      ),
+      badge: active == null
+          ? const WorkoutPhotoBadge(label: 'WAVE pick', showsWave: true)
+          : WorkoutPhotoBadge(
+              label: active.statusLabel,
+              icon: Icons.play_arrow_rounded,
+            ),
+      child: active == null
+          ? _PlannedWorkoutBody(
+              workout: workout,
+              onStartWorkout: onStartWorkout,
             )
-          else if (workout.active case final active?)
-            _ActiveWorkoutBody(
+          : _ActiveWorkoutBody(
               workout: workout,
               active: active,
               onResume: onStartWorkout,
-            )
-          else
-            _PlannedWorkoutBody(
-              workout: workout,
-              onStartWorkout: onStartWorkout,
             ),
-        ],
-      ),
     );
+  }
+}
 
-    if (activeStatus == null) return card;
-    return GestureDetector(
-      onTap: onStartWorkout,
-      behavior: HitTestBehavior.opaque,
-      child: card,
+class _WorkoutPhotoShell extends StatelessWidget {
+  const _WorkoutPhotoShell({
+    required this.imageUrl,
+    required this.badge,
+    required this.child,
+    this.topLeading,
+    this.onTap,
+    this.isHighlighted = false,
+  });
+
+  final String? imageUrl;
+  final Widget badge;
+  final Widget? topLeading;
+  final Widget child;
+  final VoidCallback? onTap;
+  final bool isHighlighted;
+
+  static const Alignment _photoFocus = Alignment(0, -0.8);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final borderRadius = BorderRadius.circular(AppRadius.xl2);
+
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: AppShapes.decoration(
+          color: colors.backgroundElevated,
+          borderRadius: borderRadius,
+        ),
+        foregroundDecoration: AppShapes.decoration(
+          borderRadius: borderRadius,
+          side: BorderSide(
+            color: isHighlighted ? colors.primary : colors.borderSubtle,
+            width: isHighlighted ? AppSizes.s2 : AppSizes.s1,
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: RemoteImage(
+                url: imageUrl,
+                alignment: _photoFocus,
+                fallbackIcon: Icons.fitness_center,
+                fallbackIconSize: AppSizes.s40,
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: context.gradients.cardPhotoScrim,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(AppSpacing.xl2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: AppSizes.s96),
+                  child,
+                ],
+              ),
+            ),
+            if (topLeading case final leading?)
+              Positioned(
+                top: AppSpacing.lg,
+                left: AppSpacing.xl2,
+                height: AppSizes.s28,
+                child: Align(alignment: Alignment.centerLeft, child: leading),
+              ),
+            Positioned(top: AppSpacing.lg, right: AppSpacing.lg, child: badge),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -106,27 +198,35 @@ class _PlannedWorkoutBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _WorkoutIdentityRow(
-          icon: Icons.fitness_center,
-          iconColor: context.colors.textPrimary,
-          iconBackground: context.colors.backgroundElevated,
-          imageUrl: workout.imageUrl,
-          title: workout.title,
-          metrics: [
-            _WorkoutMetric(
-              icon: Icons.access_time,
+        _WorkoutHeading(title: workout.title),
+        SizedBox(height: AppSpacing.lg),
+        Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.sm,
+          children: [
+            WorkoutMetaPill(
+              icon: Icons.access_time_rounded,
               label: workout.durationLabel,
             ),
-            _WorkoutMetric(icon: Icons.bolt, label: workout.intensityLabel),
+            WorkoutMetaPill(
+              leading: workout.intensityLevel > 0
+                  ? DifficultyBolts(
+                      count: workout.intensityLevel,
+                      size: AppSizes.s12,
+                    )
+                  : null,
+              icon: Icons.bolt_rounded,
+              label: workout.intensityLabel,
+            ),
           ],
         ),
-        SizedBox(height: AppSpacing.lg),
-        _WorkoutNoteBox(
-          title: 'Recommended by WAVE because:',
-          lines: workout.reasons,
-        ),
+        if (workout.reasons.isNotEmpty) ...[
+          SizedBox(height: AppSpacing.lg),
+          _WaveNoteLine(lines: workout.reasons),
+        ],
         SizedBox(height: AppSpacing.lg),
         BrightActionButton(
           label: 'START WORKOUT',
@@ -151,29 +251,14 @@ class _ActiveWorkoutBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final nextTitle = active.nextTitle;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _WorkoutIdentityRow(
-          icon: Icons.fitness_center,
-          iconColor: colors.textPrimary,
-          iconBackground: colors.backgroundElevated,
-          imageUrl: workout.imageUrl,
-          title: workout.title,
-          metrics: [
-            _WorkoutMetric(
-              icon: active.isPaused
-                  ? Icons.pause_circle_filled_rounded
-                  : Icons.play_circle_fill_rounded,
-              label: active.positionLabel,
-              color: active.isPaused ? colors.textSecondary : colors.primary,
-            ),
-          ],
-        ),
-        SizedBox(height: AppSpacing.lg),
+        _WorkoutHeading(title: workout.title),
+        SizedBox(height: AppSpacing.xl),
         _ActiveProgressRow(active: active),
         if (nextTitle != null) ...[
           SizedBox(height: AppSpacing.md),
@@ -190,6 +275,99 @@ class _ActiveWorkoutBody extends StatelessWidget {
   }
 }
 
+class _CompletedWorkoutBody extends StatelessWidget {
+  const _CompletedWorkoutBody({required this.completed, this.onViewSummary});
+
+  final CompletedWorkout completed;
+  final VoidCallback? onViewSummary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _WorkoutHeading(title: completed.title),
+        SizedBox(height: AppSpacing.lg),
+        _WorkoutStatStrip(stats: completed.stats),
+        SizedBox(height: AppSpacing.lg),
+        PillButton(
+          variant: PillButtonVariant.outline,
+          width: double.infinity,
+          height: AppSizes.s44,
+          label: 'VIEW SUMMARY',
+          icon: Icons.insights,
+          iconColor: context.colors.textPrimary,
+          labelStyle: AppTypography.bodyMediumSemiBold,
+          onPressed: onViewSummary,
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkoutHeading extends StatelessWidget {
+  const _WorkoutHeading({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return HeroTitleText(
+      text: title.toUpperCase(),
+      maxLines: 3,
+      style: AppTypography.photoHeadline.copyWith(
+        color: context.colors.textPrimary,
+      ),
+    );
+  }
+}
+
+class _WaveNoteLine extends StatelessWidget {
+  const _WaveNoteLine({required this.lines});
+
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const WaveAvatarBadge(size: AppSizes.s20, contained: true),
+        SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(
+            lines.join('  ·  '),
+            style: AppTypography.bodySmallMedium.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkoutEyebrow extends StatelessWidget {
+  const _WorkoutEyebrow({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTypography.bodySmallExtraBold.copyWith(
+        color: context.colors.primary,
+      ),
+    );
+  }
+}
+
 class _ActiveProgressRow extends StatelessWidget {
   const _ActiveProgressRow({required this.active});
 
@@ -202,16 +380,26 @@ class _ActiveProgressRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        AppProgressBar(
+          progress: active.progress,
+          height: AppSizes.s6,
+          trackColor: colors.borderSubtle,
+          animated: true,
+        ),
+        SizedBox(height: AppSpacing.md),
         Row(
           children: [
             Expanded(
               child: Text(
                 active.progressLabel,
-                style: context.textTheme.bodySmall?.copyWith(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodySmallMedium.copyWith(
                   color: colors.textSecondary,
                 ),
               ),
             ),
+            SizedBox(width: AppSpacing.md),
             Text(
               active.percentLabel,
               style: AppTypography.bodySmallSemiBold.copyWith(
@@ -219,13 +407,6 @@ class _ActiveProgressRow extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        SizedBox(height: AppSpacing.sm),
-        AppProgressBar(
-          progress: active.progress,
-          height: AppSizes.s8,
-          trackColor: colors.borderSubtle,
-          animated: true,
         ),
       ],
     );
@@ -278,150 +459,6 @@ class _UpNextLine extends StatelessWidget {
   }
 }
 
-class _CompletedWorkoutBody extends StatelessWidget {
-  const _CompletedWorkoutBody({required this.completed, this.onViewSummary});
-
-  final CompletedWorkout completed;
-  final VoidCallback? onViewSummary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _WorkoutIdentityRow(
-          icon: Icons.check_rounded,
-          iconColor: context.colors.primary,
-          iconBackground: context.colors.tint,
-          iconBorder: context.colors.borderGlow,
-          imageUrl: completed.imageUrl,
-          title: completed.title,
-          metrics: [
-            _WorkoutMetric(
-              icon: Icons.check_circle,
-              label: completed.completedLabel,
-              color: context.colors.primary,
-            ),
-          ],
-        ),
-        SizedBox(height: AppSpacing.lg),
-        _WorkoutStatStrip(stats: completed.stats),
-        if (completed.highlights.isNotEmpty) ...[
-          SizedBox(height: AppSpacing.lg),
-          _WorkoutNoteBox(
-            title: 'Logged by WAVE:',
-            lines: completed.highlights,
-          ),
-        ],
-        SizedBox(height: AppSpacing.lg),
-        PillButton(
-          variant: PillButtonVariant.outline,
-          width: double.infinity,
-          height: AppSizes.s44,
-          label: 'VIEW SUMMARY',
-          icon: Icons.insights,
-          iconColor: context.colors.textPrimary,
-          labelStyle: AppTypography.bodyMediumSemiBold,
-          onPressed: onViewSummary,
-        ),
-      ],
-    );
-  }
-}
-
-class _WorkoutMetric {
-  const _WorkoutMetric({required this.icon, required this.label, this.color});
-
-  final IconData icon;
-  final String label;
-  final Color? color;
-}
-
-class _WorkoutIdentityRow extends StatelessWidget {
-  const _WorkoutIdentityRow({
-    required this.icon,
-    required this.iconColor,
-    required this.iconBackground,
-    required this.title,
-    required this.metrics,
-    this.iconBorder,
-    this.imageUrl,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final Color iconBackground;
-  final Color? iconBorder;
-  final String title;
-  final List<_WorkoutMetric> metrics;
-  final String? imageUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final imageUrl = this.imageUrl;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (imageUrl != null)
-          AppPhotoTile(
-            url: imageUrl,
-            fallbackIcon: icon,
-            size: AppSizes.s40,
-            radius: AppRadius.sm,
-          )
-        else
-          AppIconTile(
-            icon: icon,
-            size: AppSizes.s40,
-            radius: AppRadius.sm,
-            backgroundColor: iconBackground,
-            borderColor: iconBorder ?? Colors.transparent,
-            iconColor: iconColor,
-          ),
-        SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.titleLarge,
-              ),
-              SizedBox(height: AppSpacing.xs),
-              Row(
-                children: [
-                  for (final metric in metrics) ...[
-                    if (metric != metrics.first) SizedBox(width: AppSpacing.lg),
-                    Icon(
-                      metric.icon,
-                      size: AppSizes.s14,
-                      color: metric.color ?? context.colors.textSecondary,
-                    ),
-                    SizedBox(width: AppSpacing.xs),
-                    Flexible(
-                      child: Text(
-                        metric.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: metric.color ?? context.colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _WorkoutStatStrip extends StatelessWidget {
   const _WorkoutStatStrip({required this.stats});
 
@@ -436,7 +473,7 @@ class _WorkoutStatStrip extends StatelessWidget {
         vertical: AppSpacing.lg,
       ),
       decoration: AppShapes.decoration(
-        color: context.colors.backgroundSurface,
+        color: context.colors.scrim,
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(
           color: context.colors.borderSubtle,
@@ -502,63 +539,6 @@ class _WorkoutStatTile extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _WorkoutNoteBox extends StatelessWidget {
-  const _WorkoutNoteBox({required this.title, required this.lines});
-
-  final String title;
-  final List<String> lines;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(AppSpacing.lg),
-      decoration: AppShapes.decoration(
-        color: context.colors.tint,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(color: context.colors.borderGlow, width: AppSizes.s1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const WaveAvatarBadge(size: AppSizes.s20, contained: true),
-              SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  title,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: AppSpacing.md),
-          for (final line in lines)
-            Padding(
-              padding: EdgeInsets.only(top: AppSpacing.xs),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.check_circle,
-                    size: AppSizes.s16,
-                    color: context.colors.primary,
-                  ),
-                  SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(line, style: context.textTheme.bodyMedium),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

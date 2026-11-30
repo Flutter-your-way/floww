@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -44,6 +45,7 @@ class RecoveryMetricRow extends StatelessWidget {
         ),
         SizedBox(height: AppSpacing.md),
         AppProgressBar(
+          animated: true,
           progress: metric.percent / 100,
           height: AppSizes.s8,
           trackColor: context.colors.backgroundElevated,
@@ -67,9 +69,8 @@ class _MetricLabel extends StatelessWidget {
 
     return Align(
       alignment: Alignment.centerLeft,
-      child: GestureDetector(
+      child: PressScale(
         onTap: onInfoTap,
-        behavior: HitTestBehavior.opaque,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

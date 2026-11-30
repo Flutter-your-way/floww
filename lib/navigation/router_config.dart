@@ -15,6 +15,7 @@ import 'package:floww/core/workout/views/program_list_view.dart';
 import 'package:floww/core/achievements/services/achievements_service.dart';
 import 'package:floww/core/achievements/view_models/achievements_view_model.dart';
 import 'package:floww/core/achievements/views/achievements_view.dart';
+import 'package:floww/core/auth/models/email_auth_mode.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/auth/views/splash_view.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
@@ -145,10 +146,12 @@ class AppRouterConfig {
           ),
         );
       case AppRouter.emailSignIn:
+        final mode =
+            settings.arguments as EmailAuthMode? ?? EmailAuthMode.signIn;
         return MaterialPageRoute(
-          builder: (_) => const ForcedThemeMode(
+          builder: (_) => ForcedThemeMode(
             mode: AppThemeMode.flow,
-            child: EmailSignInView(),
+            child: EmailSignInView(initialMode: mode),
           ),
         );
       case AppRouter.accountSetup:

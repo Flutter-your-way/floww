@@ -11,6 +11,7 @@ import 'package:floww/config/entities/weight_log_entity.dart';
 import 'package:floww/config/entities/workout_session_log_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/streams/combine_latest.dart';
+import 'package:floww/config/utils/streams/day_bounded_stream.dart';
 import 'package:floww/core/health/services/health_log_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/workout/services/workout_program_service.dart';
@@ -223,28 +224,40 @@ class ProgressService {
     );
   }
 
-  Stream<List<WeightLog>> _weightStream(String uid) => _weightLogs(uid)
-      .orderBy(_loggedAtField)
-      .limitToLast(weightLogLimit)
-      .snapshots()
-      .map((snapshot) => _parse(snapshot, WeightLog.fromJson));
+  Stream<List<WeightLog>> _weightStream(String uid) => dayBoundedStream(
+    (end) => _weightLogs(uid)
+        .where(_loggedAtField, isLessThan: AppDateUtils.isoKey(end))
+        .orderBy(_loggedAtField)
+        .limitToLast(weightLogLimit)
+        .snapshots()
+        .map((snapshot) => _parse(snapshot, WeightLog.fromJson)),
+  );
 
   Stream<List<WorkoutSessionLog>> _sessionStream(String uid, DateTime from) =>
-      _sessions(uid)
-          .where(
-            _completedAtField,
-            isGreaterThanOrEqualTo: AppDateUtils.isoKey(from),
-          )
-          .orderBy(_completedAtField)
-          .snapshots()
-          .map((snapshot) => _parse(snapshot, WorkoutSessionLog.fromJson));
+      dayBoundedStream(
+        (end) => _sessions(uid)
+            .where(
+              _completedAtField,
+              isGreaterThanOrEqualTo: AppDateUtils.isoKey(from),
+              isLessThan: AppDateUtils.isoKey(end),
+            )
+            .orderBy(_completedAtField)
+            .snapshots()
+            .map((snapshot) => _parse(snapshot, WorkoutSessionLog.fromJson)),
+      );
 
   Stream<List<HabitDayLog>> _habitStream(String uid, DateTime from) =>
-      _habitLogs(uid)
-          .where(_dateField, isGreaterThanOrEqualTo: AppDateUtils.dateKey(from))
-          .orderBy(_dateField)
-          .snapshots()
-          .map((snapshot) => _parse(snapshot, HabitDayLog.fromJson));
+      dayBoundedStream(
+        (end) => _habitLogs(uid)
+            .where(
+              _dateField,
+              isGreaterThanOrEqualTo: AppDateUtils.dateKey(from),
+              isLessThan: AppDateUtils.dateKey(end),
+            )
+            .orderBy(_dateField)
+            .snapshots()
+            .map((snapshot) => _parse(snapshot, HabitDayLog.fromJson)),
+      );
 
   Stream<List<DailyFlowEntry>> watchDailyFlow(DateTime from) {
     final uid = userId;
@@ -253,11 +266,17 @@ class ProgressService {
   }
 
   Stream<List<DailyFlowEntry>> _flowStream(String uid, DateTime from) =>
-      _dailyFlow(uid)
-          .where(_dateField, isGreaterThanOrEqualTo: AppDateUtils.dateKey(from))
-          .orderBy(_dateField)
-          .snapshots()
-          .map((snapshot) => _parse(snapshot, DailyFlowEntry.fromJson));
+      dayBoundedStream(
+        (end) => _dailyFlow(uid)
+            .where(
+              _dateField,
+              isGreaterThanOrEqualTo: AppDateUtils.dateKey(from),
+              isLessThan: AppDateUtils.dateKey(end),
+            )
+            .orderBy(_dateField)
+            .snapshots()
+            .map((snapshot) => _parse(snapshot, DailyFlowEntry.fromJson)),
+      );
 
   Stream<ProgressState> _stateStream(String uid) =>
       _stateDoc(uid).snapshots().map((document) {

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_gates_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_reference_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_skill_rules_data.dart';
@@ -100,33 +101,37 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
     date: DateTime.now(),
   );
 
-  static const String placementLabel = 'Your gates place you at';
+  static const String placementLabel = 'Your level test places you at';
 
   CalLevel get _placed => CalisthenicsPlacement.levelOfProfile(_profile);
 
   String get placementLevel => _placed.standing;
 
   String get placementProgram {
-    final program = CalisthenicsPlacement.programFor(_placed);
-    return '${program.id} · ${program.name}';
+    return CalisthenicsPlacement.programFor(_placed).name;
   }
 
-  List<String> get gateRules => CalGatesData.rules;
+  List<String> get gateRules => [
+    for (final rule in CalGatesData.rules) CalisthenicsCopy.readable(rule),
+  ];
 
-  List<String> get principles => CalisthenicsLibraryPresenter.principles;
+  List<String> get skillChoice => [
+    for (final line in CalReferenceData.skillChoice)
+      CalisthenicsCopy.readable(line),
+  ];
 
-  List<String> get safety => CalisthenicsLibraryPresenter.safety;
+  List<String> get priorityModel => [
+    for (final line in CalSkillRulesData.priorityModel)
+      CalisthenicsCopy.readable(line),
+  ];
 
-  List<String> get skillChoice => CalReferenceData.skillChoice;
-
-  List<String> get priorityModel => CalSkillRulesData.priorityModel;
-
-  String get skillsFootnote => CalSkillsData.footnote;
+  String get skillsFootnote =>
+      CalisthenicsCopy.readable(CalSkillsData.footnote);
 
   String get screeningIntro =>
-      'Coaching guidance, not medical advice. A passed rep gate never '
-      'overrides a failed screen. Retest every 8 weeks, after any injury, and '
-      'before starting a new high-risk skill.';
+      'Coaching guidance, not medical advice. Passing a level test never '
+      'overrides a failed body check. Redo your body check every 8 weeks, '
+      'after any injury, and before starting a new high-risk skill.';
 
   List<CalSkillCardItem> get skills => [
     for (final skill in CalisthenicsLibrary.skills) _skillCardOf(skill),
@@ -145,11 +150,11 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
     );
     final eligible = CalisthenicsSkillSlots.isSlotEligible(skill.id);
     final status = access.hidden
-        ? 'Locked: ${access.blockers.join(', ')}'
+        ? 'Locked: ${CalisthenicsCopy.readable(access.blockers.join(', '))}'
         : !readiness.ready
-        ? 'Build first: ${readiness.missing.join(', ')}'
+        ? 'Build first: ${CalisthenicsCopy.readable(readiness.missing.join(', '))}'
         : access.isLimited
-        ? 'Limited: ${access.blockers.join(', ')}'
+        ? 'Limited: ${CalisthenicsCopy.readable(access.blockers.join(', '))}'
         : eligible
         ? 'Ready'
         : 'Practice via stages';
@@ -157,7 +162,7 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
       id: skill.id,
       name: skill.name,
       tierLabel: 'Tier ${skill.tier}/10',
-      levels: skill.levelsCovered,
+      levels: CalisthenicsCopy.readable(skill.levelsCovered),
       stageLabel: 'Stage $stage of ${skill.stageCount}',
       statusLabel: status,
       isLocked: access.hidden,
@@ -191,13 +196,13 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
         CalStageItem(
           exerciseId: stage.exerciseId,
           title: '${stage.stage} · ${stage.name}',
-          levelLabel: stage.level.code,
+          levelLabel: CalisthenicsCopy.levelName(stage.level),
           prescription:
               '${stage.prescription} · rest ${stage.rest} s · '
               '${stage.perWeek}×/week',
-          advanceWhen: stage.advanceWhen,
-          cues: stage.cues,
-          errors: stage.errors,
+          advanceWhen: CalisthenicsCopy.readable(stage.advanceWhen),
+          cues: CalisthenicsCopy.readable(stage.cues),
+          errors: CalisthenicsCopy.readable(stage.errors),
           isCurrent: stage.stage == current,
           isLocked:
               access.hidden ||
@@ -207,23 +212,30 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
     ];
   }
 
-  String? lockNoteOf(String skillId) =>
-      CalisthenicsScreening.accessOf(skillId, _profile).note;
+  String? lockNoteOf(String skillId) {
+    final note = CalisthenicsScreening.accessOf(skillId, _profile).note;
+    return note == null ? null : CalisthenicsCopy.readable(note);
+  }
 
-  List<String> missingOf(String skillId) => CalisthenicsSkillSlots.readinessOf(
-    skillId,
-    _profile.latestResults,
-  ).missing;
+  List<String> missingOf(String skillId) => [
+    for (final item in CalisthenicsSkillSlots.readinessOf(
+      skillId,
+      _profile.latestResults,
+    ).missing)
+      CalisthenicsCopy.readable(item),
+  ];
 
   String slotNoteOf(String skillId) {
     final type = CalisthenicsLibrary.slotTypeOfSkill(skillId);
     if (type == null) {
-      return 'This track has no skill slot in the v2 programs: practise its '
-          'stages as maintenance.';
+      return 'This skill has no fixed spot in your programs: practise its '
+          'steps as maintenance.';
     }
     final rule = CalisthenicsLibrary.slotRuleOf(type);
-    return '${type.code} slot · ${rule?.swapRule ?? ''} ${rule?.notes ?? ''}'
-        .trim();
+    return CalisthenicsCopy.readable(
+      '${type.label} slot · ${rule?.swapRule ?? ''} ${rule?.notes ?? ''}'
+          .trim(),
+    );
   }
 
   CalGuide? guideOf(String skillId) => CalisthenicsLibrary.guideOf(skillId);
@@ -296,12 +308,12 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
       for (final screen in CalisthenicsLibrary.screens)
         CalScreenItem(
           id: screen.id,
-          title: '${screen.id} · ${screen.name}',
-          how: screen.how,
-          pass: screen.pass,
-          onFail: screen.onFail,
-          locks: screen.locks,
-          retest: screen.retest,
+          title: screen.name,
+          how: CalisthenicsCopy.readable(screen.how),
+          pass: CalisthenicsCopy.readable(screen.pass),
+          onFail: CalisthenicsCopy.readable(screen.onFail),
+          locks: CalisthenicsCopy.readable(screen.locks),
+          retest: CalisthenicsCopy.readable(screen.retest),
           passed:
               _screenDraft[screen.id] ??
               switch (CalisthenicsScreening.statusOf(screen.id, _profile)) {
@@ -357,7 +369,7 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
         for (final alt in CalisthenicsPlacement.altGates)
           CalGateInputItem(
             id: alt.id,
-            name: '${alt.name} (alternative gate)',
+            name: '${alt.name} (alternative test)',
             unit: alt.unit,
             max: alt.max,
             gate: alt.minimum,
@@ -370,9 +382,8 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
     final target = retestLevel;
     final name = CalisthenicsLibrary.targetNameOf(level);
     return target == null || target == level || name == null
-        ? 'Retest your ${level.standing} gates'
-        : 'Gates to reach $name '
-              '(${CalisthenicsLibrary.startProgramOf(target).id})';
+        ? 'Redo your ${level.standing} level test'
+        : 'Level test to reach $name';
   }
 
   String get retestSummary {
@@ -456,9 +467,9 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
     return [
       for (final catalogue in CalReferenceData.catalogues)
         CalLevelGroupItem(
-          title: catalogue.title,
-          intro: catalogue.intro,
-          gatesLine: catalogue.gatesLine,
+          title: CalisthenicsCopy.readable(catalogue.title),
+          intro: CalisthenicsCopy.readable(catalogue.intro),
+          gatesLine: CalisthenicsCopy.readable(catalogue.gatesLine),
           isYourLevel: catalogue.level == level.code,
           programs: [
             for (final id in catalogue.programIds)
@@ -466,13 +477,13 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
                 CalProgramCardItem(
                   id: item.id,
                   courseId: item.courseId,
-                  title: '${item.id} · ${item.name}',
-                  tagline: item.tagline,
+                  title: item.name,
+                  tagline: CalisthenicsCopy.readable(item.tagline),
                   meta:
                       '${item.weeks} wk · ${item.sessionsPerWeek}×/wk · '
                       '${item.sessionLength} · ${item.split}',
-                  entry: item.entry,
-                  exit: item.exit,
+                  entry: CalisthenicsCopy.readable(item.entry),
+                  exit: CalisthenicsCopy.readable(item.exit),
                   isCurrent: item.id == current,
                   isAddOn: item.isAddOn,
                 ),
@@ -487,20 +498,21 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
   List<CalInfoRowItem> get conditioning => [
     for (final item in CalReferenceData.aerobic)
       CalInfoRowItem(
-        title: 'Zone-2 · ${item.level}',
+        title: 'Zone-2 · ${CalisthenicsCopy.readable(item.level)}',
         lines: [
-          item.zoneTwo,
-          if (item.intervals != 'None') 'Intervals: ${item.intervals}',
-          item.notes,
+          CalisthenicsCopy.readable(item.zoneTwo),
+          if (item.intervals != 'None')
+            'Intervals: ${CalisthenicsCopy.readable(item.intervals)}',
+          CalisthenicsCopy.readable(item.notes),
         ],
       ),
     for (final item in CalReferenceData.mobility)
       CalInfoRowItem(
         title: item.need,
         lines: [
-          'Target: ${item.target}',
-          'Test: ${item.test}',
-          'Drills: ${item.drills}',
+          'Target: ${CalisthenicsCopy.readable(item.target)}',
+          'Test: ${CalisthenicsCopy.readable(item.test)}',
+          'Drills: ${CalisthenicsCopy.readable(item.drills)}',
         ],
       ),
   ];
@@ -508,10 +520,11 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
   List<CalInfoRowItem> get adaptations => [
     for (final item in CalReferenceData.adaptations)
       CalInfoRowItem(
-        title: item.situation,
+        title: CalisthenicsCopy.readable(item.situation),
         lines: [
-          item.adaptation,
-          if (item.altGate.isNotEmpty && item.altGate != 'n/a') item.altGate,
+          CalisthenicsCopy.readable(item.adaptation),
+          if (item.altGate.isNotEmpty && item.altGate != 'n/a')
+            CalisthenicsCopy.readable(item.altGate),
         ],
       ),
   ];
@@ -519,16 +532,23 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
   List<CalInfoRowItem> get pathway => [
     for (final step in CalReferenceData.pathway)
       CalInfoRowItem(
-        title: 'Step ${step.step} · ${step.condition}',
+        title:
+            'Step ${step.step} · ${CalisthenicsCopy.readable(step.condition)}',
         lines: [
-          'Run ${step.run}${step.runWith == '—' ? '' : ' with ${step.runWith}'}',
-          step.next,
+          CalisthenicsCopy.readable(
+            'Run ${step.run}${step.runWith == '—' ? '' : ' with ${step.runWith}'}',
+          ),
+          CalisthenicsCopy.readable(step.next),
         ],
       ),
     for (final move in CalReferenceData.levelMoves)
       CalInfoRowItem(
-        title: '${move.from} → ${move.to}',
-        lines: [move.weeks, 'Missed a gate: ${move.ifMissed}', move.skillNote],
+        title: CalisthenicsCopy.readable('${move.from} → ${move.to}'),
+        lines: [
+          CalisthenicsCopy.readable(move.weeks),
+          'Missed a test: ${CalisthenicsCopy.readable(move.ifMissed)}',
+          CalisthenicsCopy.readable(move.skillNote),
+        ],
       ),
   ];
 }

@@ -27,6 +27,7 @@ class AppCard extends StatelessWidget {
     this.padding,
     this.radius = AppRadius.xl,
     this.borderColor,
+    this.accent,
     this.glowOpacity = AppOpacity.innerGlow,
     this.glowBlur = AppSizes.s8,
     this.transitionDuration = Duration.zero,
@@ -37,6 +38,7 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final double radius;
   final Color? borderColor;
+  final Color? accent;
   final double glowOpacity;
   final double glowBlur;
   final Duration transitionDuration;
@@ -71,6 +73,27 @@ class AppCard extends StatelessWidget {
       case AppCardVariant.plain:
         backgroundColor = context.colors.backgroundSecondary;
         variantBorderColor = Colors.transparent;
+    }
+
+    final accent = this.accent;
+    if (accent != null) {
+      final isStrong =
+          variant == AppCardVariant.highlighted ||
+          variant == AppCardVariant.tinted;
+      gradient = null;
+      backgroundColor = Color.alphaBlend(
+        accent.withValues(
+          alpha: isStrong
+              ? AppOpacity.accentCardFill
+              : AppOpacity.accentCardFillQuiet,
+        ),
+        context.colors.backgroundSecondary,
+      );
+      variantBorderColor = accent.withValues(
+        alpha: isStrong
+            ? AppOpacity.accentCardBorder
+            : AppOpacity.accentCardBorderQuiet,
+      );
     }
 
     if (backgroundColor != null && backgroundColor.a == 1) {

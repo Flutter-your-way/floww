@@ -13,10 +13,15 @@ import 'package:floww/core/premium/models/store_offer.dart';
 import 'package:floww/core/premium/services/store_purchase_service.dart';
 
 class PremiumException implements Exception {
-  PremiumException(this.message, {this.isCancelled = false});
+  PremiumException(
+    this.message, {
+    this.isCancelled = false,
+    this.isPending = false,
+  });
 
   final String message;
   final bool isCancelled;
+  final bool isPending;
 
   @override
   String toString() => message;
@@ -164,9 +169,14 @@ class PremiumService {
     } on StorePurchaseException catch (e) {
       throw PremiumException(e.message, isCancelled: e.isCancelled);
     }
-    final subscription = await sync(failureMessage: _confirmingMessage);
+    final SubscriptionEntity? subscription;
+    try {
+      subscription = await sync(failureMessage: _confirmingMessage);
+    } on PremiumException {
+      throw PremiumException(_confirmingMessage, isPending: true);
+    }
     if (subscription == null || !subscription.hasAccess(DateTime.now())) {
-      throw PremiumException(_confirmingMessage);
+      throw PremiumException(_confirmingMessage, isPending: true);
     }
     return subscription;
   }
@@ -190,6 +200,7 @@ class PremiumService {
       failureMessage,
       AppApi.syncPremium,
       const {},
+      timeout: AppApi.premiumSyncTimeout,
     );
     final section = data[SubscriptionFields.subscription];
     if (section is! Map) return null;
@@ -217,10 +228,11 @@ class PremiumService {
     String operation,
     String failureMessage,
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    Duration timeout = AppApi.actionResponseTimeout,
+  }) async {
     try {
-      return await _apiClient.post(path, body: body);
+      return await _apiClient.post(path, body: body, timeout: timeout);
     } on AppApiException catch (e) {
       debugPrint('$operation failed: ${e.message}');
       throw PremiumException(

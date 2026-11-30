@@ -140,8 +140,7 @@ class ProgressSnapshotBuilder {
     final weekScores = [
       for (final date in weekDays)
         if (!date.isAfter(today))
-          displayFlow[AppDateUtils.dateKey(date)] ??
-              DailyFlowEntry.empty(date),
+          displayFlow[AppDateUtils.dateKey(date)] ?? DailyFlowEntry.empty(date),
     ];
     final activeWeekScores = [
       for (final entry in weekScores)

@@ -116,8 +116,8 @@ class CalisthenicsSessionBuilder {
       )?.budgetMinutes;
       if (budget != null && addOnBudget != null) budget += addOnBudget;
       notes.add(
-        'Stacked day: ${program.id} workout → ${addOn.id} workout → one '
-        'combined cooldown.',
+        'Stacked day: ${program.name} → ${addOn.name} → one combined '
+        'cooldown.',
       );
     }
     items.addAll(

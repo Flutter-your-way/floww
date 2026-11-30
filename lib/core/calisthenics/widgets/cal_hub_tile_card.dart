@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
@@ -30,6 +31,10 @@ class CalHubTileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final what = tile.what;
+    final when = tile.when;
+    final actionLabel = tile.actionLabel;
+    final accent = tile.isAlert ? colors.warning : colors.primary;
 
     return PressScale(
       onTap: () => onOpen(tile.section),
@@ -42,19 +47,75 @@ class CalHubTileCard extends StatelessWidget {
             CardHeader(
               title: tile.title,
               icon: _icons[tile.section],
-              iconColor: tile.isAlert ? colors.warning : colors.primary,
-              showChevron: true,
+              iconColor: accent,
+              showChevron: actionLabel == null,
             ),
             SizedBox(height: AppSpacing.xs),
             Text(
               tile.subtitle,
-              style: AppTypography.bodySmallRegularTight.copyWith(
-                color: colors.textSecondary,
+              style: AppTypography.bodySmallSemiBold.copyWith(
+                color: tile.isAlert ? colors.warning : colors.textSecondary,
               ),
             ),
+            if (what != null) ...[
+              SizedBox(height: AppSpacing.lg),
+              _ExplainLine(label: 'What it is', text: what),
+            ],
+            if (when != null) ...[
+              SizedBox(height: AppSpacing.md),
+              _ExplainLine(label: 'When', text: when),
+            ],
+            if (actionLabel != null) ...[
+              SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Text(
+                    actionLabel,
+                    style: AppTypography.bodyMediumBold.copyWith(color: accent),
+                  ),
+                  SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: AppSizes.s16,
+                    color: accent,
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ExplainLine extends StatelessWidget {
+  const _ExplainLine({required this.label, required this.text});
+
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: AppTypography.bodySmallExtraBold.copyWith(
+            color: colors.textTertiary,
+          ),
+        ),
+        SizedBox(height: AppSpacing.xxs),
+        Text(
+          text,
+          style: AppTypography.bodySmallRegularTight.copyWith(
+            color: colors.textPrimary,
+          ),
+        ),
+      ],
     );
   }
 }

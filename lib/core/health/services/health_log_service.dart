@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/health_day_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/config/utils/streams/day_bounded_stream.dart';
 import 'package:floww/core/health/models/health_snapshot.dart';
 import 'package:floww/core/health/services/health_service.dart';
 
@@ -38,11 +39,17 @@ class HealthLogService {
   Stream<List<HealthDayLog>> watchDays(DateTime from) {
     final uid = userId;
     if (uid == null) return Stream.value(const []);
-    return _logs(uid)
-        .where(_dateField, isGreaterThanOrEqualTo: AppDateUtils.dateKey(from))
-        .orderBy(_dateField)
-        .snapshots()
-        .map((snapshot) => _parseAll(snapshot.docs.map((doc) => doc.data())));
+    return dayBoundedStream(
+      (end) => _logs(uid)
+          .where(
+            _dateField,
+            isGreaterThanOrEqualTo: AppDateUtils.dateKey(from),
+            isLessThan: AppDateUtils.dateKey(end),
+          )
+          .orderBy(_dateField)
+          .snapshots()
+          .map((snapshot) => _parseAll(snapshot.docs.map((doc) => doc.data()))),
+    );
   }
 
   Future<void> saveSnapshot(HealthSnapshot snapshot, {DateTime? date}) async {

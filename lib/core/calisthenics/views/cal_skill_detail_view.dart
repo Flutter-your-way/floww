@@ -144,7 +144,7 @@ class _SkillContent extends StatelessWidget {
         if (lock != null) ...[
           SizedBox(height: AppSpacing.lg),
           TipCard.inline(
-            title: 'Screening',
+            title: 'Body check',
             message: lock,
             icon: Icons.health_and_safety_outlined,
           ),

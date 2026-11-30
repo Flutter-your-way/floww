@@ -92,9 +92,9 @@ class CalisthenicsPathways {
       return CalPathwayDecision(
         step: '${program.level.code}→${next.level.code}',
         programId: next.id,
-        title: 'Move up to ${next.id} · ${next.name}',
+        title: 'Move up to ${next.name}',
         message:
-            'You cleared the gates to reach '
+            'You passed the level test for '
                     '${CalisthenicsLibrary.targetNameOf(program.level) ?? next.level.standing}. '
                     '${move?.skillNote ?? ''}'
                 .trim(),

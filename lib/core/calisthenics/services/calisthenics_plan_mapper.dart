@@ -7,6 +7,7 @@ import 'package:floww/core/calisthenics/models/cal_plan.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_catalog.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
@@ -51,11 +52,13 @@ class CalisthenicsPlanMapper {
       return [
         ExerciseCueEntry(
           label: item.kind == CalItemKind.warmUp ? 'Warm-up' : 'Cooldown',
-          text: [
-            item.effort,
-            item.dose,
-            item.purpose,
-          ].where((text) => text.isNotEmpty).join(' · '),
+          text: CalisthenicsCopy.readable(
+            [
+              item.effort,
+              item.dose,
+              item.purpose,
+            ].where((text) => text.isNotEmpty).join(' · '),
+          ),
         ),
       ];
     }
@@ -68,9 +71,15 @@ class CalisthenicsPlanMapper {
         text: '${item.sets} × $range ${item.unit.code} · rest ${item.rest} s',
       ),
       if (item.effort.isNotEmpty)
-        ExerciseCueEntry(label: 'Effort', text: item.effort),
+        ExerciseCueEntry(
+          label: 'Effort',
+          text: CalisthenicsCopy.readable(item.effort),
+        ),
       if (item.note.isNotEmpty)
-        ExerciseCueEntry(label: 'Move up', text: item.note),
+        ExerciseCueEntry(
+          label: 'Move up',
+          text: CalisthenicsCopy.readable(item.note),
+        ),
       if (item.block?.isFresh == true)
         const ExerciseCueEntry(
           label: 'Fresh',
@@ -89,7 +98,7 @@ class CalisthenicsPlanMapper {
           text:
               'Replaces '
               '${CalisthenicsLibrary.exercise(item.defaultExerciseId!)?.name ?? ''} '
-              '(${item.swapReason})',
+              '(${CalisthenicsCopy.readable(item.swapReason!)})',
         ),
       if (item.equipmentNeeded)
         const ExerciseCueEntry(
@@ -198,12 +207,12 @@ class CalisthenicsPlanMapper {
       name: session.day.name,
       focus: calProgram.split,
       goal: calProgram.goal,
-      insight: session.notes.join('\n\n'),
+      insight: CalisthenicsCopy.readable(session.notes.join('\n\n')),
       durationMinutes: session.minutes,
       exercises: entries,
       programId: program.id,
       programLabel:
-          '${calProgram.id} · ${calProgram.name} · Week ${session.week.week} '
+          '${calProgram.name} · Week ${session.week.week} '
           'of ${calProgram.weeks} · ${session.week.phase}',
       isDeload: session.week.isDeload,
     );

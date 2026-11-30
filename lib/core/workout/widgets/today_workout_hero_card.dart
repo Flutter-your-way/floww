@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/core/workout/widgets/workout_photo_badge.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
@@ -7,7 +8,6 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
-import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_hero_photo.dart';
 
@@ -16,6 +16,8 @@ class TodayWorkoutHeroCard extends StatelessWidget {
 
   final WorkoutSuggestionItem workout;
   final VoidCallback? onTap;
+
+  static const Alignment _photoFocus = Alignment(0, -0.6);
 
   @override
   Widget build(BuildContext context) {
@@ -40,11 +42,15 @@ class TodayWorkoutHeroCard extends StatelessWidget {
             Stack(
               fit: StackFit.passthrough,
               children: [
-                WorkoutHeroPhoto(imageUrl: workout.imageUrl),
+                WorkoutHeroPhoto(
+                  imageUrl: workout.imageUrl,
+                  height: AppSizes.s200,
+                  alignment: _photoFocus,
+                ),
                 Positioned(
                   top: AppSpacing.lg,
                   left: AppSpacing.lg,
-                  child: AppStatusChip(label: workout.eyebrow),
+                  child: WorkoutPhotoBadge(label: workout.eyebrow),
                 ),
               ],
             ),

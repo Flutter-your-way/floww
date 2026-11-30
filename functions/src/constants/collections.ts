@@ -34,6 +34,7 @@ export const STATS_DOC = "summary";
 export const TARGETS_DOC = "current";
 export const ONBOARDING_BLUEPRINT_DOC = "onboarding_blueprint";
 export const SETTINGS_DOC = "preferences";
+export const DIET_PLAN_DOC = "diet_plan";
 export const WAVE_SUMMARY_DOC = "summary";
 export const WORKOUT_STATE_DOC = "state";
 
@@ -64,3 +65,7 @@ export const foodImageCacheCollection =
   firestore.collection("food_image_cache");
 export const exerciseVideoCacheCollection =
   firestore.collection("exercise_video_cache");
+export const recipePoolCacheCollection =
+  firestore.collection("recipe_pool_cache");
+export const dietPlanDoc = (uid: string) =>
+  userCollection(uid, USER_COLLECTIONS.settings).doc(DIET_PLAN_DOC);

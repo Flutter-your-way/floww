@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 
 class AppProgressRing extends StatelessWidget {
   const AppProgressRing({
@@ -14,6 +15,7 @@ class AppProgressRing extends StatelessWidget {
     this.strokeWidth = AppSizes.s12,
     this.trackColor,
     this.glowColor,
+    this.gradient,
     this.duration = AppMotion.medium,
   });
 
@@ -23,6 +25,7 @@ class AppProgressRing extends StatelessWidget {
   final double strokeWidth;
   final Color? trackColor;
   final Color? glowColor;
+  final LinearGradient? gradient;
   final Duration duration;
 
   @override
@@ -31,6 +34,7 @@ class AppProgressRing extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: TweenAnimationBuilder<double>(
+          key: ValueKey(TabRevealScope.epochOf(context)),
           tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
           duration: duration,
           curve: AppMotion.expandCurve,
@@ -41,6 +45,7 @@ class AppProgressRing extends StatelessWidget {
               trackColor: trackColor ?? context.colors.backgroundElevated,
               gradients: context.gradients,
               glowColor: glowColor,
+              fill: gradient,
             ),
             child: child,
           ),
@@ -58,6 +63,7 @@ class AppProgressRingPainter extends CustomPainter {
     required this.trackColor,
     required this.gradients,
     this.glowColor,
+    this.fill,
   });
 
   static const double _start = -math.pi / 2;
@@ -65,12 +71,14 @@ class AppProgressRingPainter extends CustomPainter {
   static const double _glowAlpha = 0.45;
   static const double _glowTailFraction = 0.16;
   static const double _fullIntensityProgress = 0.4;
+  static const double _glowFadeSpan = 0.1;
 
   final double progress;
   final double strokeWidth;
   final Color trackColor;
   final AppGradientTokens gradients;
   final Color? glowColor;
+  final LinearGradient? fill;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -88,9 +96,12 @@ class AppProgressRingPainter extends CustomPainter {
     final sweep = math.pi * 2 * progress;
     final glowColor = this.glowColor;
 
-    if (glowColor != null) {
+    final fade = ((1 - progress) / _glowFadeSpan).clamp(0.0, 1.0);
+
+    if (glowColor != null && fade > 0) {
       final tail = sweep * _glowTailFraction;
-      final intensity = (progress / _fullIntensityProgress).clamp(0.0, 1.0);
+      final intensity =
+          (progress / _fullIntensityProgress).clamp(0.0, 1.0) * fade;
       final glow = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
@@ -104,7 +115,7 @@ class AppProgressRingPainter extends CustomPainter {
     paint
       ..color = trackColor.withValues(alpha: 1)
       ..shader = gradients
-          .progressSweep(progress, tipHold: tipHold)
+          .sweepOf(fill ?? gradients.progressFill, progress, tipHold: tipHold)
           .createShader(rect);
     canvas.drawArc(rect, _start, sweep, false, paint);
   }
@@ -115,5 +126,6 @@ class AppProgressRingPainter extends CustomPainter {
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.gradients != gradients ||
       oldDelegate.glowColor != glowColor ||
+      oldDelegate.fill != fill ||
       oldDelegate.trackColor != trackColor;
 }

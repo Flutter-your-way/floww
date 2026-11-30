@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_spacing.dart';
@@ -56,6 +57,7 @@ class MicronutrientSourcesSheet extends StatelessWidget {
                   items: viewModel.sources,
                   emptyMessage: viewModel.emptyMessage,
                   isOverLimit: viewModel.isOverLimit,
+                  gradient: viewModel.selected.fillOf(context),
                 ),
               ],
             ),

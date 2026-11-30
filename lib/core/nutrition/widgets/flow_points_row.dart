@@ -82,6 +82,7 @@ class _FlowPointsRow extends StatelessWidget {
           progress: row.progress,
           height: AppSizes.s4,
           trackColor: context.colors.borderSubtle,
+          animated: true,
         ),
       ],
     );

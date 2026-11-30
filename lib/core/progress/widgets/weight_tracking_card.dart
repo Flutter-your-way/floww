@@ -262,6 +262,7 @@ class _WeightGoalRow extends StatelessWidget {
           SizedBox(width: AppSpacing.lg),
           Expanded(
             child: AppProgressBar(
+              animated: true,
               progress: viewModel.weightGoalProgress,
               height: AppSizes.s6,
               trackColor: colors.borderSubtle,

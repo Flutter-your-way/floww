@@ -70,6 +70,7 @@ class WeeklyReportView extends StatelessWidget {
               goalLabel: viewModel.metricGoalLabel,
               bars: viewModel.metricBars,
               color: viewModel.metric.colorOf(context),
+              gradient: viewModel.metric.fillOf(context),
               totalLabel: viewModel.metricTotalLabel,
               weeklyGoalLabel: viewModel.metricWeeklyGoalLabel,
               progress: viewModel.metricProgress,

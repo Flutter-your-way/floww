@@ -1,11 +1,13 @@
 export const USDA_SEARCH_URL = "https://api.nal.usda.gov/fdc/v1/foods/search";
+export const USDA_FOODS_URL = "https://api.nal.usda.gov/fdc/v1/foods";
+export const USDA_MAX_BATCH_IDS = 20;
 export const USDA_TIMEOUT_MS = 10_000;
 export const USDA_PAGE_SIZE = 25;
 export const USDA_DATA_TYPES = ["Foundation", "SR Legacy"] as const;
 export const USDA_SERVING = "100 g";
 export const USDA_SERVING_WEIGHT_G = 100;
 
-export const FOOD_SEARCH_VERSION = "v2";
+export const FOOD_SEARCH_VERSION = "v3";
 export const FOOD_SEARCH_RESULT_LIMIT = 15;
 export const FOOD_SEARCH_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const FOOD_SEARCH_DAILY_LIMIT = {premium: 300, free: 300};

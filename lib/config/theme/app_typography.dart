@@ -17,6 +17,38 @@ class AppTypography {
   static const String _fontBody = 'HankenGrotesk';
   static const String _fontDisplay = 'Unbounded';
 
+  static const TextStyle heroTitleLarge = TextStyle(
+    fontFamily: _fontDisplay,
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    height: 1.08,
+    letterSpacing: -0.4,
+  );
+
+  static const TextStyle heroTitle = TextStyle(
+    fontFamily: _fontDisplay,
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    height: 1.1,
+    letterSpacing: -0.3,
+  );
+
+  static const TextStyle photoHeadline = TextStyle(
+    fontFamily: _fontDisplay,
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    height: 1.1,
+    letterSpacing: -0.3,
+  );
+
+  static const TextStyle heroTitleSmall = TextStyle(
+    fontFamily: _fontDisplay,
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    height: 1.1,
+    letterSpacing: -0.2,
+  );
+
   static const TextStyle modeHeroTitle = TextStyle(
     fontFamily: _fontDisplay,
     fontSize: 40,

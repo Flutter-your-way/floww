@@ -80,6 +80,7 @@ class PremiumUpgradeView extends StatelessWidget {
           title: viewModel.title,
           onBack: () => NavigationService.instance.pop(),
           opaqueFooter: true,
+          footerBottomSpacing: AppSpacing.xs,
           footer: _PremiumUpgradeFooter(
             label: viewModel.ctaLabel,
             footnote: viewModel.footnoteLabel,

@@ -279,6 +279,13 @@ class AppMotion {
     curve: Curves.easeOut,
   );
 
+  static const Duration chartRise = Duration(milliseconds: 1100);
+  static const Curve chartRiseCurve = Curves.easeOutCubic;
+  static const double chartRiseStep = 0.08;
+  static const double chartRiseSpan = 0.55;
+  static const double segmentFillStep = 0.18;
+  static const double segmentFillSpan = 0.64;
+
   static const Duration spinnerReveal = Duration(milliseconds: 220);
   static const Duration spinnerRevealDelay = Duration(milliseconds: 120);
   static const Curve spinnerRevealCurve = Curves.easeOut;
@@ -294,7 +301,7 @@ class AppMotion {
   static const Duration modeBaselineQuiet = Duration(milliseconds: 2500);
   static const Duration modeTransitionCooldown = Duration.zero;
   static const Duration modeTransitionWatchdog = Duration(seconds: 12);
-  static const Duration modeHold = Duration(seconds: 5);
+  static const Duration modeTransitionTotal = Duration(seconds: 3);
 
   static const Curve modeImmerse = Curves.easeOutCubic;
   static const Curve modeRelease = Curves.easeInOutCubic;
@@ -310,7 +317,6 @@ class AppMotion {
   static const Interval modeVisual = Interval(0.06, 0.74, curve: Curves.linear);
   static const Interval modeTitleIn = Interval(0.34, 0.6, curve: modeImmerse);
   static const Interval modeMessageIn = Interval(0.44, 0.7, curve: modeImmerse);
-  static const Interval modeActionIn = Interval(0.56, 0.72, curve: modeImmerse);
   static const double modeHoldPoint = 0.72;
   static const double modeThemeSwitchPoint = 0.62;
   static const double modeVeilOpacity = 0.96;

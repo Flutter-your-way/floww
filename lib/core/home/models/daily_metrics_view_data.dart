@@ -12,12 +12,16 @@ class DailyMetricTile {
     this.trend = HealthTrend.flat,
     this.tone = DailyMetricTone.neutral,
     this.hasReading = false,
+    this.detail,
+    this.updatedLabel,
   });
 
   final HealthMetricKind kind;
   final String label;
   final String value;
   final String unit;
+  final String? detail;
+  final String? updatedLabel;
   final HealthTrend trend;
   final DailyMetricTone tone;
   final bool hasReading;

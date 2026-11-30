@@ -11,6 +11,7 @@ import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/services/app_api_client.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/config/utils/streams/day_bounded_stream.dart';
 import 'package:floww/config/utils/streams/shared_replay_stream.dart';
 import 'package:floww/core/health/services/health_service.dart';
 import 'package:floww/core/progress/services/flow_score_calculator.dart';
@@ -40,6 +41,7 @@ class WorkoutSessionService extends WorkoutFirestore {
       'Could not save your workout. Please try again.';
   static const String _dateField = 'date';
   static const String _startedAtField = 'startedAt';
+  static const String _loggedAtField = 'loggedAt';
   static const int _historyLimit = 60;
   static const int _metricsBatchSize = 400;
   static const int _heartRateBuckets = 11;
@@ -56,6 +58,12 @@ class WorkoutSessionService extends WorkoutFirestore {
 
   CollectionReference<Map<String, dynamic>> _weightLogs(String uid) =>
       collectionOf(uid, AppCollection.weightLogs);
+
+  Query<Map<String, dynamic>> _recentSessionsQuery(String uid, DateTime end) =>
+      _sessions(uid)
+          .where(_startedAtField, isLessThan: AppDateUtils.isoKey(end))
+          .orderBy(_startedAtField, descending: true)
+          .limit(_historyLimit);
 
   CollectionReference<Map<String, dynamic>> _plans(String uid) =>
       collectionOf(uid, AppCollection.workoutPlans);
@@ -82,11 +90,10 @@ class WorkoutSessionService extends WorkoutFirestore {
         .putIfAbsent(
           uid,
           () => SharedReplayStream(
-            () => _sessions(uid)
-                .orderBy(_startedAtField, descending: true)
-                .limit(_historyLimit)
-                .snapshots()
-                .map(_sessionsOf),
+            () => dayBoundedStream(
+              (end) =>
+                  _recentSessionsQuery(uid, end).snapshots().map(_sessionsOf),
+            ),
             copy: List.of,
           ),
         )
@@ -119,9 +126,7 @@ class WorkoutSessionService extends WorkoutFirestore {
     final uid = userId;
     if (uid == null) return const [];
     return guard('loadRecentSessions', _loadFailure, () async {
-      final snapshot = await _sessions(
-        uid,
-      ).orderBy(_startedAtField, descending: true).limit(_historyLimit).get();
+      final snapshot = await _recentSessionsQuery(uid, endOfToday()).get();
       return _sessionsOf(snapshot);
     });
   }
@@ -544,9 +549,11 @@ class WorkoutSessionService extends WorkoutFirestore {
 
   Future<double> _bodyWeightKg(String uid) async {
     try {
-      final logs = await _weightLogs(
-        uid,
-      ).orderBy('loggedAt', descending: true).limit(1).get();
+      final logs = await _weightLogs(uid)
+          .where(_loggedAtField, isLessThan: AppDateUtils.isoKey(endOfToday()))
+          .orderBy(_loggedAtField, descending: true)
+          .limit(1)
+          .get();
       if (logs.docs.isNotEmpty) {
         return WeightLog.fromJson(logs.docs.first.data()).weightKg;
       }

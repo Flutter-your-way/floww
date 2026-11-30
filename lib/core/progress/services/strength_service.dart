@@ -8,7 +8,9 @@ import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/strength_benchmark_entity.dart';
 import 'package:floww/config/entities/weight_log_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/streams/combine_latest.dart';
+import 'package:floww/config/utils/streams/day_bounded_stream.dart';
 import 'package:floww/core/progress/services/progress_service.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
@@ -125,18 +127,23 @@ class StrengthService {
             ],
           );
 
-  Stream<double> _bodyWeightStream(String uid) => _userDoc(uid)
-      .collection(AppCollection.weightLogs)
-      .orderBy(_loggedAtField)
-      .limitToLast(1)
-      .snapshots()
-      .asyncMap((snapshot) async {
-        if (snapshot.docs.isNotEmpty) {
-          final weight = WeightLog.fromJson(snapshot.docs.last.data()).weightKg;
-          if (weight > 0) return weight;
-        }
-        return _onboardingWeightKg(uid);
-      });
+  Stream<double> _bodyWeightStream(String uid) => dayBoundedStream(
+    (end) => _userDoc(uid)
+        .collection(AppCollection.weightLogs)
+        .where(_loggedAtField, isLessThan: AppDateUtils.isoKey(end))
+        .orderBy(_loggedAtField)
+        .limitToLast(1)
+        .snapshots()
+        .asyncMap((snapshot) async {
+          if (snapshot.docs.isNotEmpty) {
+            final weight = WeightLog.fromJson(
+              snapshot.docs.last.data(),
+            ).weightKg;
+            if (weight > 0) return weight;
+          }
+          return _onboardingWeightKg(uid);
+        }),
+  );
 
   Future<double> _onboardingWeightKg(String uid) async {
     try {

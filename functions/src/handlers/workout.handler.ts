@@ -2,7 +2,7 @@ import {Request, Response} from "express";
 import {logger} from "firebase-functions";
 import {DocumentData, FieldValue, Transaction} from "firebase-admin/firestore";
 import {ApiError, sendData} from "../common/api.error";
-import {numberOf, recordOf} from "../common/utils";
+import {dayBoundsUtc, numberOf, recordOf} from "../common/utils";
 import {WORKOUT_PLAN_DAILY_LIMIT} from "../constants/ai.constants";
 import {
   USER_COLLECTIONS,
@@ -103,9 +103,11 @@ const requireSession = async (
 const bodyWeightOf = async (
   uid: string,
   transaction: Transaction,
+  before: string,
 ): Promise<number> => {
   const latest = await transaction.get(
     userCollection(uid, USER_COLLECTIONS.weightLogs)
+      .where("loggedAt", "<", before)
       .orderBy("loggedAt", "desc")
       .limit(1),
   );
@@ -153,13 +155,17 @@ export const handleCompleteWorkout = async (req: Request, res: Response) => {
     const clock = await requireUser(uid, transaction);
     const session = await requireSession(uid, body.sessionId, transaction);
     const day: string = session.date;
+    const endOfToday = dayBoundsUtc(clock.today, clock.offsetMinutes).end;
 
     const [history, bodyWeightKg, activity, plan, readiness] =
       await Promise.all([
         transaction.get(
-          sessionsOf(uid).orderBy("startedAt", "desc").limit(HISTORY_LIMIT),
+          sessionsOf(uid)
+            .where("startedAt", "<", endOfToday)
+            .orderBy("startedAt", "desc")
+            .limit(HISTORY_LIMIT),
         ),
-        bodyWeightOf(uid, transaction),
+        bodyWeightOf(uid, transaction, endOfToday),
         readDayActivity(transaction, uid, day, clock),
         transaction.get(planDoc(uid, planDayOf(session))),
         readDayReadiness(transaction, uid, day),

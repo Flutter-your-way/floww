@@ -267,6 +267,7 @@ class HomeView extends StatelessWidget {
                         percent: home.displayFlowScorePercent,
                         recoveryLevel: home.recoveryLevel,
                         hasRecoveryData: home.hasRecoveryData,
+                        recoveryMetrics: home.recoveryDetail.displayMetrics,
                         todayMode: activeMode,
                         onStartWorkout: () => _startWorkout(context, home),
                         onBreakdownTap: () => _openBreakdown(context, home),

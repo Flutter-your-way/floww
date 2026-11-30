@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -61,9 +62,8 @@ class _BoostRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return PressScale(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: Row(
         children: [
           Icon(

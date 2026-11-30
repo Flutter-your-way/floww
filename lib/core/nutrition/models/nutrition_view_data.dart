@@ -5,6 +5,8 @@ import 'package:floww/core/nutrition/models/nutrition_day.dart';
 
 enum MicronutrientKind { water, fiber, sugar, sodium }
 
+enum NutrientTone { protein, carbs, fats, fiber, sugar }
+
 class MacroShare {
   const MacroShare({
     required this.macro,
@@ -21,6 +23,7 @@ class MacroShare {
 
 class MacroProgressItem {
   const MacroProgressItem({
+    required this.tone,
     required this.label,
     required this.emoji,
     required this.amountLabel,
@@ -30,6 +33,7 @@ class MacroProgressItem {
     this.isOverLimit = false,
   });
 
+  final NutrientTone tone;
   final String label;
   final String emoji;
   final String amountLabel;

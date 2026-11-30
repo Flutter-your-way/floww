@@ -302,10 +302,15 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
     notifyListeners();
     unawaited(_loadMuscleMap());
     try {
-      final state = await _programService.loadState();
+      final loaded = await Future.wait<Object>([
+        _programService.loadState(),
+        _loadAnswersDiscipline(),
+        _sessionService.loadRecentSessions(),
+      ]);
+      final state = loaded[0] as WorkoutStateEntity;
       _activeProgram = state.activeProgram;
-      _answersDiscipline = await _loadAnswersDiscipline();
-      final history = await _sessionService.loadRecentSessions();
+      _answersDiscipline = loaded[1] as WorkoutDiscipline;
+      final history = loaded[2] as List<WorkoutSessionEntity>;
       _history = history;
       final catchUpFrom = _catchUpFrom;
       _plan = catchUpFrom != null
@@ -319,17 +324,20 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
                 PremiumCapability.adaptiveEngine,
               ),
             );
-      _shiftOffer = catchUpFrom != null
-          ? null
-          : await _shiftService.offerFor(
+      final shiftFuture = catchUpFrom != null
+          ? Future<WorkoutShiftOffer?>.value()
+          : _shiftService.offerFor(
               date: _date,
               activeProgram: state.activeProgram,
               sessions: history,
               todayPlan: _plan,
             );
-      _pendingCatchUp = catchUpFrom != null
-          ? null
-          : await _pendingCatchUpOf(state.activeProgram, history);
+      final catchUpFuture = catchUpFrom != null
+          ? Future<WorkoutPlanEntity?>.value()
+          : _pendingCatchUpOf(state.activeProgram, history);
+      final offers = await Future.wait<Object?>([shiftFuture, catchUpFuture]);
+      _shiftOffer = offers[0] as WorkoutShiftOffer?;
+      _pendingCatchUp = offers[1] as WorkoutPlanEntity?;
       final pending = _pendingCatchUp;
       if (pending != null && _plan == null) {
         _catchUpFrom = pending.date;

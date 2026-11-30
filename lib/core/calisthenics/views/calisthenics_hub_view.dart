@@ -24,21 +24,23 @@ import 'package:floww/core/calisthenics/widgets/cal_screen_card.dart';
 import 'package:floww/core/calisthenics/widgets/cal_skill_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
+import 'package:floww/core/calisthenics/widgets/cal_principles_body.dart';
 
 class CalisthenicsHubView extends StatelessWidget {
   const CalisthenicsHubView({super.key});
 
   static const Map<CalHubSection, String> _titles = {
     CalHubSection.program: 'Your program',
-    CalHubSection.retest: 'Gate retest',
-    CalHubSection.screening: 'Screening',
+    CalHubSection.retest: 'Level-up test',
+    CalHubSection.screening: 'Body check',
     CalHubSection.skills: 'Skills',
-    CalHubSection.levels: 'Levels & programs',
-    CalHubSection.ladders: 'Progressions',
+    CalHubSection.levels: 'Levels and level tests',
+    CalHubSection.ladders: 'Easier and harder versions',
     CalHubSection.routine: 'Warm-up & cooldown',
     CalHubSection.conditioning: 'Conditioning & mobility',
     CalHubSection.adaptations: 'Adaptations',
-    CalHubSection.principles: 'Science & safety',
+    CalHubSection.principles: CalPrinciplesCopy.title,
   };
 
   static const List<CalHubSection> _more = [
@@ -51,7 +53,7 @@ class CalisthenicsHubView extends StatelessWidget {
     CalHubSection.conditioning: 'Zone-2 base and mobility targets for skills.',
     CalHubSection.adaptations:
         'Body size, age, pregnancy, injury, no equipment.',
-    CalHubSection.principles: 'The training science and stop rules.',
+    CalHubSection.principles: 'How to train, and when to stop.',
   };
 
   Future<void> _open(
@@ -111,7 +113,7 @@ class CalisthenicsHubView extends StatelessWidget {
                   rows: viewModel.adaptations,
                   icon: Icons.tune_rounded,
                 ),
-                CalHubSection.principles => _Principles(viewModel: viewModel),
+                CalHubSection.principles => const CalPrinciplesBody(),
                 CalHubSection.program || CalHubSection.routine => _Overview(
                   viewModel: viewModel,
                   more: const [],
@@ -133,7 +135,7 @@ class CalisthenicsHubView extends StatelessWidget {
     return switch (section) {
       CalHubSection.screening => PillButton(
         variant: PillButtonVariant.primary,
-        label: 'Save screening',
+        label: 'Save body check',
         icon: Icons.check_rounded,
         isLoading: viewModel.isSaving,
         onPressed: viewModel.hasScreenChanges
@@ -148,7 +150,7 @@ class CalisthenicsHubView extends StatelessWidget {
       ),
       CalHubSection.retest => PillButton(
         variant: PillButtonVariant.primary,
-        label: 'Save retest & apply pathway',
+        label: 'Save test and update my plan',
         icon: Icons.route_rounded,
         isLoading: viewModel.isSaving,
         onPressed: () async {
@@ -423,32 +425,6 @@ class _Bullets extends StatelessWidget {
           ),
           SizedBox(height: AppSpacing.lg),
         ],
-      ],
-    );
-  }
-}
-
-class _Principles extends StatelessWidget {
-  const _Principles({required this.viewModel});
-
-  final CalisthenicsHubViewModel viewModel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppBulletCard(
-          title: 'How to train',
-          icon: Icons.bolt_rounded,
-          items: viewModel.principles,
-        ),
-        SizedBox(height: AppSpacing.lg),
-        AppBulletCard(
-          title: 'Safety & scope',
-          icon: Icons.health_and_safety_outlined,
-          items: viewModel.safety,
-        ),
       ],
     );
   }

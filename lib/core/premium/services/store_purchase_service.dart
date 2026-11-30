@@ -121,14 +121,30 @@ class StorePurchaseService {
       return const {};
     }
     final packages = <SubscriptionTerm, Package>{
-      SubscriptionTerm.monthly: ?offering.monthly,
-      SubscriptionTerm.yearly: ?offering.annual,
+      SubscriptionTerm.monthly: ?_matching(
+        offering.monthly,
+        SubscriptionTerm.monthly,
+      ),
+      SubscriptionTerm.yearly: ?_matching(
+        offering.annual,
+        SubscriptionTerm.yearly,
+      ),
     };
     for (final package in offering.availablePackages) {
       final term = _termOfProduct(package.storeProduct);
       if (term != null) packages.putIfAbsent(term, () => package);
     }
     return packages;
+  }
+
+  Package? _matching(Package? package, SubscriptionTerm term) {
+    if (package == null) return null;
+    if (_termOfProduct(package.storeProduct) == term) return package;
+    debugPrint(
+      'RevenueCat ${term.name} package points to '
+      '${package.storeProduct.identifier}; ignoring it.',
+    );
+    return null;
   }
 
   Future<void> _loadFallbackProducts() async {

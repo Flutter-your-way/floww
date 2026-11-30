@@ -56,7 +56,10 @@ class NutritionSummaryCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: AppSpacing.lg),
-          MacroSegmentBar(hasData: _hasData),
+          MacroSegmentBar(
+            hasData: _hasData,
+            fractions: nutrition.macroFractions,
+          ),
           SizedBox(height: AppSpacing.lg),
           Row(
             children: [

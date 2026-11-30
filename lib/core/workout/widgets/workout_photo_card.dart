@@ -17,6 +17,7 @@ class WorkoutPhotoCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.xl2),
     this.alignment = Alignment.bottomCenter,
     this.topTrailing,
+    this.borderColor,
   });
 
   final String? imageUrl;
@@ -26,6 +27,7 @@ class WorkoutPhotoCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final AlignmentGeometry alignment;
   final Widget? topTrailing;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +45,10 @@ class WorkoutPhotoCard extends StatelessWidget {
         ),
         foregroundDecoration: AppShapes.decoration(
           borderRadius: borderRadius,
-          side: BorderSide(color: colors.borderSubtle, width: AppSizes.s1),
+          side: BorderSide(
+            color: borderColor ?? colors.borderSubtle,
+            width: borderColor == null ? AppSizes.s1 : AppSizes.s2,
+          ),
         ),
         child: Stack(
           fit: StackFit.expand,
@@ -54,9 +59,7 @@ class WorkoutPhotoCard extends StatelessWidget {
               fallbackIconSize: AppSizes.s40,
             ),
             DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: context.gradients.photoScrim,
-              ),
+              decoration: BoxDecoration(gradient: context.gradients.photoScrim),
             ),
             Padding(
               padding: padding,

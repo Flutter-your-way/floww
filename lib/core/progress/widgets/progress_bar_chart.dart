@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 
 class ProgressBarChart extends StatelessWidget {
@@ -21,22 +23,46 @@ class ProgressBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        for (var i = 0; i < bars.length; i++) ...[
-          if (i > 0) SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: _ProgressBar(bar: bars[i], trackHeight: trackHeight),
-          ),
+    return TweenAnimationBuilder<double>(
+      key: ValueKey((
+        TabRevealScope.epochOf(context),
+        Object.hashAll(bars.map((bar) => bar.fraction)),
+      )),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: AppMotion.chartRise,
+      builder: (context, t, child) => Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < bars.length; i++) ...[
+            if (i > 0) SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: _ProgressBar(
+                bar: bars[i],
+                trackHeight: trackHeight,
+                rise: _riseOf(t, i),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
+    );
+  }
+
+  double _riseOf(double t, int index) {
+    final start = (index * AppMotion.chartRiseStep).clamp(0.0, 1.0);
+    final end = (start + AppMotion.chartRiseSpan).clamp(start, 1.0);
+    return AppMotion.chartRiseCurve.transform(
+      Interval(start, end).transform(t),
     );
   }
 }
 
 class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.bar, required this.trackHeight});
+  const _ProgressBar({
+    required this.bar,
+    required this.trackHeight,
+    required this.rise,
+  });
 
   static const double _badgeHeight = AppSizes.s16;
   static const double _badgeOverlap = AppSizes.s4;
@@ -47,11 +73,12 @@ class _ProgressBar extends StatelessWidget {
 
   final ProgressBarPoint bar;
   final double trackHeight;
+  final double rise;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final fillHeight = trackHeight * bar.fraction.clamp(0.0, 1.0);
+    final fillHeight = trackHeight * bar.fraction.clamp(0.0, 1.0) * rise;
     final badgeLabel = bar.badgeLabel;
 
     return Column(
@@ -68,12 +95,15 @@ class _ProgressBar extends StatelessWidget {
           child: badgeLabel != null
               ? _ProgressBarFill(
                   height: fillHeight,
-                  badge: _ProgressBarBadge(
-                    label: badgeLabel,
-                    height: _badgeHeight,
-                    borderWidth: _badgeBorderWidth,
-                    shadowBlur: _badgeShadowBlur,
-                    shadowOpacity: _badgeShadowOpacity,
+                  badge: Opacity(
+                    opacity: rise,
+                    child: _ProgressBarBadge(
+                      label: badgeLabel,
+                      height: _badgeHeight,
+                      borderWidth: _badgeBorderWidth,
+                      shadowBlur: _badgeShadowBlur,
+                      shadowOpacity: _badgeShadowOpacity,
+                    ),
                   ),
                   badgeOverlap: _badgeOverlap,
                 )

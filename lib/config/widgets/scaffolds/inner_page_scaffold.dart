@@ -17,6 +17,7 @@ class InnerPageScaffold extends StatefulWidget {
     this.onMore,
     this.footer,
     this.opaqueFooter = false,
+    this.footerBottomSpacing = AppSpacing.xl,
   });
 
   final String title;
@@ -25,6 +26,7 @@ class InnerPageScaffold extends StatefulWidget {
   final VoidCallback? onMore;
   final Widget? footer;
   final bool opaqueFooter;
+  final double footerBottomSpacing;
 
   @override
   State<InnerPageScaffold> createState() => _InnerPageScaffoldState();
@@ -151,7 +153,7 @@ class _InnerPageScaffoldState extends State<InnerPageScaffold> {
               Positioned(
                 left: horizontalPadding,
                 right: horizontalPadding,
-                bottom: viewPadding.bottom + AppSpacing.xl,
+                bottom: viewPadding.bottom + widget.footerBottomSpacing,
                 child: MeasureSize(onChange: _onFooterSize, child: footer),
               ),
             ],

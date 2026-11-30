@@ -29,9 +29,6 @@ class _FakeHealthService extends HealthService {
   Future<bool> needsHealthConnectInstall() async => false;
 
   @override
-  Future<void> requestExtendedPermissions() async {}
-
-  @override
   Future<HealthVitals> fetchVitals() async => HealthVitals.empty;
 
   @override

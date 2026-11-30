@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -29,11 +30,7 @@ class AppStatColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     if (onTap == null) return _buildContent(context);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: _buildContent(context),
-    );
+    return PressScale(onTap: onTap, child: _buildContent(context));
   }
 
   Widget _buildContent(BuildContext context) {

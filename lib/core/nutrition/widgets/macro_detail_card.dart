@@ -134,7 +134,11 @@ class MacroDetailCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: AppSpacing.md),
-          AppProgressBar(progress: progress),
+          AppProgressBar(
+            progress: progress,
+            gradient: macro.fillOf(context),
+            animated: true,
+          ),
           SizedBox(height: AppSpacing.sm),
           Row(
             children: [

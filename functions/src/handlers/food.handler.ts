@@ -27,7 +27,10 @@ import {
   releaseAiQuota,
   reserveAiQuota,
 } from "../helpers/usage.helper";
-import {searchProviderFoods} from "../helpers/food.provider.helper";
+import {
+  activeFoodProvider,
+  searchProviderFoods,
+} from "../helpers/food.provider.helper";
 import {
   FoodAnalysis,
   FoodModel,
@@ -85,17 +88,19 @@ export const handleSearchFood = async (req: Request, res: Response) => {
 
   await reserveAiQuota(uid, "foodSearch", FOOD_SEARCH_DAILY_LIMIT);
 
-  let foods;
+  let result;
   try {
-    foods = await searchProviderFoods(query);
+    result = await searchProviderFoods(query);
   } catch (error) {
     await releaseAiQuota(uid, "foodSearch").catch((releaseError) =>
       logger.error("handleSearchFood: quota release failed", {releaseError}));
     throw error;
   }
 
-  await writeCachedSearch(query, foods);
-  sendData(res, foods);
+  if (result.provider === activeFoodProvider()) {
+    await writeCachedSearch(query, result.foods);
+  }
+  sendData(res, result.foods);
 };
 
 const describeAnalysis = async (

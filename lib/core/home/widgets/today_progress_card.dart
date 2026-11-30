@@ -59,6 +59,7 @@ class TodayProgressCard extends StatelessWidget {
           ),
           SizedBox(height: AppSpacing.xl2),
           AppProgressBar(
+            animated: true,
             progress: progress.percent / 100,
             glowColor: context.colors.primary,
           ),

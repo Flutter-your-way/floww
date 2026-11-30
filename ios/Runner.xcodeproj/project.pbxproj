@@ -19,6 +19,7 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		D8BD5E520F29506F1AB3C485 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 395946357B12D04578A00A1F /* GoogleService-Info.plist */; };
+		EE5F6E5530B9F97600734105 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EE5F6E5430B9F97600734105 /* StoreKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,6 +72,7 @@
 		CE46FDB37D8ECA3F3BBB3BE6 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D62B1D26F0F17F1A369D25EA /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		EDA999848DF3D7572AFE27AE /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		EE5F6E5430B9F97600734105 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		FA11EA172026090900001AB2 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -79,6 +81,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EE5F6E5530B9F97600734105 /* StoreKit.framework in Frameworks */,
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
 				633C1A5EA1C1C818300F7B59 /* Pods_Runner.framework in Frameworks */,
 			);
@@ -170,6 +173,7 @@
 		D42FDAFC97BD2D14ED44E298 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				EE5F6E5430B9F97600734105 /* StoreKit.framework */,
 				808037A17BC4DC053A4D240C /* Pods_Runner.framework */,
 				CE46FDB37D8ECA3F3BBB3BE6 /* Pods_RunnerTests.framework */,
 			);
@@ -310,21 +314,6 @@
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" embed_and_thin";
 		};
-		5F1D0C2A2EC9A1B400F1A001 /* Generate Framework dSYMs */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = "Generate Framework dSYMs";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "[ \"$DEBUG_INFORMATION_FORMAT\" = \"dwarf-with-dsym\" ] || exit 0\nmkdir -p \"$DWARF_DSYM_FOLDER_PATH\"\nfor framework in \"$BUILT_PRODUCTS_DIR\"/*.framework \"$BUILT_PRODUCTS_DIR/PackageFrameworks\"/*.framework \"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\"/*.framework; do\n  [ -d \"$framework\" ] || continue\n  name=$(basename \"$framework\" .framework)\n  binary=\"$framework/$name\"\n  dsym=\"$DWARF_DSYM_FOLDER_PATH/$name.framework.dSYM\"\n  [ -f \"$binary\" ] || continue\n  [ -d \"$dsym\" ] && continue\n  xcrun dsymutil \"$binary\" -o \"$dsym\" >/dev/null 2>&1 || true\ndone\n";
-		};
 		449E9963A72C015E574DEE72 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -341,6 +330,21 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		5F1D0C2A2EC9A1B400F1A001 /* Generate Framework dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Generate Framework dSYMs";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "[ \"$DEBUG_INFORMATION_FORMAT\" = \"dwarf-with-dsym\" ] || exit 0\nmkdir -p \"$DWARF_DSYM_FOLDER_PATH\"\nfor framework in \"$BUILT_PRODUCTS_DIR\"/*.framework \"$BUILT_PRODUCTS_DIR/PackageFrameworks\"/*.framework \"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\"/*.framework; do\n  [ -d \"$framework\" ] || continue\n  name=$(basename \"$framework\" .framework)\n  binary=\"$framework/$name\"\n  dsym=\"$DWARF_DSYM_FOLDER_PATH/$name.framework.dSYM\"\n  [ -f \"$binary\" ] || continue\n  [ -d \"$dsym\" ] && continue\n  xcrun dsymutil \"$binary\" -o \"$dsym\" >/dev/null 2>&1 || true\ndone\n";
 		};
 		68030581EF924E844C6D6910 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;

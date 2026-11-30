@@ -46,7 +46,7 @@ class CalGateInputRow extends StatelessWidget {
                 ),
                 SizedBox(height: AppSpacing.xxs),
                 Text(
-                  'Gate ${gate.gate.round()} ${gate.unit} · '
+                  'Target ${gate.gate.round()} ${gate.unit} · '
                   '${gate.passes ? 'Pass' : 'Not yet'}',
                   style: AppTypography.captionSemiBold.copyWith(
                     color: gate.passes ? colors.success : colors.textTertiary,

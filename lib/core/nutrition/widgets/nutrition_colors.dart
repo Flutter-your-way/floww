@@ -13,7 +13,26 @@ extension MacroNutrientStyle on MacroNutrient {
     MacroNutrient.carbs => context.colors.carbsAccent,
     MacroNutrient.fats => context.colors.fatAccent,
   };
+
+  LinearGradient fillOf(BuildContext context) => switch (this) {
+    MacroNutrient.protein => context.gradients.proteinFill,
+    MacroNutrient.carbs => context.gradients.carbsFill,
+    MacroNutrient.fats => context.gradients.fatsFill,
+  };
 }
+
+extension NutrientToneStyle on NutrientTone {
+  LinearGradient fillOf(BuildContext context) => switch (this) {
+    NutrientTone.protein => context.gradients.proteinFill,
+    NutrientTone.carbs => context.gradients.carbsFill,
+    NutrientTone.fats => context.gradients.fatsFill,
+    NutrientTone.fiber => context.gradients.fiberFill,
+    NutrientTone.sugar => context.gradients.sugarFill,
+  };
+}
+
+LinearGradient nutrientLimitFill(BuildContext context) =>
+    context.gradients.destructiveFill;
 
 extension MealTypeStyle on MealType {
   IconData get icon => switch (this) {
@@ -46,13 +65,27 @@ extension MealTypeStyle on MealType {
     MealType.lunch => context.colors.accentOrange,
     MealType.dinner || MealType.snacks => context.colors.textPrimary,
   };
+
+  LinearGradient fillOf(BuildContext context) => switch (this) {
+    MealType.breakfast => context.gradients.fatsFill,
+    MealType.morningSnack => context.gradients.sugarFill,
+    MealType.lunch => context.gradients.caloriesFill,
+    MealType.dinner => context.gradients.violetFill,
+    MealType.snacks => context.gradients.proteinFill,
+  };
 }
 
 extension WeeklyMetricStyle on WeeklyMetric {
   Color colorOf(BuildContext context) => switch (this) {
-    WeeklyMetric.calories => context.colors.primary,
-    WeeklyMetric.protein => context.colors.primary,
+    WeeklyMetric.calories => context.colors.accentOrange,
+    WeeklyMetric.protein => context.colors.proteinAccent,
     WeeklyMetric.fiber => context.colors.fiberAccent,
+  };
+
+  LinearGradient fillOf(BuildContext context) => switch (this) {
+    WeeklyMetric.calories => context.gradients.caloriesFill,
+    WeeklyMetric.protein => context.gradients.proteinFill,
+    WeeklyMetric.fiber => context.gradients.fiberFill,
   };
 }
 
@@ -80,6 +113,13 @@ extension MicronutrientKindStyle on MicronutrientKind {
 
   bool get isLimit =>
       this == MicronutrientKind.sugar || this == MicronutrientKind.sodium;
+
+  LinearGradient fillOf(BuildContext context) => switch (this) {
+    MicronutrientKind.water => context.gradients.hydrationFill,
+    MicronutrientKind.fiber => context.gradients.fiberFill,
+    MicronutrientKind.sugar => context.gradients.sugarFill,
+    MicronutrientKind.sodium => context.gradients.violetFill,
+  };
 
   String get iconAsset => switch (this) {
     MicronutrientKind.water => AppImages.waterIcon,

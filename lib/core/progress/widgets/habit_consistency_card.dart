@@ -150,6 +150,7 @@ class _HabitConsistencyRow extends StatelessWidget {
         SizedBox(width: AppSpacing.md),
         Expanded(
           child: AppProgressBar(
+            animated: true,
             progress: item.progress,
             height: AppSizes.s8,
             trackColor: colors.borderSubtle,

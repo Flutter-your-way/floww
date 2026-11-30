@@ -58,7 +58,11 @@ void main() {
     await _pump(tester, const CalisthenicsHubView(), const CalHubArgs());
     expect(tester.takeException(), isNull);
     expect(find.text('Calisthenics'), findsWidgets);
-    expect(find.text('Screening'), findsOneWidget);
+    expect(find.text('Body check'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'\b(UB|BG|BI|IA|AD)-0\d')),
+      findsNothing,
+    );
   });
 
   for (final section in CalHubSection.values) {
@@ -103,7 +107,7 @@ void main() {
               CalisthenicsLibrarySection(
                 overview: overview,
                 principlesTitle: 'Principles & safety',
-                principlesSummary: '27 rules',
+                principlesSummary: '8 principles · 4 stop rules',
                 showPrinciplesBadge: true,
                 onOpenPrinciples: () {},
                 onOpenSection: (_) {},
@@ -123,6 +127,13 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('UB-02'), findsWidgets);
+    expect(
+      find.textContaining(
+        RegExp('From Plank to 10 Push-ups', caseSensitive: false),
+      ),
+      findsWidgets,
+    );
+    expect(find.textContaining('UB-02'), findsNothing);
+    expect(find.textContaining(RegExp(r'\bSK-[A-Z0-9]+')), findsNothing);
   });
 }

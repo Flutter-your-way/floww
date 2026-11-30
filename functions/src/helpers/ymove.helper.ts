@@ -62,7 +62,11 @@ const matchScore = (query: string, title: string): number => {
   return MIN_MATCH_SCORE + overlap * (1 - MIN_MATCH_SCORE);
 };
 
-const ymoveGet = async <T>(path: string, params: Record<string, string>) => {
+export const ymoveGet = async <T>(
+  path: string,
+  params: Record<string, string>,
+  failure: () => ApiError = unavailable,
+) => {
   const url = new URL(`${YMOVE_BASE_URL}${path}`);
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
@@ -76,13 +80,13 @@ const ymoveGet = async <T>(path: string, params: Record<string, string>) => {
     });
   } catch (error) {
     logger.error("ymoveGet: request failed", {path, error});
-    throw unavailable();
+    throw failure();
   }
 
   if (response.status === 404) return null;
   if (!response.ok) {
     logger.error("ymoveGet: bad response", {path, status: response.status});
-    throw unavailable();
+    throw failure();
   }
   return await response.json() as T;
 };

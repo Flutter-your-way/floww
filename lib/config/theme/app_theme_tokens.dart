@@ -52,9 +52,9 @@ class _AppPalette {
   static const onBrandLight = Color(0xFF0A0A0A);
 
   static const scrim = Color(0x990A0A0A);
-  static const proteinAccent = Color(0xFFC3FF3D);
-  static const carbsAccent = Color(0xFFF97316);
-  static const fatAccent = Color(0xFF28D5E6);
+  static const proteinAccent = Color(0xFFF43F5E);
+  static const carbsAccent = Color(0xFF2E90FA);
+  static const fatAccent = Color(0xFFEF6820);
   static const fiberAccent = Color(0xFF4ADE80);
   static const accentOrangeMuted = Color(0x80F97316);
   static const accentOrangeDeep = Color(0xFFEA580C);
@@ -83,6 +83,46 @@ class _MacroGradients {
   static const fats = LinearGradient(
     colors: [Color(0xFFEF6820), Color(0xFFFAC515), _trackEnd],
     stops: [0.0, 0.3746, 0.7491],
+  );
+}
+
+class _FillGradients {
+  const _FillGradients._();
+
+  static const protein = LinearGradient(
+    colors: [Color(0xFFF43F5E), Color(0xFFEC4899), Color(0xFFFBCFE8)],
+  );
+
+  static const carbs = LinearGradient(
+    colors: [Color(0xFF2E90FA), Color(0xFF0EA5E9), Color(0xFFBAE6FD)],
+  );
+
+  static const fats = LinearGradient(
+    colors: [Color(0xFFEF6820), Color(0xFFFAC515), Color(0xFFFEF08A)],
+  );
+
+  static const calories = LinearGradient(
+    colors: [Color(0xFFEA580C), Color(0xFFF97316), Color(0xFFFED7AA)],
+  );
+
+  static const fiber = LinearGradient(
+    colors: [Color(0xFF16A34A), Color(0xFF4ADE80), Color(0xFFDCFCE7)],
+  );
+
+  static const hydration = LinearGradient(
+    colors: [Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFFE0F2FE)],
+  );
+
+  static const violet = LinearGradient(
+    colors: [Color(0xFF7C3AED), Color(0xFF8B5CF6), Color(0xFFEDE9FE)],
+  );
+
+  static const sugar = LinearGradient(
+    colors: [Color(0xFFD97706), Color(0xFFF59E0B), Color(0xFFFDE68A)],
+  );
+
+  static const destructive = LinearGradient(
+    colors: [Color(0xFFB91C1C), Color(0xFFEF4444), Color(0xFFFECACA)],
   );
 }
 
@@ -230,6 +270,19 @@ class _OverlayGradients {
       Color(0xF50A0A0A),
     ],
     stops: [0.0, 0.35, 0.75, 1.0],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  static const cardPhotoScrim = LinearGradient(
+    colors: [
+      Color(0x260A0A0A),
+      Color(0x0D0A0A0A),
+      Color(0x990A0A0A),
+      Color(0xE60A0A0A),
+      Color(0xF20A0A0A),
+    ],
+    stops: [0.0, 0.2, 0.45, 0.72, 1.0],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
@@ -469,9 +522,6 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     accentOrange: Color(0xFFF97316),
     surfaceBright: Color(0xFFE0EAEB),
     onSurfaceBright: Color(0xFF00697A),
-    proteinAccent: Color(0xFFF04A7D),
-    carbsAccent: Color(0xFF2196F3),
-    fatAccent: Color(0xFFF5A623),
   );
 
   @override
@@ -702,6 +752,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     this.cameraScrim = _OverlayGradients.cameraScrim,
     this.mediaScrim = _OverlayGradients.mediaScrim,
     this.photoScrim = _OverlayGradients.photoScrim,
+    this.cardPhotoScrim = _OverlayGradients.cardPhotoScrim,
     this.timerScrim = _OverlayGradients.timerScrim,
     this.cardSheen = _OverlayGradients.cardSheen,
     this.actionScrim = _OverlayGradients.actionScrim,
@@ -747,6 +798,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   final Gradient cameraScrim;
   final Gradient mediaScrim;
   final Gradient photoScrim;
+  final Gradient cardPhotoScrim;
   final Gradient timerScrim;
   final Gradient cardSheen;
   final Gradient actionScrim;
@@ -770,22 +822,40 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
 
   List<Color> get progressColors => barFill.colors.reversed.toList();
 
-  Gradient get progressFill => LinearGradient(colors: progressColors);
+  LinearGradient get progressFill => LinearGradient(colors: progressColors);
 
-  Gradient progressSweep(double progress, {double tipHold = 0}) {
-    final colors = progressColors;
+  LinearGradient get proteinFill => _FillGradients.protein;
+  LinearGradient get carbsFill => _FillGradients.carbs;
+  LinearGradient get fatsFill => _FillGradients.fats;
+  LinearGradient get caloriesFill => _FillGradients.calories;
+  LinearGradient get fiberFill => _FillGradients.fiber;
+  LinearGradient get hydrationFill => _FillGradients.hydration;
+  LinearGradient get violetFill => _FillGradients.violet;
+  LinearGradient get sugarFill => _FillGradients.sugar;
+  LinearGradient get destructiveFill => _FillGradients.destructive;
+
+  Gradient progressSweep(double progress, {double tipHold = 0}) =>
+      sweepOf(progressFill, progress, tipHold: tipHold);
+
+  static const double _fullBlendStart = 0.9;
+
+  Gradient sweepOf(LinearGradient fill, double progress, {double tipHold = 0}) {
+    final colors = fill.colors;
     final end = progress.clamp(0.0, 1.0);
-    return SweepGradient(
-      colors: [
-        colors.first,
-        colors[colors.length ~/ 2],
-        colors.last,
-        colors.last,
-        colors.first,
-      ],
+    final middle = colors[colors.length ~/ 2];
+    final partial = SweepGradient(
+      colors: [colors.first, middle, colors.last, colors.last, colors.first],
       stops: [0.0, end / 2, end, math.min(end + tipHold, 1.0), 1.0],
       transform: const GradientRotation(-math.pi / 2),
     );
+    if (end <= _fullBlendStart) return partial;
+    final full = SweepGradient(
+      colors: [colors.first, middle, colors.last, middle, colors.first],
+      stops: const [0.0, 0.25, 0.5, 0.75, 1.0],
+      transform: const GradientRotation(-math.pi / 2),
+    );
+    final blend = (end - _fullBlendStart) / (1 - _fullBlendStart);
+    return SweepGradient.lerp(partial, full, blend)!;
   }
 
   static const defaultBackground = LinearGradient(
@@ -1066,6 +1136,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     Gradient? cameraScrim,
     Gradient? mediaScrim,
     Gradient? photoScrim,
+    Gradient? cardPhotoScrim,
     Gradient? timerScrim,
     Gradient? cardSheen,
     Gradient? actionScrim,
@@ -1111,6 +1182,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       cameraScrim: cameraScrim ?? this.cameraScrim,
       mediaScrim: mediaScrim ?? this.mediaScrim,
       photoScrim: photoScrim ?? this.photoScrim,
+      cardPhotoScrim: cardPhotoScrim ?? this.cardPhotoScrim,
       timerScrim: timerScrim ?? this.timerScrim,
       cardSheen: cardSheen ?? this.cardSheen,
       actionScrim: actionScrim ?? this.actionScrim,
@@ -1165,6 +1237,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       cameraScrim: Gradient.lerp(cameraScrim, other.cameraScrim, t)!,
       mediaScrim: Gradient.lerp(mediaScrim, other.mediaScrim, t)!,
       photoScrim: Gradient.lerp(photoScrim, other.photoScrim, t)!,
+      cardPhotoScrim: Gradient.lerp(cardPhotoScrim, other.cardPhotoScrim, t)!,
       timerScrim: Gradient.lerp(timerScrim, other.timerScrim, t)!,
       cardSheen: Gradient.lerp(cardSheen, other.cardSheen, t)!,
       actionScrim: Gradient.lerp(actionScrim, other.actionScrim, t)!,

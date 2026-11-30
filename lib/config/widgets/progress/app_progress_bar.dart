@@ -6,6 +6,7 @@ import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 
 class AppProgressBar extends StatelessWidget {
   const AppProgressBar({
@@ -14,6 +15,7 @@ class AppProgressBar extends StatelessWidget {
     this.trackColor,
     this.height = AppSizes.s6,
     this.glowColor,
+    this.gradient,
     this.animated = false,
     this.animationDelay = Duration.zero,
   });
@@ -22,6 +24,7 @@ class AppProgressBar extends StatelessWidget {
   final Color? trackColor;
   final double height;
   final Color? glowColor;
+  final LinearGradient? gradient;
   final bool animated;
   final Duration animationDelay;
 
@@ -29,11 +32,13 @@ class AppProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (animated) {
       return _AnimatedProgressBar(
+        key: ValueKey(TabRevealScope.epochOf(context)),
         progress: progress.clamp(0.0, 1.0),
         delay: animationDelay,
         trackColor: trackColor,
         height: height,
         glowColor: glowColor,
+        gradient: gradient,
       );
     }
 
@@ -53,7 +58,7 @@ class AppProgressBar extends StatelessWidget {
           heightFactor: 1,
           child: DecoratedBox(
             decoration: AppShapes.decoration(
-              gradient: context.gradients.progressFill,
+              gradient: gradient ?? context.gradients.progressFill,
               borderRadius: radius,
               shadows: fillGlowColor == null
                   ? null
@@ -75,11 +80,13 @@ class AppProgressBar extends StatelessWidget {
 
 class _AnimatedProgressBar extends StatefulWidget {
   const _AnimatedProgressBar({
+    super.key,
     required this.progress,
     required this.delay,
     required this.height,
     this.trackColor,
     this.glowColor,
+    this.gradient,
   });
 
   final double progress;
@@ -87,6 +94,7 @@ class _AnimatedProgressBar extends StatefulWidget {
   final double height;
   final Color? trackColor;
   final Color? glowColor;
+  final LinearGradient? gradient;
 
   @override
   State<_AnimatedProgressBar> createState() => _AnimatedProgressBarState();
@@ -146,6 +154,7 @@ class _AnimatedProgressBarState extends State<_AnimatedProgressBar>
         trackColor: widget.trackColor,
         height: widget.height,
         glowColor: widget.glowColor,
+        gradient: widget.gradient,
       ),
     );
   }

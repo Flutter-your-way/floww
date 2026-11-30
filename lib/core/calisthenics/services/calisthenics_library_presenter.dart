@@ -1,19 +1,21 @@
 import 'package:floww/core/calisthenics/data/generated/cal_ladders_data.dart';
-import 'package:floww/core/calisthenics/data/generated/cal_reference_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
 import 'package:floww/core/calisthenics/models/cal_plan.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
+import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
 
 class CalisthenicsLibraryPresenter {
   CalisthenicsLibraryPresenter._();
 
   static const int _maxSearchQueries = 3;
+  static const int _namedChecksMax = 2;
   static final RegExp _parenthetical = RegExp(r'\s*\([^)]*\)');
 
   static List<String> searchQueriesOf(String moveId, {String? name}) {
@@ -34,10 +36,12 @@ class CalisthenicsLibraryPresenter {
       CalRoutineItem(
         moveId: item.exerciseId,
         name: item.name,
-        detail: [
-          item.dose,
-          item.purpose,
-        ].where((text) => text.isNotEmpty).join(' · '),
+        detail: CalisthenicsCopy.readable(
+          [
+            item.dose,
+            item.purpose,
+          ].where((text) => text.isNotEmpty).join(' · '),
+        ),
       ),
   ];
 
@@ -69,9 +73,9 @@ class CalisthenicsLibraryPresenter {
     final secondary = CalisthenicsLibrary.skill(profile.activeSecondary)?.name;
     final period = CalisthenicsLibrary.periodWeekOf(program.id, week);
     return CalLibraryOverview(
-      programTitle: '${program.id} · ${program.name}',
+      programTitle: program.name,
       programSubtitle:
-          '${program.level.title} · ${program.weeks} weeks · '
+          '${CalisthenicsCopy.levelName(program.level)} · ${program.weeks} weeks · '
           '${program.sessionsPerWeek} days/wk · ${program.sessionLength}',
       dayName: day.name,
       warmUp: routineOf([
@@ -84,39 +88,71 @@ class CalisthenicsLibraryPresenter {
       ]),
       tiles: [
         CalHubTileItem(
-          section: CalHubSection.retest,
-          title: period.isTest ? 'Test week: retest your gates' : 'Gate retest',
-          subtitle: period.isTest
-              ? 'Log your results and WAVE follows the pathway.'
-              : 'Ready to move up? Log your gate results and WAVE routes '
-                    'your next program.',
-          isAlert: period.isTest,
-        ),
-        CalHubTileItem(
           section: CalHubSection.screening,
-          title: 'Screening',
+          title: CalisthenicsCopy.bodyCheck,
           subtitle: pending.isEmpty
-              ? 'All safety screens current.'
-              : '${pending.length} screen${pending.length == 1 ? '' : 's'} '
-                    'to complete: ${pending.map((s) => s.id).join(', ')}',
+              ? 'All checks are up to date.'
+              : pending.length > _namedChecksMax
+              ? '${pending.length} checks to do. About 10 minutes.'
+              : '${pending.length == 1 ? 'One check' : 'Two checks'} to do: '
+                    '${pending.map((s) => s.name.toLowerCase()).join(', ')}',
+          what:
+              'A few simple moves for your wrists, shoulders and hips, so '
+              'WAVE knows which exercises and skills are safe for you.',
+          when:
+              'Once before you start, then every 8 weeks or after any '
+              'injury.',
+          actionLabel: pending.isEmpty ? 'Review body check' : 'Do body check',
           isAlert: pending.isNotEmpty,
         ),
         CalHubTileItem(
           section: CalHubSection.skills,
           title: 'Skills',
           subtitle: primary == null
-              ? 'Pick a primary skill from 21 tracks.'
-              : 'Primary: $primary${secondary == null ? '' : ' · Secondary: $secondary'}',
+              ? 'No skill picked yet.'
+              : 'Main: $primary${secondary == null ? '' : ' · Extra: $secondary'}',
+          what:
+              'Pick one main skill and one extra, like the handstand or front '
+              'lever. WAVE adds the next step of each to your sessions.',
+          when:
+              'Any time. A locked skill tells you exactly what to build '
+              'first.',
+          actionLabel: primary == null ? 'Choose a skill' : 'Change skills',
+        ),
+        CalHubTileItem(
+          section: CalHubSection.retest,
+          title: CalisthenicsCopy.levelUpTest,
+          subtitle: period.isTest
+              ? 'This is your test week.'
+              : 'Not due yet. You can take it early.',
+          what:
+              'Hit the numbers for the next level, like push-ups, pull-ups '
+              'and holds. Pass 80% of them and WAVE moves you up.',
+          when: period.isTest
+              ? 'Now. Log your results this week.'
+              : 'In your test week, or when WAVE says you are ready.',
+          actionLabel: 'Take the level-up test',
+          isAlert: period.isTest,
         ),
         const CalHubTileItem(
           section: CalHubSection.levels,
-          title: 'Levels & programs',
-          subtitle: 'Ultra Beginner → Advanced: 8 programs and their gates.',
+          title: 'Levels and level tests',
+          subtitle: 'Ultra Beginner to Advanced.',
+          what:
+              'The five levels, the programs in each and the test to enter '
+              'each one.',
+          when: 'Read it once so you know where you are heading.',
+          actionLabel: 'See all levels',
         ),
         CalHubTileItem(
           section: CalHubSection.ladders,
-          title: 'Progressions',
-          subtitle: '${laddersOf(program.level).length} swap ladders.',
+          title: 'Easier and harder versions',
+          subtitle: '${laddersOf(program.level).length} move ladders.',
+          what:
+              'Every move from easiest to hardest, so you can swap when a '
+              'move is too hard or too easy today.',
+          when: 'Whenever a move does not feel right.',
+          actionLabel: 'See versions',
         ),
       ],
     );
@@ -133,11 +169,11 @@ class CalisthenicsLibraryPresenter {
             CalLadderStepItem(
               step: step.step,
               name: step.exercise,
-              levelLabel: step.levels,
-              target: step.target,
-              advanceWhen: step.advanceWhen,
-              regressIf: step.regressIf,
-              cues: step.cues,
+              levelLabel: CalisthenicsCopy.readable(step.levels),
+              target: CalisthenicsCopy.readable(step.target),
+              advanceWhen: CalisthenicsCopy.readable(step.advanceWhen),
+              regressIf: CalisthenicsCopy.readable(step.regressIf),
+              cues: CalisthenicsCopy.readable(step.cues),
               isYourLevel: step.levels.contains(level.code),
             ),
           );
@@ -148,10 +184,7 @@ class CalisthenicsLibraryPresenter {
     ];
   }
 
-  static List<String> get principles => [
-    for (final item in CalReferenceData.principles)
-      '${item.principle}: ${item.application}',
-  ];
+  static int get principleCount => CalPrinciplesCopy.principles.length;
 
-  static List<String> get safety => CalReferenceData.safety;
+  static int get stopRuleCount => CalPrinciplesCopy.stopRules.length;
 }

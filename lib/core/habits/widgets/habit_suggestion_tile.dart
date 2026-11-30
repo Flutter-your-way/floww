@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -25,9 +26,8 @@ class HabitSuggestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
+    return PressScale(
       onTap: onSelect == null ? null : _select,
-      behavior: HitTestBehavior.opaque,
       child: AppCard(
         variant: AppCardVariant.subtle,
         radius: AppRadius.md,

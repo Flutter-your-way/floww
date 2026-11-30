@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
+import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -18,9 +20,9 @@ class MacronutrientsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return PressScale(
+      haptic: true,
       onTap: onLearnMore,
-      behavior: HitTestBehavior.opaque,
       child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +107,13 @@ class _MacroColumn extends StatelessWidget {
           ],
         ),
         SizedBox(height: AppSpacing.sm),
-        AppProgressBar(progress: item.progress),
+        AppProgressBar(
+          progress: item.progress,
+          gradient: item.isOverLimit
+              ? nutrientLimitFill(context)
+              : item.tone.fillOf(context),
+          animated: true,
+        ),
       ],
     );
   }

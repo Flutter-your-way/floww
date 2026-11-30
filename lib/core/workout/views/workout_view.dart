@@ -34,6 +34,9 @@ import 'package:floww/core/workout/widgets/change_program_card.dart';
 import 'package:floww/core/workout/models/program_start_config.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
+import 'package:floww/core/workout/models/workout_hero_card.dart';
+import 'package:floww/core/workout/widgets/discipline_today_panel.dart';
+import 'package:floww/core/workout/widgets/program_discipline_switcher.dart';
 import 'package:floww/core/workout/view_models/exercise_library_view_model.dart';
 import 'package:floww/core/workout/views/exercise_detail_sheet.dart';
 import 'package:floww/core/workout/widgets/workout_course_card.dart';
@@ -339,17 +342,48 @@ class WorkoutView extends StatelessWidget {
     await viewModel.levelUp();
   }
 
-  void _openLevel(
+  void _openHeroCard(
     BuildContext context,
     WorkoutViewModel viewModel,
-    ProgramLevelCardItem level,
+    WorkoutHeroCardItem card,
   ) {
-    final programId = level.programId;
-    if (programId == null) {
-      _showProgramList(viewModel, () => viewModel.exploreLevel(level.id));
+    switch (card.target) {
+      case WorkoutHeroTarget.program:
+        _openProgram(context, viewModel, card.id);
+      case WorkoutHeroTarget.goal:
+        _showProgramList(viewModel, () => viewModel.exploreGoal(card.id));
+      case WorkoutHeroTarget.level:
+        _showProgramList(viewModel, () => viewModel.exploreLevel(card.id));
+      case WorkoutHeroTarget.skill:
+        _openSkill(viewModel, card.id);
+    }
+  }
+
+  Future<void> _openSkill(WorkoutViewModel viewModel, String skillId) async {
+    await NavigationService.instance.push(
+      AppRouter.calisthenicsSkill,
+      arguments: CalSkillArgs(
+        skillId: skillId,
+        courseId: viewModel.calProgram.courseId,
+      ),
+    );
+    await viewModel.refreshCalisthenicsState();
+  }
+
+  void _openDisciplineSession(
+    WorkoutViewModel viewModel,
+    DisciplineSessionItem session,
+  ) {
+    if (session.isActive) {
+      _resumeWorkout(viewModel);
       return;
     }
-    _openProgram(context, viewModel, programId);
+    _openWorkoutDetails(session.id);
+  }
+
+  void _goToPlanDiscipline(WorkoutViewModel viewModel) {
+    HapticManager.selection();
+    viewModel.selectPlanDiscipline();
   }
 
   void _setUpProgram(
@@ -416,8 +450,6 @@ class WorkoutView extends StatelessWidget {
       context: context,
       title: viewModel.calPrinciplesTitle,
       subtitle: viewModel.calPrinciplesSummary,
-      principles: viewModel.calPrinciples,
-      safety: viewModel.calSafety,
     );
   }
 
@@ -520,6 +552,11 @@ class WorkoutView extends StatelessWidget {
           final isProgramsUnlocked = context
               .watch<PremiumAccessProvider>()
               .canUse(PremiumCapability.multiModeWorkouts);
+          final disciplineToday = viewModel.disciplineToday(
+            isUnlocked: isProgramsUnlocked,
+          );
+          final isPlanView = viewModel.isPlanDiscipline;
+          final selectedActive = viewModel.activeProgramForSelected;
 
           return ImagePrecacher(
             urls: viewModel.planImageUrls,
@@ -560,6 +597,14 @@ class WorkoutView extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: AppSpacing.xl3),
+                      Padding(
+                        padding: horizontalPadding,
+                        child: ProgramDisciplineSwitcher(
+                          disciplines: viewModel.disciplinePills,
+                          onSelect: viewModel.selectDiscipline,
+                        ),
+                      ),
+                      SizedBox(height: AppSpacing.lg),
                       GuideTarget(
                         id: GuideTargetId.workoutTabs,
                         radius: AppRadius.full,
@@ -575,7 +620,10 @@ class WorkoutView extends StatelessWidget {
                         child: TabContentSwitcher(
                           reverse: viewModel.tabReverse,
                           child: Column(
-                            key: ValueKey(viewModel.selectedTab),
+                            key: ValueKey((
+                              viewModel.selectedTab,
+                              viewModel.selectedDiscipline,
+                            )),
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (viewModel.isLoading ||
@@ -589,7 +637,7 @@ class WorkoutView extends StatelessWidget {
                               AppPopReveal(
                                 trigger: revealTrigger,
                                 appearOnMount: true,
-                                child: pendingPlan == null
+                                child: pendingPlan == null || !isPlanView
                                     ? null
                                     : Padding(
                                         padding: EdgeInsets.only(
@@ -610,7 +658,7 @@ class WorkoutView extends StatelessWidget {
                               AppPopReveal(
                                 trigger: revealTrigger,
                                 appearOnMount: true,
-                                child: planBuilder == null
+                                child: planBuilder == null || !isPlanView
                                     ? null
                                     : Padding(
                                         padding: EdgeInsets.only(
@@ -639,7 +687,7 @@ class WorkoutView extends StatelessWidget {
                               AppPopReveal(
                                 trigger: revealTrigger,
                                 appearOnMount: true,
-                                child: shiftOffer == null
+                                child: shiftOffer == null || !isPlanView
                                     ? null
                                     : Padding(
                                         padding: EdgeInsets.only(
@@ -672,7 +720,20 @@ class WorkoutView extends StatelessWidget {
                                         ),
                                       ),
                               ),
-                              if (viewModel.isOverviewTab)
+                              if (disciplineToday != null)
+                                DisciplineTodayPanel(
+                                  today: disciplineToday,
+                                  onGoToPlan: () =>
+                                      _goToPlanDiscipline(viewModel),
+                                  onOpenSession: (session) =>
+                                      _openDisciplineSession(
+                                        viewModel,
+                                        session,
+                                      ),
+                                  onOpenCard: (card) =>
+                                      _openHeroCard(context, viewModel, card),
+                                ),
+                              if (viewModel.isOverviewTab && isPlanView)
                                 LuminosityLayer(
                                   enabled: viewModel.isReadOnly,
                                   child: Column(
@@ -818,7 +879,8 @@ class WorkoutView extends StatelessWidget {
                                 trigger: revealTrigger,
                                 appearOnMount: true,
                                 child:
-                                    viewModel.showSuggestion &&
+                                    isPlanView &&
+                                        viewModel.showSuggestion &&
                                         suggestion != null
                                     ? Padding(
                                         padding: EdgeInsets.only(
@@ -838,7 +900,7 @@ class WorkoutView extends StatelessWidget {
                               AppPopReveal(
                                 trigger: revealTrigger,
                                 appearOnMount: true,
-                                child: course == null
+                                child: course == null || !isPlanView
                                     ? null
                                     : Padding(
                                         padding: EdgeInsets.only(
@@ -854,15 +916,18 @@ class WorkoutView extends StatelessWidget {
                                       ),
                               ),
                               if (viewModel.showExercises) ...[
-                                ChangeProgramCard(
-                                  icon: viewModel.discipline.icon,
-                                  isWave: viewModel.isCurrentProgramWave,
-                                  programName: viewModel.currentProgramName,
-                                  actionLabel: viewModel.changeProgramLabel,
-                                  onTap: () => _openProgramSwitcher(viewModel),
-                                ),
-                                SizedBox(height: AppSpacing.xl),
-                                switch (viewModel.discipline) {
+                                if (isPlanView) ...[
+                                  ChangeProgramCard(
+                                    icon: viewModel.discipline.icon,
+                                    isWave: viewModel.isCurrentProgramWave,
+                                    programName: viewModel.currentProgramName,
+                                    actionLabel: viewModel.changeProgramLabel,
+                                    onTap: () =>
+                                        _openProgramSwitcher(viewModel),
+                                  ),
+                                  SizedBox(height: AppSpacing.xl),
+                                ],
+                                switch (viewModel.selectedDiscipline) {
                                   WorkoutDiscipline.gym =>
                                     const ExerciseLibrarySection(),
                                   WorkoutDiscipline.yoga => YogaLibrarySection(
@@ -898,30 +963,23 @@ class WorkoutView extends StatelessWidget {
                                 },
                               ],
                               if (viewModel.showPrograms) ...[
-                                if ((activeProgram != null &&
-                                        activeProgramId != null) ||
-                                    planRebuildLabel != null) ...[
+                                if (selectedActive != null &&
+                                    activeProgramId != null) ...[
                                   const ProgramSectionHeading(
                                     label: 'Your plan',
                                   ),
                                   SizedBox(height: AppSpacing.lg),
-                                ],
-                                if (activeProgram != null &&
-                                    activeProgramId != null) ...[
-                                  AppPopReveal(
-                                    appearOnMount: true,
-                                    child: ActiveProgramCard(
-                                      program: activeProgram,
-                                      onTap: () => _openProgram(
-                                        context,
-                                        viewModel,
-                                        activeProgramId,
-                                      ),
+                                  ActiveProgramCard(
+                                    program: selectedActive,
+                                    onTap: () => _openProgram(
+                                      context,
+                                      viewModel,
+                                      activeProgramId,
                                     ),
                                   ),
                                   SizedBox(height: AppSpacing.xl3),
                                 ],
-                                if (planRebuildLabel != null) ...[
+                                if (planRebuildLabel != null && isPlanView) ...[
                                   PillButton(
                                     variant: PillButtonVariant.outline,
                                     height: AppSizes.s44,
@@ -933,25 +991,12 @@ class WorkoutView extends StatelessWidget {
                                   SizedBox(height: AppSpacing.xl3),
                                 ],
                                 ProgramExploreSection(
-                                  heading: viewModel.catalogHeading,
-                                  disciplines: viewModel.catalogDisciplines,
-                                  onSelectDiscipline:
-                                      viewModel.selectCatalogDiscipline,
-                                  goals: viewModel.programGoalCards(
+                                  rails: viewModel.programRails(
                                     isUnlocked: isProgramsUnlocked,
                                   ),
-                                  levels: viewModel.programLevelCards,
+                                  onOpenCard: (card) =>
+                                      _openHeroCard(context, viewModel, card),
                                   collection: viewModel.programCollection,
-                                  onSelectGoal: (goalId) => _showProgramList(
-                                    viewModel,
-                                    () => viewModel.exploreGoal(goalId),
-                                  ),
-                                  onSelectLevel: (level) =>
-                                      _openLevel(context, viewModel, level),
-                                  onOpenProgram: (id) =>
-                                      _openProgram(context, viewModel, id),
-                                  challenges: viewModel.challengeBoard,
-                                  isPremiumUnlocked: isProgramsUnlocked,
                                   onOpenCollection: () {
                                     HapticManager.light();
                                     _showProgramList(
@@ -991,8 +1036,9 @@ class WorkoutView extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (viewModel.canLogWorkout ||
-                    viewModel.primaryAction == WorkoutPrimaryAction.start)
+                if (isPlanView &&
+                    (viewModel.canLogWorkout ||
+                        viewModel.primaryAction == WorkoutPrimaryAction.start))
                   Positioned(
                     left: context.sizes.screenHorizontalPadding,
                     right: context.sizes.screenHorizontalPadding,

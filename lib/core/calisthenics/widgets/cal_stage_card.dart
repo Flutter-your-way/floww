@@ -32,29 +32,20 @@ class CalStageCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    stage.title,
-                    style: AppTypography.bodyMediumSemiBold.copyWith(
-                      color: muted,
-                    ),
-                  ),
-                ),
-                Text(
-                  stage.isCurrent
-                      ? 'Current · ${stage.levelLabel}'
-                      : stage.isLocked
-                      ? 'Locked · ${stage.levelLabel}'
-                      : stage.levelLabel,
-                  style: AppTypography.captionSemiBold.copyWith(
-                    color: stage.isCurrent
-                        ? colors.primary
-                        : colors.textTertiary,
-                  ),
-                ),
-              ],
+            Text(
+              stage.isCurrent
+                  ? 'Current · ${stage.levelLabel}'
+                  : stage.isLocked
+                  ? 'Locked · ${stage.levelLabel}'
+                  : stage.levelLabel,
+              style: AppTypography.captionSemiBold.copyWith(
+                color: stage.isCurrent ? colors.primary : colors.textTertiary,
+              ),
+            ),
+            SizedBox(height: AppSpacing.xxs),
+            Text(
+              stage.title,
+              style: AppTypography.bodyMediumSemiBold.copyWith(color: muted),
             ),
             SizedBox(height: AppSpacing.xs),
             Text(

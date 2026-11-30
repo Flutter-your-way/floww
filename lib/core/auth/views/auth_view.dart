@@ -4,13 +4,14 @@ import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/widgets/animations/app_pop_reveal.dart';
 import 'package:floww/config/widgets/animations/staggered_reveal_mixin.dart';
 import 'package:floww/config/widgets/animations/step_reveal_item.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_outlined_button.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
+import 'package:floww/core/auth/models/email_auth_mode.dart';
 import 'package:floww/core/auth/view_models/auth_view_model.dart';
+import 'package:floww/core/auth/widgets/auth_form_message.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:flutter/material.dart';
@@ -27,7 +28,7 @@ class AuthView extends StatefulWidget {
 class _AuthViewState extends State<AuthView>
     with SingleTickerProviderStateMixin, StaggeredRevealMixin {
   @override
-  int get revealCount => 6;
+  int get revealCount => 7;
 
   @override
   void initState() {
@@ -93,22 +94,7 @@ class _AuthViewState extends State<AuthView>
                             ),
                           ),
                         ),
-                        AppPopReveal(
-                          trigger: errorMessage,
-                          child: errorMessage == null
-                              ? null
-                              : Padding(
-                                  padding: EdgeInsets.only(top: AppSpacing.lg),
-                                  child: Text(
-                                    errorMessage,
-                                    textAlign: TextAlign.center,
-                                    style: context.textTheme.bodyMedium
-                                        ?.copyWith(
-                                          color: context.colors.destructive,
-                                        ),
-                                  ),
-                                ),
-                        ),
+                        AuthFormMessage(errorMessage: errorMessage),
                         const Spacer(),
                         SizedBox(height: AppSpacing.xl3),
                         StepRevealItem(
@@ -163,12 +149,42 @@ class _AuthViewState extends State<AuthView>
                             isDisabled: viewModel.isBusy,
                             onPressed: () => NavigationService.instance.push(
                               AppRouter.emailSignIn,
+                              arguments: EmailAuthMode.createAccount,
                             ),
                           ),
                         ),
-                        SizedBox(height: AppSpacing.xl3),
+                        SizedBox(height: AppSpacing.lg),
                         StepRevealItem(
                           presence: presence(5),
+                          child: TextButton(
+                            onPressed: viewModel.isBusy
+                                ? null
+                                : () => NavigationService.instance.push(
+                                    AppRouter.emailSignIn,
+                                    arguments: EmailAuthMode.signIn,
+                                  ),
+                            child: Text.rich(
+                              TextSpan(
+                                style: context.textTheme.bodyMedium?.copyWith(
+                                  color: context.colors.textMuted,
+                                ),
+                                children: [
+                                  TextSpan(text: viewModel.haveAccountPrompt),
+                                  TextSpan(
+                                    text: viewModel.haveAccountAction,
+                                    style: context.textTheme.labelLarge
+                                        ?.copyWith(
+                                          color: context.colors.primary,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: AppSpacing.lg),
+                        StepRevealItem(
+                          presence: presence(6),
                           child: Text.rich(
                             TextSpan(
                               style: context.textTheme.bodySmall?.copyWith(

@@ -52,6 +52,7 @@ class FlowScoreComponentTile extends StatelessWidget {
         ),
         SizedBox(height: AppSpacing.md),
         AppProgressBar(
+          animated: true,
           progress: component.fraction,
           height: AppSizes.s8,
           trackColor: context.colors.backgroundElevated,

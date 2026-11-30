@@ -36,7 +36,7 @@ class DietPlanViewModel extends ChangeNotifier {
   String get finishedMessage =>
       _errorMessage ??
       'WAVE builds a fresh 30 days from your current calorie target. '
-      'Your logged meals stay in your history.';
+          'Your logged meals stay in your history.';
 
   String get restartLabel => 'Start a new 30 days';
 

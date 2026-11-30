@@ -14,11 +14,13 @@ class AchievementBadge extends StatelessWidget {
     this.icon,
     this.label,
     this.size = AppSizes.s52,
+    this.iconTurns = 0,
   });
 
   final BadgeRarity rarity;
   final bool isEarned;
   final IconData? icon;
+  final int iconTurns;
   final String? label;
   final double size;
 
@@ -50,6 +52,7 @@ class AchievementBadge extends StatelessWidget {
             metal: metal,
             lift: rarity == BadgeRarity.gold,
             icon: showIcon ? icon : null,
+            iconTurns: iconTurns,
             label: label,
           ),
         ),
@@ -80,6 +83,7 @@ class _BadgeGlyph extends StatelessWidget {
     required this.metal,
     required this.lift,
     this.icon,
+    this.iconTurns = 0,
     this.label,
   });
 
@@ -87,6 +91,7 @@ class _BadgeGlyph extends StatelessWidget {
   final Gradient? metal;
   final bool lift;
   final IconData? icon;
+  final int iconTurns;
   final String? label;
 
   static const double _soloIconRatio = 0.38;
@@ -110,10 +115,13 @@ class _BadgeGlyph extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null)
-            Icon(
-              icon,
-              size: size * (isStacked ? _stackedIconRatio : _soloIconRatio),
-              color: ink,
+            RotatedBox(
+              quarterTurns: iconTurns,
+              child: Icon(
+                icon,
+                size: size * (isStacked ? _stackedIconRatio : _soloIconRatio),
+                color: ink,
+              ),
             ),
           if (label != null)
             Text(

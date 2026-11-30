@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
@@ -36,6 +37,7 @@ class CalorieSummaryCard extends StatelessWidget {
             progress: progress,
             consumedValue: consumedValue,
             consumedUnit: 'kcal',
+            gradient: context.gradients.caloriesFill,
           ),
         ],
       ),

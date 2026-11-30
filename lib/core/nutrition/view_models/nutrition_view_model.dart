@@ -194,6 +194,11 @@ class NutritionViewModel extends ChangeNotifier {
   List<MacroProgressItem> get macros => [
     for (final macro in MacroNutrient.values)
       MacroProgressItem(
+        tone: switch (macro) {
+          MacroNutrient.protein => NutrientTone.protein,
+          MacroNutrient.carbs => NutrientTone.carbs,
+          MacroNutrient.fats => NutrientTone.fats,
+        },
         label: macro.label,
         emoji: macro.emoji,
         amountLabel: NutritionLabels.number(_day.macroSplit.gramsOf(macro)),
@@ -202,6 +207,7 @@ class NutritionViewModel extends ChangeNotifier {
         progress: _macroProgress(macro),
       ),
     MacroProgressItem(
+      tone: NutrientTone.fiber,
       label: 'Fiber',
       emoji: '🥦',
       amountLabel: NutritionLabels.number(_day.fiberG),
@@ -210,6 +216,7 @@ class NutritionViewModel extends ChangeNotifier {
       progress: _day.fiberG / goal.fiberG,
     ),
     MacroProgressItem(
+      tone: NutrientTone.sugar,
       label: 'Sugar',
       emoji: '🍬',
       amountLabel: NutritionLabels.number(_day.sugarG),

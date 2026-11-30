@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:floww/config/entities/user_model.dart';
 import 'package:floww/config/services/avatar_cache_service.dart';
+import 'package:floww/core/auth/models/email_auth_mode.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
@@ -18,21 +19,46 @@ class AuthViewModel extends ChangeNotifier {
   bool _disposed = false;
 
   bool isEmailLoading = false;
+  bool isResetLoading = false;
   bool isSigningOut = false;
+  String? infoMessage;
+  EmailAuthMode emailMode = EmailAuthMode.signIn;
   String _email = '';
   String _password = '';
+  String _confirmPassword = '';
 
   bool get isBusy =>
-      isGoogleLoading || isAppleLoading || isEmailLoading || isSigningOut;
+      isGoogleLoading ||
+      isAppleLoading ||
+      isEmailLoading ||
+      isResetLoading ||
+      isSigningOut;
 
-  String get emailTitle => 'Continue with Email';
+  bool get isCreatingAccount => emailMode == EmailAuthMode.createAccount;
 
-  String get emailSubtitle =>
-      'Sign in with your email, or enter a new one to create an account.';
+  String get emailTitle =>
+      isCreatingAccount ? 'Create your account' : 'Welcome back';
+
+  String get emailSubtitle => isCreatingAccount
+      ? 'Use your email and a password to save your plan and progress.'
+      : 'Sign in with the email and password you used before.';
 
   String get emailHint => 'Email address';
 
   String get passwordHint => 'Password';
+
+  String get confirmPasswordHint => 'Confirm password';
+
+  String get signInTabLabel => 'Sign In';
+
+  String get createAccountTabLabel => 'Create Account';
+
+  String get forgotPasswordLabel => 'Forgot password?';
+
+  String get emailSubmitLabel => 'Continue';
+
+  String emailModeLabel(EmailAuthMode mode) =>
+      mode == EmailAuthMode.signIn ? signInTabLabel : createAccountTabLabel;
 
   static const int minPasswordLength = 6;
 
@@ -41,12 +67,37 @@ class AuthViewModel extends ChangeNotifier {
   String get shortPasswordMessage =>
       'Password must be at least $minPasswordLength characters.';
 
+  String get passwordMismatchMessage => 'Passwords do not match.';
+
+  String get resetSentMessage =>
+      'If an account exists for this email, a reset link is on its way.';
+
   bool get canSubmitEmail => !isBusy;
 
   String? get _emailFormError {
     if (_email.trim().isEmpty) return missingEmailMessage;
     if (_password.length < minPasswordLength) return shortPasswordMessage;
+    if (isCreatingAccount && _password != _confirmPassword) {
+      return passwordMismatchMessage;
+    }
     return null;
+  }
+
+  void prepareEmailForm(EmailAuthMode mode) {
+    emailMode = mode;
+    errorMessage = null;
+    infoMessage = null;
+    _email = '';
+    _password = '';
+    _confirmPassword = '';
+  }
+
+  void setEmailMode(EmailAuthMode mode) {
+    if (emailMode == mode) return;
+    emailMode = mode;
+    errorMessage = null;
+    infoMessage = null;
+    notifyListeners();
   }
 
   void updateEmail(String value) {
@@ -59,36 +110,71 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void clearError() {
-    if (errorMessage == null) return;
-    errorMessage = null;
+  void updateConfirmPassword(String value) {
+    _confirmPassword = value;
     notifyListeners();
   }
 
-  Future<bool> signInWithEmail() async {
+  void clearError() {
+    if (errorMessage == null && infoMessage == null) return;
+    errorMessage = null;
+    infoMessage = null;
+    notifyListeners();
+  }
+
+  Future<bool> submitEmail() async {
     if (!canSubmitEmail) return false;
     final formError = _emailFormError;
     if (formError != null) {
       errorMessage = formError;
+      infoMessage = null;
       notifyListeners();
       return false;
     }
     errorMessage = null;
+    infoMessage = null;
     isEmailLoading = true;
     notifyListeners();
 
     try {
-      currentUser = await _authService.signInWithEmail(_email, _password);
+      currentUser = isCreatingAccount
+          ? await _authService.createAccountWithEmail(_email, _password)
+          : await _authService.signInWithEmail(_email, _password);
       await _authService.registerFcmToken(currentUser!.uid);
       unawaited(_authService.syncDeviceClock(currentUser!.uid));
       _watchAvatar();
       _password = '';
+      _confirmPassword = '';
       return true;
     } on AuthException catch (e) {
       errorMessage = e.message;
       return false;
     } finally {
       isEmailLoading = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> sendPasswordReset() async {
+    if (isBusy) return;
+    if (_email.trim().isEmpty) {
+      errorMessage = missingEmailMessage;
+      infoMessage = null;
+      notifyListeners();
+      return;
+    }
+    errorMessage = null;
+    infoMessage = null;
+    isResetLoading = true;
+    notifyListeners();
+
+    try {
+      await _authService.sendPasswordReset(_email);
+      infoMessage = resetSentMessage;
+    } on AuthException catch (e) {
+      errorMessage = e.message;
+    } finally {
+      isResetLoading = false;
       if (!_disposed) notifyListeners();
     }
   }
@@ -106,6 +192,10 @@ class AuthViewModel extends ChangeNotifier {
 
   String get createAccountSubtitle =>
       'Sign in to save your plan and sync your progress across devices.';
+
+  String get haveAccountPrompt => 'Already have an account? ';
+
+  String get haveAccountAction => 'Sign in';
 
   String? get avatarUrl => currentUser?.avatarUrl;
 

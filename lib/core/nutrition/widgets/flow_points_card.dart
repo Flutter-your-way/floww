@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/animated_count_text.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -52,7 +53,10 @@ class FlowPointsCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text('$points', style: context.textTheme.displayMedium),
+                        AnimatedCountText(
+                          value: points,
+                          style: context.textTheme.displayMedium,
+                        ),
                         Text(
                           ' / $maxPoints',
                           style: AppTypography.labelSmallMedium.copyWith(

@@ -31,6 +31,7 @@ class AppApi {
   static const Duration aiResponseTimeout = Duration(seconds: 120);
   static const Duration accountDeleteTimeout = Duration(seconds: 90);
   static const Duration actionResponseTimeout = Duration(seconds: 30);
+  static const Duration premiumSyncTimeout = Duration(seconds: 90);
 
   static Uri uri(String path) => Uri.parse('$baseUrl$path');
 }

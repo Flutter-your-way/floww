@@ -17,6 +17,7 @@ import 'package:floww/core/calisthenics/models/cal_user_state.dart';
 import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_catalog.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library_presenter.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
@@ -37,6 +38,8 @@ import 'package:floww/core/workout/models/program_start_config.dart';
 import 'package:floww/core/workout/models/todays_workout_args.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
+import 'package:floww/core/workout/models/workout_hero_card.dart';
+import 'package:floww/core/workout/services/workout_hero_presenter.dart';
 import 'package:floww/core/workout/models/workout_history.dart';
 import 'package:floww/core/workout/models/workout_shift_offer.dart';
 import 'package:floww/core/workout/models/workout_tab.dart';
@@ -61,6 +64,7 @@ import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
 import 'package:floww/core/yoga/services/yoga_library_presenter.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
+import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
 
 enum WorkoutDayStatus { past, today, future }
 
@@ -143,7 +147,6 @@ class WorkoutViewModel extends ChangeNotifier {
   static const int _reportWeeks = 4;
   static const double _readyAdherence = WorkoutLevelRule.readyAdherence;
   static const double _steadyAdherence = WorkoutLevelRule.steadyAdherence;
-  static const int _challengeEpochYear = 2024;
   static const String _gymExperienceKey = 'gym_experience';
   static const String _yogaExperienceKey = 'yoga_experience';
   static const String _allFilter = 'all';
@@ -197,7 +200,7 @@ class WorkoutViewModel extends ChangeNotifier {
   int _shiftRequest = 0;
   String _goalFilter = _allFilter;
   String? _levelFilter;
-  WorkoutDiscipline? _catalogDiscipline;
+  WorkoutDiscipline? _selectedDiscipline;
   bool _isStartingExtra = false;
   bool _isBrowsingPrograms = true;
   List<WorkoutPlanEntity> _historyPlans = const [];
@@ -218,11 +221,12 @@ class WorkoutViewModel extends ChangeNotifier {
 
   WorkoutDiscipline get discipline => _discipline;
 
-  WorkoutDiscipline get catalogDiscipline => _catalogDiscipline ?? _discipline;
+  WorkoutDiscipline get selectedDiscipline =>
+      _selectedDiscipline ?? _discipline;
 
   List<WorkoutProgramEntity> get _programs => [
     for (final program in _allPrograms)
-      if (catalogDiscipline.matches(program)) program,
+      if (selectedDiscipline.matches(program)) program,
   ];
 
   WorkoutProgramEntity? get _activeProgramEntity {
@@ -286,7 +290,7 @@ class WorkoutViewModel extends ChangeNotifier {
   CalProgram get calProgram =>
       _courseProgram ?? CalisthenicsPlacement.programFor(calLevel);
 
-  String get calLevelLabel => '${calProgram.id} · ${calLevel.title}';
+  String get calLevelLabel => CalisthenicsCopy.levelName(calLevel);
 
   CalLibraryOverview get calLibrary => CalisthenicsLibraryPresenter.overviewOf(
     calProgram,
@@ -295,16 +299,11 @@ class WorkoutViewModel extends ChangeNotifier {
     dayName: _plan?.name,
   );
 
-  List<String> get calPrinciples => CalisthenicsLibraryPresenter.principles;
+  String get calPrinciplesTitle => CalPrinciplesCopy.title;
 
-  List<String> get calSafety => CalisthenicsLibraryPresenter.safety;
-
-  String get calPrinciplesTitle => 'Principles & safety';
-
-  String get calPrinciplesSummary {
-    final count = calPrinciples.length + calSafety.length;
-    return '$count rules to train strong and safe';
-  }
+  String get calPrinciplesSummary =>
+      '${CalisthenicsLibraryPresenter.principleCount} principles · '
+      '${CalisthenicsLibraryPresenter.stopRuleCount} stop rules';
 
   bool get showCalPrinciplesBadge => _calPrinciplesRead == false;
 
@@ -337,7 +336,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   bool get canCreateProgram =>
       _discipline == WorkoutDiscipline.gym &&
-      catalogDiscipline == WorkoutDiscipline.gym;
+      selectedDiscipline == WorkoutDiscipline.gym;
 
   bool get _activeMatchesDiscipline {
     final program = _activeProgramEntity;
@@ -409,7 +408,7 @@ class WorkoutViewModel extends ChangeNotifier {
       final discipline = WorkoutDiscipline.fromAnswers(answers);
       if (discipline != _discipline) {
         _discipline = discipline;
-        _catalogDiscipline = null;
+        _selectedDiscipline = null;
         _goalFilter = _allFilter;
         _levelFilter = null;
         _isBrowsingPrograms = true;
@@ -1113,10 +1112,10 @@ class WorkoutViewModel extends ChangeNotifier {
     final generatedCal = CalisthenicsLibrary.programOfCourse(generated?.course);
     if (isGeneratedActive && generatedCal != null) {
       return WorkoutPlanBuilderItem(
-        title: 'Calisthenics ${generatedCal.fullTitle}',
+        title: 'Calisthenics · ${generatedCal.name}',
         message:
-            'In your test week, log the gate retest in the Calisthenics hub. '
-            'WAVE follows the pathway: clear 80% of the next gates to move '
+            'In your test week, log your level-up test in Exercises. WAVE '
+            'follows the pathway: pass 80% of the next level test to move '
             'up, otherwise repeat the last 4 weeks. Logged workouts stay in '
             'your history.',
         actionLabel: 'Rebuild my plan',
@@ -1172,8 +1171,8 @@ class WorkoutViewModel extends ChangeNotifier {
         WorkoutPlanBuilderItem(
           title: 'Find your calisthenics level',
           message:
-              'WAVE places you from Ultra Beginner to Advanced with the level '
-              'gates, then builds that program\'s weeks, warm-ups, skill '
+              'WAVE places you from Ultra Beginner to Advanced with a short '
+              'level test, then builds that program\'s weeks, warm-ups, skill '
               'slots and deloads.',
           actionLabel: actionLabel,
           errorMessage: _planBuildError,
@@ -1308,10 +1307,10 @@ class WorkoutViewModel extends ChangeNotifier {
             ),
     WorkoutTab.history => WorkoutEmptyState(
       icon: Icons.pending_actions,
-      title: 'No ${_discipline.sessionNoun} history',
+      title: 'No ${selectedDiscipline.label.toLowerCase()} history',
       message:
-          'Complete your first ${_discipline.sessionNoun} and it\'ll appear '
-          'here with your stats.',
+          'Complete your first ${selectedDiscipline.sessionNoun} and it\'ll '
+          'appear here with your stats.',
     ),
     WorkoutTab.programs => const WorkoutEmptyState(
       icon: Icons.pending_actions,
@@ -1343,6 +1342,7 @@ class WorkoutViewModel extends ChangeNotifier {
       !_isLoading &&
       !isHistoryLoading &&
       _errorMessage == null &&
+      (isPlanDiscipline || !isOverviewTab) &&
       agenda == null &&
       (planBuilder == null || !isOverviewTab) &&
       !showOverview &&
@@ -1386,32 +1386,34 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _isPlanOfSelected(WorkoutPlanEntity plan) => plan.exercises.isEmpty
+      ? isPlanDiscipline
+      : WorkoutDiscipline.ofPlan(plan) == selectedDiscipline;
+
+  bool _isSessionOfSelected(WorkoutSessionEntity session) =>
+      WorkoutDiscipline.ofEntries(session.exercises) == selectedDiscipline;
+
   WorkoutHistoryAnalysis? get _historyAnalysis {
     final from = _historyFrom;
     if (!_historyLoaded || from == null) return null;
     final cutoff = _historyCutoff;
-    if (cutoff == null) {
-      return WorkoutHistoryAnalyzer.analyze(
-        today: _today,
-        from: from,
-        plans: _historyPlans,
-        sessions: _sessions,
-        activeProgram: _state.activeProgram,
-      );
-    }
-    final cutoffWeek = AppDateUtils.startOfWeek(cutoff);
+    final cutoffWeek = cutoff == null ? null : AppDateUtils.startOfWeek(cutoff);
     return WorkoutHistoryAnalyzer.analyze(
       today: _today,
-      from: from.isAfter(cutoffWeek) ? from : cutoffWeek,
+      from: cutoffWeek == null || from.isAfter(cutoffWeek) ? from : cutoffWeek,
       plans: [
         for (final plan in _historyPlans)
-          if (!plan.date.isBefore(cutoff)) plan,
+          if ((cutoff == null || !plan.date.isBefore(cutoff)) &&
+              _isPlanOfSelected(plan))
+            plan,
       ],
       sessions: [
         for (final session in _sessions)
-          if (!session.scheduledDate.isBefore(cutoff)) session,
+          if ((cutoff == null || !session.scheduledDate.isBefore(cutoff)) &&
+              _isSessionOfSelected(session))
+            session,
       ],
-      activeProgram: _state.activeProgram,
+      activeProgram: isPlanDiscipline ? _state.activeProgram : null,
     );
   }
 
@@ -1424,6 +1426,7 @@ class WorkoutViewModel extends ChangeNotifier {
       _sessions,
       _state.activeProgram,
       _showEarlierHistory,
+      selectedDiscipline,
     ];
     final cachedInputs = _historyCacheInputs;
     if (cachedInputs != null && _sameInputs(cachedInputs, inputs)) {
@@ -2302,44 +2305,30 @@ class WorkoutViewModel extends ChangeNotifier {
 
   String? get activeProgramId => _state.activeProgram?.id;
 
-  static const int _exploreMinGoals = 2;
-
-  static const List<ProgramLevel> _exploreLevels = [
-    ProgramLevel.allLevels,
-    ProgramLevel.beginner,
-    ProgramLevel.intermediate,
-    ProgramLevel.advanced,
-  ];
-
   bool get _hasCustomPrograms => _programs.any((program) => program.isCustom);
 
-  List<ProgramFilterItem<WorkoutDiscipline>> get catalogDisciplines => [
+  List<ProgramFilterItem<WorkoutDiscipline>> get disciplinePills => [
     for (final discipline in WorkoutDiscipline.values)
       ProgramFilterItem(
         value: discipline,
         label: discipline.label,
-        isSelected: discipline == catalogDiscipline,
+        isSelected: discipline == selectedDiscipline,
       ),
   ];
 
-  void _resetCatalogDiscipline() {
-    if (_catalogDiscipline == null) return;
-    _catalogDiscipline = null;
-    _goalFilter = _allFilter;
-    _levelFilter = null;
-    _isBrowsingPrograms = true;
-  }
+  bool get isPlanDiscipline => selectedDiscipline == _discipline;
 
-  void selectCatalogDiscipline(WorkoutDiscipline discipline) {
-    if (discipline == catalogDiscipline) return;
-    _catalogDiscipline = discipline;
+  WorkoutDiscipline get planDiscipline => _discipline;
+
+  void selectDiscipline(WorkoutDiscipline discipline) {
+    if (discipline == selectedDiscipline) return;
+    _tabReverse = discipline.index < selectedDiscipline.index;
+    _selectedDiscipline = discipline;
     _goalFilter = _allFilter;
     _levelFilter = null;
     _isBrowsingPrograms = true;
     notifyListeners();
   }
-
-  String get catalogHeading => 'Browse ${catalogDiscipline.label}';
 
   CalProgram? get _userCalProgram {
     final course = _courseProgram;
@@ -2359,16 +2348,17 @@ class WorkoutViewModel extends ChangeNotifier {
       return null;
     }
     return target.level.order > placed.order
-        ? 'Your level gates place you at ${placed.standing} '
-              '(${CalisthenicsLibrary.startProgramOf(placed).id}). Pass the '
-              '${target.id} gates first: retest them in the Calisthenics hub.'
-        : 'You can start at most one level below where your gates place '
-              'you (${placed.standing}, '
-              '${CalisthenicsLibrary.startProgramOf(placed).id}).';
+        ? 'Your level test places you at ${placed.standing} '
+              '(${CalisthenicsLibrary.startProgramOf(placed).name}). Pass the '
+              '${CalisthenicsCopy.levelName(target.level)} level test first: '
+              'take the level-up test in Exercises.'
+        : 'You can start at most one level below where your level test '
+              'places you (${placed.standing}, '
+              '${CalisthenicsLibrary.startProgramOf(placed).name}).';
   }
 
   ProgramLevel? get _userProgramLevel {
-    final key = switch (catalogDiscipline) {
+    final key = switch (selectedDiscipline) {
       WorkoutDiscipline.gym => _gymExperienceKey,
       WorkoutDiscipline.yoga => _yogaExperienceKey,
       WorkoutDiscipline.calisthenics => null,
@@ -2382,54 +2372,63 @@ class WorkoutViewModel extends ChangeNotifier {
     return null;
   }
 
-  List<ProgramGoalCardItem> programGoalCards({required bool isUnlocked}) {
-    final cards = [
-      for (final goal in ProgramGoal.values)
-        if (_programs.any(
-          (program) => program.goal == goal && !program.isCustom,
-        ))
-          ProgramGoalCardItem(
-            id: goal.id,
-            title: goal.headline,
-            subtitle: goal.tagline,
-            imageUrl: ProgramArtwork.ofGoal(goal),
-            isLocked: goal.isPremium && !isUnlocked,
-          ),
-    ];
-    return cards.length < _exploreMinGoals ? const [] : cards;
+  List<WorkoutHeroRailItem> programRails({required bool isUnlocked}) =>
+      WorkoutHeroPresenter.railsOf(
+        discipline: selectedDiscipline,
+        programs: _programs,
+        challenges: _challenges,
+        doneChallengeIds: _challengesDoneThisWeek,
+        activeProgramId: _state.activeProgram?.id,
+        calLevel: _userCalProgram?.level,
+        gymLevel: _userProgramLevel,
+        isUnlocked: isUnlocked,
+      );
+
+  bool get _activeMatchesSelected {
+    final program = _activeProgramEntity;
+    if (program == null) return false;
+    if (program.id == _state.generatedProgramId) return isPlanDiscipline;
+    return selectedDiscipline.matches(program);
   }
 
-  List<ProgramLevelCardItem> get programLevelCards {
-    if (catalogDiscipline == WorkoutDiscipline.calisthenics) {
-      final current = _userCalProgram;
-      return [
-        for (final program in CalisthenicsLibrary.programs)
-          if (_programs.any((item) => item.id == program.courseId))
-            ProgramLevelCardItem(
-              id: program.courseId,
-              title: program.id,
-              caption: program.name,
-              imageUrl: ProgramArtwork.ofCalLevel(program.level),
-              programId: program.courseId,
-              isCurrent: program.id == current?.id,
+  ActiveProgramItem? get activeProgramForSelected =>
+      _activeMatchesSelected ? activeProgram : null;
+
+  DisciplineTodayItem? disciplineToday({required bool isUnlocked}) {
+    if (!isOverviewTab || isPlanDiscipline) return null;
+    final label = selectedDiscipline.label;
+    final planLabel = _discipline.label;
+    final active = _activeSession;
+    return DisciplineTodayItem(
+      title: '$label today',
+      message:
+          'Your plan today is $planLabel. Anything you add from $label sits '
+          'on top of it, and WAVE counts it toward your Flow Score.',
+      planActionLabel: 'Go to $planLabel',
+      sessions: [
+        for (final session in _daySessions)
+          if (_isSessionOfSelected(session) &&
+              (session.isCompleted || session.isInProgress))
+            DisciplineSessionItem(
+              id: session.id,
+              title: session.name,
+              metaLabel: session.isInProgress
+                  ? 'In progress'
+                  : '${selectedDiscipline.countLabel(session.exerciseCount)} · '
+                        '${(session.durationSeconds / Duration.secondsPerMinute).round()} min',
+              isActive: session.id == active?.id,
             ),
-      ];
-    }
-    final current = _userProgramLevel;
-    return [
-      for (final level in _exploreLevels)
-        if (level == ProgramLevel.allLevels ||
-            _programs.any(
-              (program) => ProgramLevel.fromLabel(program.level) == level,
-            ))
-          ProgramLevelCardItem(
-            id: level.name,
-            title: level.label,
-            imageUrl: ProgramArtwork.ofLevel(level),
-            isCurrent: level == current,
-          ),
-    ];
+      ],
+      rails: [
+        for (final rail in programRails(isUnlocked: isUnlocked))
+          if (rail.id != WorkoutHeroPresenter.levelRailId &&
+              rail.id != WorkoutHeroPresenter.goalRailId)
+            rail,
+      ],
+    );
   }
+
+  void selectPlanDiscipline() => selectDiscipline(_discipline);
 
   ProgramCollectionItem? get programCollection {
     if (!_hasCustomPrograms) return null;
@@ -2503,7 +2502,7 @@ class WorkoutViewModel extends ChangeNotifier {
     return '$count ${count == 1 ? 'program' : 'programs'}';
   }
 
-  String get programsEmptyMessage => switch (catalogDiscipline) {
+  String get programsEmptyMessage => switch (selectedDiscipline) {
     WorkoutDiscipline.yoga =>
       'Your yoga programs are still syncing. Pull back in a moment to see '
           'the NYASP Hatha course.',
@@ -2557,7 +2556,8 @@ class WorkoutViewModel extends ChangeNotifier {
       canRetest: calWarning != null,
       eyebrow: calProgram == null
           ? null
-          : '${WorkoutDiscipline.calisthenics.label} · ${calProgram.id}'
+          : '${WorkoutDiscipline.calisthenics.label} · '
+                    '${CalisthenicsCopy.levelName(calProgram.level)}'
                 .toUpperCase(),
       description: program.description,
       logo: ProgramArtwork.of(program),
@@ -2739,53 +2739,15 @@ class WorkoutViewModel extends ChangeNotifier {
     };
   }
 
-  ChallengeBoardItem? get challengeBoard {
-    final challenges = _challenges;
-    if (challenges.isEmpty) return null;
-    final done = _challengesDoneThisWeek;
-    final week =
-        AppDateUtils.daysBetween(
-          DateTime(_challengeEpochYear),
-          AppDateUtils.startOfWeek(_today),
-        ) ~/
-        DateTime.daysPerWeek;
-    final weekly = challenges[week % challenges.length];
-    final doneCount = challenges
-        .where((program) => done.contains(program.id))
-        .length;
-    return ChallengeBoardItem(
-      weekly: ChallengeItem(
-        id: weekly.id,
-        title: weekly.name,
-        subtitle: weekly.description,
-        metaLabel: '${weekly.averageMinutes} min · ${weekly.days.first.focus}',
-        imageUrl: ProgramArtwork.of(weekly),
-        isDone: done.contains(weekly.id),
-      ),
-      others: [
-        for (final program in challenges)
-          if (program.id != weekly.id)
-            _itemOf(
-              program,
-              badgeLabel: done.contains(program.id) ? 'Done' : null,
-            ),
-      ],
-      progressLabel: '$doneCount of ${challenges.length} done this week',
-      rewardLabel:
-          'Open to everyone. Each one adds to your Flow Score, streak and '
-          'challenge badges.',
-    );
-  }
-
   WorkoutLevelReportItem? get levelReport {
-    if (catalogDiscipline != _discipline) return null;
+    if (selectedDiscipline != _discipline) return null;
     final report = _baseLevelReport;
     final program = _courseProgram;
     if (report == null || program == null) return report;
     final actionLabel = report.actionLabel;
     return WorkoutLevelReportItem(
-      levelLabel: program.id,
-      currentLabel: "You're at: ${program.level.standing} (${program.id})",
+      levelLabel: CalisthenicsCopy.levelName(program.level),
+      currentLabel: "You're at: ${program.level.standing} (${program.name})",
       targetLabel: _calTargetLabelOf(program.level),
       verdictTitle: report.verdictTitle,
       verdictMessage: report.verdictMessage,
@@ -2802,7 +2764,7 @@ class WorkoutViewModel extends ChangeNotifier {
     final next = level.next;
     if (next == null) return 'Top level: rotate your skills each block';
     return 'Moving to: ${_calTargetNameOf(level)} '
-        '(${CalisthenicsLibrary.startProgramOf(next).id})';
+        '(${CalisthenicsLibrary.startProgramOf(next).name})';
   }
 
   String? _calTargetNameOf(CalLevel level) =>
@@ -2964,14 +2926,14 @@ class WorkoutViewModel extends ChangeNotifier {
           'You completed ${(adherence * _percent).round()}% of your planned '
           'sessions with reps to spare. To move up to '
           '${_calTargetNameOf(program.level) ?? next.title}, pass '
-          'its gates. $when',
+          'its level test. $when',
       isReady: false,
       periods: periods,
       actionLabel: _calRetestLabel,
     );
   }
 
-  static const String _calRetestLabel = 'Retest my gates';
+  static const String _calRetestLabel = 'Take the level-up test';
 
   WorkoutLevelReportItem _yogaLevelReport({
     required String levelLabel,
@@ -3256,7 +3218,6 @@ class WorkoutViewModel extends ChangeNotifier {
       if (plan == null) return null;
       final session = await _sessionService.startExtraSession(plan);
       _setDate(today);
-      selectTab(WorkoutTab.overview);
       return ActiveWorkoutArgs(
         date: today,
         plan: plan,
@@ -3311,7 +3272,6 @@ class WorkoutViewModel extends ChangeNotifier {
     if (tab == _selectedTab) return;
     _tabReverse = tab.index < _selectedTab.index;
     _selectedTab = tab;
-    if (tab == WorkoutTab.programs) _resetCatalogDiscipline();
     notifyListeners();
     _reloadHistoryIfVisible();
   }

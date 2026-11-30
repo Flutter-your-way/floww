@@ -51,6 +51,10 @@ class MicronutrientTile extends StatelessWidget {
                   child: AppProgressBar(
                     progress: item.progress,
                     height: AppSizes.s8,
+                    gradient: item.isOverLimit
+                        ? nutrientLimitFill(context)
+                        : item.kind.fillOf(context),
+                    animated: true,
                   ),
                 ),
                 SizedBox(width: AppSpacing.md),
@@ -91,9 +95,9 @@ class MicronutrientTile extends StatelessWidget {
                 ),
                 if (onAdd != null) ...[
                   SizedBox(width: AppSpacing.md),
-                  GestureDetector(
+                  PressScale(
+                    haptic: true,
                     onTap: onAdd,
-                    behavior: HitTestBehavior.opaque,
                     child: Text(
                       '+ Intake',
                       style: AppTypography.bodyMediumMedium.copyWith(

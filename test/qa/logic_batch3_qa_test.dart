@@ -36,7 +36,7 @@ void main() {
         final vm = AuthViewModel(auth)
           ..updateEmail(email)
           ..updatePassword('secret1');
-        await vm.signInWithEmail();
+        await vm.submitEmail();
         expect(auth.emails, [email], reason: email);
         vm.dispose();
       }
@@ -47,7 +47,7 @@ void main() {
       final vm = AuthViewModel(auth)
         ..updateEmail('  ')
         ..updatePassword('secret1');
-      expect(await vm.signInWithEmail(), isFalse);
+      expect(await vm.submitEmail(), isFalse);
       expect(vm.errorMessage, vm.missingEmailMessage);
       expect(auth.emails, isEmpty);
       vm.dispose();
@@ -57,7 +57,7 @@ void main() {
       final vm = AuthViewModel(FakeAuthService())
         ..updateEmail('qa@floww.app')
         ..updatePassword('12345');
-      expect(await vm.signInWithEmail(), isFalse);
+      expect(await vm.submitEmail(), isFalse);
       expect(vm.errorMessage, vm.shortPasswordMessage);
       vm.dispose();
     });

@@ -169,6 +169,7 @@ class WorkoutRecommendation {
     required this.durationLabel,
     required this.intensityLabel,
     required this.reasons,
+    this.intensityLevel = 0,
     this.imageUrl,
     this.active,
   });
@@ -176,6 +177,7 @@ class WorkoutRecommendation {
   final String title;
   final String durationLabel;
   final String intensityLabel;
+  final int intensityLevel;
   final List<String> reasons;
   final String? imageUrl;
   final ActiveWorkoutSummary? active;
@@ -242,6 +244,9 @@ class NutritionSummary {
     required this.proteinG,
     required this.carbsG,
     required this.fatsG,
+    this.proteinGoalG = 0,
+    this.carbsGoalG = 0,
+    this.fatsGoalG = 0,
   });
 
   final int totalCalories;
@@ -249,6 +254,18 @@ class NutritionSummary {
   final int proteinG;
   final int carbsG;
   final int fatsG;
+  final int proteinGoalG;
+  final int carbsGoalG;
+  final int fatsGoalG;
+
+  List<double> get macroFractions => [
+    _fractionOf(proteinG, proteinGoalG),
+    _fractionOf(carbsG, carbsGoalG),
+    _fractionOf(fatsG, fatsGoalG),
+  ];
+
+  static double _fractionOf(int value, int goal) =>
+      goal <= 0 ? 0 : (value / goal).clamp(0.0, 1.0);
 }
 
 class ProgressItem {

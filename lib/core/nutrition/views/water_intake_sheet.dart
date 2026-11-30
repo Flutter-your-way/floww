@@ -55,6 +55,7 @@ class WaterIntakeSheet extends StatelessWidget {
                     progress: viewModel.progress,
                     consumedValue: viewModel.consumedLabel,
                     consumedUnit: 'Liter',
+                    gradient: context.gradients.hydrationFill,
                   ),
                 ),
                 if (viewModel.canEdit) ...[

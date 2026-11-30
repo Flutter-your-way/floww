@@ -1,5 +1,6 @@
 import 'package:floww/config/widgets/animations/app_card_pop.dart';
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/animated_count_text.dart';
 
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
@@ -214,8 +215,8 @@ class _ScoreRing extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                dailyScoreLabel,
+              AnimatedCountLabel(
+                label: dailyScoreLabel,
                 style: AppTypography.bodyXLargeBold.copyWith(
                   color: colors.textPrimary,
                 ),

@@ -79,7 +79,13 @@ class MicronutrientSummaryCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: AppSpacing.md),
-          AppProgressBar(progress: progress),
+          AppProgressBar(
+            progress: progress,
+            gradient: isOverLimit
+                ? nutrientLimitFill(context)
+                : kind.fillOf(context),
+            animated: true,
+          ),
           SizedBox(height: AppSpacing.sm),
           Row(
             children: [

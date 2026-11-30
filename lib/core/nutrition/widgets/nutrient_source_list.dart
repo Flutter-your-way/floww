@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -14,12 +15,14 @@ class NutrientSourceList extends StatelessWidget {
     required this.items,
     required this.emptyMessage,
     this.isOverLimit = false,
+    this.gradient,
   });
 
   final String title;
   final List<NutrientSourceItem> items;
   final String emptyMessage;
   final bool isOverLimit;
+  final LinearGradient? gradient;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +54,10 @@ class NutrientSourceList extends StatelessWidget {
             for (var i = 0; i < items.length; i++) ...[
               if (i > 0)
                 Divider(height: 1, thickness: 1, color: colors.borderSubtle),
-              _NutrientSourceRow(item: items[i], isOverLimit: isOverLimit),
+              _NutrientSourceRow(
+                item: items[i],
+                gradient: isOverLimit ? nutrientLimitFill(context) : gradient,
+              ),
             ],
         ],
       ),
@@ -60,10 +66,10 @@ class NutrientSourceList extends StatelessWidget {
 }
 
 class _NutrientSourceRow extends StatelessWidget {
-  const _NutrientSourceRow({required this.item, required this.isOverLimit});
+  const _NutrientSourceRow({required this.item, this.gradient});
 
   final NutrientSourceItem item;
-  final bool isOverLimit;
+  final LinearGradient? gradient;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +130,7 @@ class _NutrientSourceRow extends StatelessWidget {
                 AppProgressBar(
                   progress: item.share,
                   height: AppSizes.s4,
+                  gradient: gradient,
                   animated: true,
                 ),
               ],

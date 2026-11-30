@@ -18,6 +18,7 @@ enum HealthMetricKind {
   steps,
   sleep,
   hrv,
+  heartRate,
   restingHeartRate,
   vo2Max,
   heartRateRecovery,
@@ -34,6 +35,7 @@ extension HealthMetricKindX on HealthMetricKind {
   static const List<HealthMetricKind> daily = [
     HealthMetricKind.steps,
     HealthMetricKind.sleep,
+    HealthMetricKind.heartRate,
     HealthMetricKind.hrv,
     HealthMetricKind.restingHeartRate,
     HealthMetricKind.vo2Max,
@@ -53,6 +55,7 @@ extension HealthMetricKindX on HealthMetricKind {
   static const List<HealthMetricKind> defaultDaily = [
     HealthMetricKind.steps,
     HealthMetricKind.sleep,
+    HealthMetricKind.heartRate,
     HealthMetricKind.hrv,
     HealthMetricKind.restingHeartRate,
     HealthMetricKind.vo2Max,
@@ -64,10 +67,13 @@ extension HealthMetricKindX on HealthMetricKind {
     HealthMetricKind.sleep,
   ];
 
+  static const List<HealthMetricKind> addedInV3 = [HealthMetricKind.heartRate];
+
   String get label => switch (this) {
     HealthMetricKind.steps => 'Steps',
     HealthMetricKind.sleep => 'Sleep',
     HealthMetricKind.hrv => 'HRV',
+    HealthMetricKind.heartRate => 'Heart Rate',
     HealthMetricKind.restingHeartRate => 'Resting HR',
     HealthMetricKind.vo2Max => 'VO2 Max',
     HealthMetricKind.heartRateRecovery => 'HR Recovery',
@@ -94,6 +100,7 @@ extension HealthMetricKindX on HealthMetricKind {
     HealthMetricKind.steps => 'steps',
     HealthMetricKind.sleep => '',
     HealthMetricKind.hrv => 'ms',
+    HealthMetricKind.heartRate => 'bpm',
     HealthMetricKind.restingHeartRate => 'bpm',
     HealthMetricKind.vo2Max => 'ml/kg/min',
     HealthMetricKind.heartRateRecovery => 'bpm',
@@ -109,6 +116,7 @@ extension HealthMetricKindX on HealthMetricKind {
   int get digits => switch (this) {
     HealthMetricKind.steps ||
     HealthMetricKind.hrv ||
+    HealthMetricKind.heartRate ||
     HealthMetricKind.restingHeartRate ||
     HealthMetricKind.heartRateRecovery => 0,
     _ => 1,
@@ -168,6 +176,10 @@ extension HealthMetricKindX on HealthMetricKind {
     HealthMetricKind.hrv =>
       'The variation in time between heartbeats. A higher HRV than your '
           'usual usually means you have recovered well and are ready to push.',
+    HealthMetricKind.heartRate =>
+      'Your average heart rate across the day from your watch, with the '
+          'lowest and highest readings. It rises with activity and stress and '
+          'falls as you rest.',
     HealthMetricKind.restingHeartRate =>
       'Your heart rate while fully at rest. A lower resting heart rate '
           'generally reflects better cardio fitness and recovery.',

@@ -14,10 +14,12 @@ class Achievement {
     required this.category,
     required this.isUnlocked,
     this.badgeLabel,
+    this.iconTurns = 0,
   });
 
   final String id;
   final IconData icon;
+  final int iconTurns;
   final BadgeRarity rarity;
   final String? badgeLabel;
   final String title;
@@ -31,6 +33,7 @@ class Achievement {
   Achievement unlocked(bool value) => Achievement(
     id: id,
     icon: icon,
+    iconTurns: iconTurns,
     rarity: rarity,
     badgeLabel: badgeLabel,
     title: title,

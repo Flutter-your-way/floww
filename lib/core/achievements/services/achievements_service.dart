@@ -9,6 +9,9 @@ import 'package:floww/core/achievements/models/streak_day_status.dart';
 import 'package:floww/core/achievements/models/streak_summary.dart';
 import 'package:floww/core/achievements/services/achievements_data.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_state_service.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/habits/services/habit_log_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/progress/services/progress_service.dart';
@@ -23,6 +26,7 @@ class AchievementsRecords {
     required this.habitDays,
     required this.sessions,
     required this.nutrition,
+    this.skillStages = const {},
   });
 
   static const empty = AchievementsRecords(
@@ -36,6 +40,7 @@ class AchievementsRecords {
   final List<HabitDayLog> habitDays;
   final List<WorkoutSessionEntity> sessions;
   final NutritionLogs nutrition;
+  final Map<String, int> skillStages;
 }
 
 class AchievementsService {
@@ -46,7 +51,9 @@ class AchievementsService {
     NutritionLogService? nutritionLogService,
     MuscleRecoveryService? recoveryService,
     AuthService? authService,
+    CalisthenicsStateService? calisthenicsStateService,
   }) : _injectedAuthService = authService,
+       _injectedCalisthenicsStateService = calisthenicsStateService,
        _injectedProgressService = progressService,
        _injectedHabitLogService = habitLogService,
        _injectedSessionService = sessionService,
@@ -63,6 +70,14 @@ class AchievementsService {
   static const int routineMasterLogs = 100;
   static const int dailyDriverDays = 7;
   static const int peakFlowScore = 100;
+  static const int disciplineRegularCount = 25;
+  static const int yogaRegularCount = 10;
+  static const int yogaDevoteeCount = 50;
+  static const int prHunterCount = 10;
+  static const String handstandSkillId = 'SK-HS3';
+  static const String freestandingSkillId = 'SK-HS4';
+  static const String muscleUpSkillId = 'SK-MU';
+  static const String frontLeverSkillId = 'SK-FL';
 
   final ProgressService? _injectedProgressService;
   final HabitLogService? _injectedHabitLogService;
@@ -70,6 +85,12 @@ class AchievementsService {
   final NutritionLogService? _injectedNutritionLogService;
   final MuscleRecoveryService? _injectedRecoveryService;
   final AuthService? _injectedAuthService;
+  final CalisthenicsStateService? _injectedCalisthenicsStateService;
+  CalisthenicsStateService? _calisthenicsStateServiceCache;
+
+  CalisthenicsStateService get _calisthenicsStateService =>
+      _injectedCalisthenicsStateService ??
+      (_calisthenicsStateServiceCache ??= CalisthenicsStateService());
 
   ProgressService? _progressServiceCache;
   HabitLogService? _habitLogServiceCache;
@@ -118,14 +139,22 @@ class AchievementsService {
         from,
         AppDateUtils.addDays(AppDateUtils.dateOnly(DateTime.now()), 1),
       ),
-    ]).map(
-      (values) => AchievementsRecords(
+    ]).asyncMap(
+      (values) async => AchievementsRecords(
         flowHistory: values[0]! as List<DailyFlowEntry>,
         habitDays: values[1]! as List<HabitDayLog>,
         sessions: values[2]! as List<WorkoutSessionEntity>,
         nutrition: values[3]! as NutritionLogs,
+        skillStages: await _skillStages(),
       ),
     );
+  }
+
+  Future<Map<String, int>> _skillStages() async {
+    final state = await _calisthenicsStateService.load();
+    return {
+      for (final entry in state.stages.entries) entry.key: entry.value.stage,
+    };
   }
 
   List<Achievement> achievementsOf(AchievementsRecords records) {
@@ -146,6 +175,25 @@ class AchievementsService {
         )
         .length;
 
+    int countOf(WorkoutDiscipline discipline) => completed
+        .where(
+          (session) =>
+              WorkoutDiscipline.ofEntries(session.exercises) == discipline,
+        )
+        .length;
+    final gym = countOf(WorkoutDiscipline.gym);
+    final cali = countOf(WorkoutDiscipline.calisthenics);
+    final yoga = countOf(WorkoutDiscipline.yoga);
+    final personalRecords = completed.fold(
+      0,
+      (total, session) => total + session.personalRecords.length,
+    );
+    bool skillUnlocked(String skillId) {
+      final stage = records.skillStages[skillId];
+      final skill = CalisthenicsLibrary.skill(skillId);
+      return stage != null && skill != null && stage >= skill.stageCount;
+    }
+
     final unlocks = <String, bool>{
       'first_flame': longestStreak >= 3,
       'week_warrior': longestStreak >= 7,
@@ -157,6 +205,18 @@ class AchievementsService {
       'century_lifter': completed.length >= 100,
       'challenger': challenges >= 1,
       'challenge_regular': challenges >= challengeRegularCount,
+      'gym_first_lift': gym >= 1,
+      'gym_grinder': gym >= disciplineRegularCount,
+      'pr_hunter': personalRecords >= prHunterCount,
+      'cali_first': cali >= 1,
+      'cali_regular': cali >= disciplineRegularCount,
+      'muscle_up_unlocked': skillUnlocked(muscleUpSkillId),
+      'handstand_unlocked': skillUnlocked(handstandSkillId),
+      'handstand_master': skillUnlocked(freestandingSkillId),
+      'front_lever_unlocked': skillUnlocked(frontLeverSkillId),
+      'yoga_first': yoga >= 1,
+      'yoga_regular': yoga >= yogaRegularCount,
+      'yoga_devotee': yoga >= yogaDevoteeCount,
       'habit_starter': records.habitDays.any((day) => day.entries.isNotEmpty),
       'daily_driver':
           _habitStreakOf(records.habitDays, today) >= dailyDriverDays,

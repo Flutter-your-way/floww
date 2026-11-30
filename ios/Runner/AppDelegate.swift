@@ -57,8 +57,37 @@ final class HealthKitChannel {
     }
   }
 
+  private static let quantityIdentifiers: [HKQuantityTypeIdentifier] = [
+    .stepCount,
+    .activeEnergyBurned,
+    .heartRate,
+    .restingHeartRate,
+    .heartRateVariabilitySDNN,
+    .oxygenSaturation,
+    .respiratoryRate,
+    .bodyMass,
+    .bodyFatPercentage,
+    .leanBodyMass,
+    .bodyMassIndex,
+  ]
+
   private static var readTypes: Set<HKObjectType> {
     var types = Set<HKObjectType>()
+    for identifier in quantityIdentifiers {
+      if let type = HKObjectType.quantityType(forIdentifier: identifier) {
+        types.insert(type)
+      }
+    }
+    if #available(iOS 16.0, *),
+      let wristTemperature = HKObjectType.quantityType(
+        forIdentifier: .appleSleepingWristTemperature)
+    {
+      types.insert(wristTemperature)
+    }
+    if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
+      types.insert(sleep)
+    }
+    types.insert(HKObjectType.workoutType())
     for key in ["vo2Max", "heartRateRecovery"] {
       if let type = quantity(for: key)?.type {
         types.insert(type)

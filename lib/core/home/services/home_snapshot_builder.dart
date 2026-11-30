@@ -196,6 +196,9 @@ class HomeSnapshotBuilder {
         proteinG: nutritionDay.proteinG.round(),
         carbsG: nutritionDay.carbsG.round(),
         fatsG: nutritionDay.fatG.round(),
+        proteinGoalG: goal.proteinG,
+        carbsGoalG: goal.carbsG,
+        fatsGoalG: goal.fatsG,
       ),
       todayProgress: _progressOf(
         habits: habits,
@@ -482,6 +485,7 @@ class HomeSnapshotBuilder {
       title: plan.name,
       durationLabel: '${plan.durationMinutes}m',
       intensityLabel: _intensityOf(plan.totalSets),
+      intensityLevel: _intensityLevelOf(plan.totalSets),
       reasons: reasons,
       imageUrl: ProgramArtwork.ofPlan(plan),
       active: active == null ? null : _activeSummaryOf(active),
@@ -582,6 +586,12 @@ class HomeSnapshotBuilder {
     if (seconds <= 0) return 0;
     final minutes = (seconds / _secondsPerMinute).round();
     return minutes == 0 ? 1 : minutes;
+  }
+
+  static int _intensityLevelOf(int totalSets) {
+    if (totalSets >= _highIntensitySets) return 3;
+    if (totalSets >= _moderateIntensitySets) return 2;
+    return 1;
   }
 
   static String _intensityOf(int totalSets) {

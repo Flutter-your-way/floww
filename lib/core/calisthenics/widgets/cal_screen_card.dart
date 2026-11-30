@@ -53,7 +53,7 @@ class CalScreenCard extends StatelessWidget {
           ),
           SizedBox(height: AppSpacing.xs),
           Text(
-            'Locks: ${screen.locks} · Retest: ${screen.retest}',
+            'Locks: ${screen.locks} · Check again: ${screen.retest}',
             style: AppTypography.bodySmallRegularTight.copyWith(
               color: colors.textTertiary,
             ),

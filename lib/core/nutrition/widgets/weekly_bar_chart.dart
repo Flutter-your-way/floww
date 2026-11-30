@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_motion.dart';
+import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -11,6 +13,7 @@ class WeeklyBarChart extends StatelessWidget {
     super.key,
     required this.bars,
     required this.color,
+    this.gradient,
     this.barAreaHeight = AppSizes.s96,
   });
 
@@ -19,6 +22,7 @@ class WeeklyBarChart extends StatelessWidget {
 
   final List<ChartBar> bars;
   final Color color;
+  final LinearGradient? gradient;
   final double barAreaHeight;
 
   @override
@@ -34,33 +38,44 @@ class WeeklyBarChart extends StatelessWidget {
       children: [
         SizedBox(
           height: hasBadges ? barAreaHeight + badgeHeight : barAreaHeight,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final bar in bars)
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
-                    child: CustomPaint(
-                      painter: WeeklyBarPainter(
-                        color: color,
-                        barHeight: maxValue == 0
-                            ? minBarHeight
-                            : math.max(
-                                barAreaHeight *
-                                    (bar.value / maxValue).clamp(0.0, 1.0),
-                                minBarHeight,
-                              ),
-                        badgeLabel: bar.valueLabel,
-                        badgeBackground: colors.backgroundSecondary,
-                        badgeStyle: context.textTheme.labelSmall!.copyWith(
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey((
+              TabRevealScope.epochOf(context),
+              Object.hashAll(bars.map((bar) => bar.value)),
+            )),
+            tween: Tween<double>(begin: 0, end: 1),
+            duration: AppMotion.chartRise,
+            curve: AppMotion.chartRiseCurve,
+            builder: (context, rise, child) => Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final bar in bars)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+                      child: CustomPaint(
+                        painter: WeeklyBarPainter(
                           color: color,
+                          gradient: gradient,
+                          barHeight: maxValue == 0
+                              ? minBarHeight
+                              : math.max(
+                                  barAreaHeight *
+                                      (bar.value / maxValue).clamp(0.0, 1.0) *
+                                      rise,
+                                  minBarHeight,
+                                ),
+                          badgeLabel: bar.valueLabel,
+                          badgeBackground: colors.backgroundSecondary,
+                          badgeStyle: context.textTheme.labelSmall!.copyWith(
+                            color: color,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         SizedBox(height: AppSpacing.sm),
@@ -88,6 +103,7 @@ class WeeklyBarChart extends StatelessWidget {
 class WeeklyBarPainter extends CustomPainter {
   const WeeklyBarPainter({
     required this.color,
+    this.gradient,
     required this.barHeight,
     required this.badgeLabel,
     required this.badgeBackground,
@@ -95,6 +111,7 @@ class WeeklyBarPainter extends CustomPainter {
   });
 
   final Color color;
+  final LinearGradient? gradient;
   final double barHeight;
   final String? badgeLabel;
   final Color badgeBackground;
@@ -112,9 +129,10 @@ class WeeklyBarPainter extends CustomPainter {
         ),
       );
 
+    final barPaint = _barPaint(Rect.fromLTWH(0, barTop, size.width, barHeight));
     final label = badgeLabel;
     if (label == null) {
-      canvas.drawPath(barPath, Paint()..color = color);
+      canvas.drawPath(barPath, barPaint);
       return;
     }
 
@@ -148,7 +166,7 @@ class WeeklyBarPainter extends CustomPainter {
       );
     }
 
-    canvas.drawPath(barPath, Paint()..color = color);
+    canvas.drawPath(barPath, barPaint);
     canvas.drawRRect(
       RRect.fromRectAndRadius(badgeRect, badgeRadius),
       Paint()..color = badgeBackground,
@@ -159,9 +177,21 @@ class WeeklyBarPainter extends CustomPainter {
     );
   }
 
+  Paint _barPaint(Rect rect) {
+    final gradient = this.gradient;
+    if (gradient == null) return Paint()..color = color;
+    return Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+        colors: gradient.colors,
+      ).createShader(rect);
+  }
+
   @override
   bool shouldRepaint(WeeklyBarPainter oldDelegate) =>
       oldDelegate.color != color ||
+      oldDelegate.gradient != gradient ||
       oldDelegate.barHeight != barHeight ||
       oldDelegate.badgeLabel != badgeLabel ||
       oldDelegate.badgeBackground != badgeBackground ||

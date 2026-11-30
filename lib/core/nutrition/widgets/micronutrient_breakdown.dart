@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -113,7 +114,13 @@ class _MicronutrientRow extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: AppProgressBar(progress: item.progress, animated: true),
+              child: AppProgressBar(
+                progress: item.progress,
+                gradient: item.isOverLimit
+                    ? nutrientLimitFill(context)
+                    : item.kind?.fillOf(context),
+                animated: true,
+              ),
             ),
             SizedBox(width: AppSpacing.md),
             SizedBox(

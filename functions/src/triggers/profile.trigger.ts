@@ -3,9 +3,14 @@ import {onDocumentWritten} from "firebase-functions/firestore";
 import {numberOf, recordOf} from "../common/utils";
 import {
   USER_COLLECTIONS,
+  dietPlanDoc,
   onboardingDetailsCollection,
   userCollection,
 } from "../constants/collections";
+import {
+  dietPreferencesOf,
+  preferencesKeyOf,
+} from "../helpers/diet.plan.rules.helper";
 import {saveNutritionTargets} from "../helpers/nutrition.goal.helper";
 import {loadActiveUser} from "../helpers/user.clock.helper";
 
@@ -22,6 +27,15 @@ export const onOnboardingDetailsWritten = onDocumentWritten(
     } catch (error) {
       logger.error("onOnboardingDetailsWritten: targets failed", {uid, error});
     }
+
+    const keyOf = (data: Record<string, unknown> | undefined) =>
+      preferencesKeyOf(dietPreferencesOf(recordOf(data?.healthDiet)));
+    if (keyOf(event.data?.before.data()) === keyOf(details)) return;
+    await dietPlanDoc(uid).delete().catch((error) =>
+      logger.error("onOnboardingDetailsWritten: diet plan reset failed", {
+        uid,
+        error,
+      }));
   },
 );
 
@@ -32,6 +46,7 @@ export const onWeightLogWritten = onDocumentWritten(
     if (!(await loadActiveUser(uid))) return;
 
     const latest = await userCollection(uid, USER_COLLECTIONS.weightLogs)
+      .where("loggedAt", "<=", new Date().toISOString())
       .orderBy("loggedAt", "desc")
       .limit(1)
       .get();

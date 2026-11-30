@@ -55,7 +55,11 @@ class DietPlanProgressCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: AppSpacing.md),
-          AppProgressBar(progress: progress, height: AppSizes.s8),
+          AppProgressBar(
+            progress: progress,
+            height: AppSizes.s8,
+            animated: true,
+          ),
           SizedBox(height: AppSpacing.xs),
           Row(
             children: [

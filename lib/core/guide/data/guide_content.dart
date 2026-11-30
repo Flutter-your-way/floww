@@ -155,10 +155,11 @@ class GuideContent {
       GuideStep(
         icon: Icons.view_week_outlined,
         targets: [GuideTargetId.workoutTabs],
-        title: 'Four views',
+        title: 'Pick a discipline, then a view',
         body:
-            'Overview for today, History for past sessions, Programs to switch '
-            'plans, Exercises for the full library.',
+            'Choose Calisthenics, Gym or Yoga above, then Today for your '
+            'session, Programs to find a plan, Exercises for the library and '
+            'History for past sessions.',
       ),
       GuideStep(
         icon: Icons.event_note_rounded,

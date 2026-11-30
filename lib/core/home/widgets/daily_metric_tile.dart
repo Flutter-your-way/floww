@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
+import 'package:floww/core/health/models/health_metric_kind.dart';
 import 'package:floww/core/health/models/health_metric_reading.dart';
 import 'package:floww/core/home/models/daily_metrics_view_data.dart';
 
@@ -36,6 +37,12 @@ class DailyMetricTileCard extends StatelessWidget {
           children: [
             Row(
               children: [
+                Icon(
+                  DailyMetricIcon.of(tile.kind),
+                  size: AppSizes.s14,
+                  color: colors.primary,
+                ),
+                SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     tile.label,
@@ -46,6 +53,13 @@ class DailyMetricTileCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (tile.updatedLabel case final updated?)
+                  Text(
+                    updated,
+                    style: AppTypography.bodyXSmallMedium.copyWith(
+                      color: colors.textMuted,
+                    ),
+                  ),
                 if (onTap != null)
                   Icon(
                     Icons.chevron_right_rounded,
@@ -81,11 +95,43 @@ class DailyMetricTileCard extends StatelessWidget {
                 if (tile.showsTrend) _TrendArrow(tile: tile),
               ],
             ),
+            if (tile.detail case final detail?) ...[
+              SizedBox(height: AppSpacing.xxs),
+              Text(
+                detail,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyXSmallMedium.copyWith(
+                  color: colors.textMuted,
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+class DailyMetricIcon {
+  DailyMetricIcon._();
+
+  static IconData of(HealthMetricKind kind) => switch (kind) {
+    HealthMetricKind.steps => Icons.directions_walk_rounded,
+    HealthMetricKind.sleep => Icons.bedtime_rounded,
+    HealthMetricKind.hrv => Icons.monitor_heart_outlined,
+    HealthMetricKind.heartRate => Icons.favorite_rounded,
+    HealthMetricKind.restingHeartRate => Icons.favorite_border_rounded,
+    HealthMetricKind.vo2Max => Icons.air_rounded,
+    HealthMetricKind.heartRateRecovery => Icons.trending_down_rounded,
+    HealthMetricKind.oxygenSaturation => Icons.water_drop_outlined,
+    HealthMetricKind.skinTemperature => Icons.thermostat_rounded,
+    HealthMetricKind.respiratoryRate => Icons.air_rounded,
+    HealthMetricKind.weight => Icons.monitor_weight_outlined,
+    HealthMetricKind.bodyFat => Icons.pie_chart_outline_rounded,
+    HealthMetricKind.leanMass => Icons.fitness_center_rounded,
+    HealthMetricKind.bodyMassIndex => Icons.straighten_rounded,
+  };
 }
 
 class _TrendArrow extends StatelessWidget {

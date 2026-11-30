@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -32,9 +33,9 @@ class MealTimelineCard extends StatelessWidget {
             children: [
               for (final entry in entries)
                 Expanded(
-                  child: GestureDetector(
+                  child: PressScale(
+                    haptic: true,
                     onTap: () => onSelect(entry.meal),
-                    behavior: HitTestBehavior.opaque,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [

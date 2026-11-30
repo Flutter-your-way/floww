@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/core/workout/widgets/workout_photo_badge.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
@@ -7,7 +8,6 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
-import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/core/workout/widgets/workout_hero_photo.dart';
@@ -38,11 +38,9 @@ class WorkoutAgendaHeroCard extends StatelessWidget {
         Positioned(
           top: AppSpacing.lg,
           left: AppSpacing.lg,
-          child: AppStatusChip(
-            label: entry.tagLabel.toUpperCase(),
-            variant: entry.isCatchUp
-                ? AppStatusChipVariant.outlined
-                : AppStatusChipVariant.solid,
+          child: WorkoutPhotoBadge(
+            label: entry.tagLabel,
+            icon: entry.isCatchUp ? Icons.history_rounded : null,
           ),
         ),
         if (canRemove)

@@ -9,6 +9,7 @@ import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
@@ -79,11 +80,12 @@ class WorkoutCoursePresenter {
     final pending = CalisthenicsScreening.pendingOf(profile);
     final addOn = CalisthenicsPathways.addOnFor(program.id);
     return WorkoutCourseItem(
-      eyebrow: 'CALISTHENICS · ${program.level.title.toUpperCase()}',
-      title: '${program.id} · ${program.name}',
+      eyebrow:
+          'CALISTHENICS · ${CalisthenicsCopy.levelName(program.level).toUpperCase()}',
+      title: program.name,
       subtitle:
           'Week $weekNumber of ${program.weeks} · ${week.phase} · '
-          '${week.effort}. ${week.note}',
+          '${week.effort}. ${CalisthenicsCopy.readable(week.note)}',
       badgeLabel: week.isTest
           ? 'Test week'
           : week.isDeload
@@ -102,17 +104,22 @@ class WorkoutCoursePresenter {
           WorkoutCourseFact(
             icon: Icons.add_circle_outline_rounded,
             text:
-                '$addOn lower-body add-on runs after your Mon and Fri '
+                '${CalisthenicsLibrary.program(addOn)?.name ?? 'The lower-body'} '
+                'add-on runs after your Mon and Fri '
                 'sessions, then one combined cooldown.',
           ),
         if (profile.state.pathwayNote case final note?)
-          WorkoutCourseFact(icon: Icons.route_rounded, text: note),
+          WorkoutCourseFact(
+            icon: Icons.route_rounded,
+            text: CalisthenicsCopy.readable(note),
+          ),
         if (pending.isNotEmpty)
           WorkoutCourseFact(
             icon: Icons.health_and_safety_outlined,
             text:
-                'Screening pending: ${pending.map((s) => s.id).join(', ')}. '
-                'Complete it in the hub to unlock skill tracks.',
+                'Body check to do: '
+                '${pending.map((s) => s.name.toLowerCase()).join(', ')}. '
+                'Do it in Exercises to unlock skills.',
           ),
         WorkoutCourseFact(
           icon: Icons.bar_chart_rounded,
@@ -137,9 +144,11 @@ class WorkoutCoursePresenter {
     bool useAlt,
   ) {
     final score = CalisthenicsPlacement.scoreOf(next, results, useAlt: useAlt);
-    return '${next.title} gates: ${score.passed} of ${score.counted} cleared '
+    return '${CalisthenicsCopy.levelName(next)} level test: ${score.passed} '
+        'of ${score.counted} passed '
         '(${(CalGatesData.passThreshold * _percent).round()}% = '
-        '${score.needed} to move up). Retest in the test week.';
+        '${score.needed} to move up). Take the level-up test in your test '
+        'week.';
   }
 
   static List<WorkoutCourseSegmentState> _segmentsOf(int current, int total) =>

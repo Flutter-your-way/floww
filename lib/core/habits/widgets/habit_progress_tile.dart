@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
@@ -11,7 +12,9 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/habits/widgets/habit_icon.dart';
+import 'package:floww/core/habits/widgets/habit_tone.dart';
 
 class HabitProgressTile extends StatelessWidget {
   const HabitProgressTile({
@@ -35,14 +38,15 @@ class HabitProgressTile extends StatelessWidget {
     final colors = context.colors;
     final titleColor = item.isRest ? colors.textQuiet : colors.textPrimary;
     final canToggle = onToggle != null && !item.isAuto;
+    final accent = item.icon.accentOf(context);
 
-    return GestureDetector(
+    return PressScale(
       onTap: onOpen == null ? null : _open,
-      behavior: HitTestBehavior.opaque,
       child: AppCard(
         variant: item.isCompleted
             ? AppCardVariant.highlighted
             : AppCardVariant.subtle,
+        accent: accent,
         radius: AppRadius.md,
         padding: const EdgeInsets.all(AppSpacing.lg),
         transitionDuration: AppMotion.expand,
@@ -52,10 +56,15 @@ class HabitProgressTile extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _HabitBadge(icon: item.icon, isCompleted: item.isCompleted),
+                _HabitBadge(
+                  icon: item.icon,
+                  isCompleted: item.isCompleted,
+                  accent: accent,
+                ),
                 const Spacer(),
                 _HabitCheckButton(
                   isCompleted: item.isCompleted,
+                  accent: accent,
                   onTap: canToggle ? onToggle : null,
                 ),
               ],
@@ -77,6 +86,7 @@ class HabitProgressTile extends StatelessWidget {
               progress: item.progress,
               height: AppSizes.s6,
               trackColor: colors.borderSubtle,
+              gradient: item.icon.fillOf(context),
               animated: true,
             ),
             SizedBox(height: AppSpacing.sm),
@@ -155,15 +165,18 @@ class _GridCell extends StatelessWidget {
 }
 
 class _HabitBadge extends StatelessWidget {
-  const _HabitBadge({required this.icon, required this.isCompleted});
+  const _HabitBadge({
+    required this.icon,
+    required this.isCompleted,
+    required this.accent,
+  });
 
   final HabitIconKind icon;
   final bool isCompleted;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return AnimatedContainer(
       duration: AppMotion.expand,
       curve: AppMotion.expandCurve,
@@ -171,19 +184,31 @@ class _HabitBadge extends StatelessWidget {
       height: AppSizes.s32,
       alignment: Alignment.center,
       decoration: AppShapes.decoration(
-        color: isCompleted ? colors.tintStrong : colors.bgTinted,
+        color: accent.withValues(
+          alpha: isCompleted
+              ? AppOpacity.buttonGlow
+              : AppOpacity.accentCardFill,
+        ),
         borderRadius: BorderRadius.circular(AppRadius.full),
-        side: BorderSide(color: colors.borderGlow, width: AppSizes.s1),
+        side: BorderSide(
+          color: accent.withValues(alpha: AppOpacity.accentCardBorder),
+          width: AppSizes.s1,
+        ),
       ),
-      child: HabitIcon(kind: icon, size: AppSizes.s16, color: colors.primary),
+      child: HabitIcon(kind: icon, size: AppSizes.s16, color: accent),
     );
   }
 }
 
 class _HabitCheckButton extends StatelessWidget {
-  const _HabitCheckButton({required this.isCompleted, this.onTap});
+  const _HabitCheckButton({
+    required this.isCompleted,
+    required this.accent,
+    this.onTap,
+  });
 
   final bool isCompleted;
+  final Color accent;
   final VoidCallback? onTap;
 
   void _toggle() {
@@ -217,7 +242,7 @@ class _HabitCheckButton extends StatelessWidget {
               isCompleted ? Icons.check_circle_rounded : Icons.circle_outlined,
               key: ValueKey(isCompleted),
               size: AppSizes.s24,
-              color: isCompleted ? colors.primaryAlt : outlineColor,
+              color: isCompleted ? accent : outlineColor,
             ),
           ),
         ),
@@ -267,7 +292,7 @@ class _HabitValueRow extends StatelessWidget {
         ),
         if (bonus != null) ...[
           SizedBox(width: AppSpacing.xs),
-          _HabitBonusChip(label: bonus),
+          _HabitBonusChip(label: bonus, accent: item.icon.accentOf(context)),
         ],
       ],
     );
@@ -275,27 +300,29 @@ class _HabitValueRow extends StatelessWidget {
 }
 
 class _HabitBonusChip extends StatelessWidget {
-  const _HabitBonusChip({required this.label});
+  const _HabitBonusChip({required this.label, required this.accent});
 
   final String label;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xxs,
       ),
       decoration: AppShapes.decoration(
-        color: colors.tint,
+        color: accent.withValues(alpha: AppOpacity.accentCardFill),
         borderRadius: BorderRadius.circular(AppRadius.full),
-        side: BorderSide(color: colors.borderGlow, width: AppSizes.s1),
+        side: BorderSide(
+          color: accent.withValues(alpha: AppOpacity.accentCardBorder),
+          width: AppSizes.s1,
+        ),
       ),
       child: Text(
         label,
-        style: AppTypography.captionSemiBold.copyWith(color: colors.primaryAlt),
+        style: AppTypography.captionSemiBold.copyWith(color: accent),
       ),
     );
   }

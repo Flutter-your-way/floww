@@ -31,7 +31,6 @@ class HealthService {
   static const Duration _bodyWindow = Duration(days: 365);
   static const Duration _readTimeout = Duration(seconds: 8);
   static const Duration _authorizationTimeout = Duration(seconds: 90);
-  static const Duration _sheetDismissDelay = Duration(milliseconds: 800);
 
   final Health _health;
   final HealthKitChannel _healthKit;
@@ -160,14 +159,14 @@ class HealthService {
   Future<bool> requestPermissions() async {
     await configure();
     try {
-      debugPrint('HealthService: requesting core authorization');
-      final granted = await _health
-          .requestAuthorization(
-            readTypes,
-            permissions: _readAccessOf(readTypes),
-          )
-          .timeout(_authorizationTimeout);
-      debugPrint('HealthService: core authorization returned $granted');
+      final granted =
+          await (Platform.isIOS
+                  ? _healthKit.requestAuthorization()
+                  : _health.requestAuthorization(
+                      readTypes,
+                      permissions: _readAccessOf(readTypes),
+                    ))
+              .timeout(_authorizationTimeout);
       return granted;
     } on TimeoutException catch (e, stackTrace) {
       debugPrint('requestPermissions timed out: $e\n$stackTrace');
@@ -180,16 +179,6 @@ class HealthService {
         'Could not open $sourceName. Please try again.',
       );
     }
-  }
-
-  Future<void> requestExtendedPermissions() async {
-    await Future<void>.delayed(_sheetDismissDelay);
-    debugPrint('HealthService: requesting extended authorization');
-    final granted = await _healthKit.requestAuthorization().timeout(
-      _authorizationTimeout,
-      onTimeout: () => false,
-    );
-    debugPrint('HealthService: extended authorization returned $granted');
   }
 
   Future<HealthSnapshot> fetchTodaySnapshot() async {
@@ -294,6 +283,7 @@ class HealthService {
         _readingOf(HealthDataType.BODY_MASS_INDEX, bodyStart, now)
       else
         Future<HealthMetricReading?>.value(),
+      _readingOf(HealthDataType.HEART_RATE, vitalsStart, now),
     ]);
 
     return HealthVitals(
@@ -310,6 +300,7 @@ class HealthService {
       bodyFat: results[10],
       leanMass: results[11],
       bodyMassIndex: results[12],
+      heartRate: results[13],
     );
   }
 
@@ -344,9 +335,7 @@ class HealthService {
           _health
               .getTotalStepsInInterval(
                 day,
-                day == today
-                    ? to
-                    : DateTime(day.year, day.month, day.day + 1),
+                day == today ? to : DateTime(day.year, day.month, day.day + 1),
               )
               .timeout(_readTimeout, onTimeout: () => null),
       ]);
@@ -375,6 +364,9 @@ class HealthService {
             endTime: to,
           )
           .timeout(_readTimeout);
+      debugPrint(
+        'HDIAG SLEEP points=${points.length} ${points.take(5).map((p) => '${p.type.name}|${p.sourceName}|${p.dateTo}|${p.value}').join(' ; ')}',
+      );
       final nights = <DateTime, List<HealthDataPoint>>{};
       final wokeAt = <DateTime, DateTime>{};
       for (final point in points) {
@@ -416,6 +408,9 @@ class HealthService {
       final points = await _health
           .getHealthDataFromTypes(types: [type], startTime: from, endTime: to)
           .timeout(_readTimeout);
+      debugPrint(
+        'HDIAG ${type.name} points=${points.length} ${points.take(3).map((p) => '${p.sourceName}|${p.dateTo}|${p.value}').join(' ; ')}',
+      );
       final samples = <HealthSample>[];
       for (final point in points) {
         final value = point.value;

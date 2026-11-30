@@ -3,6 +3,10 @@ class AppOpacity {
 
   static const double tintFill = 0.08;
   static const double tintBorder = 0.24;
+  static const double accentCardFill = 0.12;
+  static const double accentCardFillQuiet = 0.04;
+  static const double accentCardBorder = 0.4;
+  static const double accentCardBorderQuiet = 0.18;
   static const double innerGlow = 0.18;
   static const double innerGlowStrong = 0.4;
   static const double innerGlowIntense = 0.62;

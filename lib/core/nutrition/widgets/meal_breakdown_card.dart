@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -92,9 +93,9 @@ class _MealRow extends StatelessWidget {
       color: colors.textSecondary,
     );
 
-    return GestureDetector(
+    return PressScale(
+      haptic: true,
       onTap: item.hasItems ? onOpen : onAdd,
-      behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
@@ -108,7 +109,11 @@ class _MealRow extends StatelessWidget {
                   Text(item.meal.label, style: context.textTheme.titleMedium),
                   SizedBox(height: AppSpacing.xs),
                   if (item.hasItems) ...[
-                    AppProgressBar(progress: item.share),
+                    AppProgressBar(
+                      progress: item.share,
+                      gradient: item.meal.fillOf(context),
+                      animated: true,
+                    ),
                     SizedBox(height: AppSpacing.xs),
                   ],
                   Text(item.subtitle, style: captionStyle),

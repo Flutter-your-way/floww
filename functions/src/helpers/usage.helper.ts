@@ -17,7 +17,8 @@ export type AiFeature =
   | "waveSummary"
   | "onboardingAnalysis"
   | "workoutPlan"
-  | "exerciseVideo";
+  | "exerciseVideo"
+  | "dietPlan";
 
 export interface AiDailyLimits {
   premium: number;

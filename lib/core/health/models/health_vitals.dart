@@ -6,6 +6,7 @@ class HealthVitals {
     this.steps,
     this.sleep,
     this.hrv,
+    this.heartRate,
     this.restingHeartRate,
     this.vo2Max,
     this.heartRateRecovery,
@@ -23,6 +24,7 @@ class HealthVitals {
   final HealthMetricReading? steps;
   final HealthMetricReading? sleep;
   final HealthMetricReading? hrv;
+  final HealthMetricReading? heartRate;
   final HealthMetricReading? restingHeartRate;
   final HealthMetricReading? vo2Max;
   final HealthMetricReading? heartRateRecovery;
@@ -38,6 +40,7 @@ class HealthVitals {
     HealthMetricKind.steps => steps,
     HealthMetricKind.sleep => sleep,
     HealthMetricKind.hrv => hrv,
+    HealthMetricKind.heartRate => heartRate,
     HealthMetricKind.restingHeartRate => restingHeartRate,
     HealthMetricKind.vo2Max => vo2Max,
     HealthMetricKind.heartRateRecovery => heartRateRecovery,
@@ -54,6 +57,7 @@ class HealthVitals {
       steps != null ||
       sleep != null ||
       hrv != null ||
+      heartRate != null ||
       restingHeartRate != null ||
       vo2Max != null ||
       heartRateRecovery != null ||

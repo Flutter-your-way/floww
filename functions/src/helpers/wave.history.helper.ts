@@ -573,6 +573,8 @@ const readHistory = async (
         .get(),
       collection(USER_COLLECTIONS.weightLogs)
         .where("loggedAt", ">=", weightFrom)
+        .where("loggedAt", "<",
+          dayBoundsUtc(clock.today, clock.offsetMinutes).end)
         .select("loggedAt", "weightKg")
         .get(),
     ]);

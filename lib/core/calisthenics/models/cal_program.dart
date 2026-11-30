@@ -70,7 +70,7 @@ class CalProgram {
 
   int get minutes => ((minMinutes + maxMinutes) / 2).round();
 
-  String get fullTitle => '$id · $name';
+  String get fullTitle => name;
 
   bool get isTemplate => structure == CalStructure.template;
 }

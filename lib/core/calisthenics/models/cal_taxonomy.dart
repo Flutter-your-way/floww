@@ -122,16 +122,17 @@ enum CalLoadTag {
 }
 
 enum CalSlotType {
-  sa('SA'),
-  se('SE'),
-  wr('WR'),
-  ef('EF'),
-  sd('SD'),
-  nl('NL');
+  sa('SA', 'Straight-arm'),
+  se('SE', 'Shoulder-extension'),
+  wr('WR', 'Wrist'),
+  ef('EF', 'Heavy-pulling'),
+  sd('SD', 'Support-hold'),
+  nl('NL', 'No-load prep');
 
-  const CalSlotType(this.code);
+  const CalSlotType(this.code, this.label);
 
   final String code;
+  final String label;
 
   static CalSlotType? ofSlot(String? slot) {
     if (slot == null) return null;

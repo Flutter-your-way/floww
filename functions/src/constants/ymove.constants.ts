@@ -3,6 +3,11 @@ export const YMOVE_TIMEOUT_MS = 10_000;
 export const YMOVE_SEARCH_PAGE_SIZE = 10;
 export const YMOVE_PREFERRED_TAG = "gym-shot";
 
+export const YMOVE_FOOD_PROVIDER = "ymove";
+export const YMOVE_FOOD_PAGE_SIZE = 25;
+export const YMOVE_SHORT_SERVING_LENGTH = 32;
+export const YMOVE_USDA_SOURCE = "usda";
+
 export const EXERCISE_VIDEO_KINDS = ["gym", "yoga"] as const;
 export const EXERCISE_VIDEO_VERSION = "ymove-v2";
 export const EXERCISE_VIDEO_URL_TTL_MS = 24 * 60 * 60 * 1000;

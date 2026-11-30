@@ -1,3 +1,4 @@
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/health/models/health_metric_kind.dart';
 import 'package:floww/core/health/models/health_metric_reading.dart';
 import 'package:floww/core/health/models/health_vitals.dart';
@@ -112,7 +113,29 @@ class DailyMetricsPresenter {
       trend: trend,
       tone: toneOf(trend, kind.higherIsBetter),
       hasReading: true,
+      detail: detailOf(kind, reading),
+      updatedLabel: updatedLabelOf(reading.at),
     );
+  }
+
+  static String? detailOf(HealthMetricKind kind, HealthMetricReading reading) {
+    final low = reading.low;
+    final high = reading.high;
+    if (kind == HealthMetricKind.heartRate &&
+        reading.hasRange &&
+        low != null &&
+        high != null) {
+      return 'Range ${kind.format(low)}–${kind.format(high)}';
+    }
+    final previous = reading.previous;
+    if (previous == null) return null;
+    return 'Prev ${kind.formatWithUnit(previous)}';
+  }
+
+  static String updatedLabelOf(DateTime at, {DateTime? now}) {
+    final today = AppDateUtils.dateOnly(now ?? DateTime.now());
+    if (AppDateUtils.isSameDay(at, today)) return AppDateUtils.time(at);
+    return AppDateUtils.relativeDay(at, now: now);
   }
 
   static DailyMetricTone toneOf(HealthTrend trend, bool? higherIsBetter) {

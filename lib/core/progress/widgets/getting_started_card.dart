@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -76,6 +77,7 @@ class GettingStartedCard extends StatelessWidget {
           ),
           SizedBox(height: AppSpacing.lg),
           AppProgressBar(
+            animated: true,
             progress: progress,
             height: AppSizes.s6,
             trackColor: colors.borderSubtle,
@@ -118,9 +120,8 @@ class _ChecklistRow extends StatelessWidget {
         ? colors.textQuiet
         : colors.textPrimary;
 
-    return GestureDetector(
+    return PressScale(
       onTap: onToggle == null ? null : _toggle,
-      behavior: HitTestBehavior.opaque,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

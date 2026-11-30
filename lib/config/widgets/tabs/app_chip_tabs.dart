@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/utils/haptics/haptic_manager.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 
 class AppChipTabs<T> extends StatelessWidget {
   const AppChipTabs({
@@ -58,15 +61,20 @@ class _Chip extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
+  void _select() {
+    if (!isSelected) HapticManager.selection();
+    onTap();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+    return PressScale(
+      onTap: _select,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: AppMotion.expand,
+        curve: AppMotion.expandCurve,
         alignment: Alignment.center,
         padding: EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,

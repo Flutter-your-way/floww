@@ -5,6 +5,8 @@ import {usdaApiKey} from "../constants/secrets";
 import {
   FOOD_SEARCH_RESULT_LIMIT,
   USDA_DATA_TYPES,
+  USDA_FOODS_URL,
+  USDA_MAX_BATCH_IDS,
   USDA_MINERAL_IDS,
   USDA_NUTRIENT_IDS,
   USDA_PAGE_SIZE,
@@ -14,7 +16,7 @@ import {
   USDA_SERVING_WEIGHT_G,
   USDA_TIMEOUT_MS,
 } from "../constants/usda.constants";
-import {CatalogFood} from "../models/food.model";
+import {CatalogFood, FoodNutrition} from "../models/food.model";
 
 interface UsdaNutrient {
   nutrientId?: number;
@@ -22,10 +24,20 @@ interface UsdaNutrient {
   value?: number;
 }
 
+interface UsdaDetailNutrient {
+  nutrient?: {id?: number; unitName?: string};
+  amount?: number;
+}
+
 interface UsdaFood {
   fdcId?: number;
   description?: string;
   foodNutrients?: UsdaNutrient[];
+}
+
+interface UsdaDetailFood {
+  fdcId?: number;
+  foodNutrients?: UsdaDetailNutrient[];
 }
 
 interface UsdaSearchResponse {
@@ -51,11 +63,7 @@ const nutrientValue = (
   return null;
 };
 
-const toCatalogFood = (food: UsdaFood): CatalogFood | null => {
-  const name = food.description?.trim();
-  const nutrients = food.foodNutrients ?? [];
-  if (!food.fdcId || !name) return null;
-
+const nutritionOf = (nutrients: UsdaNutrient[]): FoodNutrition | null => {
   const calories =
     nutrientValue(nutrients, USDA_NUTRIENT_IDS.energyKcal, KCAL_UNIT);
   if (calories === null) return null;
@@ -71,21 +79,34 @@ const toCatalogFood = (food: UsdaFood): CatalogFood | null => {
     return values;
   };
 
-  const macros = {
-    calories: toAmount(calories, 0),
-    proteinG: amountOf(USDA_NUTRIENT_IDS.proteinG),
-    carbsG: amountOf(USDA_NUTRIENT_IDS.carbsG),
-    fatG: amountOf(USDA_NUTRIENT_IDS.fatG),
-    fiberG: amountOf(USDA_NUTRIENT_IDS.fiberG),
-    sugarG: amountOf(USDA_NUTRIENT_IDS.sugarG),
-    addedSugarG: amountOf(USDA_NUTRIENT_IDS.addedSugarG),
-    saturatedFatG: amountOf(USDA_NUTRIENT_IDS.saturatedFatG),
-    transFatG: amountOf(USDA_NUTRIENT_IDS.transFatG),
-    monounsaturatedFatG: amountOf(USDA_NUTRIENT_IDS.monounsaturatedFatG),
-    polyunsaturatedFatG: amountOf(USDA_NUTRIENT_IDS.polyunsaturatedFatG),
-    cholesterolMg: amountOf(USDA_NUTRIENT_IDS.cholesterolMg),
-    waterMl: amountOf(USDA_NUTRIENT_IDS.waterG),
+  return {
+    macros: {
+      calories: toAmount(calories, 0),
+      proteinG: amountOf(USDA_NUTRIENT_IDS.proteinG),
+      carbsG: amountOf(USDA_NUTRIENT_IDS.carbsG),
+      fatG: amountOf(USDA_NUTRIENT_IDS.fatG),
+      fiberG: amountOf(USDA_NUTRIENT_IDS.fiberG),
+      sugarG: amountOf(USDA_NUTRIENT_IDS.sugarG),
+      addedSugarG: amountOf(USDA_NUTRIENT_IDS.addedSugarG),
+      saturatedFatG: amountOf(USDA_NUTRIENT_IDS.saturatedFatG),
+      transFatG: amountOf(USDA_NUTRIENT_IDS.transFatG),
+      monounsaturatedFatG: amountOf(USDA_NUTRIENT_IDS.monounsaturatedFatG),
+      polyunsaturatedFatG: amountOf(USDA_NUTRIENT_IDS.polyunsaturatedFatG),
+      cholesterolMg: amountOf(USDA_NUTRIENT_IDS.cholesterolMg),
+      waterMl: amountOf(USDA_NUTRIENT_IDS.waterG),
+    },
+    vitamins: amountsOf(USDA_VITAMIN_IDS),
+    minerals: amountsOf(USDA_MINERAL_IDS),
   };
+};
+
+const toCatalogFood = (food: UsdaFood): CatalogFood | null => {
+  const name = food.description?.trim();
+  if (!food.fdcId || !name) return null;
+
+  const nutrition = nutritionOf(food.foodNutrients ?? []);
+  if (!nutrition) return null;
+  const {macros, minerals} = nutrition;
 
   return {
     id: `usda_${food.fdcId}`,
@@ -98,21 +119,20 @@ const toCatalogFood = (food: UsdaFood): CatalogFood | null => {
     fatG: macros.fatG,
     fiberG: macros.fiberG,
     sugarG: macros.sugarG,
-    sodiumMg: amountOf(USDA_NUTRIENT_IDS.sodiumMg),
+    sodiumMg: minerals.sodiumMg,
     waterMl: macros.waterMl,
     source: USDA_PROVIDER,
-    nutrition: {
-      macros,
-      vitamins: amountsOf(USDA_VITAMIN_IDS),
-      minerals: amountsOf(USDA_MINERAL_IDS),
-    },
+    nutrition,
   };
 };
 
-export const searchUsdaFoods = async (
-  query: string,
-): Promise<CatalogFood[]> => {
-  const url = new URL(USDA_SEARCH_URL);
+const usdaUnavailable = () => new ApiError(
+  "SEARCH_UNAVAILABLE",
+  "Food search is unavailable right now.",
+);
+
+const usdaPost = async <T>(endpoint: string, body: unknown): Promise<T> => {
+  const url = new URL(endpoint);
   url.searchParams.set("api_key", usdaApiKey.value());
 
   let response: Response;
@@ -120,31 +140,31 @@ export const searchUsdaFoods = async (
     response = await fetch(url, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        query,
-        dataType: USDA_DATA_TYPES,
-        pageSize: USDA_PAGE_SIZE,
-        requireAllWords: true,
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(USDA_TIMEOUT_MS),
     });
   } catch (error) {
-    logger.error("searchUsdaFoods: request failed", {error});
-    throw new ApiError(
-      "SEARCH_UNAVAILABLE",
-      "Food search is unavailable right now.",
-    );
+    logger.error("usdaPost: request failed", {endpoint, error});
+    throw usdaUnavailable();
   }
 
   if (!response.ok) {
-    logger.error("searchUsdaFoods: bad response", {status: response.status});
-    throw new ApiError(
-      "SEARCH_UNAVAILABLE",
-      "Food search is unavailable right now.",
-    );
+    logger.error("usdaPost: bad response", {endpoint, status: response.status});
+    throw usdaUnavailable();
   }
+  return await response.json() as T;
+};
 
-  const body = await response.json() as UsdaSearchResponse;
+export const searchUsdaFoods = async (
+  query: string,
+): Promise<CatalogFood[]> => {
+  const body = await usdaPost<UsdaSearchResponse>(USDA_SEARCH_URL, {
+    query,
+    dataType: USDA_DATA_TYPES,
+    pageSize: USDA_PAGE_SIZE,
+    requireAllWords: true,
+  });
+
   const seen = new Set<string>();
   const foods: CatalogFood[] = [];
   for (const item of body.foods ?? []) {
@@ -156,4 +176,27 @@ export const searchUsdaFoods = async (
     if (foods.length >= FOOD_SEARCH_RESULT_LIMIT) break;
   }
   return foods;
+};
+
+export const fetchUsdaNutritionPer100g = async (
+  fdcIds: number[],
+): Promise<Map<number, FoodNutrition>> => {
+  const ids = [...new Set(fdcIds)].slice(0, USDA_MAX_BATCH_IDS);
+  const nutrition = new Map<number, FoodNutrition>();
+  if (ids.length === 0) return nutrition;
+
+  const foods = await usdaPost<UsdaDetailFood[]>(USDA_FOODS_URL, {
+    fdcIds: ids,
+  });
+  for (const food of Array.isArray(foods) ? foods : []) {
+    if (!food.fdcId) continue;
+    const nutrients = (food.foodNutrients ?? []).map((item) => ({
+      nutrientId: item.nutrient?.id,
+      unitName: item.nutrient?.unitName,
+      value: item.amount,
+    }));
+    const values = nutritionOf(nutrients);
+    if (values) nutrition.set(food.fdcId, values);
+  }
+  return nutrition;
 };

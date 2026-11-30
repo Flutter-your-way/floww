@@ -12,6 +12,7 @@ class RemoteImage extends StatelessWidget {
     required this.fallbackIcon,
     required this.fallbackIconSize,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.isLoading = false,
     this.showLoader = false,
     this.showSpinner = true,
@@ -21,6 +22,7 @@ class RemoteImage extends StatelessWidget {
   final IconData fallbackIcon;
   final double fallbackIconSize;
   final BoxFit fit;
+  final AlignmentGeometry alignment;
   final bool isLoading;
   final bool showLoader;
   final bool showSpinner;
@@ -79,6 +81,7 @@ class RemoteImage extends StatelessWidget {
           isThumbnail: constraints.biggest.longestSide <= _thumbnailExtent,
         ),
         fit: fit,
+        alignment: alignment,
         gaplessPlayback: true,
         loadingBuilder: (context, child, progress) => progress == null
             ? child

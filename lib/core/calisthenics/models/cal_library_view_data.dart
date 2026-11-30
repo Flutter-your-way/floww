@@ -28,12 +28,18 @@ class CalHubTileItem {
     required this.section,
     required this.title,
     required this.subtitle,
+    this.what,
+    this.when,
+    this.actionLabel,
     this.isAlert = false,
   });
 
   final CalHubSection section;
   final String title;
   final String subtitle;
+  final String? what;
+  final String? when;
+  final String? actionLabel;
   final bool isAlert;
 }
 

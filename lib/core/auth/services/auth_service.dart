@@ -120,14 +120,17 @@ class AuthService {
 
   Future<UserModel> signInWithEmail(String email, String password) async {
     try {
-      final userCredential = await _emailCredential(email.trim(), password);
+      final userCredential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
       return await _findOrCreateUser(
         userCredential.user!,
         provider: AuthProvider.email,
         displayName: userCredential.user!.displayName ?? '',
       );
     } on FirebaseAuthException catch (e) {
-      throw AuthException(_mapFirebaseAuthError(e));
+      throw AuthException(_mapEmailSignInError(e));
     } on AuthException {
       rethrow;
     } catch (_) {
@@ -135,27 +138,53 @@ class AuthService {
     }
   }
 
-  Future<UserCredential> _emailCredential(String email, String password) async {
+  Future<UserModel> createAccountWithEmail(
+    String email,
+    String password,
+  ) async {
     try {
-      return await _auth.signInWithEmailAndPassword(
-        email: email,
+      final userCredential = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
         password: password,
       );
+      return await _findOrCreateUser(
+        userCredential.user!,
+        provider: AuthProvider.email,
+        displayName: '',
+      );
     } on FirebaseAuthException catch (e) {
-      if (e.code != 'user-not-found' && e.code != 'invalid-credential') {
-        rethrow;
-      }
-      try {
-        return await _auth.createUserWithEmailAndPassword(
-          email: email,
-          password: password,
+      if (e.code == 'email-already-in-use') {
+        throw AuthException(
+          'An account with this email already exists. Sign in instead.',
         );
-      } on FirebaseAuthException catch (createError) {
-        if (createError.code == 'email-already-in-use') {
-          throw AuthException('Incorrect email or password.');
-        }
-        rethrow;
       }
+      throw AuthException(_mapFirebaseAuthError(e));
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw AuthException('Could not create your account. Please try again.');
+    }
+  }
+
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') return;
+      throw AuthException(_mapFirebaseAuthError(e));
+    } catch (_) {
+      throw AuthException('Could not send the reset email. Please try again.');
+    }
+  }
+
+  String _mapEmailSignInError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Incorrect email or password. New here? Create an account.';
+      default:
+        return _mapFirebaseAuthError(e);
     }
   }
 

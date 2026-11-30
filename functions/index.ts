@@ -10,6 +10,7 @@ import {
   ymoveApiKey,
 } from "./src/constants/secrets";
 import {handleDeleteAccount} from "./src/handlers/account.handler";
+import {handleDietPlan} from "./src/handlers/diet.plan.handler";
 import {handleExerciseVideo} from "./src/handlers/exercise.video.handler";
 import {
   handleDescribeFood,
@@ -104,7 +105,7 @@ export const scanFood = onRequest(
 export const searchFood = onRequest(
   {
     cors: true,
-    secrets: [usdaApiKey],
+    secrets: [usdaApiKey, ymoveApiKey],
     memory: "256MiB",
     timeoutSeconds: 30,
   },
@@ -119,6 +120,16 @@ export const exerciseVideo = onRequest(
     timeoutSeconds: 30,
   },
   createApp("post", handleExerciseVideo),
+);
+
+export const dietPlan = onRequest(
+  {
+    cors: true,
+    secrets: [ymoveApiKey],
+    memory: "256MiB",
+    timeoutSeconds: 90,
+  },
+  createApp("post", handleDietPlan),
 );
 
 export const describeFood = onRequest(

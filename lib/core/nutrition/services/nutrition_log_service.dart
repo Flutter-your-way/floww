@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/config/utils/streams/day_bounded_stream.dart';
 import 'package:floww/core/nutrition/models/food_log.dart';
 import 'package:floww/core/nutrition/models/water_log.dart';
 
@@ -83,11 +84,14 @@ class NutritionLogService {
   Stream<List<FoodLog>> watchRecentFoodLogs({int limit = _recentLimit}) {
     final uid = userId;
     if (uid == null) return Stream.value(const []);
-    return _foodLogs(uid)
-        .orderBy(_loggedAtField, descending: true)
-        .limit(limit)
-        .snapshots()
-        .map(_foodLogsOf);
+    return dayBoundedStream(
+      (end) => _foodLogs(uid)
+          .where(_loggedAtField, isLessThan: AppDateUtils.isoKey(end))
+          .orderBy(_loggedAtField, descending: true)
+          .limit(limit)
+          .snapshots()
+          .map(_foodLogsOf),
+    );
   }
 
   Future<List<FoodLog>> fetchFoodLogs(DateTime from, DateTime to) async {

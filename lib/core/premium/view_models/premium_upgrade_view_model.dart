@@ -193,7 +193,11 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
       _access?.apply(purchased);
       return purchased;
     } on PremiumException catch (e) {
-      if (!e.isCancelled) _errorMessage = e.message;
+      if (e.isPending) {
+        _noticeMessage = e.message;
+      } else if (!e.isCancelled) {
+        _errorMessage = e.message;
+      }
       return null;
     } finally {
       _isPurchasing = false;

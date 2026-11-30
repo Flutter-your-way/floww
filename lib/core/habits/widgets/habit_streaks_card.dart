@@ -64,7 +64,7 @@ class _StreakRow extends StatelessWidget {
         Text(
           item.daysLabel,
           style: AppTypography.bodyLargeSemiBoldTight.copyWith(
-            color: colors.primary,
+            color: colors.accentOrange,
           ),
         ),
         SizedBox(width: AppSpacing.xs),

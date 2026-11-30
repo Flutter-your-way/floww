@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -22,9 +23,9 @@ class HabitChevronButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
+    return PressScale(
+      haptic: true,
       onTap: onPressed,
-      behavior: HitTestBehavior.opaque,
       child: Container(
         height: AppSizes.s32,
         padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),

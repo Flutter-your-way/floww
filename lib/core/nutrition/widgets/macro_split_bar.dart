@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
@@ -32,7 +33,12 @@ class MacroSplitBar extends StatelessWidget {
                 1,
                 _flexResolution,
               ),
-              child: AppProgressBar(progress: 1, height: height),
+              child: AppProgressBar(
+                progress: 1,
+                height: height,
+                gradient: visible[i].macro.fillOf(context),
+                animated: true,
+              ),
             ),
           ],
         ],

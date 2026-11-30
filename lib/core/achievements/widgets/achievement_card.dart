@@ -40,6 +40,7 @@ class AchievementCard extends StatelessWidget {
                     rarity: achievement.rarity,
                     isEarned: isUnlocked,
                     icon: achievement.icon,
+                    iconTurns: achievement.iconTurns,
                     label: achievement.badgeLabel,
                   ),
                 ),
