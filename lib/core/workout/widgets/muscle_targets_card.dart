@@ -6,9 +6,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/models/muscle_emphasis.dart';
-import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/recovery/widgets/muscle_emphasis_palette.dart';
 import 'package:floww/core/workout/models/muscle_targets_item.dart';
 import 'package:floww/core/workout/widgets/muscle_figures.dart';
@@ -17,12 +16,12 @@ class MuscleTargetsCard extends StatelessWidget {
   const MuscleTargetsCard({
     super.key,
     required this.item,
-    required this.templateOf,
+    required this.mesh,
     this.figureHeight = AppSizes.s120,
   });
 
   final MuscleTargetsItem item;
-  final MuscleMapTemplate? Function(MuscleBodySide side) templateOf;
+  final AnatomyMesh? mesh;
   final double figureHeight;
 
   @override
@@ -45,7 +44,7 @@ class MuscleTargetsCard extends StatelessWidget {
             children: [
               MuscleFigures(
                 targets: item.targets,
-                templateOf: templateOf,
+                mesh: mesh,
                 height: figureHeight,
               ),
               SizedBox(width: AppSpacing.xl),

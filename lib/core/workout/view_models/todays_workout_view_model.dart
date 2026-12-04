@@ -7,7 +7,7 @@ import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/formatters/number_formatter.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/recovery/services/muscle_targeting.dart';
 import 'package:floww/core/workout/models/muscle_targets_item.dart';
@@ -281,8 +281,7 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
     return inProgress;
   }
 
-  MuscleMapTemplate? muscleMapOf(MuscleBodySide side) =>
-      _muscleMapService.templateOf(side);
+  AnatomyMesh? get muscleMap => _muscleMapService.mesh;
 
   Future<void> _loadMuscleMap() async {
     try {

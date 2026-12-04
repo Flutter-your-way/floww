@@ -16,7 +16,7 @@ import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/core/home/services/daily_quote_service.dart';
 import 'package:floww/core/home/services/home_service.dart';
 import 'package:floww/core/home/services/home_snapshot_builder.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/workout/models/active_workout_args.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
@@ -137,8 +137,7 @@ class HomeProvider extends ChangeNotifier {
 
   MuscleRecoveryData get muscleRecovery => _snapshot.muscleRecovery;
 
-  MuscleMapTemplate? muscleMapOf(MuscleBodySide side) =>
-      _muscleMapService.templateOf(side);
+  AnatomyMesh? get muscleMap => _muscleMapService.mesh;
 
   String? get waveInsight => _snapshot.waveInsight;
 
@@ -188,6 +187,7 @@ class HomeProvider extends ChangeNotifier {
     _flowModeController.reportScore(
       _snapshot.modeScore,
       override: records.flowModeOverride,
+      reason: _snapshot.modeReason,
     );
   }
 

@@ -20,7 +20,7 @@ import 'package:floww/core/wave/widgets/wave_rating_bar.dart';
 import 'package:floww/core/wave/widgets/wave_reply_card.dart';
 import 'package:floww/core/wave/widgets/wave_reply_frame.dart';
 import 'package:floww/core/wave/widgets/wave_score_report_card.dart';
-import 'package:floww/core/wave/widgets/wave_user_bubble.dart';
+import 'package:floww/config/widgets/wave/wave_user_bubble.dart';
 
 class WaveMessageItem extends StatelessWidget {
   const WaveMessageItem({
@@ -84,7 +84,7 @@ class WaveMessageItem extends StatelessWidget {
     return switch (message) {
       WaveUserMessage() => WaveUserBubble(text: message.text),
       WaveReplyMessage() => WaveReplyCard(
-        text: message.text,
+        chunks: message.chunks,
         reveal: viewModel.isRevealing(message.id),
         onRevealed: () => viewModel.completeReveal(message.id),
         footer: _ReplyFooter(message: message, viewModel: viewModel),

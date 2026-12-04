@@ -129,7 +129,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       find.textContaining(
-        RegExp('From Plank to 10 Push-ups', caseSensitive: false),
+        RegExp('Unlock Your First Push-up', caseSensitive: false),
       ),
       findsWidgets,
     );

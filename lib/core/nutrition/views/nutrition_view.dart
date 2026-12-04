@@ -20,6 +20,9 @@ import 'package:floww/core/nutrition/views/food_scan_result_sheet.dart';
 import 'package:floww/core/nutrition/views/log_food_sheet.dart';
 import 'package:floww/core/nutrition/views/macronutrients_sheet.dart';
 import 'package:floww/core/nutrition/views/micronutrients_sheet.dart';
+import 'package:floww/core/nutrition/views/quick_log_sheet.dart';
+import 'package:floww/core/nutrition/models/nutrient_input.dart';
+import 'package:floww/core/nutrition/view_models/quick_log_view_model.dart';
 import 'package:floww/config/widgets/sheets/app_date_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_info_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_option_sheet.dart';
@@ -87,6 +90,14 @@ class NutritionView extends StatelessWidget {
       meal: meal ?? MealType.forTime(DateTime.now()),
       query: query,
     );
+  }
+
+  void _quickLog(
+    BuildContext context,
+    NutritionViewModel viewModel,
+    FoodNutrient focus,
+  ) {
+    QuickLogSheet.show(context, date: viewModel.selectedDate, focus: focus);
   }
 
   void _openWater(BuildContext context, NutritionViewModel viewModel) {
@@ -318,6 +329,13 @@ class NutritionView extends StatelessWidget {
                                                   viewModel.calorieShareLabel,
                                               progress:
                                                   viewModel.calorieProgress,
+                                              onQuickLog: viewModel.canLog
+                                                  ? () => _quickLog(
+                                                      context,
+                                                      viewModel,
+                                                      FoodNutrient.calories,
+                                                    )
+                                                  : null,
                                             ),
                                           ),
                                         )
@@ -358,6 +376,15 @@ class NutritionView extends StatelessWidget {
                                             id: GuideTargetId.nutritionMacros,
                                             child: MacronutrientsCard(
                                               items: viewModel.macros,
+                                              onQuickLog: viewModel.canLog
+                                                  ? (item) => _quickLog(
+                                                      context,
+                                                      viewModel,
+                                                      QuickLogViewModel.nutrientOf(
+                                                        item.tone,
+                                                      ),
+                                                    )
+                                                  : null,
                                               onLearnMore: () =>
                                                   MacronutrientsSheet.show(
                                                     context,

@@ -652,12 +652,12 @@ class OnboardingData {
         id: 'cal_days',
         title: 'Training Days',
         subtitle:
-            'You placed at ${program.level.title}: '
-            '${program.name}, ${program.sessionsPerWeek} sessions a week, '
-            '${program.sessionLength}. Pick ${program.sessionsPerWeek} days, '
-            'ideally not back-to-back. Fewer days moves you to the program '
-            'that fits.',
+            'Your level test placed you at ${program.level.title}. '
+            '${program.name} runs ${program.sessionsPerWeek} sessions a week, '
+            '${program.sessionLength}, so pick at least '
+            '${program.sessionsPerWeek} days, ideally not back-to-back.',
         inputType: InputType.multiSelect,
+        minSelections: program.sessionsPerWeek,
         options: const [
           QuestionOption(title: 'Monday'),
           QuestionOption(title: 'Tuesday'),

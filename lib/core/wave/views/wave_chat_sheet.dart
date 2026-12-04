@@ -27,7 +27,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/wave/views/wave_history_sheet.dart';
 import 'package:floww/core/wave/views/wave_voice_sheet.dart';
 import 'package:floww/core/wave/widgets/wave_message_item.dart';
-import 'package:floww/core/wave/widgets/wave_message_entrance.dart';
+import 'package:floww/config/widgets/wave/wave_message_entrance.dart';
 import 'package:floww/core/wave/widgets/wave_thinking_indicator.dart';
 import 'package:floww/core/wave/widgets/wave_quick_action_bar.dart';
 import 'package:floww/core/wave/widgets/wave_sheet_glow.dart';

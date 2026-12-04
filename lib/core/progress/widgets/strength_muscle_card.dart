@@ -11,7 +11,7 @@ import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/progress/models/strength_view_data.dart';
 import 'package:floww/config/widgets/charts/app_line_chart.dart';
-import 'package:floww/core/recovery/services/muscle_map_service.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/widgets/muscle_thumbnail.dart';
 
 class StrengthMuscleCard extends StatelessWidget {
@@ -23,12 +23,10 @@ class StrengthMuscleCard extends StatelessWidget {
     required this.logAgainLabel,
     required this.onTap,
     this.muscleMap,
-    this.muscleFocus,
   });
 
   final StrengthMuscleView muscle;
-  final MuscleMapTemplate? muscleMap;
-  final Rect? muscleFocus;
+  final AnatomyMesh? muscleMap;
   final String emptyValueLabel;
   final String addLabel;
   final String logAgainLabel;
@@ -52,8 +50,8 @@ class StrengthMuscleCard extends StatelessWidget {
                   : MuscleThumbnail(
                       group: muscle.group,
                       color: context.colors.primaryAlt,
-                      template: muscleMap,
-                      focus: muscleFocus,
+                      mesh: muscleMap,
+                      focused: true,
                     ),
               trailing: muscle.hasData
                   ? AppStatusChip(

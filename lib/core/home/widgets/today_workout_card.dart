@@ -124,7 +124,8 @@ class _WorkoutPhotoShell extends StatelessWidget {
   final VoidCallback? onTap;
   final bool isHighlighted;
 
-  static const Alignment _photoFocus = Alignment(0, -0.8);
+  static const Alignment _photoFocus = Alignment(0, 0.1);
+  static const double _photoZoom = 1.14;
 
   @override
   Widget build(BuildContext context) {
@@ -149,11 +150,15 @@ class _WorkoutPhotoShell extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: RemoteImage(
-                url: imageUrl,
-                alignment: _photoFocus,
-                fallbackIcon: Icons.fitness_center,
-                fallbackIconSize: AppSizes.s40,
+              child: Transform.scale(
+                scale: _photoZoom,
+                alignment: Alignment.bottomRight,
+                child: RemoteImage(
+                  url: imageUrl,
+                  alignment: _photoFocus,
+                  fallbackIcon: Icons.fitness_center,
+                  fallbackIconSize: AppSizes.s40,
+                ),
               ),
             ),
             Positioned.fill(
@@ -169,7 +174,7 @@ class _WorkoutPhotoShell extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(height: AppSizes.s96),
+                  SizedBox(height: AppSizes.s160),
                   child,
                 ],
               ),

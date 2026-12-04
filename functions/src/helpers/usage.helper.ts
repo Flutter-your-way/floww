@@ -16,6 +16,7 @@ export type AiFeature =
   | "waveChat"
   | "waveSummary"
   | "onboardingAnalysis"
+  | "onboardingReply"
   | "workoutPlan"
   | "exerciseVideo"
   | "dietPlan";

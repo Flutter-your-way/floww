@@ -66,7 +66,7 @@ class _WaveMessageEntranceState extends State<WaveMessageEntrance>
       builder: (context, child) => ClipRect(
         clipBehavior: _controller.isCompleted ? Clip.none : Clip.hardEdge,
         child: Align(
-          alignment: Alignment.topCenter,
+          alignment: Alignment(widget.alignment.x, -1),
           heightFactor: math.max(_size.value, 0),
           child: child,
         ),

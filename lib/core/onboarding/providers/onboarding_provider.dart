@@ -5,18 +5,22 @@ import '../models/goal_pace.dart';
 import '../models/onboarding_analysis.dart';
 import '../models/onboarding_models.dart';
 import '../services/onboarding_service.dart';
+import 'onboarding_wave_provider.dart';
 
 class OnboardingProvider extends ChangeNotifier {
   OnboardingProvider({
     OnboardingService? onboardingService,
     Map<String, dynamic>? initialAnswers,
-  }) : _onboardingService = onboardingService ?? OnboardingService() {
+    OnboardingWaveProvider? wave,
+  }) : _onboardingService = onboardingService ?? OnboardingService(),
+       wave = wave ?? OnboardingWaveProvider() {
     if (initialAnswers != null) _answers.addAll(initialAnswers);
   }
 
   static const String _noneOption = 'None';
 
   final OnboardingService _onboardingService;
+  final OnboardingWaveProvider wave;
 
   int _currentPhaseIndex = 0;
   int _currentQuestionIndex = 0;
@@ -126,9 +130,16 @@ class OnboardingProvider extends ChangeNotifier {
     if (questionId == primaryGoalId && _answers[questionId] != answer) {
       _resetGoalPace(GoalPaceConfig.byGoal[answer]);
     }
+    final previous = _answers[questionId];
     _answers[questionId] = answer;
     _analysis = null;
     notifyListeners();
+    _react(questionId, previous);
+  }
+
+  void _react(String questionId, Object? previous) {
+    if (isOnAnalysis) return;
+    wave.answered(currentQuestion, questionId, previous, _answers);
   }
 
   void toggleAnswer(String questionId, String option) {
@@ -136,10 +147,11 @@ class OnboardingProvider extends ChangeNotifier {
       setAnswer(questionId, option);
       return;
     }
-    _answers.remove(questionId);
+    final previous = _answers.remove(questionId);
     if (questionId == primaryGoalId) _resetGoalPace(null);
     _analysis = null;
     notifyListeners();
+    _react(questionId, previous);
   }
 
   void _resetGoalPace(GoalPaceConfig? config) {
@@ -155,6 +167,7 @@ class OnboardingProvider extends ChangeNotifier {
 
   /// Helper for Multi-Select toggling
   void toggleMultiSelectAnswer(String questionId, String option) {
+    final previous = _answers[questionId];
     List<String> currentList = [];
     if (_answers[questionId] != null) {
       currentList = List<String>.from(_answers[questionId]);
@@ -173,6 +186,7 @@ class OnboardingProvider extends ChangeNotifier {
     _answers[questionId] = currentList;
     _analysis = null;
     notifyListeners();
+    _react(questionId, previous);
   }
 
   bool _stepForward() {
@@ -203,6 +217,7 @@ class OnboardingProvider extends ChangeNotifier {
 
   /// Go back to the previous question or phase
   void previousQuestion(PageController pageController) {
+    wave.dismiss();
     if (isOnAnalysis) {
       _analysisRun++;
       isAnalyzing = false;
@@ -218,6 +233,7 @@ class OnboardingProvider extends ChangeNotifier {
   /// Proceed to the next question or phase. Returns true once the whole
   /// flow is complete and the answers have been submitted successfully.
   Future<bool> nextQuestion(PageController pageController) async {
+    wave.dismiss();
     if (_stepForward()) {
       _animateToCurrentPage(pageController);
       notifyListeners();
@@ -306,7 +322,7 @@ class OnboardingProvider extends ChangeNotifier {
         return answer != null && answer.toString().trim().isNotEmpty;
       case InputType.multiSelect:
       case InputType.multiSelectPill:
-        return answer is List && answer.isNotEmpty;
+        return answer is List && answer.length >= question.minSelections;
       case InputType.inlineSlider:
         return answer != null; // Will be initialized by renderer if null
       case InputType.loading:
@@ -321,6 +337,7 @@ class OnboardingProvider extends ChangeNotifier {
   @override
   void dispose() {
     _analysisRun++;
+    wave.dispose();
     super.dispose();
   }
 }

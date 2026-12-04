@@ -14,6 +14,7 @@ import 'package:floww/core/auth/view_models/auth_view_model.dart';
 import 'package:floww/core/auth/widgets/auth_form_message.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
@@ -30,10 +31,23 @@ class _AuthViewState extends State<AuthView>
   @override
   int get revealCount => 7;
 
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
   @override
   void initState() {
     super.initState();
-    context.read<AuthViewModel>().markIntroSeen();
+    final viewModel = context.read<AuthViewModel>();
+    viewModel.markIntroSeen();
+    _termsRecognizer = TapGestureRecognizer()..onTap = viewModel.openTerms;
+    _privacyRecognizer = TapGestureRecognizer()..onTap = viewModel.openPrivacy;
+  }
+
+  @override
+  void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
+    super.dispose();
   }
 
   Future<void> _handleSignIn(
@@ -199,6 +213,7 @@ class _AuthViewState extends State<AuthView>
                                   style: TextStyle(
                                     color: context.colors.primary,
                                   ),
+                                  recognizer: _termsRecognizer,
                                 ),
                                 const TextSpan(text: " and \n"),
                                 TextSpan(
@@ -206,6 +221,7 @@ class _AuthViewState extends State<AuthView>
                                   style: TextStyle(
                                     color: context.colors.primary,
                                   ),
+                                  recognizer: _privacyRecognizer,
                                 ),
                               ],
                             ),

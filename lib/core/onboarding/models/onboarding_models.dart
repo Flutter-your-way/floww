@@ -37,6 +37,7 @@ class OnboardingQuestion {
   final double? min;
   final double? max;
   final String? suffixText;
+  final int minSelections;
 
   const OnboardingQuestion({
     required this.id,
@@ -48,6 +49,7 @@ class OnboardingQuestion {
     this.min,
     this.max,
     this.suffixText,
+    this.minSelections = 1,
   });
 }
 

@@ -5,8 +5,7 @@ import 'package:floww/config/widgets/animations/app_pop_reveal.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_card.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
-import 'package:floww/core/recovery/services/muscle_map_service.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/heart_rate_card.dart';
 import 'package:floww/core/workout/widgets/indexed_content_switcher.dart';
@@ -20,7 +19,7 @@ class WorkoutOverviewSection extends StatelessWidget {
   const WorkoutOverviewSection({
     super.key,
     required this.overview,
-    required this.muscleMapOf,
+    required this.muscleMap,
     this.showSummary = true,
     this.showInsights = true,
     this.revealTrigger,
@@ -34,7 +33,7 @@ class WorkoutOverviewSection extends StatelessWidget {
   });
 
   final WorkoutOverviewItem? overview;
-  final MuscleMapTemplate? Function(MuscleBodySide side) muscleMapOf;
+  final AnatomyMesh? muscleMap;
   final bool showSummary;
   final bool showInsights;
   final Object? revealTrigger;
@@ -109,7 +108,7 @@ class WorkoutOverviewSection extends StatelessWidget {
                           child: MuscleFocusCard(
                             muscles: insights.muscles,
                             targets: insights.targets,
-                            templateOf: muscleMapOf,
+                            mesh: muscleMap,
                             onViewAnatomy: onViewAnatomy,
                           ),
                         )

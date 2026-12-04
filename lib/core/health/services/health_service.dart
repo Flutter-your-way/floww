@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:floww/config/constants/app_integrations.dart';
@@ -27,6 +28,7 @@ class HealthService {
       _healthKit = healthKit ?? const HealthKitChannel();
 
   static const int permissionsVersion = 3;
+  static const String connectedKey = 'health_connected';
   static const Duration _vitalsWindow = Duration(days: 30);
   static const Duration _bodyWindow = Duration(days: 365);
   static const Duration _readTimeout = Duration(seconds: 8);
@@ -36,6 +38,8 @@ class HealthService {
   final HealthKitChannel _healthKit;
 
   bool _configured = false;
+
+  static Future<bool>? _authorizing;
 
   static bool get usesAppleHealth => Platform.isIOS;
 
@@ -143,6 +147,7 @@ class HealthService {
   }
 
   Future<bool> hasPermissions() async {
+    if (Platform.isIOS) return _isConnected();
     await configure();
     try {
       final granted = await _health.hasPermissions(
@@ -156,7 +161,29 @@ class HealthService {
     }
   }
 
+  Future<bool> _isConnected() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(connectedKey) ?? false;
+    } catch (e, stackTrace) {
+      debugPrint('read health connection flag failed: $e\n$stackTrace');
+      return false;
+    }
+  }
+
   Future<bool> requestPermissions() async {
+    final pending = _authorizing;
+    if (pending != null) return pending;
+    final request = _authorize();
+    _authorizing = request;
+    try {
+      return await request;
+    } finally {
+      if (identical(_authorizing, request)) _authorizing = null;
+    }
+  }
+
+  Future<bool> _authorize() async {
     await configure();
     try {
       final granted =
@@ -283,7 +310,10 @@ class HealthService {
         _readingOf(HealthDataType.BODY_MASS_INDEX, bodyStart, now)
       else
         Future<HealthMetricReading?>.value(),
-      _readingOf(HealthDataType.HEART_RATE, vitalsStart, now),
+      if (Platform.isIOS)
+        _kitDailyReadingOf(HealthKitMetric.heartRate, vitalsStart, now)
+      else
+        _readingOf(HealthDataType.HEART_RATE, vitalsStart, now),
     ]);
 
     return HealthVitals(
@@ -437,6 +467,16 @@ class HealthService {
   ) async => HealthMetricReading.latestOf(
     await _healthKit
         .samples(metric, from, to)
+        .timeout(_readTimeout, onTimeout: () => const []),
+  );
+
+  Future<HealthMetricReading?> _kitDailyReadingOf(
+    HealthKitMetric metric,
+    DateTime from,
+    DateTime to,
+  ) async => HealthMetricReading.ofDays(
+    await _healthKit
+        .dailyRanges(metric, from, to)
         .timeout(_readTimeout, onTimeout: () => const []),
   );
 

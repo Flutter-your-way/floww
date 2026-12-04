@@ -86,7 +86,7 @@ class RecoverySheet extends StatelessWidget {
             if (!detail.hasData) ...[
               SizedBox(height: AppSpacing.xl),
               Text(
-                'Connect your wearable to see your sleep, HRV and energy.',
+                RecoveryExplainer.emptyMessage,
                 style: context.textTheme.bodyMedium?.copyWith(
                   color: context.colors.textSecondary,
                 ),

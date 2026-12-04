@@ -3,13 +3,20 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:floww/config/entities/user_model.dart';
 import 'package:floww/config/services/avatar_cache_service.dart';
+import 'package:floww/config/services/legal_link_service.dart';
 import 'package:floww/core/auth/models/email_auth_mode.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
-  AuthViewModel(this._authService);
+  AuthViewModel(this._authService, {LegalLinkService? legalLinks})
+    : _legalLinks = legalLinks ?? const LegalLinkService();
 
   final AuthService _authService;
+  final LegalLinkService _legalLinks;
+
+  void openTerms() => _legalLinks.openTerms();
+
+  void openPrivacy() => _legalLinks.openPrivacy();
 
   bool isGoogleLoading = false;
   bool isAppleLoading = false;

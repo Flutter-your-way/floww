@@ -44,7 +44,6 @@ import 'package:floww/core/home/widgets/today_habit_card.dart';
 import 'package:floww/core/home/widgets/today_progress_card.dart';
 import 'package:floww/core/home/widgets/today_workout_card.dart';
 import 'package:floww/core/home/widgets/wave_insight_banner.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/view_models/main_tab_controller.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
@@ -341,8 +340,7 @@ class HomeView extends StatelessWidget {
                   SizedBox(height: AppSpacing.lg),
                   MuscleRecoveryCard(
                     data: home.muscleRecovery,
-                    frontTemplate: home.muscleMapOf(MuscleBodySide.front),
-                    backTemplate: home.muscleMapOf(MuscleBodySide.back),
+                    mesh: home.muscleMap,
                     onTap: () => NavigationService.instance.push(
                       AppRouter.muscleRecovery,
                     ),

@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/core/achievements/services/achievements_service.dart';
+import 'package:floww/core/flow_mode/models/flow_mode_change.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/services/habit_snapshot_builder.dart';
 import 'package:floww/core/habits/view_models/habit_labels.dart';
@@ -47,6 +48,8 @@ class HomeSnapshotBuilder {
   static const int _moderateIntensitySets = 12;
 
   static const int _highRecoveryFloor = 75;
+  static const double _defaultSleepHours = 8;
+  static const double _shortSleepShare = 0.85;
   static const int _lowRecoveryFloor = 50;
 
   static const Map<AppThemeMode, List<String>> _modeTips = {
@@ -156,6 +159,11 @@ class HomeSnapshotBuilder {
       flowScorePercent: todayEntry.score,
       displayFlowScorePercent: displayScore,
       modeScore: modeScore,
+      modeReason: _modeReasonOf(
+        entry: todayEntry,
+        records: records,
+        today: today,
+      ),
       flowScoreBreakdown: FlowScoreBreakdown(
         weeklyAveragePercent: _weeklyAverageOf(flowHistory, today),
         components: _componentsOf(
@@ -395,6 +403,25 @@ class HomeSnapshotBuilder {
       completed: entry.nutritionScore >= 100,
     ),
   ];
+
+  FlowModeReason _modeReasonOf({
+    required DailyFlowEntry entry,
+    required HomeRecords records,
+    required DateTime today,
+  }) {
+    if (entry.hasActivity || !_hasRecoveryInputs(records, today)) {
+      return FlowModeReason.score;
+    }
+    final target = records.account.sleepTargetHours ?? _defaultSleepHours;
+    var slept = 0;
+    for (final day in records.healthDays) {
+      if (AppDateUtils.isSameDay(day.date, today)) slept = day.sleepMinutes;
+    }
+    final short =
+        slept > 0 &&
+        slept < target * Duration.minutesPerHour * _shortSleepShare;
+    return short ? FlowModeReason.shortSleep : FlowModeReason.score;
+  }
 
   int _modeScoreOf({
     required DailyFlowEntry entry,

@@ -212,7 +212,7 @@ class CalisthenicsPlanMapper {
       exercises: entries,
       programId: program.id,
       programLabel:
-          '${calProgram.name} · Week ${session.week.week} '
+          '${CalisthenicsCopy.programName(calProgram)} · Week ${session.week.week} '
           'of ${calProgram.weeks} · ${session.week.phase}',
       isDeload: session.week.isDeload,
     );

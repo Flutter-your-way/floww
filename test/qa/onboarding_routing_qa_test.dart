@@ -29,8 +29,12 @@ List<String> _phaseIds(Map<String, dynamic> answers) => [
 dynamic _sampleFor(OnboardingQuestion question) => switch (question.inputType) {
   InputType.text => 'Alex',
   InputType.datePicker || InputType.timePicker => DateTime(2000, 1, 1, 7),
-  InputType.multiSelect ||
-  InputType.multiSelectPill => [question.options?.first.title ?? 'x'],
+  InputType.multiSelect || InputType.multiSelectPill => [
+    for (final option in (question.options ?? const <QuestionOption>[]).take(
+      question.minSelections,
+    ))
+      option.title,
+  ],
   InputType.numberSlider || InputType.inlineSlider => 5.0,
   InputType.yesNo => true,
   _ => question.options?.first.title ?? 'x',

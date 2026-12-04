@@ -22,9 +22,11 @@ class WaveReplyMessage extends WaveMessage {
     required super.id,
     required super.timestamp,
     required this.text,
+    required this.chunks,
   });
 
   final String text;
+  final List<String> chunks;
 }
 
 class WaveDailyBriefMessage extends WaveMessage {

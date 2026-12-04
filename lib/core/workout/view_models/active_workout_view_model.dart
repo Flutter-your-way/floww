@@ -13,7 +13,7 @@ import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/recovery/services/muscle_targeting.dart';
 import 'package:floww/core/workout/models/muscle_targets_item.dart';
@@ -236,8 +236,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
 
   String? get sessionId => _session?.id;
 
-  MuscleMapTemplate? muscleMapOf(MuscleBodySide side) =>
-      _muscleMapService.templateOf(side);
+  AnatomyMesh? get muscleMap => _muscleMapService.mesh;
 
   Future<void> _loadMuscleMap() async {
     try {
@@ -594,7 +593,8 @@ class ActiveWorkoutViewModel extends ChangeNotifier
       unawaited(
         _alertService.scheduleRestEnd(
           workEndsAt,
-          'Time\'s up: ${exercise?.name ?? 'set'} · Set ${_setIndex + 1}',
+          '${exercise?.name ?? 'Set'} · Set ${_setIndex + 1} done',
+          title: WorkoutAlertService.workTitle,
         ),
       );
       return;

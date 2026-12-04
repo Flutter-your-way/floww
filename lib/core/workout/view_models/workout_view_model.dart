@@ -25,7 +25,7 @@ import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_principles_service.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_state_service.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/recovery/services/muscle_targeting.dart';
 import 'package:floww/core/settings/services/onboarding_answers_service.dart';
@@ -321,8 +321,16 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  String get currentProgramName =>
-      _state.activeProgram?.name ?? 'No program yet';
+  String? get _activeProgramName {
+    final active = _state.activeProgram;
+    if (active == null) return null;
+    final program = _courseProgram;
+    return program == null
+        ? active.name
+        : CalisthenicsCopy.programName(program);
+  }
+
+  String get currentProgramName => _activeProgramName ?? 'No program yet';
 
   bool get isCurrentProgramWave {
     final active = _state.activeProgram;
@@ -1022,7 +1030,7 @@ class WorkoutViewModel extends ChangeNotifier {
   String get rebuildWarningTitle => 'Replace your current plan?';
 
   String get rebuildWarningMessage {
-    final name = _state.activeProgram?.name;
+    final name = _activeProgramName;
     return 'WAVE builds a new plan from today and replaces '
         '${name == null || name.isEmpty ? 'your current plan' : name}. '
         'Every upcoming session is overwritten, including exercise swaps, '
@@ -1370,7 +1378,7 @@ class WorkoutViewModel extends ChangeNotifier {
         !_hasEarlierHistory) {
       return null;
     }
-    final name = _state.activeProgram?.name ?? 'current plan';
+    final name = _activeProgramName ?? 'current plan';
     return _showEarlierHistory
         ? 'Showing everything, including sessions from before $name started '
               'on ${AppDateUtils.dayMonth(start)}.'
@@ -2038,8 +2046,7 @@ class WorkoutViewModel extends ChangeNotifier {
           muscle.name: muscle.share,
       });
 
-  MuscleMapTemplate? muscleMapOf(MuscleBodySide side) =>
-      _muscleMapService.templateOf(side);
+  AnatomyMesh? get muscleMap => _muscleMapService.mesh;
 
   Future<void> _loadMuscleMap() async {
     try {
@@ -2274,7 +2281,7 @@ class WorkoutViewModel extends ChangeNotifier {
       final day = program.dayNumberAt(_today);
       final progress = day / program.totalDays;
       return ActiveProgramItem(
-        name: program.name,
+        name: _activeProgramName ?? program.name,
         scheduleLabel:
             'Day $day of ${program.totalDays} · '
             '${program.daysPerWeek} days/week',
@@ -2291,7 +2298,7 @@ class WorkoutViewModel extends ChangeNotifier {
     final remaining = program.totalWeeks - week + 1;
     final progress = week / program.totalWeeks;
     return ActiveProgramItem(
-      name: program.name,
+      name: _activeProgramName ?? program.name,
       scheduleLabel:
           'Week $week of ${program.totalWeeks} · '
           '${program.daysPerWeek} days/week',
@@ -2550,6 +2557,7 @@ class WorkoutViewModel extends ChangeNotifier {
       ..sort((a, b) => weekdays[a].compareTo(weekdays[b]));
     final anchor = AppDateUtils.startOfWeek(_today);
     final calProgram = CalisthenicsLibrary.programOfCourse(program.course);
+    final hasSteps = program.isChallenge && program.days.length > 1;
     return ProgramDetailItem(
       id: program.id,
       name: program.name,
@@ -2569,12 +2577,20 @@ class WorkoutViewModel extends ChangeNotifier {
       canStart: canStart,
       canCustomize: program.isStandard && program.course == null,
       canAddToday: canAddToday,
-      scheduleLabel: canAddToday ? 'Sessions' : 'Weekly schedule',
+      scheduleLabel: hasSteps
+          ? 'Steps'
+          : canAddToday
+          ? 'Sessions'
+          : 'Weekly schedule',
       addTodayNote: isActive
           ? null
           : !canAddToday
           ? 'Finish the session you have in progress to add another one '
                 'today.'
+          : hasSteps
+          ? 'Start at the step you can do with clean form and tap it to do it '
+                'today. Move up a step once it feels easy. Each one earns Flow '
+                'Score and keeps your streak going.'
           : program.isChallenge
           ? 'Tap the session to do it today. Finishing it earns Flow Score, '
                 'keeps your streak going and counts toward your challenge '
@@ -2592,9 +2608,14 @@ class WorkoutViewModel extends ChangeNotifier {
         for (final index in order)
           ProgramScheduleItem(
             dayIndex: index,
-            weekdayLabel: AppDateUtils.shortWeekday(
-              AppDateUtils.addDays(anchor, weekdays[index] - DateTime.monday),
-            ).toUpperCase(),
+            weekdayLabel: hasSteps
+                ? 'STEP ${index + 1}'
+                : AppDateUtils.shortWeekday(
+                    AppDateUtils.addDays(
+                      anchor,
+                      weekdays[index] - DateTime.monday,
+                    ),
+                  ).toUpperCase(),
             name: program.days[index].name,
             detail:
                 '${calProgram == null ? '${program.days[index].focus} · ' : ''}'
@@ -2629,8 +2650,12 @@ class WorkoutViewModel extends ChangeNotifier {
         else
           WorkoutStatItem(
             icon: Icons.track_changes,
-            title: program.isSkill ? 'Stages' : 'Moves',
-            value: program.isSkill
+            title: program.isSkill
+                ? 'Stages'
+                : hasSteps
+                ? 'Steps'
+                : 'Moves',
+            value: program.isSkill || hasSteps
                 ? '${program.days.length}'
                 : '${program.days.first.exercises.length}',
             unit: '',
@@ -2638,7 +2663,9 @@ class WorkoutViewModel extends ChangeNotifier {
         WorkoutStatItem(
           icon: Icons.bar_chart,
           title: 'Level',
-          value: calProgram?.level.title ?? program.level,
+          value: calProgram == null
+              ? program.level
+              : CalisthenicsCopy.levelName(calProgram.level),
           unit: '',
         ),
       ],
@@ -2646,7 +2673,7 @@ class WorkoutViewModel extends ChangeNotifier {
           calWarning ??
           (active == null || isActive || !canStart
               ? null
-              : 'Starting this program replaces ${active.name} and '
+              : 'Starting this program replaces ${_activeProgramName ?? active.name} and '
                     'reschedules your upcoming sessions.'),
     );
   }
@@ -2693,7 +2720,9 @@ class WorkoutViewModel extends ChangeNotifier {
           ? '${program.level} · ${program.lengthDays} days'
           : '${program.level} · ${program.weeks} '
                 '${program.weeks == 1 ? 'week' : 'weeks'}',
-      scheduleLabel: program.isChallenge
+      scheduleLabel: program.isChallenge && program.days.length > 1
+          ? '${program.days.length} steps · ~${program.averageMinutes} min'
+          : program.isChallenge
           ? '${program.days.first.exercises.length} moves · no kit plan needed'
           : program.isSkill
           ? '$stages ${stages == 1 ? 'stage' : 'stages'} · '
@@ -2747,7 +2776,9 @@ class WorkoutViewModel extends ChangeNotifier {
     final actionLabel = report.actionLabel;
     return WorkoutLevelReportItem(
       levelLabel: CalisthenicsCopy.levelName(program.level),
-      currentLabel: "You're at: ${program.level.standing} (${program.name})",
+      currentLabel:
+          "You're at: ${program.level.standing} "
+          '(${CalisthenicsCopy.programName(program)})',
       targetLabel: _calTargetLabelOf(program.level),
       verdictTitle: report.verdictTitle,
       verdictMessage: report.verdictMessage,

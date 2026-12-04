@@ -307,7 +307,7 @@ class _ExerciseContent extends StatelessWidget {
                       SizedBox(height: AppSpacing.lg),
                       MuscleTargetsCard(
                         item: exercise.muscles,
-                        templateOf: viewModel.muscleMapOf,
+                        mesh: viewModel.muscleMap,
                       ),
                     ],
                   ],

@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/core/wave/models/wave_reveal.dart';
+import 'package:floww/config/utils/text/wave_reveal.dart';
 
 class WaveStreamingText extends StatefulWidget {
   const WaveStreamingText({
@@ -44,6 +44,7 @@ class _WaveStreamingTextState extends State<WaveStreamingText>
   @override
   void didUpdateWidget(covariant WaveStreamingText oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate && !widget.animate) _controller.value = 1;
     if (oldWidget.text == widget.text) return;
     _tokens = WaveReveal.tokensOf(widget.text);
     _controller.value = 1;

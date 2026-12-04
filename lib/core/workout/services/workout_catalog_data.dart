@@ -2496,5 +2496,6 @@ class WorkoutCatalogData {
     ),
     ...CalisthenicsCatalog.programs,
     ...WorkoutExtrasData.challenges,
+    ...WorkoutExtrasData.calisthenicsChallenges,
   ];
 }

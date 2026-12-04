@@ -19,6 +19,7 @@ class FlowModeController extends ChangeNotifier {
   int _transitionCount = 0;
   int? _score;
   AppThemeMode? _override;
+  FlowModeReason _reason = FlowModeReason.score;
   bool _hasBaseline = false;
   bool _isHydrating = false;
   bool _isAppActive = true;
@@ -33,10 +34,15 @@ class FlowModeController extends ChangeNotifier {
 
   bool get isTransitioning => _activeTransition != null;
 
-  void reportScore(int score, {AppThemeMode? override}) {
+  void reportScore(
+    int score, {
+    AppThemeMode? override,
+    FlowModeReason reason = FlowModeReason.score,
+  }) {
     if (_disposed || _isSuspended) return;
     _score = score;
     _override = override;
+    _reason = override != null ? FlowModeReason.wave : reason;
 
     final resolved = _resolve(score);
 
@@ -180,6 +186,7 @@ class FlowModeController extends ChangeNotifier {
       previousMode: mode,
       mode: target,
       id: _transitionCount,
+      reason: _reason,
     );
     _watchdogTimer?.cancel();
     _watchdogTimer = Timer(AppMotion.modeTransitionWatchdog, _recover);

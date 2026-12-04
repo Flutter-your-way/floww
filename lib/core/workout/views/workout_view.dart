@@ -205,7 +205,7 @@ class WorkoutView extends StatelessWidget {
     MuscleAnatomySheet.show(
       context: context,
       anatomy: anatomy,
-      templateOf: viewModel.muscleMapOf,
+      mesh: viewModel.muscleMap,
     );
   }
 
@@ -790,7 +790,7 @@ class WorkoutView extends StatelessWidget {
                                         id: GuideTargetId.workoutOverview,
                                         child: WorkoutOverviewSection(
                                           overview: overview,
-                                          muscleMapOf: viewModel.muscleMapOf,
+                                          muscleMap: viewModel.muscleMap,
                                           revealTrigger: revealTrigger,
                                           showSummary: !viewModel.isReadOnly,
                                           showInsights:

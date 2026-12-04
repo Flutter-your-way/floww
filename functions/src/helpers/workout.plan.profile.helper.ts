@@ -249,25 +249,32 @@ const placedLevelOf = (
   return level === "Intermediate" ? 3 : 1;
 };
 
-export const fittingLevelOf = (
+export const placedProgramOf = (
   placed: number,
-  days: number,
 ): {order: number; program: CalProgramSpec} => {
-  let order = clamp(placed, 1, CALISTHENICS_LEVEL_COUNT);
-  let program = calisthenicsProgramOf(CALISTHENICS_START_PROGRAMS[order]);
-  while (order > 1 && program && program.sessionsPerWeek > days) {
-    order -= 1;
-    program = calisthenicsProgramOf(CALISTHENICS_START_PROGRAMS[order]);
-  }
+  const order = clamp(placed, 1, CALISTHENICS_LEVEL_COUNT);
+  const program = calisthenicsProgramOf(CALISTHENICS_START_PROGRAMS[order]);
   if (!program) throw new Error("Unknown calisthenics program");
   return {order, program};
 };
+
+const FILL_ORDER = [1, 3, 5, 6, 2, 4, 7];
 
 const spreadDays = (weekdays: number[], count: number): number[] =>
   weekdays.length <= count ?
     weekdays :
     Array.from({length: count}, (_, index) =>
       weekdays[Math.floor(index * weekdays.length / count)]);
+
+export const sessionDaysOf = (weekdays: number[], count: number): number[] => {
+  if (weekdays.length >= count) return spreadDays(weekdays, count);
+  const days = new Set(weekdays);
+  for (const day of FILL_ORDER) {
+    if (days.size >= count) break;
+    days.add(day);
+  }
+  return [...days].sort((a, b) => a - b);
+};
 
 export const planProfileOf = (details: DocumentData): PlanProfile => {
   const type = trainingTypeOf(details);
@@ -282,10 +289,10 @@ export const planProfileOf = (details: DocumentData): PlanProfile => {
   );
   const chosenDays = weekdaysOf(section, level);
   const calSpec = type === "Calisthenics" ?
-    fittingLevelOf(placedLevelOf(section, level), chosenDays.length) :
+    placedProgramOf(placedLevelOf(section, level)) :
     null;
   const weekdays = calSpec ?
-    spreadDays(chosenDays, calSpec.program.sessionsPerWeek) :
+    sessionDaysOf(chosenDays, calSpec.program.sessionsPerWeek) :
     chosenDays;
   const primaryGoal = textOf(goals.primaryGoal);
   const goal = goalOf(type, section, primaryGoal);

@@ -1,7 +1,10 @@
 import {Request, Response} from "express";
 import {logger} from "firebase-functions";
 import {ApiError, sendData} from "../common/api.error";
-import {ONBOARDING_ANALYSIS_DAILY_LIMIT} from "../constants/ai.constants";
+import {
+  ONBOARDING_ANALYSIS_DAILY_LIMIT,
+  ONBOARDING_REPLY_DAILY_LIMIT,
+} from "../constants/ai.constants";
 import {
   ONBOARDING_BLUEPRINT_DOC,
   USER_COLLECTIONS,
@@ -35,9 +38,12 @@ import {
   reserveAiQuota,
 } from "../helpers/usage.helper";
 import {loadActiveUser} from "../helpers/user.clock.helper";
+import {answerOnboardingReply} from "../helpers/onboarding.reply.helper";
+import {toAiApiError} from "../helpers/openai.helper";
 import {
   analyzeOnboardingValidator,
   completeOnboardingValidator,
+  onboardingReplyValidator,
   submitOnboardingValidator,
 } from "../validators/onboarding.validator";
 
@@ -182,4 +188,23 @@ export const handleAnalyzeOnboarding = async (
     logger.error("handleAnalyzeOnboarding: blueprint save failed", {error}));
 
   sendData(res, {...analysis, targets, blueprint});
+};
+
+export const handleOnboardingReply = async (req: Request, res: Response) => {
+  const input = onboardingReplyValidator.parse(req.body);
+  const uid = req.user.uid;
+  await reserveAiQuota(uid, "onboardingReply", ONBOARDING_REPLY_DAILY_LIMIT);
+
+  try {
+    const result = await answerOnboardingReply(uid, input);
+    await recordAiTokens(uid, "onboardingReply", result.usage).catch(
+      (usageError) => logger.error(
+        "handleOnboardingReply: token usage write failed", {usageError}));
+    sendData(res, {reply: result.reply});
+  } catch (error) {
+    await releaseAiQuota(uid, "onboardingReply").catch((releaseError) =>
+      logger.error("handleOnboardingReply: quota release failed",
+        {releaseError}));
+    throw toAiApiError(error, "handleOnboardingReply");
+  }
 };

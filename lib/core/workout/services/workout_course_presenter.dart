@@ -82,7 +82,7 @@ class WorkoutCoursePresenter {
     return WorkoutCourseItem(
       eyebrow:
           'CALISTHENICS · ${CalisthenicsCopy.levelName(program.level).toUpperCase()}',
-      title: program.name,
+      title: CalisthenicsCopy.programName(program),
       subtitle:
           'Week $weekNumber of ${program.weeks} · ${week.phase} · '
           '${week.effort}. ${CalisthenicsCopy.readable(week.note)}',

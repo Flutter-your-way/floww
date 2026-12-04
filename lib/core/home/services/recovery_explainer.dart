@@ -29,7 +29,13 @@ class RecoveryExplainer {
         'rate compared with your normal, plus today\'s steps compared with '
         'your step goal.',
     'If a metric is missing, it is skipped and the others are re-weighted.',
+    'Recovery needs last night\'s sleep or today\'s HRV. Steps and resting '
+        'heart rate alone are not enough, so without them it shows No data.',
   ];
+
+  static String get emptyMessage =>
+      'No sleep or HRV synced for today. Wear your watch or ring overnight '
+      'and make sure it syncs to your health app.';
 
   static String get levelsNote =>
       '${RecoveryCalculator.highFloor}%+ is High, '

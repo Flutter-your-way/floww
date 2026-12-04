@@ -6,6 +6,7 @@ import 'package:floww/core/calisthenics/models/cal_gear.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/models/cal_schedule.dart';
 import 'package:floww/core/calisthenics/models/cal_taxonomy.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
 import 'package:floww/core/workout/models/exercise.dart';
@@ -77,9 +78,9 @@ class CalisthenicsCatalog {
     return WorkoutProgramEntity(
       id: program.courseId,
       goal: ProgramGoal.home,
-      name: program.name,
+      name: CalisthenicsCopy.programName(program),
       description:
-          '${program.level.title} · ${program.weeks} weeks · '
+          '${CalisthenicsCopy.levelName(program.level)} · ${program.weeks} weeks · '
           '${program.sessionsPerWeek} days/wk · ${program.sessionLength}. '
           '${program.tagline}. ${program.goal}',
       level: program.level.experience,

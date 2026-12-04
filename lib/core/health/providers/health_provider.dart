@@ -15,7 +15,7 @@ class HealthProvider extends ChangeNotifier {
   HealthProvider(this._service, {HealthLogService? logService})
     : _logService = logService ?? HealthLogService();
 
-  static const String connectedKey = 'health_connected';
+  static const String connectedKey = HealthService.connectedKey;
   static const String permissionsVersionKey = 'health_permissions_version';
 
   final HealthService _service;

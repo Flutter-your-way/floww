@@ -93,7 +93,7 @@ class MuscleRecoveryListSheet extends StatelessWidget {
                 MuscleRecoveryRow(
                   item: items[i],
                   subtitle: viewModel.subtitleOf(items[i]),
-                  template: viewModel.templateOf(items[i].group.primarySide)!,
+                  mesh: viewModel.mesh,
                 ),
                 if (i < items.length - 1) ...[
                   SizedBox(height: AppSpacing.lg),

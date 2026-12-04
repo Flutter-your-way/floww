@@ -27,7 +27,9 @@ final class HealthKitChannel {
   private static let channelName = "floww/health_kit"
   private static let authorizeMethod = "requestAuthorization"
   private static let samplesMethod = "samples"
+  private static let dailyRangesMethod = "dailyRanges"
   private static let store = HKHealthStore()
+  private static var pendingAuthorizations: [FlutterResult] = []
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: registrar.messenger())
@@ -35,7 +37,7 @@ final class HealthKitChannel {
       switch call.method {
       case authorizeMethod:
         requestAuthorization(result: result)
-      case samplesMethod:
+      case samplesMethod, dailyRangesMethod:
         guard
           let args = call.arguments as? [String: Any],
           let key = args["type"] as? String,
@@ -45,12 +47,13 @@ final class HealthKitChannel {
           result([])
           return
         }
-        samples(
-          key: key,
-          from: Date(timeIntervalSince1970: from.doubleValue / 1000),
-          to: Date(timeIntervalSince1970: to.doubleValue / 1000),
-          result: result
-        )
+        let start = Date(timeIntervalSince1970: from.doubleValue / 1000)
+        let end = Date(timeIntervalSince1970: to.doubleValue / 1000)
+        if call.method == samplesMethod {
+          samples(key: key, from: start, to: end, result: result)
+        } else {
+          dailyRanges(key: key, from: start, to: end, result: result)
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -110,6 +113,9 @@ final class HealthKitChannel {
         return (type, HKUnit.count().unitDivided(by: .minute()))
       }
       return nil
+    case "heartRate":
+      guard let type = HKObjectType.quantityType(forIdentifier: .heartRate) else { return nil }
+      return (type, HKUnit.count().unitDivided(by: .minute()))
     default:
       return nil
     }
@@ -120,9 +126,95 @@ final class HealthKitChannel {
       result(false)
       return
     }
-    store.requestAuthorization(toShare: nil, read: readTypes) { success, _ in
-      DispatchQueue.main.async { result(success) }
+    pendingAuthorizations.append(result)
+    guard pendingAuthorizations.count == 1 else { return }
+    let types = readTypes
+    store.getRequestStatusForAuthorization(toShare: [], read: types) { status, _ in
+      if status == .unnecessary {
+        finishAuthorization(true)
+        return
+      }
+      store.requestAuthorization(toShare: nil, read: types) { success, _ in
+        finishAuthorization(success)
+      }
     }
+  }
+
+  private static func finishAuthorization(_ success: Bool) {
+    DispatchQueue.main.async {
+      let waiting = pendingAuthorizations
+      pendingAuthorizations = []
+      for result in waiting {
+        result(success)
+      }
+    }
+  }
+
+  private static func dailyRanges(
+    key: String, from: Date, to: Date, result: @escaping FlutterResult
+  ) {
+    guard HKHealthStore.isHealthDataAvailable(), let quantity = quantity(for: key) else {
+      result([])
+      return
+    }
+    let calendar = Calendar.current
+    let anchor = calendar.startOfDay(for: from)
+    let predicate = HKQuery.predicateForSamples(withStart: anchor, end: to, options: [])
+    let query = HKStatisticsCollectionQuery(
+      quantityType: quantity.type,
+      quantitySamplePredicate: predicate,
+      options: [.discreteAverage, .discreteMin, .discreteMax],
+      anchorDate: anchor,
+      intervalComponents: DateComponents(day: 1)
+    )
+    query.initialResultsHandler = { _, collection, _ in
+      var days: [[String: Any]] = []
+      var lastDay: Date?
+      collection?.enumerateStatistics(from: anchor, to: to) { statistics, _ in
+        guard let average = statistics.averageQuantity() else { return }
+        var day: [String: Any] = [
+          "value": average.doubleValue(for: quantity.unit),
+          "date": milliseconds(statistics.startDate),
+        ]
+        if let low = statistics.minimumQuantity() {
+          day["low"] = low.doubleValue(for: quantity.unit)
+        }
+        if let high = statistics.maximumQuantity() {
+          day["high"] = high.doubleValue(for: quantity.unit)
+        }
+        days.append(day)
+        lastDay = statistics.startDate
+      }
+      latestSampleDate(of: quantity.type, from: anchor, to: to) { latest in
+        if let latest = latest, let lastDay = lastDay, let last = days.indices.last,
+          calendar.isDate(latest, inSameDayAs: lastDay)
+        {
+          days[last]["date"] = milliseconds(latest)
+        }
+        DispatchQueue.main.async { result(days) }
+      }
+    }
+    store.execute(query)
+  }
+
+  private static func latestSampleDate(
+    of type: HKQuantityType, from: Date, to: Date, completion: @escaping (Date?) -> Void
+  ) {
+    let predicate = HKQuery.predicateForSamples(withStart: from, end: to, options: [])
+    let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+    let query = HKSampleQuery(
+      sampleType: type,
+      predicate: predicate,
+      limit: 1,
+      sortDescriptors: [sort]
+    ) { _, samples, _ in
+      completion(samples?.first?.endDate)
+    }
+    store.execute(query)
+  }
+
+  private static func milliseconds(_ date: Date) -> Int {
+    Int(date.timeIntervalSince1970 * 1000)
   }
 
   private static func samples(key: String, from: Date, to: Date, result: @escaping FlutterResult) {

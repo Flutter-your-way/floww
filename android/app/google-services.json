@@ -22,6 +22,22 @@
           }
         },
         {
+          "client_id": "328901179784-r8mg9n9ebfabd86aqg9m0kg619sik586.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flowwfitness.app",
+            "certificate_hash": "2595b27e9d985aebb6f3b48c03aca92786989523"
+          }
+        },
+        {
+          "client_id": "328901179784-vrgj2m4ugdhrb3fufjsjlp8lv3g4od8f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flowwfitness.app",
+            "certificate_hash": "5296273b5f9070fefeb22a0470897014cebfdb9c"
+          }
+        },
+        {
           "client_id": "328901179784-4040gbspu3mva329qbd0vtg5c5u7gcen.apps.googleusercontent.com",
           "client_type": 3
         }

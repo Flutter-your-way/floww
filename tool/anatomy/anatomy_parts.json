@@ -1,0 +1,542 @@
+{
+ "FMA34690": [
+  "chest",
+  "clavicular part of right pectoralis major"
+ ],
+ "FMA34691": [
+  "chest",
+  "clavicular part of left pectoralis major"
+ ],
+ "FMA45874": [
+  "chest",
+  "abdominal part of right pectoralis major"
+ ],
+ "FMA45875": [
+  "chest",
+  "abdominal part of left pectoralis major"
+ ],
+ "FMA79979": [
+  "chest",
+  "sternocostal part of right pectoralis major"
+ ],
+ "FMA79980": [
+  "chest",
+  "sternocostal part of left pectoralis major"
+ ],
+ "FMA34680": [
+  "shoulders",
+  "clavicular part of right deltoid"
+ ],
+ "FMA34681": [
+  "shoulders",
+  "clavicular part of left deltoid"
+ ],
+ "FMA34682": [
+  "shoulders",
+  "acromial part of right deltoid"
+ ],
+ "FMA34683": [
+  "shoulders",
+  "acromial part of left deltoid"
+ ],
+ "FMA34684": [
+  "shoulders",
+  "spinal part of right deltoid"
+ ],
+ "FMA34685": [
+  "shoulders",
+  "spinal part of left deltoid"
+ ],
+ "FMA37684": [
+  "biceps",
+  "short head of right biceps brachii"
+ ],
+ "FMA37685": [
+  "biceps",
+  "short head of left biceps brachii"
+ ],
+ "FMA37686": [
+  "biceps",
+  "long head of right biceps brachii"
+ ],
+ "FMA37687": [
+  "biceps",
+  "long head of left biceps brachii"
+ ],
+ "FMA37668": [
+  "biceps",
+  "right brachialis"
+ ],
+ "FMA37669": [
+  "biceps",
+  "left brachialis"
+ ],
+ "FMA37695": [
+  "triceps",
+  "medial head of right triceps brachii"
+ ],
+ "FMA37696": [
+  "triceps",
+  "medial head of left triceps brachii"
+ ],
+ "FMA37697": [
+  "triceps",
+  "lateral head of right triceps brachii"
+ ],
+ "FMA37698": [
+  "triceps",
+  "lateral head of left triceps brachii"
+ ],
+ "FMA37699": [
+  "triceps",
+  "long head of right triceps brachii"
+ ],
+ "FMA37700": [
+  "triceps",
+  "long head of left triceps brachii"
+ ],
+ "FMA13377": [
+  "abdominals",
+  "right rectus abdominis"
+ ],
+ "FMA13378": [
+  "abdominals",
+  "left rectus abdominis"
+ ],
+ "FMA13336": [
+  "abdominals",
+  "right external oblique"
+ ],
+ "FMA13337": [
+  "abdominals",
+  "left external oblique"
+ ],
+ "FMA33581": [
+  "traps",
+  "ascending part of right trapezius"
+ ],
+ "FMA33583": [
+  "traps",
+  "ascending part of left trapezius"
+ ],
+ "FMA33584": [
+  "traps",
+  "transverse part of right trapezius"
+ ],
+ "FMA33585": [
+  "traps",
+  "transverse part of left trapezius"
+ ],
+ "FMA33586": [
+  "traps",
+  "descending part of right trapezius"
+ ],
+ "FMA33587": [
+  "traps",
+  "descending part of left trapezius"
+ ],
+ "FMA13358": [
+  "back",
+  "right latissimus dorsi"
+ ],
+ "FMA13359": [
+  "back",
+  "left latissimus dorsi"
+ ],
+ "FMA32551": [
+  "back",
+  "right teres major"
+ ],
+ "FMA32552": [
+  "back",
+  "left teres major"
+ ],
+ "FMA32547": [
+  "back",
+  "right infraspinatus muscle"
+ ],
+ "FMA32548": [
+  "back",
+  "left infraspinatus muscle"
+ ],
+ "FMA32553": [
+  "back",
+  "right teres minor"
+ ],
+ "FMA32554": [
+  "back",
+  "left teres minor"
+ ],
+ "FMA22328": [
+  "glutes",
+  "right gluteus maximus"
+ ],
+ "FMA22329": [
+  "glutes",
+  "left gluteus maximus"
+ ],
+ "FMA22330": [
+  "glutes",
+  "right gluteus medius"
+ ],
+ "FMA22331": [
+  "glutes",
+  "left gluteus medius"
+ ],
+ "FMA38928": [
+  "quadriceps",
+  "right rectus femoris"
+ ],
+ "FMA38929": [
+  "quadriceps",
+  "left rectus femoris"
+ ],
+ "FMA38930": [
+  "quadriceps",
+  "right vastus lateralis"
+ ],
+ "FMA38931": [
+  "quadriceps",
+  "left vastus lateralis"
+ ],
+ "FMA38932": [
+  "quadriceps",
+  "right vastus medialis"
+ ],
+ "FMA38933": [
+  "quadriceps",
+  "left vastus medialis"
+ ],
+ "FMA22456": [
+  "adductors",
+  "right adductor longus"
+ ],
+ "FMA22457": [
+  "adductors",
+  "left adductor longus"
+ ],
+ "FMA22459": [
+  "adductors",
+  "right adductor magnus"
+ ],
+ "FMA22460": [
+  "adductors",
+  "left adductor magnus"
+ ],
+ "FMA43883": [
+  "adductors",
+  "right gracilis"
+ ],
+ "FMA43884": [
+  "adductors",
+  "left gracilis"
+ ],
+ "FMA22450": [
+  "adductors",
+  "right pectineus"
+ ],
+ "FMA22451": [
+  "adductors",
+  "left pectineus"
+ ],
+ "FMA45888": [
+  "hamstrings",
+  "long head of right biceps femoris"
+ ],
+ "FMA45889": [
+  "hamstrings",
+  "long head of left biceps femoris"
+ ],
+ "FMA45891": [
+  "hamstrings",
+  "short head of right biceps femoris"
+ ],
+ "FMA45892": [
+  "hamstrings",
+  "short head of left biceps femoris"
+ ],
+ "FMA22358": [
+  "hamstrings",
+  "right semitendinosus"
+ ],
+ "FMA22359": [
+  "hamstrings",
+  "left semitendinosus"
+ ],
+ "FMA22448": [
+  "hamstrings",
+  "right semimembranosus"
+ ],
+ "FMA22449": [
+  "hamstrings",
+  "left semimembranosus"
+ ],
+ "FMA45957": [
+  "calves",
+  "medial head of right gastrocnemius"
+ ],
+ "FMA45958": [
+  "calves",
+  "medial head of left gastrocnemius"
+ ],
+ "FMA45960": [
+  "calves",
+  "lateral head of right gastrocnemius"
+ ],
+ "FMA45961": [
+  "calves",
+  "lateral head of left gastrocnemius"
+ ],
+ "FMA22558": [
+  "calves",
+  "right soleus"
+ ],
+ "FMA22559": [
+  "calves",
+  "left soleus"
+ ],
+ "FMA13398": [
+  "none",
+  "right serratus anterior"
+ ],
+ "FMA13399": [
+  "none",
+  "left serratus anterior"
+ ],
+ "FMA13408": [
+  "none",
+  "right sternocleidomastoid"
+ ],
+ "FMA13409": [
+  "none",
+  "left sternocleidomastoid"
+ ],
+ "FMA38486": [
+  "none",
+  "right brachioradialis"
+ ],
+ "FMA38487": [
+  "none",
+  "left brachioradialis"
+ ],
+ "FMA38460": [
+  "none",
+  "right flexor carpi radialis"
+ ],
+ "FMA38461": [
+  "none",
+  "left flexor carpi radialis"
+ ],
+ "FMA38617": [
+  "none",
+  "humeral head of right flexor carpi ulnaris"
+ ],
+ "FMA38618": [
+  "none",
+  "humeral head of left flexor carpi ulnaris"
+ ],
+ "FMA38619": [
+  "none",
+  "ulnar head of right flexor carpi ulnaris"
+ ],
+ "FMA38620": [
+  "none",
+  "ulnar head of left flexor carpi ulnaris"
+ ],
+ "FMA38463": [
+  "none",
+  "right palmaris longus"
+ ],
+ "FMA38464": [
+  "none",
+  "left palmaris longus"
+ ],
+ "FMA38495": [
+  "none",
+  "right extensor carpi radialis longus"
+ ],
+ "FMA38496": [
+  "none",
+  "left extensor carpi radialis longus"
+ ],
+ "FMA38498": [
+  "none",
+  "right extensor carpi radialis brevis"
+ ],
+ "FMA38499": [
+  "none",
+  "left extensor carpi radialis brevis"
+ ],
+ "BP44": [
+  "none",
+  "humeral head of left extensor carpi ulnaris"
+ ],
+ "BP45": [
+  "none",
+  "humeral head of right extensor carpi ulnaris"
+ ],
+ "BP46": [
+  "none",
+  "ulnar head of left extensor carpi ulnaris"
+ ],
+ "BP47": [
+  "none",
+  "ulnar head of right extensor carpi ulnaris"
+ ],
+ "FMA38501": [
+  "none",
+  "right extensor digitorum"
+ ],
+ "FMA38502": [
+  "none",
+  "left extensor digitorum"
+ ],
+ "FMA38560": [
+  "none",
+  "humeral head of right pronator teres"
+ ],
+ "FMA38561": [
+  "none",
+  "humeral head of left pronator teres"
+ ],
+ "FMA38562": [
+  "none",
+  "ulnar head of right pronator teres"
+ ],
+ "FMA38563": [
+  "none",
+  "ulnar head of left pronator teres"
+ ],
+ "FMA38638": [
+  "none",
+  "humeroulnar head of right flexor digitorum superficialis"
+ ],
+ "FMA38639": [
+  "none",
+  "humeroulnar head of left flexor digitorum superficialis"
+ ],
+ "FMA38640": [
+  "none",
+  "radial head of right flexor digitorum superficialis"
+ ],
+ "FMA38641": [
+  "none",
+  "radial head of left flexor digitorum superficialis"
+ ],
+ "FMA38516": [
+  "none",
+  "right abductor pollicis longus"
+ ],
+ "FMA38517": [
+  "none",
+  "left abductor pollicis longus"
+ ],
+ "FMA38519": [
+  "none",
+  "right extensor pollicis brevis"
+ ],
+ "FMA38520": [
+  "none",
+  "left extensor pollicis brevis"
+ ],
+ "FMA37705": [
+  "none",
+  "right anconeus"
+ ],
+ "FMA37706": [
+  "none",
+  "left anconeus"
+ ],
+ "FMA22544": [
+  "none",
+  "right tibialis anterior"
+ ],
+ "FMA22545": [
+  "none",
+  "left tibialis anterior"
+ ],
+ "FMA22552": [
+  "none",
+  "right fibularis longus"
+ ],
+ "FMA22553": [
+  "none",
+  "left fibularis longus"
+ ],
+ "FMA22554": [
+  "none",
+  "right fibularis brevis"
+ ],
+ "FMA22555": [
+  "none",
+  "left fibularis brevis"
+ ],
+ "FMA22548": [
+  "none",
+  "right extensor digitorum longus"
+ ],
+ "FMA22549": [
+  "none",
+  "left extensor digitorum longus"
+ ],
+ "FMA22354": [
+  "none",
+  "right sartorius"
+ ],
+ "FMA22355": [
+  "none",
+  "left sartorius"
+ ],
+ "FMA13381": [
+  "none",
+  "right rhomboid major"
+ ],
+ "FMA13382": [
+  "none",
+  "left rhomboid major"
+ ],
+ "FMA22728": [
+  "none",
+  "right splenius capitis"
+ ],
+ "FMA22729": [
+  "none",
+  "left splenius capitis"
+ ],
+ "FMA32540": [
+  "none",
+  "right levator scapulae"
+ ],
+ "FMA32541": [
+  "none",
+  "left levator scapulae"
+ ],
+ "FMA32544": [
+  "none",
+  "right supraspinatus"
+ ],
+ "FMA32545": [
+  "none",
+  "left supraspinatus"
+ ],
+ "FMA37665": [
+  "none",
+  "right coracobrachialis"
+ ],
+ "FMA37666": [
+  "none",
+  "left coracobrachialis"
+ ],
+ "FMA22546": [
+  "none",
+  "right extensor hallucis longus"
+ ],
+ "FMA22547": [
+  "none",
+  "left extensor hallucis longus"
+ ],
+ "FMA7163": [
+  "skin",
+  "skin"
+ ]
+}

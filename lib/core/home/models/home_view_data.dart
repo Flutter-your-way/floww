@@ -1,5 +1,6 @@
 import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
+import 'package:floww/core/flow_mode/models/flow_mode_change.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
 
@@ -332,6 +333,7 @@ class HomeSnapshot {
     required this.flowScorePercent,
     required this.displayFlowScorePercent,
     required this.modeScore,
+    this.modeReason = FlowModeReason.score,
     required this.flowScoreBreakdown,
     required this.flowScoreBoosts,
     required this.recovery,
@@ -377,6 +379,7 @@ class HomeSnapshot {
   final int flowScorePercent;
   final int displayFlowScorePercent;
   final int modeScore;
+  final FlowModeReason modeReason;
   final FlowScoreBreakdown flowScoreBreakdown;
   final List<FlowScoreBoost> flowScoreBoosts;
   final RecoveryDetail recovery;

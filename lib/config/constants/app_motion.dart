@@ -90,6 +90,7 @@ class AppMotion {
   static const double waveRevealFadeWords = 4;
   static const Duration waveRevealGrow = Duration(milliseconds: 260);
   static const Curve waveRevealGrowCurve = Curves.easeOutCubic;
+  static const Duration waveChunkGap = Duration(milliseconds: 420);
 
   static const Duration waveSheetOpen = Duration(milliseconds: 620);
   static const Duration waveSheetClose = Duration(milliseconds: 340);
@@ -301,7 +302,27 @@ class AppMotion {
   static const Duration modeBaselineQuiet = Duration(milliseconds: 2500);
   static const Duration modeTransitionCooldown = Duration.zero;
   static const Duration modeTransitionWatchdog = Duration(seconds: 12);
-  static const Duration modeTransitionTotal = Duration(seconds: 3);
+  static const Duration modeCelebration = Duration(milliseconds: 1800);
+  static const Duration modeCelebrationHold = Duration(milliseconds: 1100);
+  static const Duration modeToastIn = Duration(milliseconds: 420);
+  static const Duration modeToastHold = Duration(milliseconds: 2200);
+  static const Duration modeToastOut = Duration(milliseconds: 320);
+  static const Curve modeToastInCurve = Cubic(0.16, 1, 0.3, 1);
+  static const Curve modeToastOutCurve = Curves.easeInCubic;
+
+  static const Duration onboardingReactTap = Duration(milliseconds: 380);
+  static const Duration onboardingReactSettle = Duration(milliseconds: 900);
+  static const Duration onboardingReactHold = Duration(milliseconds: 3600);
+  static const Duration onboardingOrbBob = Duration(milliseconds: 2600);
+  static const Curve onboardingOrbBobCurve = Curves.easeInOutSine;
+  static const double onboardingOrbBobRise = AppSizes.s6;
+  static const Duration onboardingOrbPop = Duration(milliseconds: 560);
+  static const double onboardingOrbPopScale = 1.18;
+  static const Duration onboardingBubbleIn = Duration(milliseconds: 520);
+  static const Duration onboardingBubbleOut = Duration(milliseconds: 280);
+  static const Curve onboardingBubbleInCurve = Cubic(0.16, 1.4, 0.3, 1);
+  static const Curve onboardingBubbleOutCurve = Curves.easeInCubic;
+  static const double onboardingBubbleScale = 0.6;
 
   static const Curve modeImmerse = Curves.easeOutCubic;
   static const Curve modeRelease = Curves.easeInOutCubic;
@@ -324,4 +345,18 @@ class AppMotion {
   static const double modeCopyRise = AppSizes.s12;
   static const double modeCopyScale = 0.94;
   static const double modeReleaseScale = 1.06;
+
+  static const Duration anatomyIntro = Duration(milliseconds: 900);
+  static const double anatomyIntroTurn = 0.9;
+  static const Duration anatomyPulse = Duration(milliseconds: 1500);
+  static const Curve anatomyPulseCurve = Curves.easeInOutSine;
+  static const Duration anatomyFocus = Duration(milliseconds: 1400);
+  static const Curve anatomyFocusCurve = Curves.easeInOutSine;
+  static const Duration anatomyTether = Duration(milliseconds: 1800);
+  static const double anatomyTurnPerPixel = 0.011;
+  static const Duration anatomyCloseUp = Duration(milliseconds: 950);
+  static const Curve anatomyCloseUpCurve = Curves.easeInOutCubic;
+  static const Duration anatomyCardSwap = Duration(milliseconds: 320);
+  static const double anatomyCardSwapScale = 0.92;
+  static const Curve sideThumbCurve = Curves.easeInOutCubic;
 }

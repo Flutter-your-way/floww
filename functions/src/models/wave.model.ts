@@ -199,12 +199,16 @@ export const waveMemoryUpdateSchema = z.object({
   forget: z.array(z.string()),
 });
 
-export const waveAnswerSchema = z.object({
-  reply: z.string(),
+export const waveModelAnswerSchema = z.object({
+  chunks: z.array(z.string()),
   card: waveCardSchema,
   injuryArea: waveMuscleSchema,
   actions: z.array(waveActionItemSchema),
   memory: waveMemoryUpdateSchema,
+});
+
+export const waveAnswerSchema = waveModelAnswerSchema.extend({
+  reply: z.string(),
 });
 
 export const waveRouteSchema = z.enum(["light", "deep"]);
@@ -262,6 +266,7 @@ export type WaveMemoryNote = z.infer<typeof waveMemoryNoteSchema>;
 export type WaveMemoryUpdate = z.infer<typeof waveMemoryUpdateSchema>;
 export type WaveSummarySection = z.infer<typeof waveSummarySectionSchema>;
 export type WaveSummaryItem = z.infer<typeof waveSummaryItemSchema>;
+export type WaveModelAnswer = z.infer<typeof waveModelAnswerSchema>;
 export type WaveAnswer = z.infer<typeof waveAnswerSchema>;
 export type WaveReply = z.infer<typeof waveReplySchema>;
 export type WaveRoute = z.infer<typeof waveRouteSchema>;

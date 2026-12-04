@@ -12,7 +12,7 @@ enum ProgramGoal {
     'muscle',
     'Muscle',
     Icons.sports_gymnastics,
-    headline: 'Muscle and size',
+    headline: 'Muscle & size',
     tagline: 'Hypertrophy training built around the basics',
   ),
   fatLoss(

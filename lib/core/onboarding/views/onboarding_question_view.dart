@@ -19,6 +19,7 @@ import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_analysis_screen.dart';
 import '../widgets/onboarding_blueprint_screen.dart';
 import '../widgets/onboarding_question_renderer.dart';
+import '../widgets/onboarding_wave_hover.dart';
 
 class OnboardingQuestionView extends StatefulWidget {
   const OnboardingQuestionView({super.key});
@@ -172,6 +173,14 @@ class _OnboardingQuestionViewState extends State<OnboardingQuestionView> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (!provider.isOnAnalysis &&
+                              !provider.isOnBlueprint) ...[
+                            ChangeNotifierProvider.value(
+                              value: provider.wave,
+                              child: const OnboardingWaveHover(),
+                            ),
+                            SizedBox(height: AppSpacing.md),
+                          ],
                           if (provider.submitError != null) ...[
                             Text(
                               provider.submitError!,

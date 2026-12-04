@@ -15,10 +15,9 @@ Stream<T> dayBoundedStream<T>(Stream<T> Function(DateTime end) build) =>
         if (cancelled) return;
         final now = DateTime.now();
         final previous = subscription;
-        subscription = build(endOfToday(now)).listen(
-          controller.addSync,
-          onError: controller.addErrorSync,
-        );
+        subscription = build(
+          endOfToday(now),
+        ).listen(controller.addSync, onError: controller.addErrorSync);
         previous?.cancel();
         rollover = Timer(AppDateUtils.untilNextDay(now), subscribe);
       }

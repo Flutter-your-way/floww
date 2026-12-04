@@ -9,6 +9,7 @@ import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_skill_slots.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 
 class CalisthenicsSessionBuilder {
   CalisthenicsSessionBuilder._();
@@ -116,7 +117,8 @@ class CalisthenicsSessionBuilder {
       )?.budgetMinutes;
       if (budget != null && addOnBudget != null) budget += addOnBudget;
       notes.add(
-        'Stacked day: ${program.name} → ${addOn.name} → one combined '
+        'Stacked day: ${CalisthenicsCopy.programName(program)} → '
+        '${CalisthenicsCopy.programName(addOn)} → one combined '
         'cooldown.',
       );
     }

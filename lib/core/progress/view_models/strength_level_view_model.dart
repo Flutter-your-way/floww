@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/progress/models/strength_view_data.dart';
@@ -10,7 +9,7 @@ import 'package:floww/core/progress/services/progress_service.dart';
 import 'package:floww/core/progress/services/strength_level_calculator.dart';
 import 'package:floww/core/progress/services/strength_service.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
-import 'package:floww/core/recovery/services/muscle_map_data.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
 
@@ -98,10 +97,7 @@ class StrengthLevelViewModel extends ChangeNotifier {
     for (final summary in _summaries) _viewOf(summary),
   ];
 
-  MuscleMapTemplate? muscleMapOf(MuscleGroup group) =>
-      _muscleMapService.templateOf(group.primarySide);
-
-  Rect? muscleFocusOf(MuscleGroup group) => MuscleMapData.focusOf(group);
+  AnatomyMesh? get muscleMap => _muscleMapService.mesh;
 
   Future<void> _loadMuscleMap() async {
     try {

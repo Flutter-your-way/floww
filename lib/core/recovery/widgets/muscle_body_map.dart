@@ -1,115 +1,84 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
+import 'package:floww/core/recovery/models/muscle_body_side.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_item.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
-import 'package:floww/core/recovery/services/muscle_map_service.dart';
+import 'package:floww/core/recovery/widgets/anatomy/anatomy_figure.dart';
 import 'package:floww/core/recovery/widgets/muscle_recovery_tooltip.dart';
 import 'package:floww/core/recovery/widgets/muscle_status_palette.dart';
 
 class MuscleBodyMap extends StatelessWidget {
   const MuscleBodyMap({
     super.key,
-    required this.template,
-    required this.viewBox,
+    required this.mesh,
     required this.statuses,
-    required this.onTapAt,
+    required this.side,
+    required this.onSelect,
+    required this.onSideChanged,
     this.selected,
-    this.selectionAnchor = Offset.zero,
   });
 
-  final MuscleMapTemplate template;
-  final Size viewBox;
+  final AnatomyMesh mesh;
   final Map<MuscleGroup, MuscleRecoveryStatus> statuses;
-  final ValueChanged<Offset> onTapAt;
+  final MuscleBodySide side;
+  final ValueChanged<MuscleGroup> onSelect;
+  final ValueChanged<MuscleBodySide> onSideChanged;
   final MuscleRecoveryItem? selected;
-  final Offset selectionAnchor;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final svg = template.paint({
-      for (final entry in statuses.entries)
-        entry.key: entry.value.mapColor(colors),
-    });
     final selected = this.selected;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scale = math.min(
-          constraints.maxWidth / viewBox.width,
-          constraints.maxHeight / viewBox.height,
-        );
-        final figureSize = Size(viewBox.width * scale, viewBox.height * scale);
-
-        return Center(
-          child: SizedBox.fromSize(
-            size: figureSize,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) =>
-                        onTapAt(details.localPosition / scale),
-                    child: SvgPicture.string(svg, fit: BoxFit.fill),
-                  ),
-                ),
-                if (selected != null)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomSingleChildLayout(
-                        delegate: _AnchoredTooltipLayout(
-                          anchor: selectionAnchor * scale,
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: AppMotion.expand,
-                          switchInCurve: AppMotion.expandCurve,
-                          child: MuscleRecoveryTooltip(
-                            key: ValueKey(selected.group),
-                            item: selected,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
+    return AnatomyFigure(
+      mesh: mesh,
+      palette: {
+        for (final entry in statuses.entries)
+          entry.key: entry.value.mapColor(colors),
       },
+      side: side,
+      interaction: AnatomyInteraction.free,
+      selected: selected?.group,
+      onSelect: onSelect,
+      onSideChanged: onSideChanged,
+      glow: true,
+      intro: true,
+      labelColor: selected?.status.highlightColor(colors),
+      label: selected == null
+          ? null
+          : _TooltipPop(
+              key: ValueKey(selected.group),
+              child: MuscleRecoveryTooltip(item: selected),
+            ),
     );
   }
 }
 
-class _AnchoredTooltipLayout extends SingleChildLayoutDelegate {
-  const _AnchoredTooltipLayout({required this.anchor});
+class _TooltipPop extends StatelessWidget {
+  const _TooltipPop({super.key, required this.child});
 
-  static const double _edgeInset = AppSpacing.md;
-
-  final Offset anchor;
+  final Widget child;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints.loose(constraints.biggest);
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final maxX = math.max(_edgeInset, size.width - childSize.width);
-    final maxY = math.max(_edgeInset, size.height - childSize.height);
-    return Offset(
-      (anchor.dx - childSize.width / 2).clamp(_edgeInset, maxX),
-      (anchor.dy - childSize.height / 2).clamp(_edgeInset, maxY),
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: AppMotion.expand,
+      curve: AppMotion.expandCurve,
+      child: child,
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.scale(
+          scale:
+              AppMotion.tooltipStartScale +
+              (1 - AppMotion.tooltipStartScale) * progress,
+          child: child,
+        ),
+      ),
     );
   }
-
-  @override
-  bool shouldRelayout(_AnchoredTooltipLayout oldDelegate) =>
-      oldDelegate.anchor != anchor;
 }

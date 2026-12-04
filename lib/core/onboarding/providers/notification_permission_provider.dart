@@ -37,8 +37,8 @@ class NotificationPermissionProvider extends ChangeNotifier {
   String get title => 'Stay in the flow';
 
   String get subtitle =>
-      'Workout reminders, rest timers and the odd check-in from WAVE. '
-      'Nothing else.';
+      "Let me nudge you when it's time to train, when rest is up, and "
+      'the odd check-in from me. Nothing else, promise.';
 
   String get primaryLabel => hasAnswered ? 'Continue' : 'Allow notifications';
 
@@ -51,13 +51,14 @@ class NotificationPermissionProvider extends ChangeNotifier {
 
   List<NotificationPreview> get previews => const [
     NotificationPreview(
-      title: 'Time to train',
-      body: 'Upper Body is ready. 45 minutes, you have got this.',
+      title: 'WAVE',
+      body:
+          "Hey, Upper Body's ready when you are. 45 minutes, you've got this.",
       timeLabel: 'now',
     ),
     NotificationPreview(
-      title: 'Rest is over',
-      body: 'Set 3 of Bench Press. Go.',
+      title: "Rest's over, let's go!",
+      body: 'Up next: Bench Press · Set 3',
       timeLabel: '2m ago',
     ),
   ];

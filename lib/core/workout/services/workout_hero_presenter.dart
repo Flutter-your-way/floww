@@ -3,11 +3,13 @@ import 'package:floww/core/calisthenics/data/calisthenics_images_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/models/cal_skill.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/workout/models/program_artwork.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/workout_hero_card.dart';
+import 'package:floww/core/workout/services/workout_extras_data.dart';
 
 class WorkoutHeroPresenter {
   WorkoutHeroPresenter._();
@@ -17,11 +19,6 @@ class WorkoutHeroPresenter {
   static const String skillRailId = 'skills';
   static const String challengeRailId = 'challenges';
   static const String programRailId = 'programs';
-
-  static const Map<String, String> _unlockTitles = {
-    'UB-02': 'Unlock Your First Push-up',
-    'UB-03': 'Unlock Your First Pull-up',
-  };
 
   static const List<ProgramLevel> _gymLevels = [
     ProgramLevel.allLevels,
@@ -45,7 +42,11 @@ class WorkoutHeroPresenter {
     required ProgramLevel? gymLevel,
     required bool isUnlocked,
   }) {
-    final challengeRail = _challengeRail(challenges, doneChallengeIds);
+    final challengeRail = _challengeRail(
+      discipline,
+      challenges,
+      doneChallengeIds,
+    );
     final rails = switch (discipline) {
       WorkoutDiscipline.calisthenics => [
         _calLevelRail(programs, calLevel),
@@ -62,12 +63,6 @@ class WorkoutHeroPresenter {
         if (rail != null && rail.cards.isNotEmpty) rail,
     ];
   }
-
-  static String levelNameOf(CalLevel level) =>
-      level.title.replaceAll(' → ', ' to ');
-
-  static String calProgramNameOf(CalProgram program) =>
-      _unlockTitles[program.id] ?? program.name;
 
   static String difficultyOf(int bolts) => switch (bolts) {
     <= 1 => 'Easy',
@@ -117,10 +112,12 @@ class WorkoutHeroPresenter {
             WorkoutHeroCardItem(
               id: CalisthenicsLibrary.startProgramOf(level).courseId,
               target: WorkoutHeroTarget.program,
-              title: levelNameOf(level),
+              title: CalisthenicsCopy.levelName(level),
               eyebrow: 'Level ${level.order}',
               bolts: _boltsOfCalLevel(level),
-              subtitle: CalisthenicsLibrary.startProgramOf(level).name,
+              subtitle: CalisthenicsCopy.programName(
+                CalisthenicsLibrary.startProgramOf(level),
+              ),
               metaLabel: _calMetaOf(CalisthenicsLibrary.startProgramOf(level)),
               imageUrl: ProgramArtwork.ofCalLevel(level),
               badgeLabel: level == current ? 'Your level' : null,
@@ -156,7 +153,7 @@ class WorkoutHeroPresenter {
             WorkoutHeroCardItem(
               id: program.courseId,
               target: WorkoutHeroTarget.program,
-              title: calProgramNameOf(program),
+              title: CalisthenicsCopy.programName(program),
               eyebrow: 'Easy',
               bolts: 1,
               subtitle: program.goal,
@@ -291,29 +288,49 @@ class WorkoutHeroPresenter {
   }
 
   static WorkoutHeroRailItem _challengeRail(
+    WorkoutDiscipline discipline,
     List<WorkoutProgramEntity> challenges,
     Set<String> doneIds,
   ) {
+    final isCalisthenics = discipline == WorkoutDiscipline.calisthenics;
     return WorkoutHeroRailItem(
       id: challengeRailId,
       title: 'Challenges',
-      subtitle:
-          'Quick sessions open to everyone. Each one adds Flow Score and '
-          'keeps your streak going.',
+      subtitle: isCalisthenics
+          ? 'Quick progressions. Start at the step you can do cleanly, then '
+                'move up. Each one adds Flow Score.'
+          : 'Quick sessions open to everyone. Each one adds Flow Score and '
+                'keeps your streak going.',
       style: WorkoutHeroRailStyle.wide,
       cards: [
         for (final program in challenges)
-          WorkoutHeroCardItem(
-            id: program.id,
-            target: WorkoutHeroTarget.program,
-            title: program.name,
-            eyebrow: '${program.averageMinutes} min',
-            subtitle: program.days.isEmpty ? null : program.days.first.focus,
-            imageUrl: ProgramArtwork.of(program),
-            badgeLabel: doneIds.contains(program.id) ? 'Done' : 'Flow Score',
-            isDone: doneIds.contains(program.id),
-          ),
+          if (WorkoutExtrasData.isCalisthenics(program) == isCalisthenics)
+            _challengeCardOf(program, doneIds.contains(program.id)),
       ],
+    );
+  }
+
+  static WorkoutHeroCardItem _challengeCardOf(
+    WorkoutProgramEntity program,
+    bool isDone,
+  ) {
+    final steps = program.days.length;
+    return WorkoutHeroCardItem(
+      id: program.id,
+      target: WorkoutHeroTarget.program,
+      title: program.name,
+      eyebrow: '${program.averageMinutes} min',
+      subtitle: steps > 1
+          ? program.description
+          : program.days.isEmpty
+          ? null
+          : program.days.first.focus,
+      metaLabel: steps > 1 ? '$steps steps' : null,
+      imageUrl: steps > 1
+          ? ProgramArtwork.ofChallenge(program)
+          : ProgramArtwork.of(program),
+      badgeLabel: isDone ? 'Done' : 'Flow Score',
+      isDone: isDone,
     );
   }
 }

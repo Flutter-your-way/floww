@@ -1,6 +1,7 @@
 import 'package:floww/core/calisthenics/data/generated/cal_reference_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/models/cal_reference.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 
@@ -41,6 +42,10 @@ class CalisthenicsPathways {
   static const int repeatWeeks = 4;
 
   static const List<String> _ladder = ['BG-01', 'BI-01', 'IA-01', 'AD-01'];
+
+  static String _nameOf(String id) => CalisthenicsCopy.programNameOf(id) ?? id;
+
+  static String _withAddOn(String id) => '${_nameOf(id)} + ${_nameOf(addOn)}';
 
   static CalPathwayStep? stepOf(String code) {
     for (final step in CalReferenceData.pathway) {
@@ -92,7 +97,7 @@ class CalisthenicsPathways {
       return CalPathwayDecision(
         step: '${program.level.code}→${next.level.code}',
         programId: next.id,
-        title: 'Move up to ${next.name}',
+        title: 'Move up to ${_nameOf(next.id)}',
         message:
             'You passed the level test for '
                     '${CalisthenicsLibrary.targetNameOf(program.level) ?? next.level.standing}. '
@@ -153,7 +158,7 @@ class CalisthenicsPathways {
         step: '2d',
         programId: pull,
         addOnId: addOn,
-        title: 'Next: UB-03 First Pull-Up + UB-04',
+        title: 'Next: ${_withAddOn(pull)}',
         message: step?.next ?? '',
       );
     }
@@ -162,7 +167,7 @@ class CalisthenicsPathways {
       return CalPathwayDecision(
         step: step,
         programId: 'BG-01',
-        title: 'Move up to BG-01 · Beginner Strength Builder',
+        title: 'Move up to ${_nameOf('BG-01')}',
         message: 'All four Beginner gates passed.',
         movesUp: true,
       );
@@ -174,7 +179,7 @@ class CalisthenicsPathways {
         programId: push,
         addOnId: addOn,
         queuedProgramId: pull,
-        title: 'UB-02 + UB-04, then UB-03 + UB-04',
+        title: '${_withAddOn(push)}, then ${_nameOf(pull)}',
         message: step?.layout ?? '',
       );
     }
@@ -184,7 +189,7 @@ class CalisthenicsPathways {
         step: '2b',
         programId: push,
         addOnId: addOn,
-        title: 'UB-02 From Plank to 10 Push-ups + UB-04',
+        title: _withAddOn(push),
         message: step?.layout ?? '',
       );
     }
@@ -194,7 +199,7 @@ class CalisthenicsPathways {
         step: '2c',
         programId: pull,
         addOnId: addOn,
-        title: 'UB-03 First Pull-Up + UB-04',
+        title: _withAddOn(pull),
         message: step?.layout ?? '',
       );
     }
@@ -202,7 +207,7 @@ class CalisthenicsPathways {
     return CalPathwayDecision(
       step: '2e',
       programId: foundation,
-      title: 'Repeat UB-01 weeks $foundationRepeatWeek–8',
+      title: 'Repeat ${_nameOf(foundation)} weeks $foundationRepeatWeek–8',
       message: step?.layout ?? '',
       startWeek: foundationRepeatWeek,
     );

@@ -12,11 +12,13 @@ class NutrientInputGrid extends StatelessWidget {
     required this.inputs,
     required this.onChanged,
     this.highlighted = false,
+    this.autofocus,
   });
 
   final List<NutrientInput> inputs;
   final void Function(FoodNutrient nutrient, String value) onChanged;
   final bool highlighted;
+  final FoodNutrient? autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,7 @@ class NutrientInputGrid extends StatelessWidget {
     key: ValueKey(input.nutrient),
     input: input,
     highlighted: highlighted,
+    autofocus: input.nutrient == autofocus,
     onChanged: (value) => onChanged(input.nutrient, value),
   );
 }
@@ -54,11 +57,13 @@ class _NutrientInputTile extends StatefulWidget {
     required this.input,
     required this.highlighted,
     required this.onChanged,
+    this.autofocus = false,
   });
 
   final NutrientInput input;
   final bool highlighted;
   final ValueChanged<String> onChanged;
+  final bool autofocus;
 
   @override
   State<_NutrientInputTile> createState() => _NutrientInputTileState();
@@ -132,6 +137,7 @@ class _NutrientInputTileState extends State<_NutrientInputTile> {
                   child: TextFormField(
                     initialValue: widget.input.text,
                     focusNode: _focusNode,
+                    autofocus: widget.autofocus,
                     onChanged: widget.onChanged,
                     onTapOutside: (_) => _focusNode.unfocus(),
                     keyboardType: const TextInputType.numberWithOptions(

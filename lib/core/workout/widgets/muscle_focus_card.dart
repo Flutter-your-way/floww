@@ -5,8 +5,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
-import 'package:floww/core/recovery/services/muscle_map_service.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/services/muscle_targeting.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/muscle_activation_row.dart';
@@ -18,13 +17,13 @@ class MuscleFocusCard extends StatelessWidget {
     super.key,
     required this.muscles,
     required this.targets,
-    required this.templateOf,
+    required this.mesh,
     this.onViewAnatomy,
   });
 
   final List<MuscleFocusEntry> muscles;
   final MuscleTargets targets;
-  final MuscleMapTemplate? Function(MuscleBodySide side) templateOf;
+  final AnatomyMesh? mesh;
   final VoidCallback? onViewAnatomy;
 
   @override
@@ -50,7 +49,7 @@ class MuscleFocusCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              MuscleFigures(targets: targets, templateOf: templateOf),
+              MuscleFigures(targets: targets, mesh: mesh),
               SizedBox(width: AppSpacing.xl),
               Expanded(
                 child: Column(

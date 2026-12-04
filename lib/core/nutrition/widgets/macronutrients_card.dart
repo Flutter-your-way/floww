@@ -11,51 +11,64 @@ import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/macro_emoji.dart';
 
 class MacronutrientsCard extends StatelessWidget {
-  const MacronutrientsCard({super.key, required this.items, this.onLearnMore});
+  const MacronutrientsCard({
+    super.key,
+    required this.items,
+    this.onLearnMore,
+    this.onQuickLog,
+  });
 
   final List<MacroProgressItem> items;
   final VoidCallback? onLearnMore;
+  final void Function(MacroProgressItem item)? onQuickLog;
 
   static const _columns = 3;
 
   @override
   Widget build(BuildContext context) {
-    return PressScale(
-      haptic: true,
-      onTap: onLearnMore,
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CardHeader(
-              title: 'Macronutrients',
-              trailing: Text(
-                'Learn More',
-                style: context.textTheme.labelMedium?.copyWith(
-                  color: context.colors.primary,
-                  decoration: TextDecoration.underline,
-                  decorationColor: context.colors.primary,
-                ),
+    final onQuickLog = this.onQuickLog;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardHeader(
+            title: 'Macronutrients',
+            onTap: onLearnMore,
+            trailing: Text(
+              'Learn More',
+              style: context.textTheme.labelMedium?.copyWith(
+                color: context.colors.primary,
+                decoration: TextDecoration.underline,
+                decorationColor: context.colors.primary,
               ),
             ),
-            SizedBox(height: AppSpacing.xl),
-            for (var row = 0; row < items.length; row += _columns) ...[
-              if (row > 0) SizedBox(height: AppSpacing.xl),
-              Row(
-                children: [
-                  for (
-                    var i = row;
-                    i < row + _columns && i < items.length;
-                    i++
-                  ) ...[
-                    if (i > row) SizedBox(width: AppSpacing.lg),
-                    Expanded(child: _MacroColumn(item: items[i])),
-                  ],
+          ),
+          SizedBox(height: AppSpacing.xl),
+          for (var row = 0; row < items.length; row += _columns) ...[
+            if (row > 0) SizedBox(height: AppSpacing.xl),
+            Row(
+              children: [
+                for (
+                  var i = row;
+                  i < row + _columns && i < items.length;
+                  i++
+                ) ...[
+                  if (i > row) SizedBox(width: AppSpacing.lg),
+                  Expanded(
+                    child: PressScale(
+                      haptic: true,
+                      onTap: onQuickLog == null
+                          ? onLearnMore
+                          : () => onQuickLog(items[i]),
+                      child: _MacroColumn(item: items[i]),
+                    ),
+                  ),
                 ],
-              ),
-            ],
+              ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

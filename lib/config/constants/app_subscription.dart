@@ -17,6 +17,7 @@ class AppSubscription {
   );
   static const String revenueCatGoogleKey = String.fromEnvironment(
     'REVENUECAT_GOOGLE_KEY',
+    defaultValue: 'goog_PNAnZjuTFtWgXYPUpxwYzoSlEag',
   );
 
   static const String appleManageUrl =
@@ -26,8 +27,10 @@ class AppSubscription {
 
   static const String termsUrl = String.fromEnvironment(
     'TERMS_URL',
-    defaultValue:
-        'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+    defaultValue: 'https://www.usefloww.app/terms',
   );
-  static const String privacyUrl = String.fromEnvironment('PRIVACY_POLICY_URL');
+  static const String privacyUrl = String.fromEnvironment(
+    'PRIVACY_POLICY_URL',
+    defaultValue: 'https://www.usefloww.app/privacy',
+  );
 }

@@ -142,6 +142,12 @@ class SettingsService {
       subtitle: 'How we use and protect your data',
     ),
     PrivacyLinkItem(
+      id: 'terms_of_use',
+      icon: Icons.description_outlined,
+      title: 'Terms of Use',
+      subtitle: 'The terms for using Floww',
+    ),
+    PrivacyLinkItem(
       id: 'data_sharing',
       icon: Icons.language_rounded,
       title: 'Data Sharing',

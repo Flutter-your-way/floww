@@ -108,7 +108,9 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
   String get placementLevel => _placed.standing;
 
   String get placementProgram {
-    return CalisthenicsPlacement.programFor(_placed).name;
+    return CalisthenicsCopy.programName(
+      CalisthenicsPlacement.programFor(_placed),
+    );
   }
 
   List<String> get gateRules => [
@@ -477,7 +479,7 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
                 CalProgramCardItem(
                   id: item.id,
                   courseId: item.courseId,
-                  title: item.name,
+                  title: CalisthenicsCopy.programName(item),
                   tagline: CalisthenicsCopy.readable(item.tagline),
                   meta:
                       '${item.weeks} wk · ${item.sessionsPerWeek}×/wk · '

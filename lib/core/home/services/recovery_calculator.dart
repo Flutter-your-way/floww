@@ -31,7 +31,9 @@ class RecoveryCalculator {
     double? stepsTarget,
   }) {
     final today = _logFor(history, date);
-    if (today == null || !today.hasData) return RecoveryDetail.empty;
+    if (today == null || !hasRecoverySignal(today)) {
+      return RecoveryDetail.empty;
+    }
 
     final baseline = _baselineOf(history, date);
     final metrics = <RecoveryMetric>[];
@@ -62,6 +64,9 @@ class RecoveryCalculator {
       metrics: metrics,
     );
   }
+
+  static bool hasRecoverySignal(HealthDayLog log) =>
+      log.sleepMinutes > 0 || (log.hrvMs ?? 0) > 0;
 
   static String levelOf(int percent) {
     if (percent >= highFloor) return 'High';

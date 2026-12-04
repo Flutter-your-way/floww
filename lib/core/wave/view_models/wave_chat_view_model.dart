@@ -20,7 +20,7 @@ import 'package:floww/core/wave/models/wave_rating.dart';
 import 'package:floww/core/wave/models/wave_rejected_action.dart';
 import 'package:floww/core/wave/models/wave_quick_action.dart';
 import 'package:floww/core/wave/models/wave_reply.dart';
-import 'package:floww/core/wave/models/wave_reveal.dart';
+import 'package:floww/config/utils/text/wave_reveal.dart';
 import 'package:floww/core/wave/models/wave_thinking.dart';
 import 'package:floww/core/wave/models/wave_transcript_entry.dart';
 import 'package:floww/core/wave/models/wave_undo.dart';
@@ -867,7 +867,8 @@ class WaveChatViewModel extends ChangeNotifier {
     final reveal = _reveals[id];
     if (reveal == null) return Future.value();
     return reveal.future.timeout(
-      WaveReveal.durationFor(text) + AppMotion.waveRevealGrace,
+      WaveReveal.durationForChunks(WaveReveal.chunksOf(text)) +
+          AppMotion.waveRevealGrace,
       onTimeout: () => completeReveal(id),
     );
   }
@@ -893,6 +894,7 @@ class WaveChatViewModel extends ChangeNotifier {
       id: entry.id,
       timestamp: entry.createdAt,
       text: entry.text ?? '',
+      chunks: WaveReveal.chunksOf(entry.text ?? ''),
     ),
     WaveMessageKind.dailyBrief => WaveDailyBriefMessage(
       id: entry.id,

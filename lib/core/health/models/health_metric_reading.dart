@@ -9,6 +9,20 @@ class HealthSample {
   final DateTime at;
 }
 
+class HealthDayRange {
+  const HealthDayRange({
+    required this.value,
+    required this.at,
+    this.low,
+    this.high,
+  });
+
+  final double value;
+  final DateTime at;
+  final double? low;
+  final double? high;
+}
+
 class HealthMetricReading {
   const HealthMetricReading({
     required this.value,
@@ -46,6 +60,24 @@ class HealthMetricReading {
     for (final sample in history)
       if (!sample.at.isBefore(from)) sample,
   ];
+
+  static HealthMetricReading? ofDays(List<HealthDayRange> days) {
+    if (days.isEmpty) return null;
+    final sorted = [...days]..sort((a, b) => a.at.compareTo(b.at));
+    final latest = sorted.last;
+    final previous = sorted.length > 1 ? sorted[sorted.length - 2] : null;
+    return HealthMetricReading(
+      value: latest.value,
+      at: latest.at,
+      previous: previous?.value,
+      low: latest.low,
+      high: latest.high,
+      history: [
+        for (final day in sorted)
+          HealthSample(value: day.value, at: AppDateUtils.dateOnly(day.at)),
+      ],
+    );
+  }
 
   static HealthMetricReading? latestOf(List<HealthSample> samples) {
     if (samples.isEmpty) return null;

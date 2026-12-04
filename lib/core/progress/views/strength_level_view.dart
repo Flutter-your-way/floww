@@ -68,8 +68,7 @@ class StrengthLevelView extends StatelessWidget {
             SizedBox(height: AppSpacing.xl),
             StrengthMuscleCard(
               muscle: muscle,
-              muscleMap: viewModel.muscleMapOf(muscle.group),
-              muscleFocus: viewModel.muscleFocusOf(muscle.group),
+              muscleMap: viewModel.muscleMap,
               emptyValueLabel: viewModel.emptyValueLabel,
               addLabel: viewModel.addLabel,
               logAgainLabel: viewModel.logAgainLabel,

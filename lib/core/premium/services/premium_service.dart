@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:floww/config/constants/app_api.dart';
 import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/services/app_api_client.dart';
+import 'package:floww/config/utils/streams/switch_map.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/models/store_offer.dart';
 import 'package:floww/core/premium/services/store_purchase_service.dart';
@@ -133,7 +134,7 @@ class PremiumService {
   PremiumPlan planFor(SubscriptionTerm term) => catalog.planFor(term);
 
   Stream<SubscriptionEntity?> watchSubscription() =>
-      _auth.authStateChanges().asyncExpand((user) {
+      _auth.authStateChanges().switchMap((user) {
         if (user == null) return Stream.value(null);
         return _userDoc(
           user.uid,

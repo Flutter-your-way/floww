@@ -73,7 +73,7 @@ class CalisthenicsLibraryPresenter {
     final secondary = CalisthenicsLibrary.skill(profile.activeSecondary)?.name;
     final period = CalisthenicsLibrary.periodWeekOf(program.id, week);
     return CalLibraryOverview(
-      programTitle: program.name,
+      programTitle: CalisthenicsCopy.programName(program),
       programSubtitle:
           '${CalisthenicsCopy.levelName(program.level)} · ${program.weeks} weeks · '
           '${program.sessionsPerWeek} days/wk · ${program.sessionLength}',

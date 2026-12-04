@@ -58,7 +58,10 @@ class PrivacyDataView extends StatelessWidget {
             SizedBox(height: AppSpacing.xl2),
             PrivacyLinksCard(
               links: viewModel.links,
-              onLinkTap: (link) => HapticManager.light(),
+              onLinkTap: (link) {
+                HapticManager.light();
+                viewModel.openLink(link);
+              },
             ),
             SizedBox(height: AppSpacing.xl2),
             DangerZoneCard(

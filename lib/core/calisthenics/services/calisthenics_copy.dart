@@ -1,4 +1,5 @@
 import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 
 class CalisthenicsCopy {
@@ -20,8 +21,21 @@ class CalisthenicsCopy {
   static final RegExp _entryGate = RegExp(r'\b[Ee]ntry gate(s)?\b');
   static final RegExp _gate = RegExp(r'\bgate(s)?\b');
 
+  static const Map<String, String> _programNames = {
+    'UB-02': 'Unlock Your First Push-up',
+    'UB-03': 'Unlock Your First Pull-up',
+  };
+
   static String levelName(CalLevel level) =>
       level.title.replaceAll(' → ', ' to ');
+
+  static String programName(CalProgram program) =>
+      _programNames[program.id] ?? program.name;
+
+  static String? programNameOf(String? id) {
+    final program = CalisthenicsLibrary.program(id);
+    return program == null ? null : programName(program);
+  }
 
   static String readable(String text) {
     if (text.isEmpty) return text;
@@ -38,9 +52,16 @@ class CalisthenicsCopy {
       _exercise,
       (match) => CalisthenicsLibrary.exercise(match[0]!)?.name ?? match[0]!,
     );
+    if (_program.hasMatch(result)) {
+      for (final program in CalisthenicsLibrary.programs) {
+        result = result
+            .replaceAll('${program.id} · ${program.name}', program.id)
+            .replaceAll('${program.id} ${program.name}', program.id);
+      }
+    }
     result = result.replaceAllMapped(
       _program,
-      (match) => CalisthenicsLibrary.program(match[0])?.name ?? match[0]!,
+      (match) => programNameOf(match[0]) ?? match[0]!,
     );
     result = result.replaceAllMapped(_screen, (match) {
       final screen = CalisthenicsLibrary.screen(match[0]!);

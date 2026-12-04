@@ -1,6 +1,7 @@
 class AppImages {
   static const String _iconsBase = 'assets/icons';
   static const String _imagesBase = 'assets/images';
+  static const String _modelsBase = 'assets/models';
 
   static const String ofb = '$_iconsBase/floww-orb.png';
   static const String restoreOrb = '$_iconsBase/restore_orb.png';
@@ -67,9 +68,9 @@ class AppImages {
   static const String restoreMain = '$_imagesBase/restore_main.png';
   static const String restoreInner = '$_imagesBase/restore_inner.png';
 
-  // Muscle Image
-  static const String muscleFront = '$_imagesBase/muscle_front.svg';
-  static const String muscleBack = '$_imagesBase/muscle_back.svg';
+  // Anatomy Model
+  static const String anatomyModel = '$_modelsBase/anatomy.bin';
+  static const String anatomyAttribution = '$_modelsBase/ATTRIBUTION.txt';
 
   // Exercise Photos
   static const String _photoBase = 'https://images.unsplash.com/photo-';

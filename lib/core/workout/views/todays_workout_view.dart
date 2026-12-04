@@ -142,7 +142,7 @@ class TodaysWorkoutView extends StatelessWidget {
                   if (!workout.muscles.targets.isEmpty) ...[
                     MuscleTargetsCard(
                       item: workout.muscles,
-                      templateOf: viewModel.muscleMapOf,
+                      mesh: viewModel.muscleMap,
                     ),
                     SizedBox(height: AppSpacing.lg),
                   ],

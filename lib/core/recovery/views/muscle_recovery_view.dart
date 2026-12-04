@@ -6,6 +6,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/backgrounds/app_background.dart';
+import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/core/recovery/view_models/muscle_recovery_view_model.dart';
@@ -21,7 +22,7 @@ class MuscleRecoveryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<MuscleRecoveryViewModel>();
-    final template = viewModel.template;
+    final mesh = viewModel.mesh;
     final horizontalPadding = context.sizes.screenHorizontalPadding;
 
     return Scaffold(
@@ -43,15 +44,18 @@ class MuscleRecoveryView extends StatelessWidget {
                 moreIcon: Icons.format_list_bulleted_rounded,
               ),
               Expanded(
-                child: template == null
+                child: mesh == null
                     ? const AppSectionLoader()
                     : MuscleBodyMap(
-                        template: template,
-                        viewBox: viewModel.viewBox,
+                        mesh: mesh,
                         statuses: viewModel.statuses,
+                        side: viewModel.side,
                         selected: viewModel.selected,
-                        selectionAnchor: viewModel.selectionAnchor,
-                        onTapAt: viewModel.selectAt,
+                        onSelect: (group) {
+                          HapticManager.light();
+                          viewModel.selectGroup(group);
+                        },
+                        onSideChanged: viewModel.faceSide,
                       ),
               ),
               SizedBox(height: AppSpacing.xl2),

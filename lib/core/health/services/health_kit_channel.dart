@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'package:floww/core/health/models/health_metric_reading.dart';
 
-enum HealthKitMetric { vo2Max, heartRateRecovery }
+enum HealthKitMetric { vo2Max, heartRateRecovery, heartRate }
 
 class HealthKitChannel {
   const HealthKitChannel();
@@ -13,6 +13,7 @@ class HealthKitChannel {
   static const MethodChannel _channel = MethodChannel('floww/health_kit');
   static const String _authorizeMethod = 'requestAuthorization';
   static const String _samplesMethod = 'samples';
+  static const String _dailyRangesMethod = 'dailyRanges';
 
   Future<bool> requestAuthorization() async {
     if (!Platform.isIOS) return false;
@@ -52,6 +53,38 @@ class HealthKitChannel {
       return const [];
     } on PlatformException catch (e, stackTrace) {
       debugPrint('health kit samples failed: $e\n$stackTrace');
+      return const [];
+    }
+  }
+
+  Future<List<HealthDayRange>> dailyRanges(
+    HealthKitMetric metric,
+    DateTime from,
+    DateTime to,
+  ) async {
+    if (!Platform.isIOS) return const [];
+    try {
+      final raw = await _channel.invokeListMethod<Map>(_dailyRangesMethod, {
+        'type': metric.name,
+        'from': from.millisecondsSinceEpoch,
+        'to': to.millisecondsSinceEpoch,
+      });
+      return [
+        for (final entry in raw ?? const <Map>[])
+          if (entry['value'] is num && entry['date'] is num)
+            HealthDayRange(
+              value: (entry['value'] as num).toDouble(),
+              low: (entry['low'] as num?)?.toDouble(),
+              high: (entry['high'] as num?)?.toDouble(),
+              at: DateTime.fromMillisecondsSinceEpoch(
+                (entry['date'] as num).toInt(),
+              ),
+            ),
+      ];
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException catch (e, stackTrace) {
+      debugPrint('health kit daily ranges failed: $e\n$stackTrace');
       return const [];
     }
   }

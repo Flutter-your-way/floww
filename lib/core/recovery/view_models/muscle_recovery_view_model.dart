@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/models/muscle_body_side.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
-import 'package:floww/core/recovery/models/muscle_hit_region.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_item.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
 import 'package:floww/core/recovery/services/muscle_map_data.dart';
@@ -31,7 +30,6 @@ class MuscleRecoveryViewModel extends ChangeNotifier {
 
   MuscleBodySide _side = MuscleBodySide.front;
   MuscleGroup? _selectedGroup;
-  Offset _selectionAnchor = Offset.zero;
   MuscleRecoveryStatus? _filter;
 
   bool get isReady => _mapLoaded && _hasSnapshot;
@@ -42,16 +40,9 @@ class MuscleRecoveryViewModel extends ChangeNotifier {
 
   MuscleRecoveryStatus? get filter => _filter;
 
-  Offset get selectionAnchor => _selectionAnchor;
-
   MuscleRecoveryItem? get selected => _itemsByGroup[_selectedGroup];
 
-  Size get viewBox => MuscleMapData.viewBoxes[_side]!;
-
-  MuscleMapTemplate? get template => templateOf(_side);
-
-  MuscleMapTemplate? templateOf(MuscleBodySide side) =>
-      _mapService.templateOf(side);
+  AnatomyMesh? get mesh => _mapService.mesh;
 
   Map<MuscleGroup, MuscleRecoveryStatus> get statuses => {
     for (final item in _items) item.group: item.status,
@@ -96,11 +87,15 @@ class MuscleRecoveryViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void selectAt(Offset point) {
-    final region = _regionAt(point);
-    if (region == null) return;
-    _selectedGroup = region.group;
-    _selectionAnchor = point;
+  void faceSide(MuscleBodySide side) {
+    if (_side == side) return;
+    _side = side;
+    notifyListeners();
+  }
+
+  void selectGroup(MuscleGroup group) {
+    if (_selectedGroup == group) return;
+    _selectedGroup = group;
     notifyListeners();
   }
 
@@ -110,32 +105,14 @@ class MuscleRecoveryViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  MuscleHitRegion? _regionAt(Offset point) {
-    for (final region in MuscleMapData.hitRegions[_side]!) {
-      if (region.bounds.contains(point)) return region;
-    }
-    return null;
-  }
-
   void _selectDefault() {
-    final regions = MuscleMapData.hitRegions[_side]!;
-    MuscleGroup? weakest;
-    Rect? bounds;
-    for (final region in regions) {
-      final item = _itemsByGroup[region.group];
+    MuscleRecoveryItem? weakest;
+    for (final group in MuscleMapData.visibleGroups[_side]!) {
+      final item = _itemsByGroup[group];
       if (item == null) continue;
-      final current = _itemsByGroup[weakest];
-      if (current == null || item.percent < current.percent) {
-        weakest = region.group;
-        bounds = region.bounds;
-      } else if (region.group == weakest) {
-        bounds = bounds!.expandToInclude(region.bounds);
-      }
+      if (weakest == null || item.percent < weakest.percent) weakest = item;
     }
-    _selectedGroup = weakest;
-    _selectionAnchor = bounds == null
-        ? Offset.zero
-        : Offset(viewBox.width / 2, bounds.center.dy);
+    _selectedGroup = weakest?.group;
   }
 
   Future<void> _load() async {

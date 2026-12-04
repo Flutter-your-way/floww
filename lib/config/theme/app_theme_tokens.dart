@@ -63,6 +63,8 @@ class _AppPalette {
   static const amberSurface = Color(0x10F59E0B);
   static const accentViolet = Color(0xFF8B5CF6);
   static const hydrationAccent = Color(0xFF38BDF8);
+  static const anatomyGlass = Color(0xFFB7C4D8);
+  static const anatomyRim = Color(0xFFF2F6FF);
 }
 
 class _MacroGradients {
@@ -277,12 +279,12 @@ class _OverlayGradients {
   static const cardPhotoScrim = LinearGradient(
     colors: [
       Color(0x260A0A0A),
-      Color(0x0D0A0A0A),
-      Color(0x990A0A0A),
-      Color(0xE60A0A0A),
-      Color(0xF20A0A0A),
+      Color(0x000A0A0A),
+      Color(0x590A0A0A),
+      Color(0xCC0A0A0A),
+      Color(0xEB0A0A0A),
     ],
-    stops: [0.0, 0.2, 0.45, 0.72, 1.0],
+    stops: [0.0, 0.22, 0.48, 0.76, 1.0],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
@@ -426,6 +428,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     this.amberSurface = _AppPalette.amberSurface,
     this.accentViolet = _AppPalette.accentViolet,
     this.hydrationAccent = _AppPalette.hydrationAccent,
+    this.anatomyGlass = _AppPalette.anatomyGlass,
+    this.anatomyRim = _AppPalette.anatomyRim,
   });
 
   final Color primary;
@@ -478,6 +482,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   final Color amberSurface;
   final Color accentViolet;
   final Color hydrationAccent;
+  final Color anatomyGlass;
+  final Color anatomyRim;
 
   static const flow = AppColorTokens(
     primary: Color(0xFFC3FF3D),
@@ -575,6 +581,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     Color? amberSurface,
     Color? accentViolet,
     Color? hydrationAccent,
+    Color? anatomyGlass,
+    Color? anatomyRim,
   }) {
     return AppColorTokens(
       primary: primary ?? this.primary,
@@ -626,6 +634,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       amberSurface: amberSurface ?? this.amberSurface,
       accentViolet: accentViolet ?? this.accentViolet,
       hydrationAccent: hydrationAccent ?? this.hydrationAccent,
+      anatomyGlass: anatomyGlass ?? this.anatomyGlass,
+      anatomyRim: anatomyRim ?? this.anatomyRim,
     );
   }
 
@@ -722,6 +732,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       amberSurface: Color.lerp(amberSurface, other.amberSurface, t)!,
       accentViolet: Color.lerp(accentViolet, other.accentViolet, t)!,
       hydrationAccent: Color.lerp(hydrationAccent, other.hydrationAccent, t)!,
+      anatomyGlass: Color.lerp(anatomyGlass, other.anatomyGlass, t)!,
+      anatomyRim: Color.lerp(anatomyRim, other.anatomyRim, t)!,
     );
   }
 }
@@ -932,6 +944,40 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
         topSolid,
         bottomSolid,
         bottomEdge,
+      ],
+    );
+  }
+
+  static const double closeUpFadeExtent = 0.16;
+  static const double closeUpSideFadeExtent = 0.14;
+
+  static LinearGradient closeUpFadeMask(
+    double extent, {
+    bool horizontal = false,
+  }) {
+    final edge = extent.clamp(0.0, 0.5);
+    return LinearGradient(
+      begin: horizontal ? Alignment.centerLeft : Alignment.topCenter,
+      end: horizontal ? Alignment.centerRight : Alignment.bottomCenter,
+      colors: const [
+        Colors.transparent,
+        _maskSoft,
+        _maskMid,
+        Colors.white,
+        Colors.white,
+        _maskMid,
+        _maskSoft,
+        Colors.transparent,
+      ],
+      stops: [
+        0,
+        edge * 0.35,
+        edge * 0.65,
+        edge,
+        1 - edge,
+        1 - edge * 0.65,
+        1 - edge * 0.35,
+        1,
       ],
     );
   }

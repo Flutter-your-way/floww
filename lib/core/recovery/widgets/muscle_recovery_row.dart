@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_item.dart';
-import 'package:floww/core/recovery/services/muscle_map_service.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/widgets/muscle_status_palette.dart';
 import 'package:floww/core/recovery/widgets/muscle_thumbnail.dart';
 
@@ -13,24 +14,28 @@ class MuscleRecoveryRow extends StatelessWidget {
     super.key,
     required this.item,
     required this.subtitle,
-    required this.template,
+    required this.mesh,
   });
 
   final MuscleRecoveryItem item;
   final String subtitle;
-  final MuscleMapTemplate template;
+  final AnatomyMesh? mesh;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final mesh = this.mesh;
 
     return Row(
       children: [
-        MuscleThumbnail(
-          group: item.group,
-          color: item.status.mapColor(colors),
-          template: template,
-        ),
+        if (mesh == null)
+          const SizedBox.square(dimension: AppSizes.s40)
+        else
+          MuscleThumbnail(
+            group: item.group,
+            color: item.status.mapColor(colors),
+            mesh: mesh,
+          ),
         SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(

@@ -54,14 +54,24 @@ class HabitProgressTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _HabitBadge(
                   icon: item.icon,
                   isCompleted: item.isCompleted,
                   accent: accent,
                 ),
-                const Spacer(),
+                SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySmallSemiBold.copyWith(
+                      color: titleColor,
+                    ),
+                  ),
+                ),
+                SizedBox(width: AppSpacing.xs),
                 _HabitCheckButton(
                   isCompleted: item.isCompleted,
                   accent: accent,
@@ -69,22 +79,13 @@ class HabitProgressTile extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: AppSpacing.lg),
-            Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelMediumSemiBold.copyWith(
-                color: titleColor,
-              ),
-            ),
             const Spacer(),
             SizedBox(height: AppSpacing.md),
             _HabitValueRow(item: item),
             SizedBox(height: AppSpacing.sm),
             AppProgressBar(
               progress: item.progress,
-              height: AppSizes.s6,
+              height: AppSizes.s4,
               trackColor: colors.borderSubtle,
               gradient: item.icon.fillOf(context),
               animated: true,
@@ -180,8 +181,8 @@ class _HabitBadge extends StatelessWidget {
     return AnimatedContainer(
       duration: AppMotion.expand,
       curve: AppMotion.expandCurve,
-      width: AppSizes.s32,
-      height: AppSizes.s32,
+      width: AppSizes.s28,
+      height: AppSizes.s28,
       alignment: Alignment.center,
       decoration: AppShapes.decoration(
         color: accent.withValues(
@@ -195,7 +196,7 @@ class _HabitBadge extends StatelessWidget {
           width: AppSizes.s1,
         ),
       ),
-      child: HabitIcon(kind: icon, size: AppSizes.s16, color: accent),
+      child: HabitIcon(kind: icon, size: AppSizes.s14, color: accent),
     );
   }
 }
@@ -226,10 +227,10 @@ class _HabitCheckButton extends StatelessWidget {
       onTap: isInteractive ? _toggle : null,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: AppSizes.s32,
-        height: AppSizes.s32,
+        width: AppSizes.s28,
+        height: AppSizes.s28,
         child: Align(
-          alignment: Alignment.topRight,
+          alignment: Alignment.centerRight,
           child: AnimatedSwitcher(
             duration: AppMotion.expand,
             switchInCurve: AppMotion.pop,
@@ -241,7 +242,7 @@ class _HabitCheckButton extends StatelessWidget {
             child: Icon(
               isCompleted ? Icons.check_circle_rounded : Icons.circle_outlined,
               key: ValueKey(isCompleted),
-              size: AppSizes.s24,
+              size: AppSizes.s20,
               color: isCompleted ? accent : outlineColor,
             ),
           ),
@@ -272,7 +273,7 @@ class _HabitValueRow extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: item.valueLabel,
-                    style: AppTypography.bodyXLargeBold.copyWith(
+                    style: AppTypography.bodyLargeBold.copyWith(
                       color: item.isRest
                           ? colors.textQuiet
                           : colors.textPrimary,
@@ -280,7 +281,7 @@ class _HabitValueRow extends StatelessWidget {
                   ),
                   TextSpan(
                     text: ' ${item.unitLabel}',
-                    style: AppTypography.bodySmallMedium.copyWith(
+                    style: AppTypography.bodyXSmallMedium.copyWith(
                       color: colors.textSecondary,
                     ),
                   ),

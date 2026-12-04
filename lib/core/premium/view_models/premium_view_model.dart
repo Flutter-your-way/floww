@@ -158,12 +158,17 @@ class PremiumViewModel extends ChangeNotifier {
     final until = plan == null
         ? 'the end of your billing period'
         : AppDateUtils.monthDayYear(plan.renewsOn);
-    return 'Your plan is billed by the App Store, so you can switch plans or '
-        'cancel from your App Store subscriptions. If you cancel, you keep '
+    return 'Your plan is billed by $_storeName, so you can switch plans or '
+        'cancel from your $_storeName subscriptions. If you cancel, you keep '
         'every premium feature until $until.';
   }
 
-  String get cancelConfirmLabel => 'Open App Store';
+  bool get _isGooglePlay => Platform.isAndroid;
+
+  String get _storeName => _isGooglePlay ? 'Google Play' : 'the App Store';
+
+  String get cancelConfirmLabel =>
+      _isGooglePlay ? 'Open Google Play' : 'Open App Store';
 
   String get cancelDismissLabel => 'Keep Premium';
 
@@ -341,12 +346,20 @@ class PremiumViewModel extends ChangeNotifier {
 
   bool get _isSandbox => subscription?.isSimulated ?? false;
 
-  String get paymentMethodLabel =>
-      _isSandbox ? 'App Store Sandbox' : 'App Store';
+  String get paymentMethodLabel => switch ((_isGooglePlay, _isSandbox)) {
+    (true, true) => 'Google Play Test',
+    (true, false) => 'Google Play',
+    (false, true) => 'App Store Sandbox',
+    (false, false) => 'App Store',
+  };
 
-  String get paymentMethodExpiryLabel => _isSandbox
-      ? 'Test purchase with a sandbox Apple ID · no real charge'
-      : 'Billed securely to your Apple ID';
+  String get paymentMethodExpiryLabel => switch ((_isGooglePlay, _isSandbox)) {
+    (true, true) =>
+      'Test purchase with a license tester account · no real charge',
+    (true, false) => 'Billed securely to your Google account',
+    (false, true) => 'Test purchase with a sandbox Apple ID · no real charge',
+    (false, false) => 'Billed securely to your Apple ID',
+  };
 
   String get paymentMethodActionLabel => 'Manage';
 
@@ -355,7 +368,7 @@ class PremiumViewModel extends ChangeNotifier {
     final opened = await _service.openManageSubscription();
     if (opened) return;
     _awaitingStoreReturn = false;
-    _errorMessage = 'Could not open App Store subscriptions.';
+    _errorMessage = 'Could not open $_storeName subscriptions.';
     _notify();
   }
 

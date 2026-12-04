@@ -19,12 +19,14 @@ class FlowModeTransition extends StatefulWidget {
     super.key,
     required this.mode,
     required this.previousMode,
+    required this.message,
     this.onThemeApply,
     this.onCompleted,
   });
 
   final AppThemeMode mode;
   final AppThemeMode previousMode;
+  final String message;
   final VoidCallback? onThemeApply;
   final VoidCallback? onCompleted;
 
@@ -41,7 +43,7 @@ class _FlowModeTransitionState extends State<FlowModeTransition>
   late final AppColorTokens _colors = AppTheme.colorsOf(widget.mode);
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: _intensity.transitionDuration,
+    duration: AppMotion.modeCelebration,
   );
 
   bool _reducedMotion = false;
@@ -67,10 +69,7 @@ class _FlowModeTransitionState extends State<FlowModeTransition>
     _controller.animateTo(AppMotion.modeHoldPoint);
   }
 
-  Duration get _holdDuration {
-    final remaining = AppMotion.modeTransitionTotal - _controller.duration!;
-    return remaining.isNegative ? Duration.zero : remaining;
-  }
+  Duration get _holdDuration => AppMotion.modeCelebrationHold;
 
   void _release() {
     if (!mounted) return;
@@ -129,7 +128,7 @@ class _FlowModeTransitionState extends State<FlowModeTransition>
       type: MaterialType.transparency,
       child: AnimatedBuilder(
         animation: _controller,
-        builder: (context, _) => AbsorbPointer(child: _buildFrame(context)),
+        builder: (context, _) => IgnorePointer(child: _buildFrame(context)),
       ),
     );
   }
@@ -211,7 +210,7 @@ class _FlowModeTransitionState extends State<FlowModeTransition>
               progress: messageIn,
               reducedMotion: _reducedMotion,
               child: Text(
-                FlowModeCopy.messageOf(widget.mode),
+                widget.message,
                 textAlign: TextAlign.center,
                 style: AppTypography.flowModeMessage.copyWith(
                   color: _colors.textSecondary,

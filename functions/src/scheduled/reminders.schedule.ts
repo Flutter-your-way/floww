@@ -13,6 +13,7 @@ import {
 import {statsDoc} from "../helpers/stats.helper";
 import {isActiveUser, offsetOf} from "../helpers/user.clock.helper";
 
+const WAVE_SENDER = "WAVE";
 const WINDOW_MINUTES = 30;
 const STREAK_ALERT_MINUTE = 20 * 60;
 const WEEKLY_SUMMARY_MINUTE = 19 * 60;
@@ -33,8 +34,9 @@ const streakAlertOf = ({stats, today}: ReminderContext): ReminderMessage => {
   const activeToday = stats.today === today && numberOf(stats.todayScore) > 0;
   if (streak <= 0 || activeToday) return null;
   return {
-    title: `Your ${streak}-day streak is on the line`,
-    body: "Log a meal, some water or a habit to keep your flow going.",
+    title: WAVE_SENDER,
+    body: `Hey, your ${streak}-day streak is still waiting on you today. ` +
+      "Log one meal, some water or a habit and you're good.",
   };
 };
 
@@ -46,9 +48,10 @@ const weeklySummaryOf = ({stats, today}: ReminderContext): ReminderMessage => {
     stats.today > addDaysToKey(today, -WEEK_DAYS);
   if (average <= 0 || !isRecent) return null;
   return {
-    title: "Your week in flow",
-    body: `Average FLOWW Score ${average}. Current streak ` +
-      `${numberOf(stats.currentStreak)} days. See your full report.`,
+    title: WAVE_SENDER,
+    body: `That's a wrap on your week! You averaged ${average} on your ` +
+      `FLOWW Score and you're on a ${numberOf(stats.currentStreak)}-day ` +
+      "streak. Want to see how it went?",
   };
 };
 

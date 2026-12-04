@@ -1,0 +1,7 @@
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+https://creativecommons.org/licenses/by/4.0/
+
+anatomy.bin is adapted from BodyParts3D release 3.0 (20110915, polygon reduction 99%), downloaded from the official DBCLS archive. Changes: selected the outer skin and 134 skeletal muscle meshes, simplified the geometry, removed the deep (inner) faces of each muscle, rescaled from millimetres to centimetres, rotated to Y-up, recomputed normals, added crease shading values and labelled the muscles by training group.
+
+Mitsuhashi N. et al. BodyParts3D: 3D structure database for anatomical concepts. Nucleic Acids Research 37 (2009), D782-D785.

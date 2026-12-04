@@ -15,7 +15,8 @@ class WorkoutAlertService {
   static const String _channelName = 'Rest timer';
   static const String _channelDescription =
       'Tells you when your rest between sets is over';
-  static const String _title = 'Rest is over';
+  static const String restTitle = "Rest's over, let's go!";
+  static const String workTitle = "Time's up, nice work!";
 
   final FlutterLocalNotificationsPlugin _plugin;
 
@@ -27,14 +28,18 @@ class WorkoutAlertService {
     }
   }
 
-  Future<void> scheduleRestEnd(DateTime endsAt, String nextLabel) async {
+  Future<void> scheduleRestEnd(
+    DateTime endsAt,
+    String nextLabel, {
+    String title = restTitle,
+  }) async {
     try {
       await LocalNotifications.requestPermissionOnce();
       await _plugin.cancel(id: _restNotificationId);
       if (!endsAt.isAfter(DateTime.now())) return;
       await _plugin.zonedSchedule(
         id: _restNotificationId,
-        title: _title,
+        title: title,
         body: nextLabel,
         scheduledDate: tz.TZDateTime.from(endsAt.toUtc(), tz.UTC),
         notificationDetails: NotificationTones.details(

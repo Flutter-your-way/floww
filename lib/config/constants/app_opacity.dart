@@ -30,6 +30,8 @@ class AppOpacity {
   static const double placeholderPulseMax = 0.12;
   static const double orbHaloMin = 0.38;
   static const double orbHaloMax = 0.62;
+  static const double waveGlassFill = 0.04;
+  static const double waveGlassBorder = 0.45;
   static const double muscleSecondary = 0.45;
   static const double heatmapLow = 0.28;
   static const double heatmapMedium = 0.52;

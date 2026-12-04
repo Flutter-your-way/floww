@@ -26,11 +26,12 @@ class HabitReminderProvider {
   static const String notificationId = 'habit_reminder';
   static const int _horizonDays = 7;
   static const int _maxScheduled = 48;
-  static const String _buildBody = 'Time to work on this habit today.';
+  static const String _buildBody =
+      'Hey, got a few minutes for this today? It all adds up.';
   static const String _limitBody =
-      'A quick check-in to stay within your limit.';
+      "Quick check-in. How's it going staying under your limit today?";
   static const String _quitBody =
-      'Stay strong. Every clean day counts toward your goal.';
+      "You've got this. Every clean day counts, and today's one more.";
 
   final HabitService _habitService;
   final SettingsService _settingsService;

@@ -3,8 +3,10 @@ import {zodTextFormat} from "openai/helpers/zod";
 import {ApiError} from "../common/api.error";
 import {
   MAX_WAVE_ACTIONS,
+  MAX_WAVE_CHUNKS,
   MAX_WAVE_REPLY_LENGTH,
   MAX_WAVE_TARGET_LENGTH,
+  WAVE_CHUNK_SEPARATOR,
 } from "../constants/ai.constants";
 import {
   WaveAction,
@@ -12,8 +14,9 @@ import {
   WaveAnswer,
   WaveFoodDraft,
   WaveHabitDraft,
+  WaveModelAnswer,
   WaveTargets,
-  waveAnswerSchema,
+  waveModelAnswerSchema,
 } from "../models/wave.model";
 import {
   WAVE_CHAT_INSTRUCTIONS,
@@ -229,8 +232,24 @@ const sanitizeActionItem = (item: WaveActionItem): WaveActionItem => {
   };
 };
 
-export const sanitizeWaveAnswer = (answer: WaveAnswer): WaveAnswer => {
-  const reply = answer.reply.trim().slice(0, MAX_WAVE_REPLY_LENGTH);
+const chunksOf = (chunks: string[]): string[] => {
+  const kept: string[] = [];
+  let length = 0;
+  for (const chunk of chunks.map((item) => item.trim()).filter(Boolean)) {
+    if (kept.length === MAX_WAVE_CHUNKS) break;
+    const room = MAX_WAVE_REPLY_LENGTH - length;
+    if (room <= 0) break;
+    const text = chunk.slice(0, room).trim();
+    if (text.length === 0) break;
+    kept.push(text);
+    length += text.length + WAVE_CHUNK_SEPARATOR.length;
+  }
+  return kept;
+};
+
+export const sanitizeWaveAnswer = (answer: WaveModelAnswer): WaveAnswer => {
+  const chunks = chunksOf(answer.chunks);
+  const reply = chunks.join(WAVE_CHUNK_SEPARATOR);
   const card = reply.length === 0 ? "none" : answer.card;
   const actions = reply.length === 0 ?
     [] :
@@ -243,6 +262,7 @@ export const sanitizeWaveAnswer = (answer: WaveAnswer): WaveAnswer => {
   const shownCard = card === "mealLog" && logsFood ? "none" : card;
 
   return {
+    chunks,
     reply,
     card: shownCard,
     injuryArea: shownCard === "injurySwap" ? answer.injuryArea : "none",
@@ -281,7 +301,7 @@ export const answerWaveChat = async (
         ],
       },
     ],
-    text: {format: zodTextFormat(waveAnswerSchema, "wave_answer")},
+    text: {format: zodTextFormat(waveModelAnswerSchema, "wave_answer")},
   });
 
   const parsed = response.output_parsed;

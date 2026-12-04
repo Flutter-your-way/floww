@@ -1,29 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/models/muscle_body_side.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
-import 'package:floww/core/recovery/services/muscle_map_data.dart';
-import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/recovery/services/muscle_targeting.dart';
+import 'package:floww/core/recovery/widgets/anatomy/anatomy_figure.dart';
 import 'package:floww/core/recovery/widgets/muscle_emphasis_palette.dart';
 
 class MuscleFigures extends StatelessWidget {
   const MuscleFigures({
     super.key,
     required this.targets,
-    required this.templateOf,
+    required this.mesh,
     this.height = AppSizes.s108,
     this.spacing = AppSpacing.md,
     this.labelled = false,
   });
 
   final MuscleTargets targets;
-  final MuscleMapTemplate? Function(MuscleBodySide side) templateOf;
+  final AnatomyMesh? mesh;
   final double height;
   final double spacing;
   final bool labelled;
@@ -33,16 +32,16 @@ class MuscleFigures extends StatelessWidget {
     final palette = targets.paletteOf(context.colors);
     final front = _MuscleFigure(
       side: MuscleBodySide.front,
-      template: templateOf(MuscleBodySide.front),
+      mesh: mesh,
       palette: palette,
-      label: labelled ? 'FRONT' : null,
+      labelled: labelled,
       height: height,
     );
     final back = _MuscleFigure(
       side: MuscleBodySide.back,
-      template: templateOf(MuscleBodySide.back),
+      mesh: mesh,
       palette: palette,
-      label: labelled ? 'BACK' : null,
+      labelled: labelled,
       height: height,
     );
 
@@ -70,39 +69,41 @@ class MuscleFigures extends StatelessWidget {
 class _MuscleFigure extends StatelessWidget {
   const _MuscleFigure({
     required this.side,
-    required this.template,
+    required this.mesh,
     required this.palette,
     required this.height,
-    this.label,
+    required this.labelled,
   });
 
   final MuscleBodySide side;
-  final MuscleMapTemplate? template;
+  final AnatomyMesh? mesh;
   final Map<MuscleGroup, Color> palette;
   final double height;
-  final String? label;
+  final bool labelled;
 
   @override
   Widget build(BuildContext context) {
-    final label = this.label;
-    final template = this.template;
-    final viewBox = MuscleMapData.viewBoxes[side]!;
-    final width = height * viewBox.width / viewBox.height;
-    final figure = template == null
-        ? SizedBox(width: width, height: height)
-        : SvgPicture.string(
-            template.paint(palette),
-            width: width,
-            height: height,
-          );
+    final mesh = this.mesh;
+    final figure = SizedBox(
+      width: labelled ? null : height * AnatomyFigure.aspectRatio,
+      height: height,
+      child: mesh == null
+          ? null
+          : AnatomyFigure(
+              mesh: mesh,
+              palette: palette,
+              side: side,
+              glow: labelled,
+            ),
+    );
 
-    if (label == null) return figure;
+    if (!labelled) return figure;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          label,
+          side.label.toUpperCase(),
           style: AppTypography.captionSemiBold.copyWith(
             color: context.colors.textSecondary,
           ),

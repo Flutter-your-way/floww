@@ -1,14 +1,32 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:floww/config/services/legal_link_service.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/settings/models/settings_view_data.dart';
 import 'package:floww/core/settings/services/settings_service.dart';
 
 class PrivacyDataViewModel extends ChangeNotifier {
-  PrivacyDataViewModel(this._service, this._authService);
+  PrivacyDataViewModel(
+    this._service,
+    this._authService, {
+    LegalLinkService? legalLinks,
+  }) : _legalLinks = legalLinks ?? const LegalLinkService();
+
+  static const String _privacyLinkId = 'privacy_policy';
+  static const String _termsLinkId = 'terms_of_use';
 
   final SettingsService _service;
   final AuthService _authService;
+  final LegalLinkService _legalLinks;
+
+  void openLink(PrivacyLinkItem link) {
+    switch (link.id) {
+      case _privacyLinkId:
+        _legalLinks.openPrivacy();
+      case _termsLinkId:
+        _legalLinks.openTerms();
+    }
+  }
 
   bool _isDeleting = false;
   bool _disposed = false;

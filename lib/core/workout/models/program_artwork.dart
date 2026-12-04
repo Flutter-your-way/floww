@@ -5,6 +5,7 @@ import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/core/calisthenics/data/calisthenics_images_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
+import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
 
 class ProgramArtwork {
@@ -62,6 +63,17 @@ class ProgramArtwork {
       _byProgram[program.basedOn] ??
       _byGoal[program.goal] ??
       AppImages.programStrengthPhoto;
+
+  static String ofChallenge(WorkoutProgramEntity program) {
+    for (final day in program.days.reversed) {
+      for (final entry in day.exercises) {
+        if (entry.section != WorkoutSectionKind.main) continue;
+        final image = WorkoutCatalogData.imageFor(entry.exerciseId);
+        if (image != null) return image;
+      }
+    }
+    return of(program);
+  }
 
   static String? ofPlan(WorkoutPlanEntity plan) =>
       _ofEntries(plan.exercises, plan.programId);

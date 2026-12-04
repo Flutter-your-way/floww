@@ -20,6 +20,7 @@ import {
 import {
   handleAnalyzeOnboarding,
   handleCompleteOnboarding,
+  handleOnboardingReply,
   handleSubmitOnboarding,
 } from "./src/handlers/onboarding.handler";
 import {
@@ -218,6 +219,16 @@ export const analyzeOnboarding = onRequest(
     timeoutSeconds: 120,
   },
   createApp("post", handleAnalyzeOnboarding),
+);
+
+export const onboardingReply = onRequest(
+  {
+    cors: true,
+    secrets: [openAiApiKey],
+    memory: "256MiB",
+    timeoutSeconds: 30,
+  },
+  createApp("post", handleOnboardingReply),
 );
 
 export const dailyQuote = onRequest(

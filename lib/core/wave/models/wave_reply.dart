@@ -3,6 +3,7 @@ import 'package:floww/core/wave/models/wave_action.dart';
 import 'package:floww/core/wave/models/wave_premium_feature.dart';
 import 'package:floww/core/wave/models/wave_quota.dart';
 import 'package:floww/core/wave/models/wave_rejected_action.dart';
+import 'package:floww/config/utils/text/wave_reveal.dart';
 
 enum WaveCardKind {
   none,
@@ -34,7 +35,7 @@ class WaveReply {
     final card =
         WaveCardKind.values.asNameMap()[json['card']] ?? WaveCardKind.none;
     return WaveReply(
-      text: (json['reply'] as String? ?? '').trim(),
+      text: _replyOf(json),
       card: card,
       injuryArea: card == WaveCardKind.injurySwap
           ? MuscleGroup.values.asNameMap()[json['injuryArea']]
@@ -49,6 +50,12 @@ class WaveReply {
       aiModel: _textOf(json['aiModel']),
       promptVersion: _textOf(json['promptVersion']),
     );
+  }
+
+  static String _replyOf(Map<String, dynamic> json) {
+    final chunks = _textsOf(json['chunks']);
+    if (chunks.isNotEmpty) return chunks.join(WaveReveal.chunkSeparator);
+    return (json['reply'] as String? ?? '').trim();
   }
 
   static String? _textOf(Object? value) =>
