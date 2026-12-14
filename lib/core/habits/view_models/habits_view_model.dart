@@ -11,21 +11,28 @@ import 'package:floww/core/habits/models/habit_draft.dart';
 import 'package:floww/core/habits/models/habit_suggestion.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
 import 'package:floww/core/habits/models/habit_reminder_setting.dart';
+import 'package:floww/core/habits/services/habit_nudge_engine.dart';
+import 'package:floww/core/habits/services/habit_nudge_service.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/habits/services/habit_snapshot_builder.dart';
 import 'package:floww/core/habits/view_models/habit_heatmap_builder.dart';
 import 'package:floww/core/habits/view_models/habit_labels.dart';
+import 'package:floww/core/habits/view_models/habit_nudge_controller.dart';
 
 enum HabitDateStatus { past, today, future }
 
 class HabitsViewModel extends ChangeNotifier {
-  HabitsViewModel(this._service)
+  HabitsViewModel(this._service, {HabitNudgeService? nudgeService})
     : _selectedDate = AppDateUtils.dateOnly(DateTime.now()) {
+    _nudges = HabitNudgeController(
+      nudgeService ?? HabitNudgeService(),
+      notifyListeners,
+    );
     _dayRollover = DayRolloverTimer(_onNewDay);
     start();
   }
 
-  static const int _selectableRangeDays = 365;
+  static const int _selectableRangeDays = 5 * 365;
   static const int _weekdayReferenceDays = 6;
   static const int _maxFlowPoints = 20;
   static const double _greatScore = 0.8;
@@ -34,6 +41,7 @@ class HabitsViewModel extends ChangeNotifier {
   final HabitService _service;
 
   late final DayRolloverTimer _dayRollover;
+  late final HabitNudgeController _nudges;
   StreamSubscription<HabitRecords>? _subscription;
   HabitRecords _records = HabitRecords.empty;
   HabitSnapshot _snapshot = HabitSnapshot.empty;
@@ -77,6 +85,7 @@ class HabitsViewModel extends ChangeNotifier {
     _habits = _snapshot.habitsFor(_selectedDate);
     _isLoading = false;
     _errorMessage = null;
+    _nudges.update(HabitNudgeEngine.detect(_snapshot));
     notifyListeners();
   }
 
@@ -85,6 +94,15 @@ class HabitsViewModel extends ChangeNotifier {
   DateChangeDirection get dateDirection => _dateDirection;
 
   DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
+
+  int? _firstRecordYear;
+
+  Future<int> firstRecordYear() async {
+    final cached = _firstRecordYear;
+    if (cached != null) return cached;
+    final first = await _service.fetchFirstLogDate();
+    return _firstRecordYear = (first ?? _today).year;
+  }
 
   DateTime get firstSelectableDate =>
       AppDateUtils.addDays(_today, -_selectableRangeDays);
@@ -152,6 +170,13 @@ class HabitsViewModel extends ChangeNotifier {
       : '${AppDateUtils.weekdayName(_selectedDate)}\'s Habits';
 
   bool get showEmptyState => _habits.isEmpty;
+
+  HabitNudgeItem? get nudge =>
+      dateStatus == HabitDateStatus.today ? _nudges.item : null;
+
+  String get dismissNudgeLabel => 'Dismiss';
+
+  Future<void> dismissNudge() => _nudges.dismiss();
 
   String get emptyTitle => 'No habits yet';
 
@@ -466,6 +491,7 @@ class HabitsViewModel extends ChangeNotifier {
   void dispose() {
     _dayRollover.cancel();
     _subscription?.cancel();
+    _nudges.dispose();
     super.dispose();
   }
 }

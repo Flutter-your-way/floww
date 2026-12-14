@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -11,6 +9,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/profile/models/profile_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProfileSubscriptionCard extends StatelessWidget {
   const ProfileSubscriptionCard({
@@ -51,12 +51,7 @@ class _TrialSubscription extends StatelessWidget {
       children: [
         Row(
           children: [
-            SvgPicture.asset(
-              AppImages.crownIcon,
-              height: AppSizes.s24,
-              width: AppSizes.s24,
-              colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
-            ),
+            AppGlyph(AppIcons.premium, size: AppIconSizes.lg),
             SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
@@ -108,7 +103,7 @@ class _UpgradeLabel extends StatelessWidget {
           ),
         ),
         SizedBox(width: AppSpacing.md),
-        Icon(Icons.arrow_forward_rounded, size: AppSizes.s20, color: color),
+        AppGlyph(AppIcons.arrowRight, size: AppIconSizes.md, color: color),
       ],
     );
   }
@@ -195,10 +190,10 @@ class _CrownTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppIconTile.asset(
-      assetPath: AppImages.crownIcon,
+    return AppIconTile(
+      icon: AppIcons.premium,
       size: AppSizes.s48,
-      iconSize: AppSizes.s24,
+      iconSize: AppIconSizes.lg,
       backgroundColor: colors.bgTinted,
       borderColor: colors.borderGlow,
       iconColor: colors.primary,

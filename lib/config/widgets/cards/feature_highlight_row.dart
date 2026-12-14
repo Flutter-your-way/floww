@@ -17,7 +17,7 @@ class FeatureHighlightRow extends StatelessWidget {
         AppIconTile(
           icon: highlight.icon,
           size: AppSizes.s40,
-          iconSize: AppSizes.s20,
+          iconSize: AppIconSizes.md,
           backgroundColor: context.colors.tint,
           borderColor: context.colors.borderGlow,
           iconColor: context.colors.primary,

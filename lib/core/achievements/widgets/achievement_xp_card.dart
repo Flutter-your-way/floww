@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/section_label.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class AchievementXpCard extends StatelessWidget {
   const AchievementXpCard({
@@ -75,9 +77,9 @@ class _TrophyBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: colors.borderAccent, width: AppSizes.s1),
       ),
-      child: Icon(
-        Icons.emoji_events_outlined,
-        size: AppSizes.s32,
+      child: AppGlyph(
+        AppIcons.trophy,
+        size: AppIconSizes.xl2,
         color: colors.primary,
       ),
     );

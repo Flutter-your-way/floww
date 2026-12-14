@@ -14,6 +14,8 @@ import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/widgets/cards/tip_card.dart';
 import 'package:floww/core/nutrition/widgets/weekly_bar_chart.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class FlowContributionCard extends StatelessWidget {
   const FlowContributionCard({
@@ -46,7 +48,11 @@ class FlowContributionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('⚡', style: context.textTheme.titleLarge),
+              AppGlyph(
+                AppIcons.bolt,
+                size: AppIconSizes.md,
+                color: context.colors.primary,
+              ),
               SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
@@ -433,7 +439,11 @@ class FlowPointsBreakdownCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('⚡', style: context.textTheme.titleLarge),
+              AppGlyph(
+                AppIcons.bolt,
+                size: AppIconSizes.md,
+                color: context.colors.primary,
+              ),
               SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

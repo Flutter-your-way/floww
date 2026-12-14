@@ -3,9 +3,6 @@ import 'package:floww/config/entities/habit_day_log_entity.dart';
 import 'package:floww/config/entities/workout_session_log_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
-import 'package:floww/core/progress/services/flow_readiness_calculator.dart';
-import 'package:floww/core/progress/services/flow_score_handover.dart';
-import 'package:floww/core/progress/services/flow_score_calculator.dart';
 import 'package:floww/core/progress/services/flow_streak.dart';
 import 'package:floww/core/progress/services/progress_service.dart';
 
@@ -13,16 +10,16 @@ class ProgressSnapshotResult {
   const ProgressSnapshotResult({
     required this.snapshot,
     required this.flowHistory,
+    this.displayFlow = const {},
   });
 
   final ProgressSnapshot snapshot;
   final List<DailyFlowEntry> flowHistory;
+  final Map<String, DailyFlowEntry> displayFlow;
 }
 
 class ProgressSnapshotBuilder {
-  const ProgressSnapshotBuilder({
-    this._calculator = const FlowScoreCalculator(),
-  });
+  const ProgressSnapshotBuilder();
 
   static const int _weekLength = DateTime.daysPerWeek;
   static const int _insightWindowDays = 30;
@@ -61,14 +58,9 @@ class ProgressSnapshotBuilder {
     ),
   ];
 
-  final FlowScoreCalculator _calculator;
-
-  static const FlowScoreHandover _handover = FlowScoreHandover();
-
   ProgressSnapshotResult build(ProgressRecords records, {DateTime? now}) {
     final today = AppDateUtils.dateOnly(now ?? DateTime.now());
     final setsByDay = _setsByDay(records.sessions);
-    final workoutByDay = _workoutByDay(records.sessions);
     final habitByDay = {
       for (final day in records.habitDays) AppDateUtils.dateKey(day.date): day,
     };
@@ -89,54 +81,28 @@ class ProgressSnapshotBuilder {
       for (final entry in records.storedFlow)
         AppDateUtils.dateKey(entry.date): entry,
     };
-    final computedFlow = <String, DailyFlowEntry>{};
-    final healthByDay = {
-      for (final day in records.healthDays) AppDateUtils.dateKey(day.date): day,
-    };
-    for (var offset = ProgressService.habitHistoryDays; offset >= 0; offset--) {
-      final date = AppDateUtils.addDays(today, -offset);
-      final key = AppDateUtils.dateKey(date);
-      final health = healthByDay[key];
-      final workout =
-          (workoutByDay[key] ?? WorkoutCredit.none) +
-          (records.restDays.contains(key)
-              ? WorkoutCredit.restDay
-              : WorkoutCredit.none);
-      computedFlow[key] = _calculator.scoreOf(
-        FlowScoreInputs(
-          date: date,
-          readinessScore: const FlowReadinessCalculator().readinessOf(
-            baseline: records.goals.flowBaseline,
-            sleepMinutes: health?.sleepMinutes ?? 0,
-            hrvMs: health?.hrvMs,
-            sleepTargetHours: records.goals.sleepTargetHours,
-          ),
-          workout: workout,
-          habitCompletion: habitByDay[key]?.completion ?? 0,
-          habitEngaged: habitByDay[key]?.isEngaged ?? false,
-          mealCount: mealsByDay[key] ?? 0,
-          waterMl: waterByDay[key] ?? 0,
-        ),
-      );
-    }
-
     final flow = <String, DailyFlowEntry>{...storedFlow};
     final weekStart = AppDateUtils.startOfWeek(today);
-    computedFlow.forEach((key, entry) {
-      if (storedFlow.containsKey(key)) return;
-      if (!entry.hasActivity &&
-          !entry.isRestDay &&
-          key != AppDateUtils.dateKey(today)) {
-        return;
-      }
-      flow[key] = entry;
-    });
+    final todayKey = AppDateUtils.dateKey(today);
+    if (!flow.containsKey(todayKey) && records.restDays.contains(todayKey)) {
+      flow[todayKey] = DailyFlowEntry(
+        date: today,
+        score: 0,
+        workoutScore: 0,
+        habitScore: 0,
+        nutritionScore: 0,
+        isActive: false,
+        isRestDay: true,
+        version: DailyFlowEntry.currentVersion,
+        hasScore: false,
+      );
+    }
 
     final weekDays = [
       for (var index = 0; index < _weekLength; index++)
         AppDateUtils.addDays(weekStart, index),
     ];
-    final displayFlow = _withDisplayToday(flow, records, today);
+    final displayFlow = flow;
     final weekScores = [
       for (final date in weekDays)
         if (!date.isAfter(today))
@@ -179,36 +145,8 @@ class ProgressSnapshotBuilder {
         checklist: _checklist(records, flow),
       ),
       flowHistory: flow.values.toList(),
+      displayFlow: displayFlow,
     );
-  }
-
-  Map<String, DailyFlowEntry> _withDisplayToday(
-    Map<String, DailyFlowEntry> flow,
-    ProgressRecords records,
-    DateTime today,
-  ) {
-    final key = AppDateUtils.dateKey(today);
-    final entry = flow[key] ?? DailyFlowEntry.empty(today);
-    final display = _handover.displayOf(
-      entry: entry,
-      baseline: records.goals.flowBaseline,
-      memberSince: records.memberSince,
-      today: today,
-    );
-    if (display == entry.score) return flow;
-    return {
-      ...flow,
-      key: DailyFlowEntry(
-        date: entry.date,
-        score: display,
-        workoutScore: entry.workoutScore,
-        habitScore: entry.habitScore,
-        nutritionScore: entry.nutritionScore,
-        readinessScore: entry.readinessScore,
-        isActive: true,
-        isRestDay: entry.isRestDay,
-      ),
-    };
   }
 
   Map<String, int> _setsByDay(List<WorkoutSessionLog> sessions) {
@@ -219,17 +157,6 @@ class ProgressSnapshotBuilder {
       sets[key] = (sets[key] ?? 0) + session.totalSets;
     }
     return sets;
-  }
-
-  Map<String, WorkoutCredit> _workoutByDay(List<WorkoutSessionLog> sessions) {
-    final credit = <String, WorkoutCredit>{};
-    for (final session in sessions) {
-      if (!session.isCompleted) continue;
-      final key = AppDateUtils.dateKey(session.date);
-      credit[key] =
-          (credit[key] ?? WorkoutCredit.none) + WorkoutCredit.ofLogs([session]);
-    }
-    return credit;
   }
 
   FlowScoreSummary _flowSummary({
@@ -425,9 +352,11 @@ class ProgressSnapshotBuilder {
   ) {
     final titles = <String, String>{};
     final completed = <String, int>{};
+    final logsByDay = <String, HabitDayLog>{};
 
     for (final day in habitDays) {
       if (day.date.isBefore(weekStart) || day.date.isAfter(today)) continue;
+      logsByDay[AppDateUtils.dateKey(day.date)] = day;
       for (final entry in day.entries) {
         titles[entry.id] = entry.title;
         completed[entry.id] =
@@ -441,12 +370,38 @@ class ProgressSnapshotBuilder {
           label: titles[id]!,
           completedDays: completed[id] ?? 0,
           targetDays: _weekLength,
+          days: [
+            for (var offset = 0; offset < _weekLength; offset++)
+              _markOf(
+                id,
+                AppDateUtils.addDays(weekStart, offset),
+                today,
+                logsByDay,
+              ),
+          ],
         ),
     ]..sort((a, b) => b.completedDays.compareTo(a.completedDays));
 
     return items.length <= _maxHabitRows
         ? items
         : items.sublist(0, _maxHabitRows);
+  }
+
+  HabitDayMark _markOf(
+    String id,
+    DateTime date,
+    DateTime today,
+    Map<String, HabitDayLog> logsByDay,
+  ) {
+    if (date.isAfter(today)) return HabitDayMark.upcoming;
+    final log = logsByDay[AppDateUtils.dateKey(date)];
+    final entries = log?.entries ?? const <HabitLogEntry>[];
+    for (final entry in entries) {
+      if (entry.id != id) continue;
+      if (entry.isCompleted) return HabitDayMark.done;
+      return entry.due ? HabitDayMark.missed : HabitDayMark.rest;
+    }
+    return HabitDayMark.missed;
   }
 
   List<PersonalRecord> _records(

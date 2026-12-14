@@ -21,6 +21,7 @@ import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
 import 'package:floww/core/workout/services/workout_progression.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ExerciseLibraryViewModel extends ChangeNotifier {
   ExerciseLibraryViewModel(
@@ -50,7 +51,7 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
   String _query = '';
   ExerciseScope _scope = ExerciseScope.all;
   Equipment? _equipment;
-  MuscleGroup? _expandedGroup = MuscleGroup.chest;
+  MuscleGroup? _focus;
   String? _detailId;
   ExerciseVideo? _detailVideo;
   bool _isDetailVideoLoading = false;
@@ -71,12 +72,6 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
 
   String get searchHint => 'Search exercises...';
 
-  String get hint =>
-      'Tap an exercise for form tips and your history. Star the ones you '
-      'use and they show first when you add or swap exercises.';
-
-  MuscleGroup? get expandedGroup => _expandedGroup;
-
   String get draftName => _draftName;
 
   MuscleGroup get draftGroup => _draftGroup;
@@ -92,21 +87,100 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
   int get _savedCount =>
       _exercises.where((exercise) => exercise.isAdded).length;
 
+  String get filterSheetTitle => 'Filters';
+
+  String get showTitle => 'Show';
+
   List<ProgramFilterItem<ExerciseScope>> get scopeFilters => [
     for (final scope in ExerciseScope.values)
-      ProgramFilterItem(
-        value: scope,
-        label: scope == ExerciseScope.saved && _savedCount > 0
-            ? '${scope.label} · $_savedCount'
-            : scope.label,
-        isSelected: scope == _scope,
-      ),
+      if (scope != ExerciseScope.saved)
+        ProgramFilterItem(
+          value: scope,
+          label: scope.label,
+          isSelected:
+              scope == _scope ||
+              (scope == ExerciseScope.all && _scope == ExerciseScope.saved),
+        ),
   ];
+
+  bool get _isStarred => _scope == ExerciseScope.saved;
+
+  List<ExerciseFocusItem> get focusItems {
+    final available = [
+      for (final exercise in _exercises)
+        if (_isAvailable(exercise)) exercise,
+    ];
+    return [
+      ExerciseFocusItem(
+        kind: ExerciseFocusKind.starred,
+        label: ExerciseScope.saved.label,
+        icon: AppIcons.skillLevel,
+        isSelected: _isStarred,
+        badge: _savedCount > 0 ? '$_savedCount' : null,
+      ),
+      ExerciseFocusItem(
+        kind: ExerciseFocusKind.all,
+        label: ExerciseScope.all.label,
+        icon: AppIcons.workouts,
+        isSelected: !_isStarred && _focus == null,
+      ),
+      for (final group in MuscleGroup.values)
+        if (available.any((exercise) => exercise.group == group))
+          ExerciseFocusItem(
+            kind: ExerciseFocusKind.muscle,
+            label: group.label,
+            icon: AppIcons.workouts,
+            group: group,
+            imageUrl: group.photo,
+            isSelected: !_isStarred && _focus == group,
+          ),
+    ];
+  }
+
+  void selectFocus(ExerciseFocusItem item) {
+    switch (item.kind) {
+      case ExerciseFocusKind.starred:
+        _scope = _isStarred ? ExerciseScope.all : ExerciseScope.saved;
+        _focus = null;
+      case ExerciseFocusKind.all || ExerciseFocusKind.category:
+        if (_isStarred) _scope = ExerciseScope.all;
+        _focus = null;
+      case ExerciseFocusKind.muscle:
+        if (_isStarred) _scope = ExerciseScope.all;
+        _focus = item.group;
+    }
+    notifyListeners();
+  }
+
+  List<ExerciseActiveFilter> get activeFilters => [
+    if (_equipment case final equipment?)
+      ExerciseActiveFilter(
+        kind: ExerciseFilterKind.equipment,
+        label: equipment.label,
+      ),
+    if (_scope == ExerciseScope.trained || _scope == ExerciseScope.custom)
+      ExerciseActiveFilter(kind: ExerciseFilterKind.scope, label: _scope.label),
+  ];
+
+  int get filterCount => activeFilters.length;
+
+  void clearFilter(ExerciseFilterKind kind) {
+    switch (kind) {
+      case ExerciseFilterKind.equipment:
+        _equipment = null;
+      case ExerciseFilterKind.scope:
+        _scope = ExerciseScope.all;
+    }
+    notifyListeners();
+  }
+
+  bool _isAvailable(ExerciseCatalogEntry exercise) =>
+      exercise.isAvailable || _lastEntries.containsKey(exercise.id);
 
   List<ProgramFilterItem<Equipment?>> get equipmentFilters => [
     ProgramFilterItem(
       value: null,
-      label: 'Any equipment',
+      label: 'Any',
       isSelected: _equipment == null,
     ),
     for (final equipment in Equipment.values)
@@ -117,16 +191,14 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
       ),
   ];
 
-  bool get _isFiltering =>
-      _query.trim().isNotEmpty ||
-      _scope != ExerciseScope.all ||
-      _equipment != null;
+  String get equipmentTitle => 'Equipment';
 
   List<ExerciseCatalogEntry> get _visibleExercises {
     final query = _query.trim().toLowerCase();
     return [
       for (final exercise in _exercises)
-        if ((exercise.isAvailable || _lastEntries.containsKey(exercise.id)) &&
+        if (_isAvailable(exercise) &&
+            (_focus == null || exercise.group == _focus) &&
             (query.isEmpty || exercise.name.toLowerCase().contains(query)) &&
             (_equipment == null || exercise.equipment == _equipment) &&
             _inScope(exercise))
@@ -141,19 +213,14 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
     ExerciseScope.custom => exercise.isCustom,
   };
 
-  String get countLabel {
-    final count = _visibleExercises.length;
-    return '$count ${count == 1 ? 'exercise' : 'exercises'}';
-  }
-
   String get emptyMessage {
-    if (_query.trim().isNotEmpty || _equipment != null) {
+    if (_query.trim().isNotEmpty || _equipment != null || _focus != null) {
       return 'No exercises match these filters.';
     }
     return switch (_scope) {
       ExerciseScope.saved =>
-        'Nothing saved yet. Tap the star on any exercise to add it to My '
-            'Exercises.',
+        'Nothing starred yet. Star the exercises you use and they show '
+            'first when you add or swap exercises.',
       ExerciseScope.trained =>
         'Exercises you log in a workout will show up here.',
       ExerciseScope.custom =>
@@ -225,13 +292,9 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
       if (matches.isEmpty) continue;
       result.add(
         ExerciseGroupItem(
-          group: group,
+          id: group.name,
           title: group.label,
-          imageUrl: group.photo,
-          countLabel:
-              '${matches.length} '
-              '${matches.length == 1 ? 'Exercise' : 'Exercises'}',
-          isExpanded: _isFiltering || _expandedGroup == group,
+          countLabel: '${matches.length}',
           exercises: [for (final exercise in matches) _rowOf(exercise)],
         ),
       );
@@ -239,9 +302,11 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
     return result;
   }
 
+  static const int _previewCount = 12;
+
   List<String?> get previewImageUrls => [
-    for (final exercise in _visibleExercises)
-      if (exercise.group == _expandedGroup) _imageOf(exercise),
+    for (final exercise in _visibleExercises.take(_previewCount))
+      _imageOf(exercise),
   ];
 
   ExerciseRowItem _rowOf(ExerciseCatalogEntry exercise) {
@@ -277,11 +342,6 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
   void selectEquipment(Equipment? equipment) {
     if (equipment == _equipment) return;
     _equipment = equipment;
-    notifyListeners();
-  }
-
-  void toggleGroup(MuscleGroup group) {
-    _expandedGroup = _expandedGroup == group ? null : group;
     notifyListeners();
   }
 
@@ -392,7 +452,7 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
   }
 
   String saveLabelOf(ExerciseDetailItem detail) =>
-      detail.isSaved ? 'Saved to My Exercises' : 'Save to My Exercises';
+      detail.isSaved ? 'Starred' : 'Star this exercise';
 
   List<WorkoutStatItem> _statsOf(
     ExerciseCatalogEntry exercise,
@@ -410,19 +470,19 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
     final (bestValue, bestUnit) = _bestOf(exercise, best);
     return [
       WorkoutStatItem(
-        icon: Icons.event_repeat,
+        icon: AppIcons.reminder,
         title: 'SESSIONS',
         value: '${sessions.length}',
         unit: '',
       ),
       WorkoutStatItem(
-        icon: Icons.emoji_events_outlined,
+        icon: AppIcons.trophy,
         title: 'BEST',
         value: bestValue,
         unit: bestUnit,
       ),
       WorkoutStatItem(
-        icon: Icons.history,
+        icon: AppIcons.history,
         title: 'LAST DONE',
         value: lastDate == null ? _noValue : _dayLabelOf(lastDate),
         unit: '',
@@ -506,7 +566,8 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
     final name = _draftName.trim();
     final group = _draftGroup;
     final equipment = _draftEquipment;
-    _expandedGroup = group;
+    _focus = group;
+    if (_isStarred) _scope = ExerciseScope.all;
     resetDraft();
     notifyListeners();
     try {

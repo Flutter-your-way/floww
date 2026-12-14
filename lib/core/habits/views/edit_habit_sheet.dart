@@ -17,6 +17,7 @@ import 'package:floww/core/habits/views/habit_option_sheet.dart';
 import 'package:floww/core/habits/widgets/habit_metric_selector.dart';
 import 'package:floww/core/habits/widgets/habit_rules_fields.dart';
 import 'package:floww/core/habits/widgets/habit_text_field.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class EditHabitSheet extends StatefulWidget {
   const EditHabitSheet({super.key});
@@ -59,6 +60,8 @@ class _EditHabitSheetState extends State<EditHabitSheet> {
       source: _viewModel.initialSource,
       reminderMinutes: _viewModel.initialReminderMinutes,
       quitDays: _viewModel.initialQuitDays,
+      startDate: _viewModel.initialStartsOn,
+      endDate: _viewModel.initialEndDate,
     )..addListener(_onRulesChanged);
   }
 
@@ -78,7 +81,9 @@ class _EditHabitSheetState extends State<EditHabitSheet> {
   double? get _targetValue => double.tryParse(_target.text.trim());
 
   bool get _canSubmit =>
-      _name.text.trim().isNotEmpty && _rules.isValidTarget(_targetValue);
+      _name.text.trim().isNotEmpty &&
+      _rules.isValidTarget(_targetValue) &&
+      _rules.isValidDateRange;
 
   void _selectMetric(String id) {
     final metric = HabitMetric.values
@@ -117,6 +122,10 @@ class _EditHabitSheetState extends State<EditHabitSheet> {
         reminder: _rules.reminder,
         description: description.isEmpty ? null : description,
         quitDays: _rules.quitDays,
+        startDate: _rules.isStartDateEdited
+            ? _rules.startDate
+            : _viewModel.initialStartDate,
+        endDate: _rules.endDate,
       ),
     );
     Navigator.of(context).maybePop();
@@ -175,7 +184,7 @@ class _EditHabitSheetState extends State<EditHabitSheet> {
               SizedBox(height: AppSpacing.xl),
               PillButton(
                 label: _viewModel.submitLabel,
-                icon: Icons.check_rounded,
+                icon: AppIcons.check,
                 height: AppSizes.s44,
                 onPressed: _canSubmit ? _submit : null,
               ),

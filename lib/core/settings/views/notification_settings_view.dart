@@ -11,6 +11,7 @@ import 'package:floww/core/settings/view_models/notification_settings_view_model
 import 'package:floww/core/settings/widgets/notification_master_card.dart';
 import 'package:floww/core/settings/widgets/notification_section_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class NotificationSettingsView extends StatelessWidget {
   const NotificationSettingsView({super.key});
@@ -23,13 +24,11 @@ class NotificationSettingsView extends StatelessWidget {
     final picked = await AppOptionSheet.show<NotificationTone>(
       context,
       title: viewModel.toneSheetTitle,
-      icon: Icons.music_note_rounded,
+      icon: AppIcons.music,
       options: [
         for (final tone in viewModel.tones)
           AppSheetOption(
-            icon: tone == viewModel.tone
-                ? Icons.check_circle_rounded
-                : Icons.music_note_rounded,
+            icon: tone == viewModel.tone ? AppIcons.habits : AppIcons.music,
             label: tone.label,
             value: tone,
           ),

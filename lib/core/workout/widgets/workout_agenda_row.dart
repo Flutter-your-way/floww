@@ -10,6 +10,8 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/core/workout/widgets/workout_icon_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutAgendaRow extends StatelessWidget {
   const WorkoutAgendaRow({
@@ -48,9 +50,7 @@ class WorkoutAgendaRow extends StatelessWidget {
         children: [
           WorkoutIconTile(
             imageUrl: entry.imageUrl,
-            icon: entry.isCatchUp
-                ? Icons.event_repeat_rounded
-                : Icons.fitness_center,
+            icon: entry.isCatchUp ? AppIcons.reminder : AppIcons.workouts,
             isHighlighted: entry.isFocused,
           ),
           SizedBox(width: AppSpacing.lg),
@@ -89,7 +89,7 @@ class WorkoutAgendaRow extends StatelessWidget {
                     ),
                     WorkoutChip(
                       label: entry.statusLabel,
-                      icon: isCompleted ? Icons.check_rounded : null,
+                      icon: isCompleted ? AppIcons.check : null,
                       tone: isCompleted
                           ? WorkoutChipTone.filled
                           : entry.status == WorkoutAgendaStatus.inProgress
@@ -107,6 +107,7 @@ class WorkoutAgendaRow extends StatelessWidget {
               variant: entry.action == WorkoutAgendaAction.focus
                   ? PillButtonVariant.outline
                   : PillButtonVariant.primary,
+              large: false,
               height: AppSizes.s36,
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
               label: actionLabel,
@@ -122,9 +123,9 @@ class WorkoutAgendaRow extends StatelessWidget {
                   horizontal: AppSpacing.xs,
                   vertical: AppSpacing.xs,
                 ),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: AppSizes.s20,
+                child: AppGlyph(
+                  AppIcons.close,
+                  size: AppIconSizes.md,
                   color: colors.textMuted,
                 ),
               ),

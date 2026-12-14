@@ -11,6 +11,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/config/widgets/progress/app_progress_ring.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class HabitScoreCard extends StatelessWidget {
   const HabitScoreCard({
@@ -64,7 +65,7 @@ class HabitScoreCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const CardHeader(title: 'Habit Score', icon: Icons.bolt),
+                    const CardHeader(title: 'Habit Score', icon: AppIcons.bolt),
                     SizedBox(height: AppSpacing.lg),
                     Row(
                       children: [

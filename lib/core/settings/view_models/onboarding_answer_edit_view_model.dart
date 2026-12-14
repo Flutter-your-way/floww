@@ -19,8 +19,6 @@ class OnboardingAnswerEditViewModel extends ChangeNotifier {
     answers.addListener(_notify);
   }
 
-  static const String _trainingSetupPhaseId = 'phase_4';
-
   final OnboardingAnswersService _service;
   final OnboardingProvider answers;
   final Map<String, dynamic> _initialAnswers;
@@ -71,16 +69,9 @@ class OnboardingAnswerEditViewModel extends ChangeNotifier {
 
   Set<String> get _trainingQuestionIds {
     final initialPhases = OnboardingData.activePhasesFor(_initialAnswers);
-    final corePhaseIds = {
-      for (final phase in [
-        ...OnboardingData.corePhases,
-        ...OnboardingData.finalPhases,
-      ])
-        if (phase.id != _trainingSetupPhaseId) phase.id,
-    };
     return {
       for (final phase in [...initialPhases, ..._phases])
-        if (!corePhaseIds.contains(phase.id))
+        if (OnboardingData.trainingPhaseIds.contains(phase.id))
           for (final question in phase.questions) ...[
             question.id,
             for (final sub

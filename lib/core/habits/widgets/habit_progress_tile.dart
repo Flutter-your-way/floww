@@ -10,11 +10,12 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
-import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/habits/widgets/habit_icon.dart';
 import 'package:floww/core/habits/widgets/habit_tone.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitProgressTile extends StatelessWidget {
   const HabitProgressTile({
@@ -55,10 +56,10 @@ class HabitProgressTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                _HabitBadge(
-                  icon: item.icon,
-                  isCompleted: item.isCompleted,
-                  accent: accent,
+                HabitIcon(
+                  kind: item.icon,
+                  size: AppIconSizes.lg,
+                  color: accent,
                 ),
                 SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -165,42 +166,6 @@ class _GridCell extends StatelessWidget {
   }
 }
 
-class _HabitBadge extends StatelessWidget {
-  const _HabitBadge({
-    required this.icon,
-    required this.isCompleted,
-    required this.accent,
-  });
-
-  final HabitIconKind icon;
-  final bool isCompleted;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: AppMotion.expand,
-      curve: AppMotion.expandCurve,
-      width: AppSizes.s28,
-      height: AppSizes.s28,
-      alignment: Alignment.center,
-      decoration: AppShapes.decoration(
-        color: accent.withValues(
-          alpha: isCompleted
-              ? AppOpacity.buttonGlow
-              : AppOpacity.accentCardFill,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.full),
-        side: BorderSide(
-          color: accent.withValues(alpha: AppOpacity.accentCardBorder),
-          width: AppSizes.s1,
-        ),
-      ),
-      child: HabitIcon(kind: icon, size: AppSizes.s14, color: accent),
-    );
-  }
-}
-
 class _HabitCheckButton extends StatelessWidget {
   const _HabitCheckButton({
     required this.isCompleted,
@@ -239,10 +204,10 @@ class _HabitCheckButton extends StatelessWidget {
               opacity: animation,
               child: ScaleTransition(scale: animation, child: child),
             ),
-            child: Icon(
-              isCompleted ? Icons.check_circle_rounded : Icons.circle_outlined,
+            child: AppGlyph(
+              isCompleted ? AppIcons.habits : AppIcons.unchecked,
               key: ValueKey(isCompleted),
-              size: AppSizes.s20,
+              size: AppIconSizes.md,
               color: isCompleted ? accent : outlineColor,
             ),
           ),
@@ -353,7 +318,7 @@ class _HabitCaptionRow extends StatelessWidget {
         ),
         if (sourceLabel != null) ...[
           SizedBox(width: AppSpacing.xs),
-          Icon(Icons.sync_rounded, size: AppSizes.s10, color: color),
+          AppGlyph(AppIcons.sync, size: AppIconSizes.xs, color: color),
           SizedBox(width: AppSpacing.xxs),
           Text(sourceLabel, style: style),
         ],

@@ -12,6 +12,7 @@ import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/missed_workout_advice.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/core/workout/widgets/workout_metric_row.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class MissedWorkoutCard extends StatelessWidget {
   const MissedWorkoutCard({
@@ -72,7 +73,7 @@ class MissedWorkoutCard extends StatelessWidget {
                 SizedBox(width: AppSpacing.lg),
                 const WorkoutChip(
                   label: 'Missed',
-                  icon: Icons.close_rounded,
+                  icon: AppIcons.close,
                   tone: WorkoutChipTone.alert,
                 ),
               ],
@@ -98,7 +99,7 @@ class MissedWorkoutCard extends StatelessWidget {
                 variant: PillButtonVariant.outline,
                 height: AppSizes.s44,
                 label: actionLabel,
-                icon: Icons.event_repeat_rounded,
+                icon: AppIcons.reminder,
                 isLoading: isActionLoading,
                 onPressed: isActionLoading ? null : onAction,
               ),

@@ -28,6 +28,7 @@ import 'package:floww/config/widgets/sheets/app_info_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_option_sheet.dart';
 import 'package:floww/core/nutrition/views/food_log_history_view.dart';
 import 'package:floww/core/nutrition/views/water_intake_sheet.dart';
+import 'package:floww/core/nutrition/views/water_log_sheet.dart';
 import 'package:floww/core/nutrition/widgets/calorie_summary_card.dart';
 import 'package:floww/core/nutrition/widgets/daily_goal_card.dart';
 import 'package:floww/core/nutrition/widgets/diet_plan_card.dart';
@@ -46,6 +47,7 @@ import 'package:floww/config/widgets/cards/tip_card.dart';
 import 'package:floww/core/nutrition/widgets/start_tracking_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class NutritionView extends StatelessWidget {
   const NutritionView({super.key});
@@ -54,11 +56,14 @@ class NutritionView extends StatelessWidget {
     BuildContext context,
     NutritionViewModel viewModel,
   ) async {
+    final firstRecordYear = await viewModel.firstRecordYear();
+    if (!context.mounted) return;
     final picked = await AppDateSheet.show(
       context,
       initialDate: viewModel.selectedDate,
       firstDate: viewModel.firstSelectableDate,
       lastDate: viewModel.lastSelectableDate,
+      firstActiveYear: firstRecordYear,
     );
     if (picked != null) viewModel.selectDate(picked);
   }
@@ -100,6 +105,10 @@ class NutritionView extends StatelessWidget {
     QuickLogSheet.show(context, date: viewModel.selectedDate, focus: focus);
   }
 
+  void _logWater(BuildContext context, NutritionViewModel viewModel) {
+    WaterLogSheet.show(context, date: viewModel.selectedDate);
+  }
+
   void _openWater(BuildContext context, NutritionViewModel viewModel) {
     WaterIntakeSheet.show(
       context,
@@ -115,13 +124,11 @@ class NutritionView extends StatelessWidget {
     final picked = await AppOptionSheet.show<int>(
       context,
       title: 'Meals per day',
-      icon: Icons.restaurant_rounded,
+      icon: AppIcons.meal,
       options: [
         for (final option in viewModel.mealCountOptions)
           AppSheetOption(
-            icon: option.isSelected
-                ? Icons.check_circle_rounded
-                : Icons.circle_outlined,
+            icon: option.isSelected ? AppIcons.habits : AppIcons.unchecked,
             label: option.label,
             value: option.count,
           ),
@@ -198,15 +205,17 @@ class NutritionView extends StatelessWidget {
                           NutritionGoalService(),
                         ),
                         child: Consumer<WeeklyReportViewModel>(
-                          builder: (context, weekly, child) =>
-                              WeeklySummaryCard(
-                                summary: weekly.summaryLabel,
-                                statuses: weekly.compactDayStatuses,
-                                onTap: () => NavigationService.instance.push(
-                                  AppRouter.weeklyNutritionReport,
-                                  arguments: viewModel.selectedDate,
-                                ),
+                          builder: (context, weekly, child) => GuideTarget(
+                            id: GuideTargetId.nutritionWeekly,
+                            child: WeeklySummaryCard(
+                              summary: weekly.summaryLabel,
+                              statuses: weekly.compactDayStatuses,
+                              onTap: () => NavigationService.instance.push(
+                                AppRouter.weeklyNutritionReport,
+                                arguments: viewModel.selectedDate,
                               ),
+                            ),
+                          ),
                         ),
                       ),
                       SizedBox(height: AppSpacing.xl),
@@ -243,8 +252,7 @@ class NutritionView extends StatelessWidget {
                                           ),
                                           child: TipCard(
                                             title: viewModel.readOnlyLabel,
-                                            icon: Icons
-                                                .local_fire_department_rounded,
+                                            icon: AppIcons.streak,
                                           ),
                                         )
                                       : null,
@@ -430,7 +438,7 @@ class NutritionView extends StatelessWidget {
                                             onTap: () =>
                                                 _openWater(context, viewModel),
                                             onAdd: viewModel.canLog
-                                                ? () => _openWater(
+                                                ? () => _logWater(
                                                     context,
                                                     viewModel,
                                                   )
@@ -488,7 +496,7 @@ class NutritionView extends StatelessWidget {
                                       subtitle:
                                           'Your recent foods · re-log '
                                           'in one tap',
-                                      icon: Icons.history_rounded,
+                                      icon: AppIcons.history,
                                       onTap: () => NavigationService.instance
                                           .push(AppRouter.foodLogHistory),
                                     ),

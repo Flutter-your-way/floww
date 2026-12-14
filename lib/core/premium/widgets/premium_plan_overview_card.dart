@@ -8,6 +8,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/widgets/premium_feature_list.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumPlanOverviewCard extends StatelessWidget {
   const PremiumPlanOverviewCard({
@@ -15,13 +16,15 @@ class PremiumPlanOverviewCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.features,
+    this.fill = false,
   });
 
-  static const IconData crownIcon = Icons.workspace_premium_rounded;
+  static const IconData crownIcon = AppIcons.premium;
 
   final String title;
   final String subtitle;
   final List<PremiumFeature> features;
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -36,14 +39,14 @@ class PremiumPlanOverviewCard extends StatelessWidget {
             children: [
               AppIconTile(
                 icon: crownIcon,
-                size: AppSizes.s72,
-                iconSize: AppSizes.s36,
-                radius: AppRadius.lg,
+                size: AppSizes.s52,
+                iconSize: AppIconSizes.md,
+                radius: AppRadius.md,
                 backgroundColor: colors.bgTinted,
                 borderColor: colors.borderGlow,
                 iconColor: colors.primary,
               ),
-              SizedBox(width: AppSpacing.xl),
+              SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -66,7 +69,16 @@ class PremiumPlanOverviewCard extends StatelessWidget {
               ),
             ],
           ),
-          PremiumFeatureList(features: features),
+          if (fill)
+            Expanded(
+              child: PremiumFeatureList(
+                features: features,
+                dense: true,
+                fill: true,
+              ),
+            )
+          else
+            PremiumFeatureList(features: features, dense: true),
         ],
       ),
     );

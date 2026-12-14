@@ -8,21 +8,23 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CalHubTileCard extends StatelessWidget {
   const CalHubTileCard({super.key, required this.tile, required this.onOpen});
 
   static const Map<CalHubSection, IconData> _icons = {
-    CalHubSection.program: Icons.event_note_rounded,
-    CalHubSection.retest: Icons.fact_check_outlined,
-    CalHubSection.screening: Icons.health_and_safety_outlined,
-    CalHubSection.skills: Icons.sports_gymnastics,
-    CalHubSection.levels: Icons.stairs_outlined,
-    CalHubSection.ladders: Icons.trending_up_rounded,
-    CalHubSection.routine: Icons.local_fire_department_outlined,
-    CalHubSection.conditioning: Icons.directions_walk_rounded,
-    CalHubSection.adaptations: Icons.tune_rounded,
-    CalHubSection.principles: Icons.menu_book_outlined,
+    CalHubSection.program: AppIcons.calendar,
+    CalHubSection.retest: AppIcons.program,
+    CalHubSection.screening: AppIcons.shield,
+    CalHubSection.skills: AppIcons.calisthenics,
+    CalHubSection.levels: AppIcons.skillLevel,
+    CalHubSection.ladders: AppIcons.trendUp,
+    CalHubSection.routine: AppIcons.streak,
+    CalHubSection.conditioning: AppIcons.walk,
+    CalHubSection.adaptations: AppIcons.filter,
+    CalHubSection.principles: AppIcons.read,
   };
 
   final CalHubTileItem tile;
@@ -74,9 +76,9 @@ class CalHubTileCard extends StatelessWidget {
                     style: AppTypography.bodyMediumBold.copyWith(color: accent),
                   ),
                   SizedBox(width: AppSpacing.xs),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: AppSizes.s16,
+                  AppGlyph(
+                    AppIcons.arrowRight,
+                    size: AppIconSizes.sm,
                     color: accent,
                   ),
                 ],

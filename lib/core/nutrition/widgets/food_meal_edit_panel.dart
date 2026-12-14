@@ -6,6 +6,7 @@ import 'package:floww/core/nutrition/widgets/food_sheet_actions.dart';
 import 'package:floww/core/nutrition/widgets/meal_name_field.dart';
 import 'package:floww/core/nutrition/widgets/nutrient_input_grid.dart';
 import 'package:floww/config/widgets/headers/section_label.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodMealEditPanel extends StatelessWidget {
   const FoodMealEditPanel({
@@ -63,10 +64,10 @@ class FoodMealEditPanel extends StatelessWidget {
       ),
       footer: FoodSheetActions(
         secondaryLabel: 'Back',
-        secondaryIcon: Icons.chevron_left_rounded,
+        secondaryIcon: AppIcons.chevronLeft,
         onSecondary: onBack,
         primaryLabel: 'Add to Log',
-        primaryIcon: Icons.check_rounded,
+        primaryIcon: AppIcons.check,
         onPrimary: onSave,
         isLoading: isSaving,
         errorMessage: errorMessage,

@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MicronutrientBreakdown extends StatelessWidget {
   const MicronutrientBreakdown({
@@ -149,9 +151,9 @@ class _MicronutrientRow extends StatelessWidget {
             ),
             if (onTap != null) ...[
               SizedBox(width: AppSpacing.xs),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: AppSizes.s16,
+              AppGlyph(
+                AppIcons.chevronRight,
+                size: AppIconSizes.sm,
                 color: colors.textSecondary,
               ),
             ],
@@ -174,9 +176,9 @@ class _MicronutrientNote extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.info_outline_rounded,
-          size: AppSizes.s16,
+        AppGlyph(
+          AppIcons.info,
+          size: AppIconSizes.sm,
           color: colors.textSecondary,
         ),
         SizedBox(width: AppSpacing.sm),

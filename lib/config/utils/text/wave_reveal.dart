@@ -50,9 +50,12 @@ class WaveReveal {
     return chunks;
   }
 
-  static Duration durationFor(String text) {
+  static Duration durationFor(
+    String text, {
+    Duration perWord = AppMotion.waveRevealPerWord,
+  }) {
     final steps = tokensOf(text).length + AppMotion.waveRevealFadeWords;
-    final duration = AppMotion.waveRevealPerWord * steps;
+    final duration = perWord * steps;
     if (duration < AppMotion.waveRevealMin) return AppMotion.waveRevealMin;
     if (duration > AppMotion.waveRevealMax) return AppMotion.waveRevealMax;
     return duration;

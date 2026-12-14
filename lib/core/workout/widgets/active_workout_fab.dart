@@ -6,6 +6,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ActiveWorkoutFab extends StatelessWidget {
   const ActiveWorkoutFab({
@@ -62,10 +64,10 @@ class ActiveWorkoutFab extends StatelessWidget {
                 ],
               ),
               SizedBox(width: AppSpacing.md),
-              Icon(
-                Icons.chevron_right_rounded,
+              AppGlyph(
+                AppIcons.chevronRight,
                 color: colors.primaryAlt,
-                size: AppSizes.s20,
+                size: AppIconSizes.md,
               ),
             ],
           ),
@@ -74,7 +76,7 @@ class ActiveWorkoutFab extends StatelessWidget {
         PillButton(
           width: AppSizes.s56,
           height: AppSizes.s56,
-          icon: isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+          icon: isPaused ? AppIcons.play : AppIcons.pause,
           onPressed: onTogglePause,
         ),
       ],

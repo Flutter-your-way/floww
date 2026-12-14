@@ -13,6 +13,8 @@ import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/progress/view_models/progress_view_model.dart';
 import 'package:floww/core/progress/widgets/progress_card_empty_state.dart';
 import 'package:floww/config/widgets/charts/app_line_chart.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WeightTrackingCard extends StatelessWidget {
   const WeightTrackingCard({
@@ -70,7 +72,7 @@ class WeightTrackingCard extends StatelessWidget {
           SizedBox(height: AppSpacing.xl),
           if (!hasEntries) ...[
             ProgressCardEmptyState(
-              icon: Icons.monitor_weight_outlined,
+              icon: AppIcons.bodyComposition,
               title: viewModel.weightEmptyTitle,
               message: viewModel.weightEmptyMessage,
               buttonLabel: viewModel.logWeightLabel,
@@ -135,11 +137,11 @@ class _WeightHeadline extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AppGlyph(
                 viewModel.isLosingWeight
-                    ? Icons.south_east_rounded
-                    : Icons.north_east_rounded,
-                size: AppSizes.s12,
+                    ? AppIcons.trendDown
+                    : AppIcons.trendUp,
+                size: AppIconSizes.xs,
                 color: changeColor,
               ),
               SizedBox(width: AppSpacing.xxs),
@@ -200,9 +202,9 @@ class _WeightPaceBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.trending_down_rounded,
-            size: AppSizes.s12,
+          AppGlyph(
+            AppIcons.trendDown,
+            size: AppIconSizes.xs,
             color: colors.primary,
           ),
           SizedBox(width: AppSpacing.xs),

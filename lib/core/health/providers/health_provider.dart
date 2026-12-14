@@ -1,8 +1,13 @@
+import 'package:floww/core/health/models/health_prefill.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:floww/config/constants/app_images.dart';
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:floww/core/safety/services/age_policy.dart';
+import 'package:floww/core/settings/services/onboarding_answers_service.dart';
 
 import '../models/health_snapshot.dart';
 import '../models/health_vitals.dart';
@@ -12,8 +17,32 @@ import '../services/health_service.dart';
 enum HealthConnectionStatus { disconnected, connecting, connected, unavailable }
 
 class HealthProvider extends ChangeNotifier {
-  HealthProvider(this._service, {HealthLogService? logService})
-    : _logService = logService ?? HealthLogService();
+  HealthProvider(
+    this._service, {
+    HealthLogService? logService,
+    Future<int?> Function()? ageLoader,
+  }) : _logService = logService ?? HealthLogService(),
+       _ageLoader = ageLoader ?? _storedAge;
+
+  static Future<int?> _storedAge() async {
+    final answers = await OnboardingAnswersService().loadAnswers();
+    return AgePolicy.ageOf(answers[AgePolicy.birthDateId]);
+  }
+
+  final Future<int?> Function() _ageLoader;
+  int? _age;
+  bool _ageLoaded = false;
+
+  Future<int?> _ageOnce() async {
+    if (_ageLoaded) return _age;
+    try {
+      _age = await _ageLoader();
+    } catch (_) {
+      _age = null;
+    }
+    _ageLoaded = true;
+    return _age;
+  }
 
   static const String connectedKey = HealthService.connectedKey;
   static const String permissionsVersionKey = 'health_permissions_version';
@@ -94,6 +123,17 @@ class HealthProvider extends ChangeNotifier {
     notifyListeners();
     await _upgradePermissions();
     await refresh();
+  }
+
+  Future<HealthPrefill> prefill() async {
+    if (!isConnected) await connect();
+    if (!isConnected) return HealthPrefill.empty;
+    try {
+      return await _service.fetchPrefill();
+    } catch (e, stackTrace) {
+      debugPrint('health prefill failed: $e\n$stackTrace');
+      return HealthPrefill.empty;
+    }
   }
 
   Future<void> connect() async {
@@ -184,11 +224,13 @@ class HealthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _snapshot = await _service.fetchTodaySnapshot();
+      final snapshot = await _service.fetchTodaySnapshot(age: await _ageOnce());
+      _snapshot = snapshot;
       _errorMessage = null;
-      unawaited(_logService.saveSnapshot(_snapshot));
+      unawaited(_logService.saveSnapshot(snapshot, date: snapshot.syncedAt));
     } on HealthServiceException catch (e) {
       _errorMessage = e.message;
+      if (!_isFromToday(_snapshot)) _snapshot = HealthSnapshot.empty;
     }
 
     try {
@@ -199,6 +241,12 @@ class HealthProvider extends ChangeNotifier {
       _isSyncing = false;
       notifyListeners();
     }
+  }
+
+  static bool _isFromToday(HealthSnapshot snapshot) {
+    final syncedAt = snapshot.syncedAt;
+    return syncedAt != null &&
+        AppDateUtils.isSameDay(syncedAt, DateTime.now());
   }
 
   Future<void> _upgradePermissions() async {

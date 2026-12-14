@@ -6,6 +6,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class SetTracker extends StatelessWidget {
   const SetTracker({super.key, required this.sets, this.onTapLogged});
@@ -92,9 +94,9 @@ class _SetChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
       child: isCompleted && !hasBadge
-          ? Icon(
-              Icons.check_rounded,
-              size: AppSizes.s20,
+          ? AppGlyph(
+              AppIcons.check,
+              size: AppIconSizes.md,
               color: colors.backgroundPrimary,
             )
           : Text(

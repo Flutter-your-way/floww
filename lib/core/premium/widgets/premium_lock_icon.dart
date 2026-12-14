@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class PremiumLockIcon extends StatelessWidget {
   const PremiumLockIcon({
     super.key,
     this.size = AppSizes.s44,
-    this.iconSize = AppSizes.s20,
+    this.iconSize = AppIconSizes.md,
   });
 
   final double size;
@@ -27,7 +29,7 @@ class PremiumLockIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.full),
         side: BorderSide(color: colors.borderGlow),
       ),
-      child: Icon(Icons.lock_rounded, color: colors.primary, size: iconSize),
+      child: AppGlyph(AppIcons.lock, color: colors.primary, size: iconSize),
     );
   }
 }

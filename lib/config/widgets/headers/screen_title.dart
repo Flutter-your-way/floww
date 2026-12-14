@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_constants.dart';
-import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/dates/date_change_direction.dart';
-import 'package:floww/config/widgets/animations/date_change_transition.dart';
+import 'package:floww/config/widgets/headers/screen_eyebrow.dart';
 
 class ScreenTitle extends StatelessWidget {
   const ScreenTitle({
@@ -22,7 +21,6 @@ class ScreenTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final direction = eyebrowDirection;
     final titleText = Text(
       title,
       maxLines: AppLimits.displayNameMaxLines,
@@ -31,27 +29,12 @@ class ScreenTitle extends StatelessWidget {
         color: context.colors.textPrimary,
       ),
     );
-    final eyebrowText = Text(
-      eyebrow,
-      style: AppTypography.heading4SemiBold.copyWith(
-        color: context.colors.textPrimary,
-      ),
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (direction == null)
-          eyebrowText
-        else
-          DateChangeTransition(
-            value: eyebrow,
-            direction: direction,
-            duration: AppMotion.fast,
-            distance: AppMotion.slideDistanceSmall,
-            child: eyebrowText,
-          ),
+        ScreenEyebrow(text: eyebrow, direction: eyebrowDirection),
         if (scaleTitleToFit)
           FittedBox(
             fit: BoxFit.scaleDown,

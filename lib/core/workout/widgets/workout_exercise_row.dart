@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/images/remote_image.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutExerciseRow extends StatelessWidget {
   const WorkoutExerciseRow({super.key, required this.exercise, this.imageUrl});
@@ -38,8 +40,8 @@ class WorkoutExerciseRow extends StatelessWidget {
             ),
             child: RemoteImage(
               url: imageUrl,
-              fallbackIcon: Icons.fitness_center,
-              fallbackIconSize: AppSizes.s24,
+              fallbackIcon: AppIcons.workouts,
+              fallbackIconSize: AppIconSizes.lg,
             ),
           ),
           SizedBox(width: AppSpacing.lg),
@@ -70,7 +72,7 @@ class WorkoutExerciseRow extends StatelessWidget {
                   children: [
                     Flexible(
                       child: _ExerciseMetric(
-                        icon: Icons.fitness_center,
+                        icon: AppIcons.workouts,
                         value: exercise.weightLabel,
                         label: 'Weight',
                       ),
@@ -78,7 +80,7 @@ class WorkoutExerciseRow extends StatelessWidget {
                     SizedBox(width: AppSpacing.xl),
                     Flexible(
                       child: _ExerciseMetric(
-                        icon: Icons.schedule,
+                        icon: AppIcons.timer,
                         value: '${exercise.restLabel} min',
                         label: 'Rest',
                       ),
@@ -131,7 +133,7 @@ class _ExerciseMetric extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: AppSizes.s14, color: colors.textSecondary),
+        AppGlyph(icon, size: AppIconSizes.sm, color: colors.textSecondary),
         SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text.rich(

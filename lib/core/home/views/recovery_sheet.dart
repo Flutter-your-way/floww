@@ -14,6 +14,7 @@ import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/core/home/services/recovery_explainer.dart';
 import 'package:floww/core/home/widgets/recovery_metric_row.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class RecoverySheet extends StatelessWidget {
   const RecoverySheet({super.key, required this.detail});
@@ -49,12 +50,12 @@ class RecoverySheet extends StatelessWidget {
       child: AppSheetPanel(
         title: 'Recovery',
         closeButtonSize: AppSizes.s32,
-        closeIconSize: AppSizes.s16,
+        closeIconSize: AppIconSizes.sm,
         onClose: () => NavigationService.instance.pop(),
         leading: AppIconTile(
-          icon: Icons.favorite_rounded,
+          icon: AppIcons.heartRate,
           size: AppSizes.s44,
-          iconSize: AppSizes.s24,
+          iconSize: AppIconSizes.lg,
           radius: AppRadius.md,
           backgroundColor: context.colors.tint,
           borderColor: context.colors.borderGlow,
@@ -95,7 +96,7 @@ class RecoverySheet extends StatelessWidget {
             SizedBox(height: AppSpacing.xl2),
             AppBulletCard(
               title: RecoveryExplainer.howItWorksTitle,
-              icon: Icons.calculate_outlined,
+              icon: AppIcons.macros,
               items: RecoveryExplainer.points,
               footnote: RecoveryExplainer.levelsNote,
             ),

@@ -5,9 +5,9 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
-import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/profile/models/profile_view_data.dart';
 import 'package:floww/core/profile/widgets/profile_avatar_image.dart';
+import 'package:floww/core/profile/widgets/profile_premium_crown.dart';
 
 class ProfileIdentityCard extends StatelessWidget {
   const ProfileIdentityCard({
@@ -45,7 +45,7 @@ class ProfileIdentityCard extends StatelessWidget {
               children: [
                 Text(
                   summary.name,
-                  overflow: TextOverflow.ellipsis,
+                  softWrap: true,
                   style: AppTypography.heading3Bold,
                 ),
                 SizedBox(height: AppSpacing.xxs),
@@ -60,11 +60,8 @@ class ProfileIdentityCard extends StatelessWidget {
             ),
           ),
           if (summary.isPremium) ...[
-            SizedBox(width: AppSpacing.md),
-            AppStatusChip(
-              label: badgeLabel,
-              icon: Icons.workspace_premium_rounded,
-            ),
+            SizedBox(width: AppSpacing.lg),
+            ProfilePremiumCrown(semanticLabel: badgeLabel),
           ],
         ],
       ),

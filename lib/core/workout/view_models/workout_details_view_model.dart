@@ -13,6 +13,7 @@ import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutDetailsViewModel extends ChangeNotifier {
   WorkoutDetailsViewModel(this._service, this._sessionId) {
@@ -78,11 +79,7 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
 
   List<AddExerciseSectionOption> get sectionOptions => [
     for (final kind in WorkoutSectionKind.values)
-      AddExerciseSectionOption(
-        id: kind.id,
-        glyph: kind.glyph,
-        title: kind.title,
-      ),
+      AddExerciseSectionOption(id: kind.id, title: kind.title),
   ];
 
   String? get expandedSectionId => _expandedSectionId;
@@ -100,25 +97,25 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
       imageUrl: ProgramArtwork.ofSession(session),
       stats: [
         WorkoutStatItem(
-          icon: Icons.schedule,
+          icon: AppIcons.timer,
           title: 'DURATION',
           value: _durationLabel(session.trackedSeconds),
           unit: 'min',
         ),
         WorkoutStatItem(
-          icon: Icons.bar_chart,
+          icon: AppIcons.progress,
           title: 'VOLUME',
           value: NumberFormatter.grouped(session.volumeKg.round()),
           unit: 'kg',
         ),
         WorkoutStatItem(
-          icon: Icons.local_fire_department,
+          icon: AppIcons.streak,
           title: 'CALORIES',
           value: NumberFormatter.grouped(session.caloriesKcal),
           unit: 'kcal',
         ),
         WorkoutStatItem(
-          icon: Icons.monitor_heart,
+          icon: AppIcons.heartRate,
           title: 'AVG HEART RATE',
           value: session.averageHeartRate == null
               ? '—'
@@ -188,7 +185,7 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
     ];
     return WorkoutSectionItem(
       id: kind.id,
-      glyph: kind.glyph,
+      icon: kind.icon,
       title: kind.title,
       countLabel: '${exercises.length} exercises',
       status: _statusOf(exercises),

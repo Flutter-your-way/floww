@@ -4,6 +4,7 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class AppSheetHeader extends StatelessWidget {
   const AppSheetHeader({
@@ -45,9 +46,9 @@ class AppSheetHeader extends StatelessWidget {
         ),
         SizedBox(width: AppSpacing.md),
         CircularHeaderButton(
-          icon: Icons.close_rounded,
+          icon: AppIcons.close,
           size: AppSizes.s28,
-          iconSize: AppSizes.s16,
+          iconSize: AppIconSizes.sm,
           backgroundColor: context.colors.backgroundPrimary,
           onPressed: onClose ?? () => Navigator.of(context).maybePop(),
         ),

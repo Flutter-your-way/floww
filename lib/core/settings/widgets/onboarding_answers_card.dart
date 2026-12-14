@@ -8,6 +8,8 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/settings/models/onboarding_answers_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class OnboardingAnswersCard extends StatelessWidget {
   const OnboardingAnswersCard({
@@ -81,9 +83,9 @@ class _OnboardingAnswerRow extends StatelessWidget {
             ),
           ),
           SizedBox(width: AppSpacing.md),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: AppSizes.s20,
+          AppGlyph(
+            AppIcons.chevronRight,
+            size: AppIconSizes.md,
             color: colors.textMuted,
           ),
         ],

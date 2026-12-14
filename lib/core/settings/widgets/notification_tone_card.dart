@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class NotificationToneCard extends StatelessWidget {
   const NotificationToneCard({
@@ -30,9 +32,9 @@ class NotificationToneCard extends StatelessWidget {
       child: AppCard(
         child: Row(
           children: [
-            Icon(
-              Icons.music_note_rounded,
-              size: AppSizes.s24,
+            AppGlyph(
+              AppIcons.music,
+              size: AppIconSizes.lg,
               color: colors.textPrimary,
             ),
             SizedBox(width: AppSpacing.lg),
@@ -66,9 +68,9 @@ class NotificationToneCard extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.xs),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: AppSizes.s20,
+            AppGlyph(
+              AppIcons.chevronRight,
+              size: AppIconSizes.md,
               color: colors.textSecondary,
             ),
           ],

@@ -12,27 +12,40 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumSuccessSheet extends StatelessWidget {
-  const PremiumSuccessSheet({super.key, required this.viewModel});
+  const PremiumSuccessSheet({
+    super.key,
+    required this.viewModel,
+    this.onAction,
+  });
 
   static const String celebrationEmoji = '\u{1F389}';
 
   static Future<void> show({
     required BuildContext context,
     required PremiumUpgradeViewModel viewModel,
+    VoidCallback? onAction,
   }) {
     return showAppFloatingSheet<void>(
       context: context,
-      builder: (_) => PremiumSuccessSheet(viewModel: viewModel),
+      builder: (_) =>
+          PremiumSuccessSheet(viewModel: viewModel, onAction: onAction),
     );
   }
 
   final PremiumUpgradeViewModel viewModel;
+  final VoidCallback? onAction;
 
   void _openActivePlan(BuildContext context) {
     HapticManager.light();
     Navigator.of(context).pop();
+    final onAction = this.onAction;
+    if (onAction != null) {
+      onAction();
+      return;
+    }
     NavigationService.instance.pushReplacement(AppRouter.premium);
   }
 
@@ -51,9 +64,9 @@ class PremiumSuccessSheet extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: CircularHeaderButton(
-                icon: Icons.close_rounded,
+                icon: AppIcons.close,
                 size: AppSizes.s40,
-                iconSize: AppSizes.s20,
+                iconSize: AppIconSizes.md,
                 backgroundColor: colors.backgroundPrimary,
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
@@ -79,9 +92,9 @@ class PremiumSuccessSheet extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 CircularHeaderButton(
-                  icon: Icons.edit_outlined,
+                  icon: AppIcons.edit,
                   size: AppSizes.s56,
-                  iconSize: AppSizes.s24,
+                  iconSize: AppIconSizes.lg,
                   backgroundColor: colors.backgroundSurface,
                   borderColor: colors.borderSubtle,
                   onPressed: () => Navigator.of(context).maybePop(),

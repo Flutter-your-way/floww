@@ -177,8 +177,47 @@ class CalisthenicsPlacement {
     pullUps,
   ].any((id) => gateById(id)?.passes(CalLevel.bg, results[id]) != true);
 
-  static CalLevel levelOfProfile(CalisthenicsProfile profile) =>
-      levelFor(profile.latestResults, useAlt: profile.usesAltGates);
+  static const Set<String> selfReportIds = {pushUps, pullUps, dips};
+  static const String recentTrainingId = 'recent_training';
+  static const String noRecentTraining = '0 days';
+
+  static CalLevel provisionalLevelOf(Map<String, dynamic> answers) {
+    final push = answers[pushUps];
+    final pull = answers[pullUps];
+    var level = CalLevel.ub;
+    final pushGate = gateById(pushUps);
+    final pullGate = gateById(pullUps);
+    for (final tier in tierLevels) {
+      final clears =
+          push is num &&
+          pull is num &&
+          (pushGate?.passes(tier, push.toDouble()) ?? false) &&
+          (pullGate?.passes(tier, pull.toDouble()) ?? false);
+      if (clears) level = tier;
+    }
+    if (answers[recentTrainingId] == noRecentTraining) {
+      level = level.previous ?? CalLevel.ub;
+    }
+    return level;
+  }
+
+  static bool isTested(CalisthenicsProfile profile) =>
+      profile.state.retest.isNotEmpty ||
+      profile.results.keys.any((id) => !selfReportIds.contains(id));
+
+  static bool needsPlacement(CalisthenicsProfile profile) =>
+      !isTested(profile) && profile.provisionalLevel != null;
+
+  static CalLevel levelOfProfile(CalisthenicsProfile profile) {
+    final provisional = profile.provisionalLevel;
+    if (!isTested(profile) && provisional != null) return provisional;
+    return levelFor(profile.latestResults, useAlt: profile.usesAltGates);
+  }
+
+  static List<CalLevel> placementLevels(CalisthenicsProfile profile) {
+    final provisional = levelOfProfile(profile);
+    return [if (provisional != CalLevel.ub) provisional, ?provisional.next];
+  }
 
   static List<CalLevel> allowedStarts(CalLevel placed) => [
     placed,

@@ -5,6 +5,8 @@ import 'package:floww/core/home/services/daily_quote_service.dart';
 import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/config/entities/habit_day_log_entity.dart';
+import 'package:floww/config/entities/health_day_entity.dart';
+import 'package:floww/core/flow_score/models/flow_check_in.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/theme/theme_controller.dart';
 import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
@@ -99,7 +101,8 @@ void main() {
     expect(provider.workout, isNull);
     expect(provider.flowScorePercent, 0);
     expect(provider.recoveryLevel, 'Unknown');
-    expect(provider.todayMode, AppThemeMode.restore);
+    expect(provider.todayMode, AppThemeMode.steady);
+    expect(provider.needsCheckIn, isTrue);
     expect(provider.nutrition.totalCalories, 0);
 
     provider.dispose();
@@ -165,9 +168,11 @@ void main() {
     final provider = providerOf(service);
     await pumpEventQueue();
 
-    final nutritionComponent = provider.flowScoreBreakdown.components
-        .firstWhere((component) => component.title == 'Nutrition');
-    expect(nutritionComponent.points, 0);
+    final fuelComponent = provider.flowScoreBreakdown.components.firstWhere(
+      (component) => component.title == 'Fuel',
+    );
+    expect(fuelComponent.points, 0);
+    expect(fuelComponent.maxPoints, 25);
 
     provider.dispose();
     service.dispose();
@@ -205,16 +210,11 @@ void main() {
     expect(provider.habits.first.valueLabel, '2.5L / 2.5L Target');
     expect(provider.habits.first.completed, isTrue);
 
-    final habitComponent = provider.flowScoreBreakdown.components.firstWhere(
-      (component) => component.title == 'Habit Completion',
-    );
-    expect(habitComponent.points, habitComponent.maxPoints);
-
     provider.dispose();
     service.dispose();
   });
 
-  test('logging food raises the flow score on home', () async {
+  test('logging half the calories gives a Fuel score on home', () async {
     final service = FakeHomeService();
     final provider = providerOf(service);
     await pumpEventQueue();
@@ -228,7 +228,8 @@ void main() {
               id: 'lunch',
               meal: MealType.lunch,
               at: todayAt(13),
-              calories: 800,
+              calories: 1300,
+              proteinG: 120,
             ),
           ],
           waters: [
@@ -239,6 +240,7 @@ void main() {
     );
     await pumpEventQueue();
 
+    expect(provider.floww.fuel.logged, isTrue);
     expect(provider.flowScorePercent, greaterThan(0));
     expect(provider.streakCount, 1);
 
@@ -246,60 +248,54 @@ void main() {
     service.dispose();
   });
 
-  test('an unchanged score is not written to firestore twice', () async {
+  test('the morning check-in gives a Body score from day one', () async {
     final service = FakeHomeService(
-      recordsOf(
-        flowHistory: [
-          DailyFlowEntry(
+      HomeRecords(
+        account: ProfileAccount.empty,
+        habits: HabitRecords.empty,
+        nutrition: NutritionLogs.empty,
+        plan: null,
+        sessions: const [],
+        healthDays: [
+          HealthDayLog(
             date: today,
-            score: 25,
-            workoutScore: 0,
-            habitScore: 0,
-            nutritionScore: 100,
+            steps: 0,
+            activeCaloriesKcal: 0,
+            sleepMinutes: 0,
+            workoutCount: 0,
+            syncedAt: todayAt(7),
+            checkIn: FlowCheckIn(
+              answeredAt: todayAt(7),
+              sleepHours: 4,
+              sleepQuality: 4,
+              energy: 4,
+              soreness: 4,
+              stress: 3,
+            ),
           ),
         ],
-        nutrition: NutritionLogs(
-          foods: [
-            testFoodLog(
-              id: 'a',
-              meal: MealType.breakfast,
-              at: todayAt(8),
-              calories: 400,
-            ),
-            testFoodLog(
-              id: 'b',
-              meal: MealType.lunch,
-              at: todayAt(12),
-              calories: 400,
-            ),
-            testFoodLog(
-              id: 'c',
-              meal: MealType.dinner,
-              at: todayAt(19),
-              calories: 400,
-            ),
-          ],
-          waters: [
-            WaterLog(id: 'water', amountMl: 2500, loggedAt: todayAt(10)),
-          ],
-        ),
+        flowHistory: const [],
       ),
     );
     final provider = providerOf(service);
     await pumpEventQueue();
 
-    expect(provider.flowScorePercent, 25);
+    expect(provider.needsCheckIn, isFalse);
+    expect(provider.floww.body.score, 75);
+    expect(provider.recoveryLevel, 'High');
+    expect(provider.hasCheckedInToday, isTrue);
 
     provider.dispose();
     service.dispose();
   });
 
-  test('a new user with no data starts in restore mode', () async {
+  test('a new user with no data gets a STEADY plan until check-in', () async {
     final service = FakeHomeService();
     final provider = providerOf(service);
     await pumpEventQueue();
 
-    expect(provider.flowModeDetail.mode, AppThemeMode.restore);
+    expect(provider.flowModeDetail.mode, AppThemeMode.steady);
+    expect(provider.hasFlowScore, isFalse);
     expect(provider.recoveryDetail.hasData, isFalse);
     expect(AppThemeMode.values, contains(AppThemeMode.flow));
 

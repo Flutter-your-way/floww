@@ -14,6 +14,8 @@ import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/view_models/workout_completion_view_model.dart';
 import 'package:floww/core/workout/widgets/completion_stat_box.dart';
 import 'package:floww/core/workout/widgets/workout_flow_score_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 enum WorkoutCompleteAction { share, done }
 
@@ -61,9 +63,9 @@ class WorkoutCompleteSheet extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: CircularHeaderButton(
-                icon: Icons.close_rounded,
+                icon: AppIcons.close,
                 size: AppSizes.s40,
-                iconSize: AppSizes.s20,
+                iconSize: AppIconSizes.md,
                 backgroundColor: colors.backgroundPrimary,
                 onPressed: () => _close(context, WorkoutCompleteAction.done),
               ),
@@ -82,7 +84,11 @@ class WorkoutCompleteSheet extends StatelessWidget {
                     width: AppSizes.s1,
                   ),
                 ),
-                child: Text(summary.glyph, style: AppTypography.heading1),
+                child: AppGlyph(
+                  summary.icon,
+                  size: AppSizes.s48,
+                  color: colors.primary,
+                ),
               ),
             ),
             SizedBox(height: AppSpacing.xl2),
@@ -160,7 +166,7 @@ class _CompletionActions extends StatelessWidget {
           child: PillButton(
             variant: PillButtonVariant.neutral,
             label: summary.shareLabel,
-            icon: Icons.ios_share_rounded,
+            icon: AppIcons.share,
             onPressed: onShare,
           ),
         ),

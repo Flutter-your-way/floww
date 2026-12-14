@@ -3,7 +3,6 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
@@ -37,20 +36,10 @@ class HabitSuggestionTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: AppSizes.s32,
-              height: AppSizes.s32,
-              alignment: Alignment.center,
-              decoration: AppShapes.decoration(
-                color: colors.bgTinted,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                side: BorderSide(color: colors.borderGlow),
-              ),
-              child: HabitIcon(
-                kind: item.icon,
-                size: AppSizes.s16,
-                color: colors.textPrimary,
-              ),
+            HabitIcon(
+              kind: item.icon,
+              size: AppIconSizes.lg,
+              color: colors.textPrimary,
             ),
             SizedBox(width: AppSpacing.md),
             Expanded(

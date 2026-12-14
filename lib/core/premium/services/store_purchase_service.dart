@@ -27,6 +27,9 @@ class StorePurchaseService {
 
   static final StorePurchaseService instance = StorePurchaseService._();
 
+  static const int _daysPerMonth = 30;
+  static const int _daysPerYear = 365;
+
   static const String _unavailableMessage =
       'Purchases are not available on this device yet.';
   static const String _failedMessage =
@@ -241,7 +244,26 @@ class StorePurchaseService {
         priceLabel: product.priceString,
         currencyCode: product.currencyCode,
         freeTrialLabel: _freeTrialOf(product),
+        freeTrialDays: _freeTrialDaysOf(product),
       );
+
+  int? _freeTrialDaysOf(StoreProduct product) {
+    final intro = product.introductoryPrice;
+    if (intro != null && intro.price == 0) {
+      return _days(intro.periodNumberOfUnits * intro.cycles, intro.periodUnit);
+    }
+    final period = product.defaultOption?.freePhase?.billingPeriod;
+    if (period == null) return null;
+    final cycles = product.defaultOption?.freePhase?.billingCycleCount ?? 1;
+    return _days(period.value * cycles, period.unit);
+  }
+
+  int _days(int count, PeriodUnit periodUnit) => switch (periodUnit) {
+    PeriodUnit.day || PeriodUnit.unknown => count,
+    PeriodUnit.week => count * DateTime.daysPerWeek,
+    PeriodUnit.month => count * _daysPerMonth,
+    PeriodUnit.year => count * _daysPerYear,
+  };
 
   String? _freeTrialOf(StoreProduct product) {
     final intro = product.introductoryPrice;

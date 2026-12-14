@@ -43,6 +43,8 @@ class LiquidGlassStyle {
     required this.dragGrowHeight,
     required this.lensOverhang,
     this.showLabels = true,
+    this.horizontal = false,
+    this.tintIcons = true,
   });
 
   final Color barColor;
@@ -75,6 +77,8 @@ class LiquidGlassStyle {
   final double dragGrowHeight;
   final double lensOverhang;
   final bool showLabels;
+  final bool horizontal;
+  final bool tintIcons;
 
   List<Object> get _props => [
     barColor,
@@ -107,6 +111,8 @@ class LiquidGlassStyle {
     dragGrowHeight,
     lensOverhang,
     showLabels,
+    horizontal,
+    tintIcons,
   ];
 
   @override
@@ -833,12 +839,40 @@ class _Glyphs {
                 text: item.label,
                 style: style.labelStyle.copyWith(color: c),
               ),
-            )..layout(maxWidth: math.max(0, slotW + style.pillExtraWidth - 4)));
+            )..layout(
+              maxWidth: math.max(
+                0,
+                style.horizontal
+                    ? slotW +
+                          style.pillExtraWidth -
+                          style.iconSize -
+                          style.iconLabelGap
+                    : slotW + style.pillExtraWidth - 4,
+              ),
+            ));
 
       final selLabel = label(style.selectedColor);
       final unLabel = label(style.unselectedColor);
       final labelH = unLabel?.height ?? 0;
+      final labelW = unLabel?.width ?? 0;
       final gap = unLabel == null ? 0.0 : style.iconLabelGap;
+      final cx = _slotsLeft(style) + slotW * (i + 0.5);
+      if (style.horizontal) {
+        final left = cx - (style.iconSize + gap + labelW) / 2;
+        _slots.add(
+          _GlyphSlot(
+            icon: i < icons.length ? icons[i] : null,
+            selLabel: selLabel,
+            unLabel: unLabel,
+            cx: cx,
+            iconLeft: left,
+            iconTop: (size.height - style.iconSize) / 2,
+            labelLeft: left + style.iconSize + gap,
+            labelTop: (size.height - labelH) / 2,
+          ),
+        );
+        continue;
+      }
       final total = style.iconSize + gap + labelH;
       final top = (size.height - total) / 2;
       _slots.add(
@@ -846,8 +880,10 @@ class _Glyphs {
           icon: i < icons.length ? icons[i] : null,
           selLabel: selLabel,
           unLabel: unLabel,
-          cx: _slotsLeft(style) + slotW * (i + 0.5),
+          cx: cx,
+          iconLeft: cx - style.iconSize / 2,
           iconTop: top,
+          labelLeft: cx - labelW / 2,
           labelTop: top + style.iconSize + gap,
         ),
       );
@@ -864,7 +900,9 @@ class _Glyphs {
     canvas.translate(at.dx, at.dy);
     canvas.saveLayer(
       Rect.fromLTWH(0, 0, box, box),
-      Paint()..colorFilter = ColorFilter.mode(color, BlendMode.srcIn),
+      style.tintIcons
+          ? (Paint()..colorFilter = ColorFilter.mode(color, BlendMode.srcIn))
+          : Paint(),
     );
     canvas.translate(dx, dy);
     canvas.scale(scale);
@@ -889,15 +927,10 @@ class _Glyphs {
       }
       final icon = s.icon;
       if (icon != null) {
-        _paintIcon(
-          canvas,
-          icon,
-          color,
-          Offset(s.cx - style.iconSize / 2, s.iconTop),
-        );
+        _paintIcon(canvas, icon, color, Offset(s.iconLeft, s.iconTop));
       }
       final lb = selected ? s.selLabel : s.unLabel;
-      lb?.paint(canvas, Offset(s.cx - lb.width / 2, s.labelTop));
+      lb?.paint(canvas, Offset(s.labelLeft, s.labelTop));
       if (itemZoom != 1) canvas.restore();
     }
   }
@@ -916,7 +949,9 @@ class _GlyphSlot {
     required this.selLabel,
     required this.unLabel,
     required this.cx,
+    required this.iconLeft,
     required this.iconTop,
+    required this.labelLeft,
     required this.labelTop,
   });
 
@@ -924,7 +959,9 @@ class _GlyphSlot {
   final TextPainter? selLabel;
   final TextPainter? unLabel;
   final double cx;
+  final double iconLeft;
   final double iconTop;
+  final double labelLeft;
   final double labelTop;
 
   void dispose() {

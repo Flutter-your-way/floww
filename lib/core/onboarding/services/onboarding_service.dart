@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:floww/config/constants/app_api.dart';
@@ -6,8 +8,10 @@ import 'package:floww/config/services/app_api_client.dart';
 import 'package:floww/core/habits/services/habit_catalog_data.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/profile/services/profile_service.dart';
+import 'package:floww/core/recovery/services/muscle_map_service.dart';
 
 import '../models/onboarding_analysis.dart';
+import '../models/onboarding_wave_request.dart';
 
 class OnboardingException implements Exception {
   OnboardingException(this.message);
@@ -57,12 +61,28 @@ class OnboardingService {
     }
   }
 
+  Future<String?> waveReply(OnboardingWaveRequest request) async {
+    try {
+      final data = await _apiClient.post(
+        AppApi.onboardingReply,
+        body: request.toJson(),
+        timeout: AppApi.onboardingReplyTimeout,
+      );
+      final reply = data['reply'];
+      return reply is String && reply.trim().isNotEmpty ? reply.trim() : null;
+    } catch (e) {
+      debugPrint('waveReply failed: $e');
+      return null;
+    }
+  }
+
   Future<void> submitOnboardingAnswers(Map<String, dynamic> answers) async {
     try {
       await _apiClient.post(
         AppApi.submitOnboarding,
         body: {'details': _detailsOf(answers)},
       );
+      unawaited(MuscleMapService.useBiologicalSex(answers['biological_sex']));
     } catch (e, stackTrace) {
       debugPrint('submitOnboardingAnswers failed: $e\n$stackTrace');
       throw OnboardingException(

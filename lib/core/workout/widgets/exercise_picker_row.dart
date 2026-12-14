@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/workout/models/add_exercise_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ExercisePickerRow extends StatelessWidget {
   const ExercisePickerRow({super.key, required this.exercise, this.onTap});
@@ -64,9 +66,9 @@ class ExercisePickerRow extends StatelessWidget {
             ),
             if (exercise.isSaved) ...[
               SizedBox(width: AppSpacing.md),
-              Icon(
-                Icons.star_rounded,
-                size: AppSizes.s16,
+              AppGlyph(
+                AppIcons.skillLevel,
+                size: AppIconSizes.sm,
                 color: colors.primaryAlt,
               ),
             ],
@@ -103,7 +105,11 @@ class ExercisePickerRow extends StatelessWidget {
                 ),
               ),
               child: isSelected
-                  ? Icon(Icons.check, size: AppSizes.s12, color: colors.primary)
+                  ? AppGlyph(
+                      AppIcons.check,
+                      size: AppIconSizes.xs,
+                      color: colors.primary,
+                    )
                   : null,
             ),
           ],

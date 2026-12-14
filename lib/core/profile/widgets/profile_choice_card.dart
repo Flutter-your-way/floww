@@ -10,6 +10,7 @@ import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProfileChoiceCard extends StatelessWidget {
   const ProfileChoiceCard({
@@ -93,9 +94,9 @@ class ProfileChoiceChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(
+              AppGlyph(
                 icon,
-                size: AppSizes.s18,
+                size: AppIconSizes.md,
                 color: isSelected ? colors.primary : colors.textMuted,
               ),
               const SizedBox(width: AppSpacing.sm),

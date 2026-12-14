@@ -12,6 +12,8 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/profile/widgets/profile_avatar_image.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProfileAvatarCard extends StatelessWidget {
   const ProfileAvatarCard({
@@ -170,9 +172,9 @@ class _ProfileAvatarPreview extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(
-                Icons.photo_camera_rounded,
-                size: AppSizes.s16,
+              child: AppGlyph(
+                AppIcons.camera,
+                size: AppIconSizes.sm,
                 color: colors.backgroundPrimary,
               ),
             ),

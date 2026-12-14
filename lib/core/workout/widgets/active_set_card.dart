@@ -13,6 +13,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/images/exercise_video_surface.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/widgets/active_metric_pill.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ActiveSetCard extends StatelessWidget {
   const ActiveSetCard({
@@ -54,7 +55,7 @@ class ActiveSetCard extends StatelessWidget {
                       imageUrl: exercise.imageUrl,
                       video: exercise.video,
                       isLoading: exercise.isVideoLoading,
-                      fallbackIcon: Icons.fitness_center,
+                      fallbackIcon: AppIcons.workouts,
                       fallbackIconSize: AppSizes.s64,
                     ),
                     Positioned(
@@ -72,7 +73,7 @@ class ActiveSetCard extends StatelessWidget {
                           ),
                           SizedBox(width: AppSpacing.md),
                           CircularHeaderButton(
-                            icon: Icons.more_horiz_rounded,
+                            icon: AppIcons.more,
                             iconColor: colors.textPrimary,
                             backgroundColor: colors.scrim,
                             borderColor: colors.borderMedium,

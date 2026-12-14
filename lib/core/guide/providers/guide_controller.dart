@@ -23,6 +23,7 @@ class GuideController extends ChangeNotifier {
   int _index = 0;
   int _direction = 1;
   Timer? _pending;
+  int _waits = 0;
   final Map<GuideTargetId, GuideTargetEntry> _targets = {};
 
   void registerTarget(GuideTargetId id, GuideTargetEntry entry) {
@@ -148,14 +149,21 @@ class GuideController extends ChangeNotifier {
     final section = _due;
     if (section == null) return;
     if (GuideContent.flowFor(section).hostSection != _current) return;
+    _waits = 0;
     _pending = Timer(delay, _openDue);
   }
 
   void _openDue() {
     final section = _due;
     if (!_ready || isActive || section == null) return;
-    if (GuideContent.flowFor(section).hostSection != _current) return;
-    _flow = GuideContent.flowFor(section);
+    final flow = GuideContent.flowFor(section);
+    if (flow.hostSection != _current) return;
+    if (!_hasFirstTarget(flow) && _waits < AppMotion.guideTargetWaits) {
+      _waits++;
+      _pending = Timer(AppMotion.guideLocatePoll, _openDue);
+      return;
+    }
+    _flow = flow;
     _steps = const [];
     _index = 0;
     _refreshSteps();
@@ -185,6 +193,16 @@ class GuideController extends ChangeNotifier {
             (!next.optional || next.targets.any(_isAvailable)))
           next,
     ];
+  }
+
+  bool _hasFirstTarget(GuideFlow flow) {
+    for (final step in flow.steps) {
+      if (!_isForUser(step)) continue;
+      final available = step.targets.any(_isAvailable);
+      if (step.optional && !available) continue;
+      return step.targets.isEmpty || available;
+    }
+    return true;
   }
 
   bool _isForUser(GuideStep step) => switch (step.audience) {

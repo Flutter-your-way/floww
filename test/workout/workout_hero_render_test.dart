@@ -16,7 +16,7 @@ import 'package:floww/core/workout/services/workout_extras_data.dart';
 import 'package:floww/core/workout/services/workout_hero_presenter.dart';
 import 'package:floww/core/workout/widgets/active_program_card.dart';
 import 'package:floww/core/workout/widgets/discipline_today_panel.dart';
-import 'package:floww/core/workout/widgets/program_discipline_switcher.dart';
+import 'package:floww/config/widgets/tabs/app_glass_segmented_control.dart';
 import 'package:floww/core/workout/widgets/program_explore_section.dart';
 
 import '../support/test_app.dart';
@@ -113,16 +113,12 @@ void main() {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ProgramDisciplineSwitcher(
-                disciplines: [
-                  for (final item in WorkoutDiscipline.values)
-                    ProgramFilterItem(
-                      value: item,
-                      label: item.label,
-                      isSelected: item == discipline,
-                    ),
-                ],
-                onSelect: (_) {},
+              AppGlassSegmentedControl<WorkoutDiscipline>(
+                items: WorkoutDiscipline.values,
+                selected: discipline,
+                labelOf: (item) => item.label,
+                iconOf: (item) => item.icon,
+                onSelected: (_) {},
               ),
               const SizedBox(height: 16),
               const ActiveProgramCard(

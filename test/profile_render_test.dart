@@ -9,6 +9,7 @@ import 'package:floww/config/entities/measurement_system.dart';
 import 'package:floww/config/entities/subscription_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/widgets/chips/app_status_chip.dart';
+import 'package:floww/core/profile/widgets/profile_premium_crown.dart';
 import 'package:floww/core/profile/models/profile_account.dart';
 import 'package:floww/core/profile/view_models/profile_view_model.dart';
 import 'package:floww/core/profile/views/profile_view.dart';
@@ -183,9 +184,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Manage'), findsOneWidget);
-    expect(find.text('PREMIUM'), findsOneWidget);
+    expect(find.text('PREMIUM'), findsNothing);
+    expect(find.byType(ProfilePremiumCrown), findsOneWidget);
     expect(find.text('ACTIVE'), findsOneWidget);
-    expect(find.byType(AppStatusChip), findsNWidgets(2));
+    expect(find.byType(AppStatusChip), findsOneWidget);
     expect(find.text('Upgrade to Premium'), findsNothing);
 
     expect(viewModel.summary.isPremium, isTrue);

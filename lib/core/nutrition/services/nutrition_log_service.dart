@@ -94,6 +94,26 @@ class NutritionLogService {
     );
   }
 
+  Future<DateTime?> fetchFirstLogDate() async {
+    final uid = userId;
+    if (uid == null) return null;
+    try {
+      final snapshots = await Future.wait([
+        for (final logs in [_foodLogs(uid), _waterLogs(uid)])
+          logs.orderBy(_loggedAtField).limit(1).get(),
+      ]);
+      final dates = [
+        for (final snapshot in snapshots)
+          for (final doc in snapshot.docs)
+            DateTime.tryParse('${doc.data()[_loggedAtField]}')?.toLocal(),
+      ].nonNulls.toList()..sort();
+      return dates.firstOrNull;
+    } catch (e) {
+      debugPrint('fetchFirstLogDate failed: $e');
+      return null;
+    }
+  }
+
   Future<List<FoodLog>> fetchFoodLogs(DateTime from, DateTime to) async {
     final uid = userId;
     if (uid == null) return const [];

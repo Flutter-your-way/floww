@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/core/calisthenics/models/cal_guide.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
 import 'package:floww/core/calisthenics/widgets/cal_gate_input_row.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CalGuideSection extends StatelessWidget {
   const CalGuideSection({
@@ -42,7 +43,7 @@ class CalGuideSection extends StatelessWidget {
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: 'Overview',
-          icon: Icons.info_outline_rounded,
+          icon: AppIcons.info,
           items: [
             for (final pair in guide.overview) '${pair.title}: ${pair.text}',
           ],
@@ -68,12 +69,12 @@ class CalGuideSection extends StatelessWidget {
         TipCard.inline(
           title: verdict,
           message: guide.readinessNote,
-          icon: Icons.fact_check_outlined,
+          icon: AppIcons.program,
         ),
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: 'Progression ladder',
-          icon: Icons.stairs_outlined,
+          icon: AppIcons.skillLevel,
           items: [
             for (final stage in guide.ladder)
               'Stage ${stage.stage} (${stage.level}) ${stage.name}: '
@@ -87,7 +88,7 @@ class CalGuideSection extends StatelessWidget {
           SizedBox(height: AppSpacing.lg),
           AppBulletCard(
             title: session.title,
-            icon: Icons.calendar_view_week_rounded,
+            icon: AppIcons.calendar,
             items: [
               for (final item in session.items)
                 '${item.name}: ${item.prescription}, rest ${item.rest} s · '
@@ -98,7 +99,7 @@ class CalGuideSection extends StatelessWidget {
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: '12-week wave for your current stage',
-          icon: Icons.waves_rounded,
+          icon: AppIcons.flow,
           items: [
             for (final week in guide.wave)
               '${week.label}: ${week.sets} × ${week.seconds} s = '
@@ -110,7 +111,7 @@ class CalGuideSection extends StatelessWidget {
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: 'Support strength & mobility',
-          icon: Icons.fitness_center_rounded,
+          icon: AppIcons.workouts,
           items: [
             for (final row in guide.support)
               '${row.first}: ${row.second} · ${row.third}',
@@ -119,7 +120,7 @@ class CalGuideSection extends StatelessWidget {
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: 'Troubleshooting',
-          icon: Icons.build_outlined,
+          icon: AppIcons.settings,
           items: [
             for (final row in guide.troubleshooting)
               '${row.first} (${row.second}): ${row.third}',
@@ -128,13 +129,13 @@ class CalGuideSection extends StatelessWidget {
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: 'Safety & stop rules',
-          icon: Icons.health_and_safety_outlined,
+          icon: AppIcons.shield,
           items: guide.safety,
         ),
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: 'FAQ',
-          icon: Icons.help_outline_rounded,
+          icon: AppIcons.help,
           items: [for (final pair in guide.faq) '${pair.title} ${pair.text}'],
         ),
       ],

@@ -13,6 +13,8 @@ class AppOpacity {
   static const double softGlow = 0.1;
   static const double buttonGlow = 0.2;
   static const double buttonGlowStrong = 0.34;
+  static const double iconGlow = 0.6;
+  static const double barGlow = 0.4;
   static const double buttonSheen = 0.28;
   static const double mutedIcon = 0.8;
   static const double disabled = 0.3;
@@ -38,4 +40,6 @@ class AppOpacity {
   static const double heatmapHigh = 0.76;
   static const double dayFireGlowMin = 0.3;
   static const double dayFireGlowMax = 0.65;
+  static const double menuScrim = 0.45;
+  static const double chevronDisc = 0.2;
 }

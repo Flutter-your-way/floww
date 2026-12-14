@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:floww/config/widgets/sheets/app_option_sheet.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProfileAvatarSourceSheet {
   ProfileAvatarSourceSheet._();
@@ -14,7 +15,7 @@ class ProfileAvatarSourceSheet {
     return AppOptionSheet.show<ProfileAvatarOption>(
       context,
       title: title,
-      icon: Icons.person_outline_rounded,
+      icon: AppIcons.profile,
       options: [
         for (final option in options)
           AppSheetOption(

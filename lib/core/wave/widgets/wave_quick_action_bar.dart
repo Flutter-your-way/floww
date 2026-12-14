@@ -10,6 +10,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/wave/models/wave_quick_action.dart';
 import 'package:floww/core/wave/widgets/wave_bottom_fade.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveQuickActionBar extends StatefulWidget {
   const WaveQuickActionBar({
@@ -189,7 +190,7 @@ class _QuickActionChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(action.icon, size: AppSizes.s16, color: colors.primary),
+            AppGlyph(action.icon, size: AppIconSizes.sm, color: colors.primary),
             SizedBox(width: AppSpacing.md),
             Text(
               action.label,

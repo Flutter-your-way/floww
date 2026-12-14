@@ -16,6 +16,7 @@ import 'package:floww/core/workout/widgets/workout_empty_state_card.dart';
 import 'package:floww/core/workout/widgets/workout_exercises_card.dart';
 import 'package:floww/core/workout/widgets/workout_notes_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutDetailsView extends StatelessWidget {
   const WorkoutDetailsView({super.key});
@@ -33,7 +34,7 @@ class WorkoutDetailsView extends StatelessWidget {
       message: viewModel.unlogMessage,
       confirmLabel: viewModel.unlogConfirmLabel,
       alternateLabel: viewModel.unlogCancelLabel,
-      icon: Icons.delete_outline_rounded,
+      icon: AppIcons.trash,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
@@ -86,7 +87,7 @@ class WorkoutDetailsView extends StatelessWidget {
               AppErrorCard(message: viewModel.errorMessage!)
             else if (detail == null)
               const WorkoutEmptyStateCard(
-                icon: Icons.pending_actions,
+                icon: AppIcons.reminder,
                 title: 'Workout not found',
                 message:
                     'This session is no longer available. Pick another one '

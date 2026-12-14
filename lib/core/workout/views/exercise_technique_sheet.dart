@@ -6,6 +6,7 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/workout/view_models/active_workout_view_model.dart';
 import 'package:floww/core/workout/widgets/exercise_info_section_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ExerciseTechniqueSheet extends StatelessWidget {
   const ExerciseTechniqueSheet({super.key});
@@ -35,7 +36,7 @@ class ExerciseTechniqueSheet extends StatelessWidget {
           child: AppSheetPanel(
             title: title,
             subtitle: viewModel.techniqueSubtitle,
-            icon: Icons.menu_book_rounded,
+            icon: AppIcons.read,
             onClose: () => Navigator.of(context).maybePop(),
             body: Column(
               mainAxisSize: MainAxisSize.min,

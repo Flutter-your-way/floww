@@ -9,6 +9,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/widgets/wave_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveMealLogCard extends StatelessWidget {
   const WaveMealLogCard({
@@ -107,7 +109,7 @@ class WaveMealLogCard extends StatelessWidget {
           WaveCardSection(
             child: PillButton(
               variant: PillButtonVariant.accent,
-              icon: Icons.add_rounded,
+              icon: AppIcons.plus,
               label: totals.logLabel,
               height: AppSizes.s48,
               labelStyle: AppTypography.bodyLargeBold,
@@ -152,7 +154,11 @@ class _MealSlotTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(slot.emoji, style: AppTypography.bodyMediumMedium),
+            AppGlyph(
+              slot.icon,
+              size: AppIconSizes.md,
+              color: isSelected ? colors.primary : colors.textSubtle,
+            ),
             SizedBox(height: AppSpacing.sm),
             Text(
               slot.label,
@@ -208,7 +214,11 @@ class _QuickFoodTile extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(food.emoji, style: AppTypography.bodyLargeMedium),
+                AppGlyph(
+                  food.icon,
+                  size: AppIconSizes.md,
+                  color: isSelected ? colors.primary : colors.textSubtle,
+                ),
                 SizedBox(height: AppSpacing.sm),
                 Text(
                   food.name,
@@ -240,9 +250,9 @@ class _QuickFoodTile extends StatelessWidget {
                   color: colors.primary,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.check_rounded,
-                  size: AppSizes.s10,
+                child: AppGlyph(
+                  AppIcons.check,
+                  size: AppIconSizes.xs,
                   color: colors.backgroundPrimary,
                 ),
               ),

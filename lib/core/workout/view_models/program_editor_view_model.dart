@@ -274,7 +274,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
           for (var i = 0; i < day.exercises.length; i++)
             ProgramEditorExerciseItem(
               index: i,
-              glyph: day.exercises[i].section.glyph,
+              icon: day.exercises[i].section.icon,
               name: _nameOf(day.exercises[i]),
               targetLabel: _targetLabelOf(day.exercises[i]),
             ),
@@ -284,11 +284,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
 
   List<AddExerciseSectionOption> get sections => [
     for (final kind in WorkoutSectionKind.values)
-      AddExerciseSectionOption(
-        id: kind.id,
-        glyph: kind.glyph,
-        title: kind.title,
-      ),
+      AddExerciseSectionOption(id: kind.id, title: kind.title),
   ];
 
   String get defaultSectionId => WorkoutSectionKind.main.id;
@@ -336,7 +332,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
     final reps = _repsOf(entry);
     return ProgramExerciseEditItem(
       name: _nameOf(entry),
-      sectionLabel: '${entry.section.glyph} ${entry.section.title}',
+      sectionLabel: entry.section.title,
       setsTarget: AddExerciseTargetItem(
         label: 'Sets',
         value: '$sets',

@@ -4,6 +4,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitAddButton extends StatefulWidget {
   const HabitAddButton({super.key, this.onPressed});
@@ -52,9 +54,9 @@ class _HabitAddButtonState extends State<HabitAddButton> {
             borderRadius: BorderRadius.circular(AppRadius.sm),
             side: BorderSide(color: colors.borderMedium),
           ),
-          child: Icon(
-            Icons.add_rounded,
-            size: AppSizes.s16,
+          child: AppGlyph(
+            AppIcons.plus,
+            size: AppIconSizes.sm,
             color: colors.primaryAlt,
           ),
         ),

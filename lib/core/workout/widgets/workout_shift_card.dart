@@ -8,6 +8,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutShiftCard extends StatelessWidget {
   const WorkoutShiftCard({
@@ -17,10 +19,11 @@ class WorkoutShiftCard extends StatelessWidget {
     required this.actionLabel,
     required this.onAction,
     this.isLoading = false,
-    this.icon = Icons.event_repeat_rounded,
+    this.icon = AppIcons.reminder,
     this.byWave = false,
     this.errorMessage,
     this.onDismiss,
+    this.child,
   });
 
   final String title;
@@ -32,6 +35,7 @@ class WorkoutShiftCard extends StatelessWidget {
   final bool byWave;
   final String? errorMessage;
   final VoidCallback? onDismiss;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +55,11 @@ class WorkoutShiftCard extends StatelessWidget {
             children: [
               byWave
                   ? const WaveAvatarBadge(size: AppSizes.s28, contained: true)
-                  : Icon(icon, size: AppSizes.s20, color: colors.primary),
+                  : AppGlyph(
+                      icon,
+                      size: AppIconSizes.md,
+                      color: colors.primary,
+                    ),
               SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
@@ -64,9 +72,9 @@ class WorkoutShiftCard extends StatelessWidget {
               if (onDismiss != null) ...[
                 SizedBox(width: AppSpacing.md),
                 CircularHeaderButton(
-                  icon: Icons.close_rounded,
+                  icon: AppIcons.close,
                   size: AppSizes.s28,
-                  iconSize: AppSizes.s16,
+                  iconSize: AppIconSizes.sm,
                   onPressed: onDismiss,
                 ),
               ],
@@ -87,6 +95,10 @@ class WorkoutShiftCard extends StatelessWidget {
                 color: colors.destructiveBorder,
               ),
             ),
+          ],
+          if (child case final body?) ...[
+            SizedBox(height: AppSpacing.lg),
+            body,
           ],
           SizedBox(height: AppSpacing.lg),
           PillButton(

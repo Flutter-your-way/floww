@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/effects/dashed_border.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CreateProgramCard extends StatelessWidget {
   const CreateProgramCard({super.key, this.onTap});
@@ -36,9 +38,9 @@ class CreateProgramCard extends StatelessWidget {
                   color: colors.primary,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.add_rounded,
-                  size: AppSizes.s28,
+                child: AppGlyph(
+                  AppIcons.plus,
+                  size: AppIconSizes.xl,
                   color: colors.backgroundPrimary,
                 ),
               ),
@@ -65,9 +67,9 @@ class CreateProgramCard extends StatelessWidget {
                 ),
               ),
               SizedBox(width: AppSpacing.md),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: AppSizes.s24,
+              AppGlyph(
+                AppIcons.chevronRight,
+                size: AppIconSizes.lg,
                 color: colors.primaryAlt,
               ),
             ],

@@ -9,6 +9,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/achievements/models/achievement.dart';
 import 'package:floww/core/achievements/widgets/achievement_badge.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AchievementCard extends StatelessWidget {
   const AchievementCard({super.key, required this.achievement});
@@ -86,9 +88,9 @@ class _UnlockedCheck extends StatelessWidget {
       width: AppSizes.s24,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-      child: Icon(
-        Icons.check_rounded,
-        size: AppSizes.s16,
+      child: AppGlyph(
+        AppIcons.check,
+        size: AppIconSizes.sm,
         color: colors.backgroundPrimary,
       ),
     );
@@ -120,9 +122,9 @@ class _XpPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isUnlocked ? Icons.bolt_rounded : Icons.lock_rounded,
-            size: AppSizes.s14,
+          AppGlyph(
+            isUnlocked ? AppIcons.bolt : AppIcons.lock,
+            size: AppIconSizes.sm,
             color: foreground.withValues(alpha: AppOpacity.mutedIcon),
           ),
           SizedBox(width: AppSpacing.xs),

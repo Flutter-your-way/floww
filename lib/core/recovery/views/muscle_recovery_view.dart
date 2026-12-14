@@ -15,6 +15,8 @@ import 'package:floww/core/recovery/widgets/muscle_body_map.dart';
 import 'package:floww/core/recovery/widgets/muscle_side_switch.dart';
 import 'package:floww/core/recovery/widgets/recovery_summary_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MuscleRecoveryView extends StatelessWidget {
   const MuscleRecoveryView({super.key});
@@ -41,7 +43,7 @@ class MuscleRecoveryView extends StatelessWidget {
                   context: context,
                   viewModel: viewModel,
                 ),
-                moreIcon: Icons.format_list_bulleted_rounded,
+                moreIcon: AppIcons.menu,
               ),
               Expanded(
                 child: mesh == null
@@ -88,9 +90,9 @@ class _LastWorkoutLabel extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          Icons.info_outline_rounded,
-          size: AppSizes.s20,
+        AppGlyph(
+          AppIcons.info,
+          size: AppIconSizes.md,
           color: colors.textSecondary,
         ),
         SizedBox(width: AppSpacing.md),

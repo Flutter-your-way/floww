@@ -11,6 +11,7 @@ import 'package:floww/config/widgets/sheets/app_sheet_header.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/missed_workout_advice.dart';
 import 'package:floww/core/workout/widgets/workout_metric_row.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class MissedWorkoutSheet extends StatelessWidget {
   const MissedWorkoutSheet({super.key, required this.missed, this.onAction});
@@ -102,7 +103,7 @@ class MissedWorkoutSheet extends StatelessWidget {
               SizedBox(height: AppSpacing.xl),
               PillButton(
                 label: actionLabel,
-                icon: Icons.event_repeat_rounded,
+                icon: AppIcons.reminder,
                 height: AppSizes.s48,
                 onPressed: onAction,
               ),

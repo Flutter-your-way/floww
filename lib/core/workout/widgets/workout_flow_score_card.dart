@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/workout/models/workout_completion_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutFlowScoreCard extends StatelessWidget {
   const WorkoutFlowScoreCard({super.key, required this.summary});
@@ -58,7 +60,11 @@ class _FlowScoreProgress extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.bolt, size: AppSizes.s20, color: colors.textPrimary),
+            AppGlyph(
+              AppIcons.bolt,
+              size: AppIconSizes.md,
+              color: colors.textPrimary,
+            ),
             SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
@@ -83,9 +89,9 @@ class _FlowScoreProgress extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.md),
-            Icon(
-              Icons.arrow_forward_rounded,
-              size: AppSizes.s20,
+            AppGlyph(
+              AppIcons.arrowRight,
+              size: AppIconSizes.md,
               color: colors.primary,
             ),
             SizedBox(width: AppSpacing.md),

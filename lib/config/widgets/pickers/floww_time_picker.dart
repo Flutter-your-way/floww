@@ -7,6 +7,7 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/theme/sheet_theme.dart';
 
 class FlowwTimePicker {
   FlowwTimePicker._();
@@ -15,19 +16,25 @@ class FlowwTimePicker {
     BuildContext context, {
     required TimeOfDay initialTime,
   }) {
+    final forcedMode = SheetTheme.forcedModeOf(context);
     return showTimePicker(
       context: context,
       initialTime: initialTime,
       initialEntryMode: TimePickerEntryMode.dial,
       helpText: 'SELECT TIME',
       barrierColor: context.colors.scrim,
-      builder: (ctx, child) => MediaQuery(
-        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
-        child: Stack(
-          children: [
-            const Positioned.fill(child: _FrostedBackdrop()),
-            Theme(data: _theme(ctx), child: child!),
-          ],
+      builder: (_, child) => SheetTheme(
+        forcedMode: forcedMode,
+        child: Builder(
+          builder: (ctx) => MediaQuery(
+            data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: _FrostedBackdrop()),
+                Theme(data: _theme(ctx), child: child!),
+              ],
+            ),
+          ),
         ),
       ),
     );

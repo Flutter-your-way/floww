@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -18,6 +17,9 @@ import 'package:floww/core/workout/widgets/difficulty_bolts.dart';
 import 'package:floww/core/workout/widgets/hero_title_text.dart';
 import 'package:floww/core/workout/widgets/workout_meta_pill.dart';
 import 'package:floww/core/workout/widgets/workout_photo_badge.dart';
+import 'package:floww/core/workout/widgets/workout_hero_photo.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 import 'package:floww/config/widgets/images/remote_image.dart';
 
 class TodayWorkoutCard extends StatelessWidget {
@@ -40,20 +42,9 @@ class TodayWorkoutCard extends StatelessWidget {
     final completed = this.completed;
 
     if (completed != null) {
-      return _WorkoutPhotoShell(
-        imageUrl: completed.imageUrl,
-        onTap: onViewSummary,
-        topLeading: _WorkoutEyebrow(
-          label: completed.completedLabel.toUpperCase(),
-        ),
-        badge: const WorkoutPhotoBadge(
-          label: 'Completed',
-          icon: Icons.check_rounded,
-        ),
-        child: _CompletedWorkoutBody(
-          completed: completed,
-          onViewSummary: onViewSummary,
-        ),
+      return _CompletedWorkoutCard(
+        completed: completed,
+        onViewSummary: onViewSummary,
       );
     }
 
@@ -65,10 +56,10 @@ class TodayWorkoutCard extends StatelessWidget {
             const CardHeader(title: "Today's Workout"),
             SizedBox(height: AppSpacing.xl),
             HomeCardEmptyState(
-              iconAsset: AppImages.runIcon,
+              icon: AppIcons.running,
               message: 'No workout planned yet. Start your first session now.',
               buttonText: 'START WORKOUT',
-              buttonIcon: Icons.play_arrow_rounded,
+              buttonIcon: AppIcons.play,
               onPressed: onStartWorkout,
             ),
           ],
@@ -78,31 +69,37 @@ class TodayWorkoutCard extends StatelessWidget {
 
     final active = workout.active;
 
+    if (active != null) {
+      return _WorkoutPhotoShell(
+        imageUrl: workout.imageUrl,
+        onTap: onStartWorkout,
+        isHighlighted: true,
+        eyebrow: _WorkoutEyebrowRow(
+          label: active.statusLabel.toUpperCase(),
+          icon: AppIcons.play,
+        ),
+        title: workout.title,
+        details: _ActiveWorkoutDetails(active: active),
+        action: BrightActionButton(
+          label: 'RESUME WORKOUT',
+          icon: AppIcons.play,
+          onPressed: onStartWorkout,
+        ),
+      );
+    }
+
     return _WorkoutPhotoShell(
       imageUrl: workout.imageUrl,
       onTap: onStartWorkout,
-      isHighlighted: active != null,
-      topLeading: _WorkoutEyebrow(
-        label: active == null
-            ? "TODAY'S WORKOUT"
-            : active.positionLabel.toUpperCase(),
+      photoBadge: const WorkoutPhotoBadge(label: 'WAVE pick', showsWave: true),
+      eyebrow: const _WorkoutEyebrowRow(label: "TODAY'S WORKOUT"),
+      title: workout.title,
+      details: _PlannedWorkoutDetails(workout: workout),
+      action: BrightActionButton(
+        label: 'START WORKOUT',
+        icon: AppIcons.play,
+        onPressed: onStartWorkout,
       ),
-      badge: active == null
-          ? const WorkoutPhotoBadge(label: 'WAVE pick', showsWave: true)
-          : WorkoutPhotoBadge(
-              label: active.statusLabel,
-              icon: Icons.play_arrow_rounded,
-            ),
-      child: active == null
-          ? _PlannedWorkoutBody(
-              workout: workout,
-              onStartWorkout: onStartWorkout,
-            )
-          : _ActiveWorkoutBody(
-              workout: workout,
-              active: active,
-              onResume: onStartWorkout,
-            ),
     );
   }
 }
@@ -110,34 +107,40 @@ class TodayWorkoutCard extends StatelessWidget {
 class _WorkoutPhotoShell extends StatelessWidget {
   const _WorkoutPhotoShell({
     required this.imageUrl,
-    required this.badge,
-    required this.child,
-    this.topLeading,
+    required this.eyebrow,
+    required this.title,
+    required this.details,
+    required this.action,
+    this.photoBadge,
     this.onTap,
     this.isHighlighted = false,
   });
 
+  static const double _photoWidth = AppSizes.s128;
+  static const double _cardHeight = AppSizes.s240 + AppSpacing.xl;
+
   final String? imageUrl;
-  final Widget badge;
-  final Widget? topLeading;
-  final Widget child;
+  final Widget eyebrow;
+  final String title;
+  final Widget details;
+  final Widget action;
+  final Widget? photoBadge;
   final VoidCallback? onTap;
   final bool isHighlighted;
-
-  static const Alignment _photoFocus = Alignment(0, 0.1);
-  static const double _photoZoom = 1.14;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final borderRadius = BorderRadius.circular(AppRadius.xl2);
+    final photoBadge = this.photoBadge;
 
     return PressScale(
       onTap: onTap,
       child: Container(
+        height: _cardHeight,
         clipBehavior: Clip.antiAlias,
         decoration: AppShapes.decoration(
-          color: colors.backgroundElevated,
+          color: colors.backgroundPrimary,
           borderRadius: borderRadius,
         ),
         foregroundDecoration: AppShapes.decoration(
@@ -147,46 +150,62 @@ class _WorkoutPhotoShell extends StatelessWidget {
             width: isHighlighted ? AppSizes.s2 : AppSizes.s1,
           ),
         ),
-        child: Stack(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Positioned.fill(
-              child: Transform.scale(
-                scale: _photoZoom,
-                alignment: Alignment.bottomRight,
-                child: RemoteImage(
-                  url: imageUrl,
-                  alignment: _photoFocus,
-                  fallbackIcon: Icons.fitness_center,
-                  fallbackIconSize: AppSizes.s40,
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: context.gradients.cardPhotoScrim,
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(AppSpacing.xl2),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            SizedBox(
+              width: _photoWidth,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  SizedBox(height: AppSizes.s160),
-                  child,
+                  RemoteImage(
+                    url: imageUrl,
+                    alignment: WorkoutHeroPhoto.subjectFocus,
+                    fallbackIcon: AppIcons.workouts,
+                    fallbackIconSize: AppSizes.s40,
+                  ),
+                  if (photoBadge != null)
+                    Positioned(
+                      left: AppSpacing.md,
+                      top: AppSpacing.md,
+                      child: photoBadge,
+                    ),
                 ],
               ),
             ),
-            if (topLeading case final leading?)
-              Positioned(
-                top: AppSpacing.lg,
-                left: AppSpacing.xl2,
-                height: AppSizes.s28,
-                child: Align(alignment: Alignment.centerLeft, child: leading),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                      child: eyebrow,
+                    ),
+                    SizedBox(height: AppSpacing.md),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                      child: _WorkoutHeading(title: title),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                          vertical: AppSpacing.lg,
+                        ),
+                        child: details,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                      child: action,
+                    ),
+                  ],
+                ),
               ),
-            Positioned(top: AppSpacing.lg, right: AppSpacing.lg, child: badge),
+            ),
           ],
         ),
       ),
@@ -194,117 +213,213 @@ class _WorkoutPhotoShell extends StatelessWidget {
   }
 }
 
-class _PlannedWorkoutBody extends StatelessWidget {
-  const _PlannedWorkoutBody({required this.workout, this.onStartWorkout});
+class _PlannedWorkoutDetails extends StatelessWidget {
+  const _PlannedWorkoutDetails({required this.workout});
 
   final WorkoutRecommendation workout;
-  final VoidCallback? onStartWorkout;
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _WorkoutHeading(title: workout.title),
-        SizedBox(height: AppSpacing.lg),
-        Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.sm,
-          children: [
-            WorkoutMetaPill(
-              icon: Icons.access_time_rounded,
-              label: workout.durationLabel,
-            ),
-            WorkoutMetaPill(
-              leading: workout.intensityLevel > 0
-                  ? DifficultyBolts(
-                      count: workout.intensityLevel,
-                      size: AppSizes.s12,
-                    )
-                  : null,
-              icon: Icons.bolt_rounded,
-              label: workout.intensityLabel,
-            ),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              WorkoutMetaPill(
+                icon: AppIcons.timer,
+                label: workout.durationLabel,
+              ),
+              SizedBox(width: AppSpacing.md),
+              WorkoutMetaPill(
+                leading: workout.intensityLevel > 0
+                    ? DifficultyBolts(
+                        count: workout.intensityLevel,
+                        size: AppSizes.s12,
+                      )
+                    : null,
+                icon: AppIcons.bolt,
+                label: workout.intensityLabel,
+              ),
+            ],
+          ),
         ),
         if (workout.reasons.isNotEmpty) ...[
           SizedBox(height: AppSpacing.lg),
           _WaveNoteLine(lines: workout.reasons),
         ],
-        SizedBox(height: AppSpacing.lg),
-        BrightActionButton(
-          label: 'START WORKOUT',
-          icon: Icons.play_arrow_rounded,
-          onPressed: onStartWorkout,
-        ),
       ],
     );
   }
 }
 
-class _ActiveWorkoutBody extends StatelessWidget {
-  const _ActiveWorkoutBody({
-    required this.workout,
-    required this.active,
-    this.onResume,
-  });
+class _ActiveWorkoutDetails extends StatelessWidget {
+  const _ActiveWorkoutDetails({required this.active});
 
-  final WorkoutRecommendation workout;
   final ActiveWorkoutSummary active;
-  final VoidCallback? onResume;
 
   @override
   Widget build(BuildContext context) {
     final nextTitle = active.nextTitle;
 
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _WorkoutHeading(title: workout.title),
-        SizedBox(height: AppSpacing.xl),
+        Text(
+          active.positionLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.bodySmallMedium.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
+        SizedBox(height: AppSpacing.md),
         _ActiveProgressRow(active: active),
         if (nextTitle != null) ...[
           SizedBox(height: AppSpacing.md),
           _UpNextLine(title: nextTitle, detail: active.nextDetail),
         ],
-        SizedBox(height: AppSpacing.lg),
-        BrightActionButton(
-          label: 'RESUME WORKOUT',
-          icon: Icons.play_arrow_rounded,
-          onPressed: onResume,
-        ),
       ],
     );
   }
 }
 
-class _CompletedWorkoutBody extends StatelessWidget {
-  const _CompletedWorkoutBody({required this.completed, this.onViewSummary});
+class _CompletedWorkoutCard extends StatelessWidget {
+  const _CompletedWorkoutCard({required this.completed, this.onViewSummary});
 
   final CompletedWorkout completed;
   final VoidCallback? onViewSummary;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _WorkoutPhotoShell(
+      imageUrl: completed.imageUrl,
+      onTap: onViewSummary,
+      eyebrow: _WorkoutEyebrowRow(
+        label: completed.completedLabel.toUpperCase(),
+        icon: AppIcons.check,
+      ),
+      title: completed.title,
+      details: _CompactStatRow(stats: completed.stats),
+      action: PillButton(
+        variant: PillButtonVariant.outline,
+        width: double.infinity,
+        height: AppSizes.s40,
+        label: 'VIEW SUMMARY',
+        icon: AppIcons.insight,
+        iconColor: context.colors.textPrimary,
+        labelStyle: AppTypography.bodySmallSemiBold,
+        onPressed: onViewSummary,
+      ),
+    );
+  }
+}
+
+class _WorkoutEyebrowRow extends StatelessWidget {
+  const _WorkoutEyebrowRow({required this.label, this.icon});
+
+  final String label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final icon = this.icon;
+
+    return Row(
       children: [
-        _WorkoutHeading(title: completed.title),
-        SizedBox(height: AppSpacing.lg),
-        _WorkoutStatStrip(stats: completed.stats),
-        SizedBox(height: AppSpacing.lg),
-        PillButton(
-          variant: PillButtonVariant.outline,
-          width: double.infinity,
-          height: AppSizes.s44,
-          label: 'VIEW SUMMARY',
-          icon: Icons.insights,
-          iconColor: context.colors.textPrimary,
-          labelStyle: AppTypography.bodyMediumSemiBold,
-          onPressed: onViewSummary,
+        if (icon != null) ...[
+          Container(
+            width: AppSizes.s16,
+            height: AppSizes.s16,
+            decoration: BoxDecoration(
+              color: colors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: AppGlyph(
+              icon,
+              size: AppSizes.s12,
+              color: colors.backgroundPrimary,
+            ),
+          ),
+          SizedBox(width: AppSpacing.sm),
+        ],
+        Expanded(child: _WorkoutEyebrow(label: label)),
+      ],
+    );
+  }
+}
+
+class _CompactStatRow extends StatelessWidget {
+  const _CompactStatRow({required this.stats});
+
+  final List<CompletedWorkoutStat> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final stat in stats) ...[
+          if (stat != stats.first) ...[
+            Container(
+              width: AppSizes.s1,
+              height: AppSizes.s28,
+              color: context.colors.borderSubtle,
+            ),
+            SizedBox(width: AppSpacing.md),
+          ],
+          Expanded(child: _CompactStat(stat: stat)),
+        ],
+      ],
+    );
+  }
+}
+
+class _CompactStat extends StatelessWidget {
+  const _CompactStat({required this.stat});
+
+  final CompletedWorkoutStat stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: stat.value,
+                  style: AppTypography.bodyLargeBold.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                TextSpan(
+                  text: ' ${stat.unit}',
+                  style: AppTypography.bodyXSmallMedium.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            maxLines: 1,
+          ),
+        ),
+        SizedBox(height: AppSpacing.xxs),
+        Text(
+          stat.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.textTheme.labelSmall?.copyWith(
+            color: colors.textSecondary,
+          ),
         ),
       ],
     );
@@ -320,8 +435,8 @@ class _WorkoutHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     return HeroTitleText(
       text: title.toUpperCase(),
-      maxLines: 3,
-      style: AppTypography.photoHeadline.copyWith(
+      maxLines: 2,
+      style: AppTypography.heroTitle.copyWith(
         color: context.colors.textPrimary,
       ),
     );
@@ -345,6 +460,8 @@ class _WaveNoteLine extends StatelessWidget {
         Expanded(
           child: Text(
             lines.join('  ·  '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.bodySmallMedium.copyWith(
               color: colors.textSecondary,
             ),
@@ -434,11 +551,7 @@ class _UpNextLine extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(
-          Icons.skip_next_rounded,
-          size: AppSizes.s16,
-          color: colors.primary,
-        ),
+        AppGlyph(AppIcons.skip, size: AppIconSizes.sm, color: colors.primary),
         SizedBox(width: AppSpacing.xs),
         Expanded(
           child: Text.rich(
@@ -457,90 +570,6 @@ class _UpNextLine extends StatelessWidget {
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _WorkoutStatStrip extends StatelessWidget {
-  const _WorkoutStatStrip({required this.stats});
-
-  final List<CompletedWorkoutStat> stats;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.lg,
-      ),
-      decoration: AppShapes.decoration(
-        color: context.colors.scrim,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(
-          color: context.colors.borderSubtle,
-          width: AppSizes.s1,
-        ),
-      ),
-      child: Row(
-        children: [
-          for (final stat in stats) ...[
-            if (stat != stats.first)
-              Container(
-                width: AppSizes.s1,
-                height: AppSizes.s32,
-                color: context.colors.borderSubtle,
-              ),
-            Expanded(child: _WorkoutStatTile(stat: stat)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _WorkoutStatTile extends StatelessWidget {
-  const _WorkoutStatTile({required this.stat});
-
-  final CompletedWorkoutStat stat;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(
-              child: Text(
-                stat.value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.titleLarge,
-              ),
-            ),
-            SizedBox(width: AppSpacing.xs),
-            Text(
-              stat.unit,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: AppSpacing.xxs),
-        Text(
-          stat.label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.textTheme.labelSmall?.copyWith(
-            color: context.colors.textSecondary,
           ),
         ),
       ],

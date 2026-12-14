@@ -14,6 +14,7 @@ import 'package:floww/core/home/models/daily_metrics_view_data.dart';
 import 'package:floww/core/home/providers/daily_metrics_selection_provider.dart';
 import 'package:floww/core/home/services/daily_metrics_presenter.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class DailyMetricsPickerSheet extends StatelessWidget {
   const DailyMetricsPickerSheet({super.key});
@@ -52,7 +53,7 @@ class DailyMetricsPickerSheet extends StatelessWidget {
           child: AppSheetPanel(
             title: data.title,
             subtitle: data.subtitle,
-            icon: Icons.tune_rounded,
+            icon: AppIcons.filter,
             onClose: () => NavigationService.instance.pop(),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

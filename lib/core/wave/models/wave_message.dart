@@ -34,9 +34,11 @@ class WaveDailyBriefMessage extends WaveMessage {
     required super.id,
     required super.timestamp,
     required this.brief,
+    this.intro,
   });
 
   final WaveDailyBrief brief;
+  final String? intro;
 }
 
 class WavePlanMessage extends WaveMessage {

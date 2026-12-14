@@ -11,11 +11,29 @@ import {
 import {
   RevenueCatEvent,
   customersOfEvent,
+  emailOf,
+  isCustomerId,
+  pushCustomerAttributes,
   recordInvoice,
+  recordRefund,
+  recordStoreEvent,
   syncCustomer,
 } from "../helpers/revenuecat.helper";
+import {loadActiveUser} from "../helpers/user.clock.helper";
 
 const BEARER_PREFIX = "Bearer ";
+
+const linkEmail = async (
+  uid: string,
+  email: string | null,
+  secretKey: string,
+) => {
+  try {
+    await pushCustomerAttributes(uid, email, secretKey);
+  } catch (error) {
+    logger.warn("revenuecat: email attribute failed", {uid, error});
+  }
+};
 
 const matchesSecret = (header: string | undefined, secret: string) => {
   if (!header || !secret) return false;
@@ -42,6 +60,11 @@ export const handleSyncPremium = async (req: Request, res: Response) => {
   if (subscription === undefined) {
     throw new ApiError("UNAUTHORIZED", "Please sign in again.");
   }
+  await linkEmail(
+    uid,
+    emailOf(await loadActiveUser(uid)),
+    revenueCatSecretKey.value(),
+  );
   sendData(res, {subscription});
 };
 
@@ -57,12 +80,20 @@ export const handleRevenueCatWebhook = async (req: Request, res: Response) => {
     id: event.id,
     type: event.type,
     environment: event.environment,
+    store: event.store,
     appUserId: event.app_user_id,
+    transactionId: event.transaction_id,
+    cancelReason: event.cancel_reason,
   });
 
   try {
-    await recordInvoice(event);
     const secretKey = revenueCatSecretKey.value();
+    const uid = event.app_user_id;
+    const email = isCustomerId(uid) ? emailOf(await loadActiveUser(uid)) : null;
+    await recordStoreEvent(event, email);
+    await recordInvoice(event);
+    await recordRefund(event);
+    if (isCustomerId(uid)) await linkEmail(uid, email, secretKey);
     for (const uid of customersOfEvent(event)) {
       await syncCustomer(uid, secretKey);
     }

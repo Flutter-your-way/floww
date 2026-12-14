@@ -9,6 +9,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/workout/models/workout_completion.dart';
 import 'package:floww/core/workout/models/workout_completion_view_data.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class RecoveryMoodSelector extends StatelessWidget {
   const RecoveryMoodSelector({
@@ -76,7 +77,11 @@ class _RecoveryMoodTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(mood.glyph, style: AppTypography.heading3Bold),
+            AppGlyph(
+              mood.icon,
+              size: AppIconSizes.xl,
+              color: isSelected ? colors.primary : colors.textSecondary,
+            ),
             SizedBox(height: AppSpacing.md),
             Text(
               mood.label,

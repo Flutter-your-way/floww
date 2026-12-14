@@ -9,11 +9,15 @@ import 'package:floww/config/utils/share/share_service.dart';
 import 'package:floww/core/nutrition/services/food_camera_service.dart';
 import 'package:floww/core/nutrition/services/photo_library_service.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
+import 'package:floww/config/theme/app_mode.dart';
+import 'package:floww/core/workout/models/session_rating.dart';
 import 'package:floww/core/workout/models/workout_completion.dart';
+import 'package:floww/core/workout/services/session_dose.dart';
 import 'package:floww/core/workout/models/workout_completion_view_data.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 typedef ShareCardCapture = Future<Uint8List> Function();
 
@@ -60,7 +64,62 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
 
   RecoveryMood? get selectedMood => _selectedMood;
 
-  bool get canSaveRecovery => _selectedMood != null;
+  int? _selectedEffort;
+  SessionRating? _selectedRating;
+
+  static const int maxEffort = 10;
+
+  int? get selectedEffort => _selectedEffort;
+
+  SessionRating? get selectedRating => _selectedRating;
+
+  bool get isRestoreSession =>
+      _session.state == AppThemeMode.restore.name ||
+      _session.exercises.any(
+        (entry) => entry.id.startsWith(SessionDose.restorePrefix),
+      );
+
+  static const int minEffort = 1;
+
+  String get effortTitle => 'How hard was it?';
+
+  String get effortHint => 'Slide to rate';
+
+  String effortLabelOf(int value) {
+    if (value <= 2) return 'Very easy';
+    if (value <= 4) return 'Easy';
+    if (value <= 6) return 'Moderate';
+    if (value <= 8) return 'Hard';
+    if (value == 9) return 'Very hard';
+    return 'Max effort';
+  }
+
+  String get ratingTitle => isRestoreSession
+      ? 'Did you need today\'s recovery?'
+      : 'How did today\'s dose feel?';
+
+  List<SessionRating> get ratingOptions => isRestoreSession
+      ? SessionRating.restoreOptions
+      : SessionRating.trainingOptions;
+
+  bool get asksEffort => !isRestoreSession;
+
+  bool get canSaveRecovery =>
+      _selectedMood != null ||
+      _selectedEffort != null ||
+      _selectedRating != null;
+
+  void selectEffort(int value) {
+    if (value == _selectedEffort) return;
+    _selectedEffort = value;
+    notifyListeners();
+  }
+
+  void selectRating(SessionRating rating) {
+    if (rating == _selectedRating) return;
+    _selectedRating = rating;
+    notifyListeners();
+  }
 
   WorkoutSessionEntity get _session => _result.session;
 
@@ -70,8 +129,38 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
 
   int get _flowScoreGain => _result.flowScoreAfter - _result.flowScoreBefore;
 
-  bool get _hasMaxedWorkoutPoints =>
-      _flowScoreGain <= 0 && _session.creditedSets > 0;
+  bool get _hasFlowScore => _result.hasFlowScore;
+
+  String get _scoreMessage {
+    if (!_hasFlowScore) {
+      return 'Outstanding effort. Your FLOWW Score unlocks once WAVE has a '
+          'little more data, like sleep or a check-in.';
+    }
+    if (_flowScoreGain > 0) {
+      return 'Outstanding effort. Your FLOWW Score went up today.';
+    }
+    if (_flowScoreGain < 0) {
+      return 'Outstanding effort. Hard training adds strain, so today\'s '
+          'score dips a little and climbs back as you recover.';
+    }
+    return 'Outstanding effort. Your FLOWW Score is holding steady.';
+  }
+
+  String get _gainLabel {
+    if (!_hasFlowScore) return 'Soon';
+    if (_flowScoreGain > 0) return '+$_flowScoreGain pts';
+    if (_flowScoreGain < 0) return '−${_flowScoreGain.abs()} pts';
+    return 'Steady';
+  }
+
+  String get _gainCaption {
+    if (!_hasFlowScore) return 'needs more data';
+    if (_flowScoreGain < 0) return 'training strain';
+    if (_flowScoreGain > 0) return 'today';
+    return 'no change';
+  }
+
+  String _scoreLabel(int score) => _hasFlowScore ? '$score' : '–';
 
   List<String> get _muscleTags {
     final muscles = _session.muscleActivation;
@@ -86,10 +175,10 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
 
   String get _headline {
     final effect = _session.trainingEffect;
-    if (effect >= 4.5) return 'Absolute machine! 💪';
-    if (effect >= 3.5) return 'Strong session! 🔥';
+    if (effect >= 4.5) return 'Absolute machine!';
+    if (effect >= 3.5) return 'Strong session!';
     if (effect >= 2.5) return 'Solid work today.';
-    return 'Movement logged. 👏';
+    return 'Movement logged.';
   }
 
   String get _caption =>
@@ -103,26 +192,23 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
   String get _volumeValue => NumberFormatter.grouped(_session.volumeKg.round());
 
   WorkoutCompleteItem get summary => WorkoutCompleteItem(
-    glyph: '🎉',
+    icon: AppIcons.perfectDay,
     title: 'Workout Complete!',
-    message: _hasMaxedWorkoutPoints
-        ? 'Outstanding effort. You have already earned the maximum FLOWW '
-              'points from workouts for today.'
-        : 'Outstanding effort. Your FLOWW Score has been updated.',
+    message: _scoreMessage,
     scoreLabel: 'FLOWW Score',
-    previousScoreLabel: '${_result.flowScoreBefore}',
-    newScoreLabel: '${_result.flowScoreAfter}',
-    gainLabel: _hasMaxedWorkoutPoints ? 'Max' : '+$_flowScoreGain pts',
-    gainCaption: _hasMaxedWorkoutPoints ? 'reached today' : 'from workout',
+    previousScoreLabel: _scoreLabel(_result.flowScoreBefore),
+    newScoreLabel: _scoreLabel(_result.flowScoreAfter),
+    gainLabel: _gainLabel,
+    gainCaption: _gainCaption,
     stats: [
       WorkoutStatItem(
-        icon: Icons.schedule,
+        icon: AppIcons.timer,
         title: 'Duration',
         value: '~ $_durationValue',
         unit: 'min',
       ),
       WorkoutStatItem(
-        icon: Icons.local_fire_department,
+        icon: AppIcons.streak,
         title: 'Calories',
         value: '~ ${NumberFormatter.grouped(_session.caloriesKcal)}',
         unit: 'kcal',
@@ -148,17 +234,17 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
       ),
       ShareTargetItem(
         target: ShareTarget.addImage,
-        icon: Icons.add_photo_alternate_outlined,
+        icon: AppIcons.photo,
         label: 'Add an image',
       ),
       ShareTargetItem(
         target: ShareTarget.downloadImage,
-        icon: Icons.download_rounded,
+        icon: AppIcons.download,
         label: 'Download image',
       ),
       ShareTargetItem(
         target: ShareTarget.share,
-        icon: Icons.share_outlined,
+        icon: AppIcons.share,
         label: 'Share',
       ),
     ],
@@ -191,7 +277,7 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
         label: 'Records',
         value: '${_session.personalRecords.length}',
         unit: '',
-        glyph: '🏆',
+        icon: AppIcons.trophy,
       ),
       ShareStatItem(
         label: 'Calories',
@@ -219,10 +305,26 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
     title: 'Recovery Check-In',
     subtitle: 'How do you feel after today\'s session?',
     moods: [
-      RecoveryMoodItem(mood: RecoveryMood.great, glyph: '😊', label: 'Great'),
-      RecoveryMoodItem(mood: RecoveryMood.okay, glyph: '😐', label: 'Okay'),
-      RecoveryMoodItem(mood: RecoveryMood.tired, glyph: '😓', label: 'Tired'),
-      RecoveryMoodItem(mood: RecoveryMood.sore, glyph: '🤕', label: 'Sore'),
+      RecoveryMoodItem(
+        mood: RecoveryMood.great,
+        icon: AppIcons.mood,
+        label: 'Great',
+      ),
+      RecoveryMoodItem(
+        mood: RecoveryMood.okay,
+        icon: AppIcons.moodOkay,
+        label: 'Okay',
+      ),
+      RecoveryMoodItem(
+        mood: RecoveryMood.tired,
+        icon: AppIcons.moodLow,
+        label: 'Tired',
+      ),
+      RecoveryMoodItem(
+        mood: RecoveryMood.sore,
+        icon: AppIcons.recovery,
+        label: 'Sore',
+      ),
     ],
     skipLabel: 'Skip',
     saveLabel: 'Save',
@@ -317,8 +419,12 @@ class WorkoutCompletionViewModel extends ChangeNotifier {
   }
 
   Future<void> saveRecovery() async {
-    final mood = _selectedMood;
-    if (mood == null) return;
-    await _service.saveRecoveryMood(_session.id, mood);
+    if (!canSaveRecovery) return;
+    await _service.saveSessionFeedback(
+      _session.id,
+      mood: _selectedMood,
+      rpe: _selectedEffort,
+      rating: _selectedRating,
+    );
   }
 }

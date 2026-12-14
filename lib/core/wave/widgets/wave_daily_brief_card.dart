@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/stats/app_stat_column.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/widgets/wave_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveDailyBriefCard extends StatelessWidget {
   const WaveDailyBriefCard({
@@ -51,7 +52,7 @@ class WaveDailyBriefCard extends StatelessWidget {
         WaveCardSection(
           child: PillButton(
             variant: PillButtonVariant.accent,
-            icon: Icons.play_arrow_rounded,
+            icon: AppIcons.play,
             label: 'Start My Day',
             height: AppSizes.s48,
             labelStyle: AppTypography.bodyLargeBold,
@@ -94,7 +95,7 @@ class _BriefStatGrid extends StatelessWidget {
                   label: "TODAY'S MODE",
                   value: AppStatValue(
                     value: brief.modeLabel,
-                    leadingIcon: Icons.bolt,
+                    leadingIcon: AppIcons.bolt,
                     valueColor: context.colors.primary,
                   ),
                 ),

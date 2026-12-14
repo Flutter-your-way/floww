@@ -7,6 +7,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveChatHeader extends StatelessWidget {
   const WaveChatHeader({
@@ -71,12 +72,9 @@ class WaveChatHeader extends StatelessWidget {
                 ),
               ),
               SizedBox(width: AppSpacing.md),
-              _WaveHeaderAction(
-                icon: Icons.history_rounded,
-                onPressed: onHistory,
-              ),
+              _WaveHeaderAction(icon: AppIcons.history, onPressed: onHistory),
               SizedBox(width: AppSpacing.md),
-              _WaveHeaderAction(icon: Icons.close_rounded, onPressed: onClose),
+              _WaveHeaderAction(icon: AppIcons.close, onPressed: onClose),
             ],
           ),
         ],
@@ -100,7 +98,7 @@ class _WaveHeaderAction extends StatelessWidget {
     return CircularHeaderButton(
       icon: icon,
       size: AppSizes.s36,
-      iconSize: AppSizes.s18,
+      iconSize: AppIconSizes.md,
       iconColor: context.colors.textSubtle,
       backgroundColor: context.colors.backgroundElevated,
       onPressed: onPressed,

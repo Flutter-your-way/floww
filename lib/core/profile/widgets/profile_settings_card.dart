@@ -9,6 +9,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/profile/models/profile_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProfileSettingsCard extends StatelessWidget {
   const ProfileSettingsCard({
@@ -89,9 +91,9 @@ class _ProfileSettingRow extends StatelessWidget {
             ),
           ),
           SizedBox(width: AppSpacing.md),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: AppSizes.s20,
+          AppGlyph(
+            AppIcons.chevronRight,
+            size: AppIconSizes.md,
             color: colors.textMuted,
           ),
         ],
@@ -107,6 +109,13 @@ class _SettingIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppIconTile(icon: icon);
+    final colors = context.colors;
+
+    return AppIconTile(
+      icon: icon,
+      backgroundColor: colors.tint,
+      borderColor: colors.borderGlow,
+      iconColor: colors.primary,
+    );
   }
 }

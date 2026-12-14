@@ -11,6 +11,8 @@ import 'package:floww/core/workout/widgets/difficulty_bolts.dart';
 import 'package:floww/core/workout/widgets/hero_title_text.dart';
 import 'package:floww/core/workout/widgets/workout_meta_pill.dart';
 import 'package:floww/core/workout/widgets/workout_photo_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutHeroCard extends StatelessWidget {
   const WorkoutHeroCard({
@@ -45,10 +47,10 @@ class WorkoutHeroCard extends StatelessWidget {
           : WorkoutPhotoBadge(
               label: badge,
               icon: card.isDone
-                  ? Icons.check_rounded
+                  ? AppIcons.check
                   : card.isCurrent
-                  ? Icons.play_arrow_rounded
-                  : Icons.add_rounded,
+                  ? AppIcons.play
+                  : AppIcons.plus,
             ),
       child: _HeroCardBody(
         card: card,
@@ -138,9 +140,9 @@ class _LockBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.full),
         side: BorderSide(color: colors.borderSubtle, width: AppSizes.s1),
       ),
-      child: Icon(
-        Icons.lock_rounded,
-        size: AppSizes.s16,
+      child: AppGlyph(
+        AppIcons.lock,
+        size: AppIconSizes.sm,
         color: colors.textPrimary,
       ),
     );

@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutStatTile extends StatelessWidget {
   const WorkoutStatTile({super.key, required this.stat, this.titleStyle});
@@ -22,7 +23,11 @@ class WorkoutStatTile extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(stat.icon, size: AppSizes.s16, color: colors.textSecondary),
+            AppGlyph(
+              stat.icon,
+              size: AppIconSizes.sm,
+              color: colors.textSecondary,
+            ),
             SizedBox(width: AppSpacing.md),
             Flexible(
               child: Text(

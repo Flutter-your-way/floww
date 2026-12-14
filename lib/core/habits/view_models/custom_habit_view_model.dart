@@ -45,7 +45,9 @@ class CustomHabitViewModel extends ChangeNotifier {
   double? get _targetValue => double.tryParse(_target.trim());
 
   bool get canSubmit =>
-      _name.trim().isNotEmpty && _rules.isValidTarget(_targetValue);
+      _name.trim().isNotEmpty &&
+      _rules.isValidTarget(_targetValue) &&
+      _rules.isValidDateRange;
 
   void updateName(String value) {
     _name = value;
@@ -77,6 +79,8 @@ class CustomHabitViewModel extends ChangeNotifier {
       reminder: _rules.reminder,
       description: description.isEmpty ? null : description,
       quitDays: _rules.quitDays,
+      startDate: _rules.startDate,
+      endDate: _rules.endDate,
     );
   }
 }

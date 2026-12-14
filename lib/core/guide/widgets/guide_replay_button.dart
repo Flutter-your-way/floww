@@ -8,6 +8,8 @@ import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/effects/liquid_glass.dart';
 import 'package:floww/core/guide/providers/guide_controller.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class GuideReplayButton extends StatelessWidget {
   const GuideReplayButton({super.key});
@@ -31,10 +33,10 @@ class GuideReplayButton extends StatelessWidget {
           thickness: AppGlass.edgeThicknessTight,
           child: SizedBox.square(
             dimension: AppSizes.s40,
-            child: Icon(
-              Icons.explore_outlined,
+            child: AppGlyph(
+              AppIcons.compass,
               color: context.colors.primary,
-              size: AppSizes.s20,
+              size: AppIconSizes.md,
             ),
           ),
         ),

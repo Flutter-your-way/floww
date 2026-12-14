@@ -10,6 +10,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveInsightsCard extends StatelessWidget {
   const WaveInsightsCard({
@@ -54,7 +56,7 @@ class WaveInsightsCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _InsightTile(
-                    icon: Icons.trending_up_rounded,
+                    icon: AppIcons.trendUp,
                     label: improvementLabel,
                     value: insights.improvement,
                     tint: colors.primary,
@@ -65,7 +67,7 @@ class WaveInsightsCard extends StatelessWidget {
                 SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: _InsightTile(
-                    icon: Icons.trending_down_rounded,
+                    icon: AppIcons.trendDown,
                     label: weaknessLabel,
                     value: insights.weakness,
                     tint: colors.accentOrange,
@@ -114,7 +116,7 @@ class _InsightTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: AppSizes.s12, color: tint),
+              AppGlyph(icon, size: AppIconSizes.xs, color: tint),
               SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

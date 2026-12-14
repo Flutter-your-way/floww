@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 enum AppStatusChipVariant { solid, outlined }
 
@@ -51,7 +52,7 @@ class AppStatusChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: AppSizes.s14, color: foreground),
+            AppGlyph(icon, size: AppIconSizes.sm, color: foreground),
             SizedBox(width: AppSpacing.xs),
           ],
           Text(

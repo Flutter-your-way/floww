@@ -28,6 +28,7 @@ class AuthViewModel extends ChangeNotifier {
   bool isEmailLoading = false;
   bool isResetLoading = false;
   bool isSigningOut = false;
+  bool resetLinkSent = false;
   String? infoMessage;
   EmailAuthMode emailMode = EmailAuthMode.signIn;
   String _email = '';
@@ -62,7 +63,10 @@ class AuthViewModel extends ChangeNotifier {
 
   String get forgotPasswordLabel => 'Forgot password?';
 
-  String get emailSubmitLabel => 'Continue';
+  String get emailSubmitLabel =>
+      isCreatingAccount ? 'Create account' : 'Sign in';
+
+  String get passwordRuleHint => 'Use at least $minPasswordLength characters.';
 
   String emailModeLabel(EmailAuthMode mode) =>
       mode == EmailAuthMode.signIn ? signInTabLabel : createAccountTabLabel;
@@ -78,6 +82,20 @@ class AuthViewModel extends ChangeNotifier {
 
   String get resetSentMessage =>
       'If an account exists for this email, a reset link is on its way.';
+
+  String get resetHeaderTitle => 'Forgot Password';
+
+  String get resetTitle => 'Reset your password';
+
+  String get resetSubtitle =>
+      'Enter the email you signed up with and we will send you a link to set a new password.';
+
+  String get resetSubmitLabel =>
+      resetLinkSent ? 'Resend link' : 'Send reset link';
+
+  String get backToSignInLabel => 'Back to sign in';
+
+  String get email => _email;
 
   bool get canSubmitEmail => !isBusy;
 
@@ -162,6 +180,12 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  void prepareResetForm() {
+    errorMessage = null;
+    infoMessage = null;
+    resetLinkSent = false;
+  }
+
   Future<void> sendPasswordReset() async {
     if (isBusy) return;
     if (_email.trim().isEmpty) {
@@ -178,6 +202,7 @@ class AuthViewModel extends ChangeNotifier {
     try {
       await _authService.sendPasswordReset(_email);
       infoMessage = resetSentMessage;
+      resetLinkSent = true;
     } on AuthException catch (e) {
       errorMessage = e.message;
     } finally {

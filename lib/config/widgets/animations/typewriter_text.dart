@@ -8,6 +8,7 @@ class TypewriterText extends StatefulWidget {
   final Duration speed;
   final VoidCallback? onFinished;
   final bool start;
+  final bool byWord;
 
   const TypewriterText({
     super.key,
@@ -17,6 +18,7 @@ class TypewriterText extends StatefulWidget {
     this.speed = const Duration(milliseconds: 15),
     this.onFinished,
     this.start = true,
+    this.byWord = false,
   });
 
   @override
@@ -25,6 +27,8 @@ class TypewriterText extends StatefulWidget {
 
 class _TypewriterTextState extends State<TypewriterText> {
   int _displayedCharacterCount = 0;
+  int _step = 0;
+  List<int> _stops = const [];
   Timer? _timer;
 
   @override
@@ -46,6 +50,10 @@ class _TypewriterTextState extends State<TypewriterText> {
   void _startTyping() {
     _timer?.cancel();
     _displayedCharacterCount = 0;
+    _step = 0;
+    _stops = widget.byWord
+        ? RegExp(r'\S+').allMatches(widget.text).map((m) => m.end).toList()
+        : List.generate(widget.text.length, (i) => i + 1);
 
     if (widget.text.isEmpty) {
       widget.onFinished?.call();
@@ -53,9 +61,10 @@ class _TypewriterTextState extends State<TypewriterText> {
     }
 
     _timer = Timer.periodic(widget.speed, (timer) {
-      if (_displayedCharacterCount < widget.text.length) {
+      if (_step < _stops.length) {
         setState(() {
-          _displayedCharacterCount++;
+          _displayedCharacterCount = _stops[_step];
+          _step++;
         });
       } else {
         _timer?.cancel();

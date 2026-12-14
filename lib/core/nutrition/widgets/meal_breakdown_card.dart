@@ -13,6 +13,8 @@ import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/meal_time_icon.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MealBreakdownCard extends StatelessWidget {
   const MealBreakdownCard({
@@ -68,7 +70,7 @@ class MealBreakdownCard extends StatelessWidget {
             SizedBox(height: AppSpacing.lg),
             BrightActionButton(
               label: 'ADD MEAL',
-              icon: Icons.add_rounded,
+              icon: AppIcons.plus,
               onPressed: onAddMeal,
             ),
           ],
@@ -134,9 +136,9 @@ class _MealRow extends StatelessWidget {
               )
             else if (onAdd != null)
               CircularHeaderButton(
-                icon: Icons.add_rounded,
+                icon: AppIcons.plus,
                 size: AppSizes.s28,
-                iconSize: AppSizes.s16,
+                iconSize: AppIconSizes.sm,
                 iconColor: colors.primary,
                 backgroundColor: colors.tint,
                 onPressed: onAdd,
@@ -172,7 +174,11 @@ class _MealsPerDayChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.tune_rounded, size: AppSizes.s14, color: colors.primary),
+            AppGlyph(
+              AppIcons.filter,
+              size: AppIconSizes.sm,
+              color: colors.primary,
+            ),
             SizedBox(width: AppSpacing.xs),
             Text(
               label,

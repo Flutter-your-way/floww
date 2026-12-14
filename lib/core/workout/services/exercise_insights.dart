@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/core/workout/models/exercise_info.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ExerciseInsights {
   ExerciseInsights._();
@@ -62,7 +61,7 @@ class ExerciseInsights {
     List<ExerciseInfoItem> items,
   ) => ExerciseInfoSection(
     id: personalBestId,
-    icon: Icons.emoji_events_outlined,
+    icon: AppIcons.trophy,
     title: 'Personal Best',
     tone: ExerciseInfoTone.neutral,
     items: items,
@@ -76,7 +75,7 @@ class ExerciseInsights {
   }) => [
     ExerciseInfoSection(
       id: 'common-mistakes',
-      icon: Icons.warning_amber_rounded,
+      icon: AppIcons.warning,
       title: 'Common Mistakes',
       tone: ExerciseInfoTone.negative,
       items: [for (final cue in mistakes) _itemOfCue(cue)],
@@ -84,7 +83,7 @@ class ExerciseInsights {
     ),
     ExerciseInfoSection(
       id: 'guidelines',
-      icon: Icons.checklist_rounded,
+      icon: AppIcons.program,
       title: 'Guidelines',
       tone: ExerciseInfoTone.positive,
       items: [for (final cue in guidelines) _itemOfCue(cue)],
@@ -92,7 +91,7 @@ class ExerciseInsights {
     ),
     ExerciseInfoSection(
       id: 'equipment',
-      icon: Icons.fitness_center,
+      icon: AppIcons.workouts,
       title: 'Equipment Required',
       tone: ExerciseInfoTone.positive,
       items: [for (final cue in equipmentItems) _itemOfCue(cue)],

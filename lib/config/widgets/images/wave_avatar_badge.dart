@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
-import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/theme/app_orb_palette.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/theme/theme_controller.dart';
 import 'package:floww/config/widgets/effects/animated_orb.dart';
+import 'package:floww/config/widgets/theme/forced_theme_mode.dart';
 
 class WaveAvatarBadge extends StatelessWidget {
   const WaveAvatarBadge({
@@ -16,8 +14,10 @@ class WaveAvatarBadge extends StatelessWidget {
     this.size = AppSizes.s44,
     this.animate = true,
     this.speaking = false,
+    this.listening = false,
     this.contained = false,
     this.controller,
+    this.speed,
   });
 
   static const double _canvasScale = 2.9;
@@ -26,14 +26,14 @@ class WaveAvatarBadge extends StatelessWidget {
   final double size;
   final bool animate;
   final bool speaking;
+  final bool listening;
   final bool contained;
   final OrbController? controller;
+  final double? speed;
 
   @override
   Widget build(BuildContext context) {
-    final mode = context.select<ThemeModeController, AppThemeMode>(
-      (controller) => controller.mode,
-    );
+    final mode = ForcedThemeMode.of(context);
     final canvas = size * _canvasScale;
     final orb = SizedBox.square(
       dimension: size,
@@ -46,8 +46,9 @@ class WaveAvatarBadge extends StatelessWidget {
             palette: AppOrbPalette.of(mode),
             animate: animate,
             speaking: speaking,
+            listening: listening,
             playIntro: !contained,
-            speed: contained ? _containedSpeed : 1,
+            speed: speed ?? (contained ? _containedSpeed : 1),
             controller: controller,
           ),
         ),

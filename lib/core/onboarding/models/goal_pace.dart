@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/utils/formatters/number_formatter.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum GoalPaceDifficulty {
   easy('Easy', 'Gentle and sustainable. Easy to stick with.'),
@@ -59,7 +60,7 @@ class GoalPaceConfig {
   static const Map<String, GoalPaceConfig> byGoal = {
     'Lose Fat': GoalPaceConfig(
       label: 'Fat loss pace',
-      icon: Icons.local_fire_department_outlined,
+      icon: AppIcons.streak,
       unit: 'kg / week',
       min: 0.1,
       max: 1.0,
@@ -73,7 +74,7 @@ class GoalPaceConfig {
     ),
     'Gain Muscle': GoalPaceConfig(
       label: 'Muscle gain pace',
-      icon: Icons.fitness_center,
+      icon: AppIcons.workouts,
       unit: 'kg / week',
       min: 0.05,
       max: 0.5,
@@ -86,7 +87,7 @@ class GoalPaceConfig {
     ),
     'Recomposition': GoalPaceConfig(
       label: 'Recomp pace',
-      icon: Icons.sync,
+      icon: AppIcons.sync,
       unit: 'kg fat / week',
       min: 0.1,
       max: 0.5,
@@ -100,7 +101,7 @@ class GoalPaceConfig {
     ),
     'Lifestyle': GoalPaceConfig(
       label: 'Active minutes',
-      icon: Icons.self_improvement,
+      icon: AppIcons.yoga,
       unit: 'min / week',
       min: 60,
       max: 420,
@@ -114,7 +115,7 @@ class GoalPaceConfig {
     ),
     'Maintain': GoalPaceConfig(
       label: 'Weight range',
-      icon: Icons.balance,
+      icon: AppIcons.steady,
       unit: 'kg',
       min: 0.5,
       max: 3.0,

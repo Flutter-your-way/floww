@@ -29,6 +29,7 @@ import {
 } from "./src/handlers/premium.handler";
 import {handleFoodImage} from "./src/handlers/food.image.handler";
 import {handleDailyQuote} from "./src/handlers/quote.handler";
+import {handleHabitNudge} from "./src/handlers/habit.nudge.handler";
 import {handleWaveChat, handleWaveQuota} from "./src/handlers/wave.handler";
 import {
   handleCompleteWorkout,
@@ -60,6 +61,7 @@ export {
 export {expireSubscriptions} from "./src/scheduled/subscriptions.schedule";
 export {sendScheduledReminders} from "./src/scheduled/reminders.schedule";
 export {rolloverFlowDays} from "./src/scheduled/flow.schedule";
+export {reviewNutritionTargets} from "./src/scheduled/nutrition.schedule";
 
 type HttpMethod = "get" | "post" | "delete";
 
@@ -229,6 +231,16 @@ export const onboardingReply = onRequest(
     timeoutSeconds: 30,
   },
   createApp("post", handleOnboardingReply),
+);
+
+export const habitNudge = onRequest(
+  {
+    cors: true,
+    secrets: [openAiApiKey],
+    memory: "256MiB",
+    timeoutSeconds: 30,
+  },
+  createApp("post", handleHabitNudge),
 );
 
 export const dailyQuote = onRequest(

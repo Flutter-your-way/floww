@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum WaveMemoryCategory {
   health,
@@ -18,12 +19,12 @@ enum WaveMemoryCategory {
   };
 
   IconData get icon => switch (this) {
-    WaveMemoryCategory.health => Icons.healing_outlined,
-    WaveMemoryCategory.training => Icons.fitness_center_rounded,
-    WaveMemoryCategory.nutrition => Icons.restaurant_outlined,
-    WaveMemoryCategory.schedule => Icons.event_outlined,
-    WaveMemoryCategory.preference => Icons.tune_rounded,
-    WaveMemoryCategory.life => Icons.person_outline_rounded,
+    WaveMemoryCategory.health => AppIcons.recovery,
+    WaveMemoryCategory.training => AppIcons.workouts,
+    WaveMemoryCategory.nutrition => AppIcons.meal,
+    WaveMemoryCategory.schedule => AppIcons.calendar,
+    WaveMemoryCategory.preference => AppIcons.filter,
+    WaveMemoryCategory.life => AppIcons.profile,
   };
 }
 

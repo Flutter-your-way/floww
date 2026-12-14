@@ -3,6 +3,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AppSheetPanel extends StatelessWidget {
   const AppSheetPanel({
@@ -19,7 +21,7 @@ class AppSheetPanel extends StatelessWidget {
     this.onClose,
     this.titleStyle,
     this.closeButtonSize = AppSizes.s28,
-    this.closeIconSize = AppSizes.s16,
+    this.closeIconSize = AppIconSizes.sm,
   });
 
   final String title;
@@ -51,7 +53,7 @@ class AppSheetPanel extends StatelessWidget {
           context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     );
     final closeButton = CircularHeaderButton(
-      icon: Icons.close_rounded,
+      icon: AppIcons.close,
       size: closeButtonSize,
       iconSize: closeIconSize,
       backgroundColor: context.colors.backgroundPrimary,
@@ -146,9 +148,9 @@ class _SheetTitleBadge extends StatelessWidget {
         color: context.colors.primary,
         shape: BoxShape.circle,
       ),
-      child: Icon(
+      child: AppGlyph(
         icon,
-        size: AppSizes.s14,
+        size: AppIconSizes.sm,
         color: context.colors.backgroundPrimary,
       ),
     );

@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
+import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 
 class MacroSegmentBar extends StatelessWidget {
   const MacroSegmentBar({super.key, this.hasData = true, this.fractions});
@@ -94,6 +95,12 @@ class _MacroSegment extends StatelessWidget {
                   decoration: AppShapes.decoration(
                     gradient: gradient,
                     borderRadius: radius,
+                    shadows: fill > 0
+                        ? AppProgressBar.glowOf(
+                            gradient.colors.last,
+                            AppSizes.s8,
+                          )
+                        : null,
                   ),
                 ),
               ),

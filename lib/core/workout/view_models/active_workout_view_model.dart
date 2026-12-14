@@ -1,3 +1,7 @@
+import 'package:floww/config/theme/app_mode.dart';
+import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
+import 'package:floww/core/workout/services/per_side_rows.dart';
+import 'package:floww/core/workout/services/session_dose.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -37,6 +41,7 @@ import 'package:floww/core/workout/services/workout_readiness_service.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
 import 'package:floww/core/workout/view_models/workout_completion_view_model.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class _SetDraft {
   const _SetDraft({
@@ -81,7 +86,9 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     ActiveWorkoutArgs launch, {
     MuscleMapService? muscleMapService,
     ExerciseVideoService? videoService,
-  }) : _date = AppDateUtils.dateOnly(launch.date),
+    FlowModeController? modeController,
+  }) : _flowMode = modeController,
+       _date = AppDateUtils.dateOnly(launch.date),
        _launch = launch,
        _muscleMapService = muscleMapService ?? MuscleMapService(),
        _videoService = videoService ?? ExerciseVideoService();
@@ -99,6 +106,8 @@ class ActiveWorkoutViewModel extends ChangeNotifier
   static const int _minReserve = 0;
   static const int _maxReserve = 5;
   static const int _restStepSeconds = 15;
+  static const int restAdjustSeconds = 30;
+  static const int sideSwitchSeconds = 10;
   static const int _maxRestSeconds = 600;
   static const int _minTargetSets = 1;
   static const int _maxTargetSets = 10;
@@ -115,6 +124,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
   final WorkoutAlertService _alertService;
   final MuscleMapService _muscleMapService;
   final ExerciseVideoService _videoService;
+  final FlowModeController? _flowMode;
   final Map<String, ExerciseVideo?> _videos = {};
   final Set<String> _loadingVideos = {};
   final DateTime _date;
@@ -142,6 +152,9 @@ class ActiveWorkoutViewModel extends ChangeNotifier
   String? _errorMessage;
 
   int _restRemaining = 0;
+  bool _switchingSides = false;
+  bool _secondSideDue = false;
+  DateTime? _restStartedAt;
   bool _isSetActive = false;
   String? _expandedSectionId;
   String? _draftKey;
@@ -396,8 +409,10 @@ class ActiveWorkoutViewModel extends ChangeNotifier
             plan,
             on: _date,
             lookupExisting: !isSeeded,
+            state: _flowMode?.mode.name,
           );
       if (prepared != null &&
+          !SessionDose.isShortPlan(prepared) &&
           !session.isManual &&
           plan.sessionId != session.id &&
           AppDateUtils.isSameDay(plan.date, session.scheduledDate)) {
@@ -408,6 +423,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
         );
       }
       _session = session;
+      _lockState(session);
       _bests = WorkoutMetrics.bestsOf([
         for (final entry in _history)
           if (entry.id != session.id && entry.isCompleted) entry,
@@ -579,6 +595,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     final previous = _restRemaining;
     _restRemaining = session.restSecondsAt(now);
     if (previous > 0 && _restRemaining == 0 && !_isPaused) {
+      _endRest(now);
       _restEnded.add(null);
     }
     if (previous == _restRemaining || _disposed) return;
@@ -734,6 +751,20 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     if (exercise == null || session == null) return;
 
     final draft = _currentDraft(exercise);
+    if (draft.type != SetType.warmup &&
+        !_secondSideDue &&
+        PerSideRows.isPerSide(exercise)) {
+      _secondSideDue = true;
+      _switchingSides = true;
+      final now = DateTime.now();
+      _session = session.restingFor(sideSwitchSeconds, now);
+      _restRemaining = _session!.restSecondsAt(now);
+      _scheduleRestAlert();
+      notifyListeners();
+      _persist();
+      return;
+    }
+    _secondSideDue = false;
     final logged = exercise.copyWith(
       sets: [...exercise.sets, _setOf(exercise, draft)],
     );
@@ -749,6 +780,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     updated = updated.restingFor(_isDoneIn(exercises) ? 0 : next.$2, now);
     _session = updated;
     _restRemaining = updated.restSecondsAt(now);
+    _restStartedAt = _restRemaining > 0 ? now : null;
     _isSetActive = false;
     _clearWork();
     _expandedSectionId = null;
@@ -786,7 +818,8 @@ class ActiveWorkoutViewModel extends ChangeNotifier
   void skipRest() {
     final session = _session;
     if (!isResting || session == null) return;
-    _session = session.copyWith(clearRest: true);
+    _endRest(DateTime.now());
+    _session = (_session ?? session).copyWith(clearRest: true);
     _restRemaining = 0;
     _expandedSectionId = null;
     _scheduleRestAlert();
@@ -794,10 +827,53 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     _persist();
   }
 
+  void _endRest(DateTime now) {
+    if (_switchingSides) {
+      _switchingSides = false;
+      return;
+    }
+    final started = _restStartedAt;
+    _restStartedAt = null;
+    final entry = _ratedEntry;
+    final session = _session;
+    if (started == null ||
+        entry == null ||
+        session == null ||
+        entry.sets.isEmpty) {
+      return;
+    }
+    final used = now.difference(started).inSeconds;
+    final last = entry.sets.last.copyWith(restUsedSeconds: used);
+    final updated = entry.copyWith(
+      sets: [...entry.sets.take(entry.sets.length - 1), last],
+    );
+    _session = session.copyWith(
+      exercises: _replaced(session.exercises, updated),
+    );
+  }
+
+  bool get isSwitchingSides => _switchingSides && isResting;
+
+  String get restTitle => isSwitchingSides ? 'SWITCH SIDES' : 'REST';
+
+  String? get restNudge {
+    final exercise = _exercise;
+    if (exercise == null || exercise.isTimed) return null;
+    final working = exercise.workingSets.toList();
+    if (working.length < 2) return null;
+    final before = working[working.length - 2];
+    final last = working.last;
+    final used = before.restUsedSeconds;
+    if (used == null || used * 2 >= exercise.restSeconds) return null;
+    if (last.reps >= exercise.targetReps) return null;
+    return 'Short rest before that set (${used}s of ${exercise.restSeconds}s) '
+        'and the reps dropped under target. Take the full rest this time.';
+  }
+
   void adjustRest(int steps) {
     final session = _session;
     if (!isResting || session == null || _isLocked) return;
-    final seconds = (_restRemaining + steps * _restStepSeconds).clamp(
+    final seconds = (_restRemaining + steps * restAdjustSeconds).clamp(
       0,
       _maxRestSeconds,
     );
@@ -1075,36 +1151,36 @@ class ActiveWorkoutViewModel extends ChangeNotifier
   List<ActiveOptionItem> get options => [
     const ActiveOptionItem(
       action: ActiveOptionAction.technique,
-      icon: Icons.menu_book_rounded,
+      icon: AppIcons.read,
       label: 'Technique & records',
     ),
     ActiveOptionItem(
       action: ActiveOptionAction.undoLastSet,
-      icon: Icons.undo_rounded,
+      icon: AppIcons.sync,
       label: 'Undo last set',
       isEnabled: _exercises.any((entry) => entry.sets.isNotEmpty) && !_isLocked,
     ),
     ActiveOptionItem(
       action: ActiveOptionAction.addSet,
-      icon: Icons.add_circle_outline,
+      icon: AppIcons.addHabit,
       label: 'Add a set',
       isEnabled: canAddSet,
     ),
     ActiveOptionItem(
       action: ActiveOptionAction.removeSet,
-      icon: Icons.remove_circle_outline,
+      icon: AppIcons.minus,
       label: 'Remove a set',
       isEnabled: canRemoveSet,
     ),
     ActiveOptionItem(
       action: ActiveOptionAction.swapExercise,
-      icon: Icons.swap_horiz_rounded,
+      icon: AppIcons.sync,
       label: 'Swap exercise',
       isEnabled: canSwap,
     ),
     ActiveOptionItem(
       action: ActiveOptionAction.superset,
-      icon: Icons.link_rounded,
+      icon: AppIcons.healthSync,
       label: isSuperset
           ? 'Remove from superset'
           : 'Superset with ${_nextPending?.name ?? 'next exercise'}',
@@ -1112,13 +1188,13 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     ),
     ActiveOptionItem(
       action: ActiveOptionAction.reorder,
-      icon: Icons.format_list_numbered_rounded,
+      icon: AppIcons.program,
       label: 'Reorder or jump',
       isEnabled: !_isLocked,
     ),
     ActiveOptionItem(
       action: ActiveOptionAction.finishEarly,
-      icon: Icons.flag_outlined,
+      icon: AppIcons.goal,
       label: 'Finish workout now',
       isEnabled: canFinishEarly,
       isDestructive: true,
@@ -1361,6 +1437,13 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     }
   }
 
+  void _lockState(WorkoutSessionEntity session) {
+    final flowMode = _flowMode;
+    if (flowMode == null || !session.isInProgress) return;
+    final locked = AppThemeMode.values.asNameMap()[session.state];
+    flowMode.lockState(locked ?? flowMode.mode);
+  }
+
   Future<void> finish() async {
     final session = _session;
     if (session == null || _isFinishing || _isFinished) return;
@@ -1373,6 +1456,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
       _completion = await _sessionService.completeSession(
         session.copyWith(durationSeconds: _activeSeconds, clearRest: true),
       );
+      _flowMode?.unlockState();
       await minimumDisplay;
       _isFinished = true;
       _isFinishing = false;
@@ -1399,7 +1483,10 @@ class ActiveWorkoutViewModel extends ChangeNotifier
   WorkoutFinishSummary get finishSummary {
     final totals = WorkoutMetrics.totalsOf(_exercises);
     final volume = totals.volumeKg.round();
-    final completion = _isFinished ? _completion : null;
+    final finished = _isFinished ? _completion : null;
+    final completion = finished != null && finished.hasFlowScore
+        ? finished
+        : null;
     final delta = completion == null
         ? 0
         : completion.flowScoreAfter - completion.flowScoreBefore;
@@ -1439,7 +1526,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
       primaryActionLabel: _isSetActive && !isResting
           ? 'Complete Set ${_setIndex + 1}'
           : 'Start Set ${_setIndex + 1}',
-      canShortenRest: _restRemaining > _restStepSeconds,
+      canShortenRest: _restRemaining > restAdjustSeconds,
       nextUpLabel:
           'Up next: ${exercise.name} · Set ${_setIndex + 1}/'
           '${exercise.targetSets}',
@@ -1693,6 +1780,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     _sessionSubscription?.cancel();
     _restEnded.close();
     unawaited(_alertService.keepAwake(false));
+    _flowMode?.unlockState();
     super.dispose();
   }
 }

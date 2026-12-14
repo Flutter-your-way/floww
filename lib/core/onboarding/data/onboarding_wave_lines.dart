@@ -1,4 +1,13 @@
+import 'dart:math';
+
+import 'package:floww/config/utils/formatters/measurement_converter.dart';
+
+import 'package:floww/core/safety/models/health_screening.dart';
+import 'package:floww/core/safety/services/age_policy.dart';
+
 import '../models/onboarding_models.dart';
+import '../services/onboarding_rules.dart';
+import 'onboarding_data.dart';
 
 class OnboardingWaveLines {
   OnboardingWaveLines._();
@@ -14,11 +23,82 @@ class OnboardingWaveLines {
     'Sunday',
   ];
 
+  static const Set<String> scriptedOnlyIds = {
+    'dob',
+    ...HealthScreening.partAIds,
+    HealthScreening.heartTypeId,
+    HealthScreening.bloodPressureId,
+    HealthScreening.conditionsId,
+    HealthScreening.calisthenicsRisksId,
+    'injuries',
+    'injury_pain',
+    'eating_now',
+    'health_access',
+  };
+
+  static const Set<String> silentIds = {'biological_sex', 'height', 'weight'};
+  static const Set<String> _bodyWeightIds = {
+    'weight',
+    OnboardingData.targetWeightId,
+    'cal_bodyweight',
+  };
+  static const String _waterId = 'water_target';
+  static const String _imperial = 'Imperial';
+  static const double _flOzPerLiter = 33.814;
+  static const Set<String> _legSports = {
+    'Football',
+    'Padel',
+    'Tennis',
+    'Badminton',
+    'Basketball',
+    'Running',
+    'Cycling',
+  };
+
+  static const String _calCountsId = 'cal_counts';
+  static const Set<String> wholeScreenIds = {
+    OnboardingData.gymLiftsGroupId,
+    _calCountsId,
+  };
+
+  static bool readsWholeScreen(OnboardingQuestion page) =>
+      wholeScreenIds.contains(page.id) && page.subQuestions != null;
+
+  static bool isScriptedOnly(String questionId) =>
+      scriptedOnlyIds.contains(questionId) || questionId.startsWith('pain_');
+
+  static String? answerText(
+    OnboardingQuestion answered,
+    Map<String, dynamic> answers,
+  ) {
+    if (readsWholeScreen(answered)) return _screenText(answered, answers);
+    final value = answers[answered.id];
+    return switch (value) {
+      null => null,
+      List() when value.isEmpty => null,
+      List() => _join(value),
+      DateTime() when answered.inputType == InputType.datePicker =>
+        'born in ${value.year}',
+      DateTime() =>
+        '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}',
+      num() when _bodyWeightIds.contains(answered.id) => _weightText(
+        value,
+        answers,
+      ),
+      num() when answered.id == _waterId => _waterText(value, answers),
+      num() =>
+        '${_n(value)}${answered.suffixText == null ? '' : ' ${answered.suffixText}'}',
+      _ => value.toString().trim().isEmpty ? null : value.toString().trim(),
+    };
+  }
+
   static String? lineFor(
     OnboardingQuestion answered,
     Map<String, dynamic> answers,
   ) {
     final id = answered.id;
+    if (readsWholeScreen(answered)) return _screenLine(answered, answers);
+    if (silentIds.contains(id)) return null;
     final value = answers[id];
     if (value == null) return null;
     if (value is List && value.isEmpty) return null;
@@ -26,311 +106,506 @@ class OnboardingWaveLines {
 
     final named = _scripted[id];
     if (named != null) return named(value, answers);
+    if (id.startsWith('cal_hold_') && value is String) {
+      return value == "Can't"
+          ? "No problem. We'll build toward it, step by step."
+          : '$value, noted. Day 1 tests the right holds for you.';
+    }
+    if (value == OnboardingQuestion.unsureAnswer) {
+      return "That's fine. Your day-1 session tests it properly.";
+    }
+    if (id.startsWith('pain_') && value is num) {
+      return value >= 5
+          ? "${_n(value)}/10. I'll keep that area fully off-limits for now."
+          : "${_n(value)}/10, noted. I'll protect it and train the rest.";
+    }
     if (id.endsWith('_days')) return _daysLine(value);
+    if (OnboardingData.liftIds.containsKey(id) && value is num) {
+      return value <= 0
+          ? "No recent ${answered.title.toLowerCase()}, that's fine. Day 1 covers it."
+          : "${_n(value)} kg on the ${answered.title.toLowerCase()}. Your warm-ups start there.";
+    }
     if (answered.inputType == InputType.inlineSlider && value is num) {
       return _testLine(answered, value);
     }
-    final pick = _byOption[id]?[value];
-    return pick;
+    final base = _byOption[id]?[value];
+    if (base == null) return null;
+    return _pick([base, ...?_alternates[id]?[value]]);
   }
 
   static final Map<String, String? Function(dynamic, Map<String, dynamic>)>
   _scripted = {
     'name': (value, _) => _pick([
-      "${_first(value)}! That's a main-character name if I've ever heard one.",
-      "${_first(value)}. Okay, I'm already hyped. Nice to meet you.",
-      'Locked in, ${_first(value)}. Future you is going to thank present you for this.',
-    ], value),
+      "Great to meet you, ${_first(value)}. Let's build your plan.",
+      "${_first(value)}, welcome to Floww. I'm with you all the way.",
+      'Nice to meet you, ${_first(value)}. Your plan starts here.',
+      "Welcome, ${_first(value)}. Let's make every session count.",
+      "Good to have you, ${_first(value)}. Let's get started.",
+    ]),
     'dob': (value, _) => value is DateTime ? _ageLine(value) : null,
-    'height': (value, _) =>
-        '${_n(value)} cm of pure potential. Every rep is getting tuned to your frame.',
-    'weight': (value, _) => _pick([
-      "${_n(value)} kg, locked in. That's the 'before'. We're here to write the 'after'.",
-      '${_n(value)} kg. Just a starting line, and starting lines never judge.',
-    ], value),
+    for (final id in HealthScreening.partAIds)
+      id: (value, _) => value == HealthScreening.yes
+          ? "Thanks for telling me. I'll build your plan safely around it."
+          : null,
+    HealthScreening.heartTypeId: (value, _) =>
+        value == HealthScreening.bloodPressureOption
+        ? 'Thanks. One more question about it, then we move on.'
+        : "Get a doctor's go-ahead first. Walks and mobility are fine.",
+    HealthScreening.bloodPressureId: (value, _) =>
+        value == HealthScreening.controlledOption
+        ? "Good. I'll keep every set steady and controlled."
+        : "Let's get a doctor's go-ahead first. Walks are fine.",
+    'height': (value, answers) =>
+        "${_heightText(value, answers)}, noted. I'll scale to your frame.",
+    'weight': (value, answers) => _pick([
+      "${_weightText(value, answers)}, noted. We'll track the trend from here.",
+      '${_weightText(value, answers)}. A clear starting point for your targets.',
+    ]),
     'target_weight': _targetLine,
+    'why_start': (value, _) => _pick([
+      "I'll hold on to that for the hard days.",
+      "That's your why. I'll bring it back when a session feels heavy.",
+      "Noted, word for word. It's what we're building toward.",
+    ]),
+    'health_access': (value, _) => value == 'Allow'
+        ? "Thanks. I'll fill in what I can, and you just confirm."
+        : "No problem. I'll ask instead, and you can connect it later.",
+    'recent_training': (value, _) => switch (value) {
+      '0 days' => _pick([
+        'A fresh start. Week 1 stays light, so your body can catch up.',
+        "Zero is a fine place to begin. I'll ease you in gently.",
+        "We'll start a level lower and build fast from there.",
+      ]),
+      '1–4 days' => _pick([
+        'Some recent training. Week 1 runs a little lighter to build back in.',
+        "A few sessions in. I'll keep week 1 a little lighter.",
+        'Good, there is something to build on. Easy first week.',
+      ]),
+      _ => _pick([
+        "You're already moving regularly. We can start at full volume.",
+        'Consistent lately. That makes week 1 a lot more productive.',
+        "Training rhythm is there. I'll match it from day one.",
+      ]),
+    },
+    'sport': (value, _) => value == 'No' ? null : _sportLine(value),
+    'secondary_type': (value, _) => value == _none
+        ? null
+        : _pick([
+            "$value once a week, 20 to 30 minutes, for technique.",
+            "A weekly $value session. Short and focused.",
+            "I'll add one $value session a week without stealing recovery.",
+          ]),
+    'training_history': (value, _) => switch (value) {
+      'Not yet' || 'Under 2 months' => _pick([
+        "We'll lay the foundations. That's where progress starts.",
+        'Early days. Clean technique first, then load.',
+        'A new lifter. The first months bring the quickest gains.',
+      ]),
+      '3+ years' => _pick([
+        'Years in. Day 1 confirms where you are, then we push.',
+        'A seasoned trainee. Day 1 shows where to start.',
+        "That's real experience. I'll test before I trust the numbers.",
+      ]),
+      _ => _pick([
+        "Solid training history. Day 1 confirms your level.",
+        'A good base. Your placement session will fine-tune the start.',
+        "Enough experience to progress well. Let's confirm it on day 1.",
+      ]),
+    },
+    OnboardingData.gymPushupsId: (value, answers) => value is num
+        ? _pushupLine(value, answers)
+        : "No problem. Your history sets the level, and day 1 confirms it.",
+    OnboardingData.liftRepsId: (value, answers) => _hasLift(answers)
+        ? _pick([
+            "${_n(value)}-rep sets, noted. That sets your day-1 warm-ups.",
+            "Sets of ${_n(value)}, noted. I'll build your warm-ups from it.",
+          ])
+        : "No lifts entered, and that's fine. Day 1 finds your numbers.",
+    'session_length': (value, _) => _pick([
+      "$value per session. I'll fit every day into that.",
+      "$value it is. If a day runs long, I'll trim the right parts.",
+      "I'll keep sessions to $value, warm-up included.",
+    ]),
+    'injuries': (value, _) => _list(value).contains(_none)
+        ? "No pain anywhere. We'll keep it that way with good form."
+        : "Noted. I'll protect your ${_join(value).toLowerCase()}.",
+    'injury_pain': (value, _) =>
+        'Thanks. Anything at 5 or more stays off-limits for now.',
+    'eating_now': (value, _) => value == 'I often skip meals or eat very little'
+        ? 'We start at maintenance for 2 weeks. Fuel comes first.'
+        : "Thanks. That's where your Fuel score starts.",
     'sleep_time': _sleepLine,
     'wake_time': _sleepLine,
-    'health_conditions': (value, _) => _careLine(
+    'preferred_diet': (value, _) => _dietLine(value),
+    HealthScreening.conditionsId: (value, _) => _careLine(
       value,
-      clear: 'Clean bill of health. Time to put that engine to work.',
-      noted:
-          "Thanks for telling me. I'll keep that in mind with every session I build.",
+      clear: 'Good to hear. That gives us room to train with confidence.',
+      noted: "Thank you. I'll keep it moderate until a doctor clears you.",
     ),
     'food_allergies': (value, _) => _careLine(
       value,
-      clear: 'No allergies? Your menu just got huge.',
-      noted:
-          '${_join(value)}, crossed off. Nothing sneaks onto your plate on my watch.',
+      clear: 'No allergies, so your meal options stay wide open.',
+      noted: '${_join(value)}, noted. Never in a meal I suggest.',
     ),
     'dietary_restrictions': (value, _) => _careLine(
       value,
-      clear: "No restrictions, maximum options. Let's eat.",
+      clear: 'No restrictions. That gives us plenty of flexibility with meals.',
       noted: '${_join(value)}, noted. Every meal I suggest will respect that.',
     ),
     'training_type': (value, _) => _trainingLine(value),
     'gym_goals': (value, _) => _gymGoalsLine(value),
     'gym_muscle_groups': (value, _) => _list(value).contains('Legs')
-        ? '${_join(value)}? And you picked legs. Respect, most people run from them.'
-        : '${_join(value)}, priority unlocked. Those are getting extra love.',
-    'cal_health': (value, _) => _careLine(
+        ? '${_join(value)}, legs included. Good call.'
+        : '${_join(value)}. Those get extra focus.',
+    HealthScreening.calisthenicsRisksId: (value, _) => _careLine(
       value,
-      clear: "All clear. Let's get you hanging, pushing and flying.",
-      noted:
-          "Thank you for being upfront. Get a doctor to clear you first, and I'll keep it safe.",
+      clear: "All clear. Let's build your pushing, pulling and holds.",
+      noted: "Thank you. I'll lock inverted and neck-loaded skills.",
     ),
     'cal_injuries': (value, _) => _injuryLine(value),
     'yoga_injuries': (value, _) => _injuryLine(value),
-    'cal_bodyweight': (value, _) =>
-        '${_n(value)} kg of resistance. Your body is the whole gym now.',
+    'cal_bodyweight': (value, answers) =>
+        "${_weightText(value, answers)}. I'll scale every progression to you.",
     'cal_equipment': (value, _) => _list(value).contains('Rings')
-        ? "Rings? Ohh, you're serious. I love it."
-        : "${_join(value)}. That's a proper setup, let's put it to work.",
+        ? "Rings open up a lot of options. I'll make good use of them."
+        : "${_join(value)}. That's a solid setup, and I'll plan around it.",
     'cal_skills': (value, _) => _careLine(
       value,
-      clear: 'No skills yet? Perfect. You get to unlock every single one.',
-      noted: 'You can hold a ${_join(value)}? Okay, show-off. I love it.',
+      clear: 'Starting from scratch is fine. Step by step.',
+      noted: "${_join(value)} already? That's a strong base to build on.",
     ),
     'cal_primary_skill': (value, _) =>
-        "$value as your main quest. Let's make it happen.",
+        "$value as your main skill. I'll build around it.",
     'cal_secondary_skill': (value, _) => value == _none
-        ? 'One skill, full focus. Laser mode.'
-        : '$value as a side quest. Love a multitasker.',
+        ? 'One skill with full focus. That usually means faster progress.'
+        : "$value as your second skill. I'll balance both.",
     'yoga_equipment': (value, _) =>
-        '${_join(value)}. Your mat corner is looking elite.',
+        "${_join(value)}. I'll pick poses that make the most of it.",
     'steps_target': (value, _) => _stepsLine(value),
     'sleep_target': (value, _) => _sleepTargetLine(value),
-    'water_target': (value, _) => value is num && value >= 4
-        ? "${_n(value)} liters? You're basically a houseplant now. A thriving one."
-        : '${_n(value)} liters a day. Hydration station, fully open.',
+    'water_target': (value, answers) => value is num && value >= 4
+        ? "${_waterText(value, answers)} a day. Ambitious, I'll help you spread it."
+        : "${_waterText(value, answers)} a day. I'll help make it automatic.",
     'miss_workouts': (value, _) => _list(value).contains('Low Motivation')
-        ? "Low motivation? That's literally my job. Leave it with me."
-        : "${_join(value)}? Totally human. I'll plan around it.",
+        ? 'Low motivation is common. Consistency is my job.'
+        : "${_join(value)}, understood. I'll plan around it.",
   };
 
   static const Map<String, Map<String, String>> _byOption = {
     'biological_sex': {
-      'Male': 'Got it. Your baselines just got way more precise.',
-      'Female': 'Got it. Your baselines just got way more precise.',
+      'Male': 'Thanks. That helps me set more accurate baselines for you.',
+      'Female': 'Thanks. That helps me set more accurate baselines for you.',
+      'Intersex / Other':
+          "Thanks for sharing. I'll start balanced and tune it.",
+      'Prefer not to say':
+          "No problem. I'll start balanced and adjust as we go.",
     },
     'unit_system': {
-      'Metric': 'Metric it is. Clean numbers, zero mental math.',
-      'Imperial': 'Pounds and inches, classic. I speak fluent freedom units.',
+      'Metric':
+          "Metric it is. I'll show everything in kilograms and centimeters.",
+      'Imperial': "Imperial it is. I'll show everything in pounds and inches.",
     },
     'primary_goal': {
-      'Lose Fat':
-          "Fat loss mode: on. We're doing this the smart way. No starving, no misery.",
+      'Lose Fat': 'Fat loss it is. Sustainable, with good food and training.',
       'Gain Muscle':
-          'Gain muscle? Say less. Your t-shirts are about to feel very, very small.',
-      'Recomposition':
-          "Lose fat AND build muscle? Greedy. I love it. Let's do both.",
-      'Lifestyle':
-          'Feeling good every single day? Honestly the most underrated goal there is.',
-      'Maintain': "Keep what you've built and level up the rest. Respect.",
+          'Building muscle. Progressive training and enough protein.',
+      'Recomposition': "Losing fat while building muscle. I'll pace it well.",
+      'Lifestyle': 'Feeling good every day. Consistency is our focus.',
+      'Maintain': "Maintaining what you've built. Balanced and steady.",
     },
     'weighing_scale': {
-      'Yes': "A scale at home? Perfect. We'll track every win.",
-      'No':
-          "No scale? No stress. We'll track the wins you can see in the mirror.",
+      'Yes': 'Good. Regular weigh-ins help me read your progress.',
+      'No': "No problem. We'll track performance and how you feel.",
     },
     'activity_level': {
-      'Sedentary':
-          "Desk life, huh? Don't worry, we're about to make your chair jealous.",
-      'Lightly Active':
-          "A little movement already? Great, we've a foundation to stack on.",
-      'Active': 'Already moving a lot? You came here to level up. I see you.',
-      'Very Active': 'Very active?! You might be faster than my servers.',
+      'Sedentary': "Thanks for being honest. We'll build momentum.",
+      'Lightly Active': 'Some movement already. A good base to build on.',
+      'Active': "You're already active, so we can focus on real progression.",
+      'Very Active':
+          "Very active. I'll make sure recovery keeps up with your output.",
     },
     'preferred_diet': {
-      'Flexible':
-          'Flexible eater? Nothing is off the table, it just gets portioned right.',
-      'Vegetarian':
-          'Veggie power. Plenty of protein in plants, and I know where to find it.',
-      'Vegan': 'Fully plant-powered. Gorillas are vegan, just saying.',
-      'Eggetarian':
-          'Eggs in, meat out. Honestly, eggs are a protein cheat code.',
-      'Non-Vegetarian':
-          "Everything's on the menu. Chicken is about to become your best friend.",
+      'Flexible': "Flexible eating. Nothing's off limits, just balance.",
+      'Vegetarian': 'Vegetarian, noted. Good plant protein, every day.',
+      'Vegan': "Fully plant-based. I'll cover protein and key nutrients.",
+      'Eggetarian': 'Eggetarian, noted. Eggs make protein much easier.',
+      'Non-Vegetarian': "Everything's on the menu. Protein will be easy.",
     },
     'motivation': {
-      'Looking Better':
-          'Looking better? The mirror is about to become your biggest hype man.',
-      'Building Strength':
-          'Strength it is. Heavy things are about to get very nervous.',
+      'Looking Better': "Looking better is a great motivator. You'll see it.",
+      'Building Strength': 'Strength it is. Steady, measurable progress.',
       'Better Health':
-          "Health first. That's the goal that makes every other goal possible.",
+          "Health first. It's the goal that supports every other one.",
       'Sports Performance':
-          'Athlete mode. Your opponents should probably start worrying now.',
+          'Performance it is. Power, conditioning and recovery.',
       'Mental Wellbeing':
-          "Head first, body second. Honestly, that's the smartest order.",
+          'Mind first. Movement is one of the best tools for it.',
     },
     'create_plan': {
-      'Yes': 'Yes! Clearing my schedule. Building you something special.',
-      "I'll do it later": "No pressure. I'll be right here when you're ready.",
+      'Yes': "Great. I'll build a plan around all of this.",
+      "I'll do it later":
+          "No problem. Your plan will be ready whenever you are.",
     },
     'gym_experience': {
-      'Beginner': 'Fresh start, perfect. No ego lifting, just gains.',
-      'Intermediate':
-          'Intermediate? Time to smash that plateau into tiny pieces.',
-      'Advanced': 'Advanced? Okay, okay. The plates are scared already.',
+      'Beginner':
+          "A fresh start. We'll focus on technique first, then build load.",
+      'Intermediate': "Intermediate. I'll vary things so you keep progressing.",
+      'Advanced':
+          "Advanced. I'll program with the detail and intensity you need.",
     },
     'gym_duration': {
-      '30 min': '30 minutes, zero wasted seconds. Short and savage.',
-      '45 min': '45 minutes, the sweet spot. In, done, glowing.',
-      '60 min': 'A full hour. Plenty of time to really get after it.',
-      '90 min': "90 minutes? You're not here to play around.",
-      '120 min': "Two hours?! Elite volume. I'll make every minute count.",
+      '30 min': "30 minutes. I'll keep sessions focused, with no wasted time.",
+      '45 min': '45 minutes is a great window for focused, effective sessions.',
+      '60 min': "An hour gives us room for proper warm-ups and quality work.",
+      '90 min':
+          "90 minutes. I'll structure the volume so the time is well spent.",
+      '120 min': "Two hours. I'll balance the volume so recovery keeps up.",
     },
     'gym_equipment': {
-      'Full Gym': "Full gym access? Every toy in the toybox. Let's play.",
-      'Basic Gym': 'The basics are all you need. Legends were built on less.',
-      'Home Gym': 'Home gym. No commute, no queue for the bench. Unbeatable.',
+      'Full Gym':
+          "Full gym access. That gives me every option for your program.",
+      'Basic Gym':
+          'The basics are enough. Great results come from simple equipment.',
+      'Home Gym':
+          "Home gym, noted. I'll design every session around what you have.",
     },
     'gym_split': {
-      'Recommended': "Leaving it to me? Bold. I won't let you down.",
-      'Push Pull Legs': 'Push, pull, legs. A classic for a reason.',
-      'Upper Lower': 'Upper and lower, balanced and brutal. Good taste.',
-      'Full Body': 'Full body every session. Efficient and dangerous.',
-      'Bro Split': 'Bro split! Chest day Monday is basically the law.',
+      'Recommended':
+          "Leave it with me. I'll pick the split that suits your schedule.",
+      'Push Pull Legs':
+          'Push, pull, legs. A proven structure, and a great choice.',
+      'Upper Lower':
+          'Upper and lower. Balanced, efficient and easy to recover from.',
+      'Full Body': 'Full body sessions. Efficient, and great for frequency.',
+      'Bro Split':
+          "A body part split. I'll make sure each muscle gets enough work.",
     },
     'gym_plan_length': {
-      '1 month': '30 days to build the habit. Then we raise the bar.',
+      '1 month': 'One month. Enough to build the habit and see progress.',
       '3 months':
-          "90 days. Long enough for people to start asking what you're doing.",
+          "Three months. That's a strong block for real, visible progress.",
     },
     'cal_workout_time': _workoutTimes,
     'yoga_workout_time': _workoutTimes,
     'yoga_experience': {
-      'Beginner':
-          'New to the mat? Best time to start was yesterday. Second best is right now.',
-      'Intermediate': "Already flowing? Let's take it deeper.",
-      'Advanced': "Advanced yogi. I'm going to have to keep up with you.",
+      'Beginner': "New to yoga. We'll start with the foundations.",
+      'Intermediate':
+          "Some experience already. Let's take your practice deeper.",
+      'Advanced': "An advanced practice. I'll keep the sessions challenging.",
     },
     'yoga_style': {
-      'Hatha': 'Hatha, slow and solid. Patience is a superpower.',
-      'Vinyasa': 'Vinyasa, flowing like water. Very smooth choice.',
-      'Ashtanga': 'Ashtanga? Discipline unlocked. Respect.',
-      'Yin': 'Yin. Deep stretches, deeper calm. Your body says thanks.',
-      'Power': 'Power yoga. Sweaty, strong and slightly unfair.',
+      'Hatha': 'Hatha. Slow, deliberate and great for building a strong base.',
+      'Vinyasa': "Vinyasa. I'll build smooth, flowing sequences for you.",
+      'Ashtanga': 'Ashtanga. Structured and disciplined, a great choice.',
+      'Yin': 'Yin. Long holds and deep stretches, excellent for recovery.',
+      'Power': "Power yoga. I'll build strength and sweat into every flow.",
     },
     'yoga_goal': {
-      'Flexibility': "Flexibility. Toes, we're coming for you.",
-      'Mobility': 'Mobility. Your joints are about to feel brand new.',
-      'Stress Relief': 'Stress relief. Inhale calm, exhale the group chats.',
-      'Balance': 'Balance. Soon you will stand on one leg just for fun.',
-      'Strength': "Yoga for strength? People underestimate it. We don't.",
+      'Flexibility': "Flexibility. I'll build your range gradually and safely.",
+      'Mobility': "Mobility. Your joints will move more freely as we go.",
+      'Stress Relief':
+          "Stress relief. I'll keep sessions calming and restorative.",
+      'Balance': "Balance. I'll add stability work to every session.",
+      'Strength': "Yoga for strength is underrated. It'll challenge you.",
     },
     'yoga_meditation': {
-      'Yes': 'Meditation in. Your mind gets a workout too.',
-      'No': 'No meditation, all movement. Got it.',
+      'Yes': "Meditation included. I'll add short sessions to your routine.",
+      'No': "Movement only, understood. I'll keep the focus on your practice.",
     },
     'yoga_flexibility': {
-      'Low':
-          'Barely touching your knees? Perfect. Your progress is going to be dramatic.',
-      'Moderate': "Halfway to the floor. We'll close that gap.",
-      'High': "Palms flat?! You're basically made of rubber.",
+      'Low': 'A common start, and where progress shows fastest.',
+      'Moderate': "A good starting range. We'll keep building from here.",
+      'High': "Great flexibility. I'll add strength and control.",
     },
     'yoga_duration': {
-      '15 min': '15 minutes. Tiny habit, giant results.',
-      '30 min': '30 minutes, your daily dose of calm.',
-      '45 min': '45 minutes. Deep work for the body.',
-      '60 min': 'A full hour on the mat. Pure ritual.',
+      '15 min': '15 minutes a day. Small and consistent works really well.',
+      '30 min': '30 minutes. A solid daily practice that fits most schedules.',
+      '45 min': '45 minutes. Enough time for a full, well-rounded session.',
+      '60 min': 'A full hour. Plenty of time for a complete practice.',
+    },
+    'wearable_device': {
+      'Apple Watch': 'Apple Watch. Easy, it already talks to Apple Health.',
+      'Oura Ring': "Oura. Great sleep data, I'll lean on it for recovery.",
+      'WHOOP': "WHOOP. Your recovery data will make my calls sharper.",
+      'Garmin': "Garmin. Solid training data, I'll put it to work.",
+      'Fitbit': "Fitbit, noted. I'll show you the best way to connect it.",
+      'Samsung Galaxy Watch': 'Galaxy Watch. It shares via Health Connect.',
+      'Another device': "No problem. I'll walk you through connecting it.",
+      'No wearable':
+          "That's fine. Your phone's steps are enough to start with.",
     },
     'referral': {
-      'Instagram': 'Instagram sent you? Finally, a good use of scrolling.',
-      'TikTok': 'From TikTok to real life. Best plot twist ever.',
-      'YouTube': 'YouTube sent you? The algorithm finally got one right.',
-      'Friend': 'A friend sent you? Remind me to thank them.',
-      'App Store': 'Found me all by yourself? Great taste.',
-      'Google': 'You Googled your way here. Detective work, love it.',
-      'Other': "However you found me, I'm really glad you did.",
+      'Instagram': "Instagram, noted. Glad it brought you here.",
+      'TikTok': "TikTok, noted. Glad you decided to take the next step.",
+      'YouTube': "YouTube, noted. Glad you found your way here.",
+      'Friend': 'A friend recommended us. Please thank them for me.',
+      'App Store': 'You found us on the App Store. Glad you did.',
+      'Google': 'You found us through Google. Glad you did.',
+      'Other': "However you found us, I'm glad you're here.",
     },
     'morning_energy': {
-      'Very Low': "Snooze-button warrior? We're going to fix those mornings.",
-      'Low': 'Groggy mornings? Sleep and timing fix more than you think.',
-      'Average': "Average mornings. We're aiming for great ones.",
-      'High': 'Up and ready? Morning person detected.',
-      'Very High': 'Bursting with energy at sunrise? Teach me your ways.',
+      'Very Low':
+          "Tough mornings, noted. Better sleep and timing can change a lot.",
+      'Low': "Slow mornings. I'll schedule around that.",
+      'Average': "Average mornings. Let's work on making them better.",
+      'High': "Good morning energy. That's a great window for training.",
+      'Very High': "High energy in the mornings. I'll put that to good use.",
     },
     'recovery_speed': {
-      'Very Slow': 'Sore for days? Then I build in more recovery. Zero shame.',
-      'Slow': 'Slow recovery, noted. More rest, smarter volume.',
-      'Average': 'Normal recovery. We push, we rest, we repeat.',
-      'Fast': 'Fast recovery? Then we can train a little harder.',
-      'Very Fast': 'Ready the next day? Your body is a machine.',
+      'Very Slow': 'Slow recovery, noted. More rest between hard days.',
+      'Slow': "Noted. I'll keep the volume smart and the rest days protected.",
+      'Average': "Normal recovery. We'll balance hard sessions and rest well.",
+      'Fast': 'Fast recovery. That lets us train a bit more often.',
+      'Very Fast': "Very fast recovery. I'll use that to push your progress.",
     },
     'stress_level': {
-      'Very Low': "Very low stress? I'm a little jealous, honestly.",
-      'Low': 'Low stress. Perfect conditions for growth.',
-      'Moderate': 'Normal life pressure. Training will help burn it off.',
-      'High':
-          "A lot on your plate. I'll make your sessions a break, not another chore.",
-      'Very High':
-          'That sounds like a lot. Training here will be your break from it, never more pressure.',
+      'Very Low': "Low stress is a great position to train from.",
+      'Low': 'Low stress. Good conditions for steady progress.',
+      'Moderate': "Some everyday pressure. Training can really help with that.",
+      'High': 'Thank you for sharing. Training will be a break.',
+      'Very High': 'That sounds like a lot. Training will support you.',
     },
     'sleep_quality': {
-      'Poor': "Rough nights? We're going to work on that together.",
-      'Fair': "Restless sleep. Let's turn it into deep sleep.",
-      'Good': "Solid sleep. That's a recovery superpower.",
-      'Excellent':
-          "Excellent sleep?! You're already winning the hardest habit.",
+      'Poor': "Thanks for being honest. Better sleep will be part of our plan.",
+      'Fair': "Fair sleep. Small changes here can make a real difference.",
+      'Good': "Good sleep is a real advantage for recovery.",
+      'Excellent': 'Excellent sleep. One of the hardest habits, done.',
     },
     'training_behaviour': {
       'Push Through':
-          "Push through every time? Warrior. I'll tell you when to back off.",
-      'Reduce Intensity':
-          'Show up and take it easy. Honestly the smartest move there is.',
+          "You push through. I'll tell you when it's smarter to ease off.",
+      'Reduce Intensity': "Showing up lighter is smart. I'll plan for that.",
       'Skip Workout':
-          "Rest days are allowed. I'll give you an easier option for those days.",
+          "Rest days happen. I'll give you lighter options for those days.",
     },
     'wave_communication': {
-      'Motivating':
-          "HYPE MODE ACTIVATED. You're not ready for how hard I'm going to cheer.",
-      'Data Driven': 'Numbers only. Charts, trends, zero fluff.',
-      'Supportive': 'Gentle and always in your corner. Always.',
-      'Minimal': 'Minimal. Got it.',
+      'Motivating': "Motivating it is. Expect plenty of encouragement from me.",
+      'Data Driven':
+          "Data driven. I'll keep it to numbers, trends and clear insights.",
+      'Supportive': "Supportive it is. I'll always be in your corner.",
+      'Minimal': 'Minimal. Short and to the point.',
     },
     'push_intensity': {
-      'Gentle': 'Gentle it is. Small steps, every single day.',
-      'Balanced': 'Push hard, respect the limits. Best combo there is.',
-      'Push Me': 'You asked for it. No excuses accepted from now on.',
+      'Gentle': "Gentle it is. Steady progress, one step at a time.",
+      'Balanced': 'Balanced. Challenging, while respecting your limits.',
+      'Push Me': "You asked for it. I'll hold you to a high standard.",
+    },
+  };
+
+  static const Map<String, Map<String, List<String>>> _alternates = {
+    'primary_goal': {
+      'Lose Fat': ['Fat loss, noted. Steady, so the results last.'],
+      'Gain Muscle': ['Muscle gain. Training and food will do the work.'],
+      'Recomposition': [
+        'Recomposition. A smart goal, and one that rewards consistency.',
+      ],
+      'Lifestyle': [
+        'Feeling good every day. That makes everything else easier.',
+      ],
+      'Maintain': [
+        "Maintaining. I'll keep you consistent without burning out.",
+      ],
+    },
+    'activity_level': {
+      'Sedentary': [
+        "Understood. We'll build movement into your day gradually.",
+      ],
+      'Active': ['Already active. We can start a step ahead.'],
+      'Very Active': [
+        "Very active. I'll keep your training and recovery in balance.",
+      ],
+    },
+    'motivation': {
+      'Looking Better': [
+        "I'll help you see and track the changes as they happen.",
+      ],
+      'Building Strength': [
+        "Strength it is. We'll track it session by session.",
+      ],
+      'Better Health': ["Health first. Everything else builds on it."],
+      'Mental Wellbeing': ['A clear mind and a strong body go hand in hand.'],
+    },
+    'gym_experience': {
+      'Beginner': ["Starting out. We'll build good habits from day one."],
+      'Advanced': [
+        "Experienced. I'll make sure your program keeps challenging you.",
+      ],
+    },
+    'preferred_diet': {
+      'Vegetarian': ['Vegetarian. Plenty of great protein options.'],
+      'Non-Vegetarian': [
+        'Plenty of protein options, which makes planning easy.',
+      ],
+    },
+    'wave_communication': {
+      'Motivating': ["Motivating it is. I'll keep the energy up for you."],
+      'Minimal': ['Minimal. Clear and brief.'],
+    },
+    'push_intensity': {
+      'Push Me': ["Understood. I'll keep the bar high."],
+      'Gentle': ["Gentle and steady. That's how habits stick."],
+    },
+    'referral': {
+      'Friend': ['A recommendation from a friend. Glad they sent you.'],
+      'Instagram': ['Instagram, noted. Glad you took the step.'],
     },
   };
 
   static const Map<String, String> _workoutTimes = {
-    'Morning':
-        "Morning sessions? You're done before most people find their slippers.",
-    'Afternoon': 'Afternoon sessions. Peak body temperature, peak strength.',
-    'Evening': 'Evening sessions. Best way to burn off the day.',
-    'Flexible': "Flexible? I'll fit sessions wherever life leaves a gap.",
+    'Morning': 'Mornings. Training done before the day starts.',
+    'Afternoon': "Afternoons. Often a great time for strength and energy.",
+    'Evening': "Evenings. A good way to unwind and finish the day strong.",
+    'Flexible': "Flexible timing. I'll fit sessions wherever your day allows.",
   };
 
   static String? _ageLine(DateTime dob) {
-    final age = DateTime.now().year - dob.year;
+    final age = AgePolicy.ageOf(dob);
+    if (age == null || age < AgePolicy.minimumAge) return null;
     if (age < 20) {
-      return "Under 20 and already here? You're speedrunning this whole fitness thing.";
+      return _pick([
+        'Starting early is a real advantage.',
+        "Great time to start. I'll focus on building a strong foundation.",
+      ]);
     }
     if (age < 30) {
-      return "Your twenties are the perfect time to build an engine. Let's build a V8.";
+      return _pick([
+        "Thanks. I'll use that to set your recovery and training targets.",
+        "Noted. It helps me tune your training load and recovery.",
+      ]);
     }
     if (age < 40) {
-      return "Thirties are where the real glow-up happens. Ask anyone who's done it.";
+      return _pick([
+        "Thanks. I'll factor that into your recovery and intensity.",
+        "Noted. It helps me balance your training with recovery.",
+      ]);
     }
     if (age < 50) {
-      return 'Starting in your forties is the most powerful move on the board.';
+      return _pick([
+        "Thanks. I'll balance strength and recovery.",
+        "Noted. I'll tune your training load and recovery around it.",
+      ]);
     }
-    return "Age is a number. Consistency is the cheat code, and we've plenty of it.";
+    return _pick([
+      'Thanks. Extra care on recovery and joints.',
+      "Noted. I'll help you stay consistent.",
+    ]);
   }
 
   static String? _targetLine(dynamic value, Map<String, dynamic> answers) {
     final weight = answers['weight'];
     if (value is! num || weight is! num) return null;
-    final diff = (value - weight).round();
-    if (diff < 0) {
-      return '${-diff} kg down. I can already see the victory lap.';
+    final diff = value - weight;
+    final amount = _weightText(diff.abs(), answers, whole: true);
+    if (amount.startsWith('0 ')) {
+      return 'Same weight, better composition. Strength and shape.';
     }
-    if (diff > 0) return '$diff kg up. Time to eat like you mean it.';
-    return 'Same weight, totally different body. Recomp energy.';
+    if (diff < 0) {
+      return '$amount to lose. Steady and sustainable.';
+    }
+    if (diff > 0) {
+      return '$amount to gain. Training plus the right food.';
+    }
+    return 'Same weight, better composition. Strength and shape.';
   }
 
   static String? _sleepLine(dynamic _, Map<String, dynamic> answers) {
@@ -338,41 +613,44 @@ class OnboardingWaveLines {
     final wake = answers['wake_time'];
     if (sleep is! DateTime || wake is! DateTime) {
       if (wake is DateTime && wake.hour < 6) {
-        return "Up before 6? You're basically a superhero.";
+        return "An early start. I'll keep your evenings in mind for recovery.";
       }
       if (sleep is DateTime && sleep.hour >= 1 && sleep.hour < 5) {
-        return "Past 1 AM? Night owl confirmed. We'll make it work.";
+        return "A late bedtime, noted. I'll plan your sessions around it.";
       }
       return sleep is DateTime
-          ? 'Bedtime locked. Now, when does the alarm ruin everything?'
-          : 'Alarm noted. Now tell me when you actually hit the pillow.';
+          ? 'Bedtime noted. Next, let me know when you usually wake up.'
+          : "Wake-up time noted. Next, tell me when you usually go to bed.";
     }
     final minutes =
         (wake.hour * 60 + wake.minute - sleep.hour * 60 - sleep.minute) %
         Duration.minutesPerDay;
     final hours = _n(minutes / 60);
     if (minutes < 6 * 60) {
-      return '$hours hours? We need to talk. Sleep is the most legal performance boost there is.';
+      return '$hours hours is low. Better sleep is part of the plan.';
     }
     if (minutes < 7 * 60) {
-      return '$hours hours. Not bad, but your muscles are quietly asking for more.';
+      return '$hours hours. A little more would help recovery.';
     }
     if (minutes <= 9 * 60) {
-      return '$hours hours of sleep? Your recovery is about to be elite.';
+      return "$hours hours of sleep. That's a strong base for recovery.";
     }
-    return '$hours hours! Hibernating bear energy. Your body will thank you.';
+    return "$hours hours. Plenty of rest, which is great for recovery.";
   }
 
   static String? _trainingLine(dynamic value) {
+    if (value == 'My own program') {
+      return "Your program, your lead. I'll handle food and recovery.";
+    }
     final types = _list(value);
     if (types.isEmpty) return null;
     if (types.length > 1) {
-      return '${types.first} as the main plan, plus ${_join(types.skip(1).toList())}. Hybrid athlete unlocked.';
+      return '${types.first} first, plus ${_join(types.skip(1).toList())}.';
     }
     return switch (types.first) {
-      'Gym' => "Gym it is. Iron doesn't lie, and neither do I.",
-      'Calisthenics' => "Calisthenics? You're about to become your own gym.",
-      'Yoga' => 'Yoga. Strong, bendy and calm. The triple threat.',
+      'Gym' => "Gym training. I'll build a structured program around it.",
+      'Calisthenics' => 'Calisthenics. Every progression, step by step.',
+      'Yoga' => "Yoga. I'll build a practice for strength, mobility and calm.",
       _ => null,
     };
   }
@@ -381,14 +659,16 @@ class OnboardingWaveLines {
     final goals = _list(value);
     if (goals.isEmpty) return null;
     if (goals.length > 1) {
-      return "${_join(goals)}? Ambitious. That's exactly what I'm built for.";
+      return '${_join(goals)}. Your program covers each.';
     }
     return switch (goals.first) {
       'Strength' =>
-        "Strength. We're chasing numbers that make the gym go quiet.",
-      'Muscle Growth' => 'Muscle growth. Doorframes, watch out.',
-      'Fat Loss' => 'Fat loss with weights? The smartest way to do it.',
-      'Endurance' => 'Endurance. Long sets, big lungs, zero quitting.',
+        "Strength. I'll focus on compound lifts and steady progression.",
+      'Muscle Growth' =>
+        "Muscle growth. I'll focus on volume and progressive overload.",
+      'Fat Loss' => 'Fat loss with weights. Keep muscle while leaning out.',
+      'Endurance' =>
+        "Endurance. I'll build your work capacity session by session.",
       _ => null,
     };
   }
@@ -401,18 +681,18 @@ class OnboardingWaveLines {
     if (days.isEmpty) return null;
     final count = days.length;
     if (count == 1) {
-      return "One day a week is still one more than zero. We'll make it count.";
+      return "One day a week. I'll make every session count.";
     }
     if (count <= 3) {
       final short = days.map((day) => day.substring(0, 3)).join(', ');
       return _hasRestBetween(days)
-          ? "$short with rest days built in? You're already training smarter than most."
-          : "$short. Back to back, love the energy. I'll handle the recovery.";
+          ? "$short, with rest days in between. That's a smart structure."
+          : "$short, back to back. I'll manage the load so you recover well.";
     }
     if (count <= 5) {
-      return "$count days a week? Okay, beast mode. I'll make sure you recover.";
+      return "$count days a week. I'll balance effort and rest.";
     }
-    return "$count days?! Love the fire. I'll guard your recovery like a hawk.";
+    return "$count days a week. I'll keep a close eye on your recovery.";
   }
 
   static bool _hasRestBetween(List<String> days) {
@@ -425,44 +705,300 @@ class OnboardingWaveLines {
 
   static String _testLine(OnboardingQuestion test, num value) {
     if (value <= 0) {
-      return 'Zero is a starting line, not a verdict. We build from here.';
+      return "Zero is a perfectly fine starting point. We'll build from here.";
     }
     final unit = test.suffixText == null ? '' : ' ${test.suffixText}';
     return _pick([
-      '${_n(value)}$unit on ${test.title}? Clean reps only, and I believe you.',
-      '${_n(value)}$unit of ${test.title}. Noted with a gold star.',
-      '${test.title}: ${_n(value)}$unit. Your future self is taking notes.',
-    ], '${test.id}$value');
+      "${_n(value)}$unit on ${test.title}. I'll start from there.",
+      '${_n(value)}$unit of ${test.title}, noted.',
+      '${test.title}: ${_n(value)}$unit. Noted.',
+    ]);
   }
+
+  static String? readFor(
+    OnboardingQuestion answered,
+    Map<String, dynamic> answers,
+  ) {
+    final id = answered.id;
+    if (readsWholeScreen(answered)) return _screenRead(answered, answers);
+    final value = answers[id];
+    if (value == null) return null;
+    if (value == OnboardingQuestion.unsureAnswer) {
+      return 'They are not sure of this. That is fine, day 1 tests it. '
+          'Do not guess a level.';
+    }
+    if (id == OnboardingData.gymPushupsId && value is num) {
+      return _pushupRead(value, answers);
+    }
+    if (OnboardingData.liftIds.containsKey(id) && value is num && value <= 0) {
+      return 'They left this lift at 0 kg, meaning they have no recent '
+          'number for it. It is not a result. Do not comment on strength.';
+    }
+    if (id == OnboardingData.liftRepsId) {
+      return _hasLift(answers)
+          ? 'Rep count of the recent sets they listed. It only sets day-1 '
+                'warm-ups, never their level.'
+          : 'They entered no lift weights, so this rep count says nothing '
+                'about their strength. Do not praise or judge it.';
+    }
+    if (value is num && value <= 0) {
+      return 'Zero: they cannot do this yet or have none. It is a starting '
+          'point, not a result. Be encouraging, never call it strong.';
+    }
+    if (id == 'sleep_target' && value is num && value < 7) {
+      return 'Below the sleep most adults need. Gently encourage a little '
+          'more, without lecturing or alarming them.';
+    }
+    if (id == OnboardingData.recentTrainingId &&
+        value == OnboardingData.recentTrainingBands.first) {
+      return 'They have not trained recently, so week 1 starts lighter.';
+    }
+    return null;
+  }
+
+  static List<OnboardingQuestion> _lifted(
+    OnboardingQuestion page,
+    Map<String, dynamic> answers,
+  ) => [
+    for (final sub in page.subQuestions!)
+      if (OnboardingData.liftIds.containsKey(sub.id) &&
+          answers[sub.id] is num &&
+          answers[sub.id] > 0)
+        sub,
+  ];
+
+  static String _liftText(
+    OnboardingQuestion lift,
+    Map<String, dynamic> answers,
+  ) => '${lift.title.toLowerCase()} ${_n(answers[lift.id])} kg';
+
+  static String _countText(OnboardingQuestion sub, num value) {
+    final name = sub.title.toLowerCase();
+    if (value <= 0) return 'no $name yet';
+    return sub.suffixText == 's' ? '${_n(value)}s $name' : '${_n(value)} $name';
+  }
+
+  static bool _touched(OnboardingQuestion page, Map<String, dynamic> answers) =>
+      page.subQuestions!.any((sub) => answers[sub.id] != null);
+
+  static String? _screenText(
+    OnboardingQuestion page,
+    Map<String, dynamic> answers,
+  ) {
+    if (!_touched(page, answers)) return null;
+    if (page.id == OnboardingData.gymLiftsGroupId) {
+      final lifts = _lifted(page, answers);
+      if (lifts.isEmpty) return 'no lifts entered';
+      final reps = answers[OnboardingData.liftRepsId];
+      final listed = _join([
+        for (final lift in lifts) _liftText(lift, answers),
+      ]);
+      return reps is num ? '$listed, for sets of ${_n(reps)}' : listed;
+    }
+    return [
+      for (final sub in page.subQuestions!)
+        if (answers[sub.id] case final value?)
+          value is num
+              ? '${sub.title} ${_n(value)} ${sub.suffixText ?? ''}'.trim()
+              : '${sub.title} ${value.toString().toLowerCase()}',
+    ].join(', ');
+  }
+
+  static String? _screenLine(
+    OnboardingQuestion page,
+    Map<String, dynamic> answers,
+  ) {
+    if (!_touched(page, answers)) return null;
+    if (page.id == OnboardingData.gymLiftsGroupId) {
+      final lifts = _lifted(page, answers);
+      final reps = answers[OnboardingData.liftRepsId];
+      final sets = reps is num ? ' for sets of ${_n(reps)}' : '';
+      if (lifts.isEmpty) {
+        return "No lifts entered, and that's fine. Day 1 finds your numbers.";
+      }
+      final head = switch (lifts.length) {
+        1 => '${_capital(_liftText(lifts.first, answers))}$sets',
+        2 => _capital(
+          '${_liftText(lifts.first, answers)} and ${_liftText(lifts.last, answers)}',
+        ),
+        _ => '${lifts.length} lifts logged$sets',
+      };
+      return '$head. Your warm-ups start there.';
+    }
+    final counts = [
+      for (final sub in page.subQuestions!)
+        if (answers[sub.id] case final num value) _countText(sub, value),
+    ];
+    if (counts.isEmpty) {
+      return "That's fine. Your day-1 session tests it properly.";
+    }
+    if (counts.every((text) => text.startsWith('no '))) {
+      return "Zero is a fine starting point. We'll build from the ground up.";
+    }
+    return "${_capital(_join(counts))}. I'll start from there.";
+  }
+
+  static String? _screenRead(
+    OnboardingQuestion page,
+    Map<String, dynamic> answers,
+  ) {
+    if (!_touched(page, answers)) return null;
+    if (page.id == OnboardingData.gymLiftsGroupId) {
+      return _lifted(page, answers).isEmpty
+          ? 'They entered no lift weights. Nothing here says anything about '
+                'their strength. Do not praise or judge, day 1 finds it.'
+          : 'Their recent sets. A lift at 0 kg means no recent number. '
+                'This only sets day-1 warm-ups, never their level.';
+    }
+    return 'Their max strict reps or hold time for each exercise. 0 means they '
+        'cannot do it yet: encourage, never call it strong. Not sure means '
+        'day 1 tests it. Mention only what they entered.';
+  }
+
+  static String _capital(String text) =>
+      text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+
+  static bool _isImperial(Map<String, dynamic> answers) =>
+      answers['unit_system'] == _imperial || answers['height_unit'] == 'ft';
+
+  static String _weightText(
+    dynamic kg,
+    Map<String, dynamic> answers, {
+    bool whole = false,
+  }) {
+    if (kg is! num) return kg.toString();
+    final imperial = _isImperial(answers);
+    final value = imperial
+        ? MeasurementConverter.kgToLbs(kg.toDouble())
+        : kg.toDouble();
+    final shown = whole || imperial ? value.round().toString() : _n(value);
+    return '$shown ${imperial ? 'lb' : 'kg'}';
+  }
+
+  static String _waterText(dynamic liters, Map<String, dynamic> answers) {
+    if (liters is! num) return liters.toString();
+    if (!_isImperial(answers)) return '${_n(liters)} liters';
+    return '${_thousands((liters * _flOzPerLiter).round())} fl oz';
+  }
+
+  static String _sportLine(dynamic value) {
+    if (value == 'Swimming') {
+      return _pick([
+        "Swimming counts as conditioning. I'll keep your shoulders fresh.",
+        "Swimming, noted. I'll balance your pressing around pool days.",
+      ]);
+    }
+    if (!_legSports.contains(value)) {
+      return _pick([
+        "Your sport days count as conditioning. I'll plan around them.",
+        'Got it. Those sport days count toward your weekly load.',
+      ]);
+    }
+    return _pick([
+      "$value days count as conditioning. I'll plan around them.",
+      "Got it, $value. I'll keep your legs fresh for match days.",
+      "$value it is. Those days count toward your weekly load.",
+    ]);
+  }
+
+  static int _pushupBand(num value, Map<String, dynamic> answers) {
+    if (value <= 0) return 0;
+    final gates = OnboardingRules.pushupGatesFor(answers);
+    if (value < gates[0]) return 1;
+    if (value < gates[2]) return 2;
+    return 3;
+  }
+
+  static String _pushupRead(num value, Map<String, dynamic> answers) =>
+      switch (_pushupBand(value, answers)) {
+        0 =>
+          'Zero strict push-ups: pushing strength is at the very start. '
+              'Training begins with incline or knee push-ups. Be warm and '
+              'encouraging. Never call it strong or a strength marker.',
+        1 =>
+          'Low for strict push-ups: an early stage of pushing strength. '
+              'Building the base comes first. Encourage, do not praise it '
+              'as strong.',
+        2 =>
+          'A moderate count: a solid beginner to intermediate base for '
+              'pushing strength.',
+        _ =>
+          'A high count: strong pushing strength, in the upper range. '
+              'Genuine praise fits.',
+      };
+
+  static String _pushupLine(num value, Map<String, dynamic> answers) {
+    final reps = '${_n(value)} push-up${value == 1 ? '' : 's'}';
+    return _pick(switch (_pushupBand(value, answers)) {
+      0 => [
+        "No push-ups yet. We'll start with incline and build up.",
+        'Zero is an honest start. Incline push-ups come first.',
+      ],
+      1 => [
+        "$reps. We'll build your pushing strength from here.",
+        '$reps, noted. A base to build on, step by step.',
+      ],
+      2 => [
+        '$reps, noted. Day 1 will confirm your level.',
+        '$reps. A solid base for your pressing work.',
+      ],
+      _ => [
+        "$reps. That's strong pushing strength.",
+        '$reps. Your pressing can start with real load.',
+      ],
+    });
+  }
+
+  static bool _hasLift(Map<String, dynamic> answers) => [
+    for (final id in OnboardingData.liftIds.keys) answers[id],
+  ].any((load) => load is num && load > 0);
 
   static String? _injuryLine(dynamic value) => _careLine(
     value,
-    clear: "No pain anywhere? Let's keep it that way with clean form.",
-    noted:
-        "Got it. I'll go easy on your ${_join(value).toLowerCase()} and pick moves that respect it.",
+    clear: "No pain anywhere. We'll keep it that way with good form.",
+    noted: "Got it. I'll go easy on your ${_join(value).toLowerCase()}.",
   );
 
   static String? _stepsLine(dynamic value) {
     if (value is! num) return null;
     final steps = _thousands(value.round());
     if (value < 5000) {
-      return '$steps steps a day, a gentle start. We grow from here.';
+      return '$steps steps a day. A comfortable start.';
     }
     if (value < 10000) {
-      return '$steps steps. Your shoes are about to work overtime.';
+      return "$steps steps a day. A solid target for everyday activity.";
     }
-    return '$steps steps?! Your shoes just filed a complaint.';
+    return "$steps steps a day. Ambitious, I'll help you hit it.";
   }
 
   static String? _sleepTargetLine(dynamic value) {
     if (value is! num) return null;
     if (value < 7) {
-      return "${_n(value)} hours a night? I'll guard every minute of it.";
+      return _pick([
+        '${_n(value)} hours to start. A little more would really help recovery.',
+        "${_n(value)} hours is a start. We'll nudge it up as we go.",
+      ]);
     }
     if (value <= 9) {
-      return '${_n(value)} hours a night. Recovery is going to love you.';
+      return "${_n(value)} hours a night. A great target for recovery.";
     }
-    return '${_n(value)} hours a night. Sleeping beauty mode. No notes.';
+    return '${_n(value)} hours a night. Plenty of recovery.';
+  }
+
+  static String _heightText(dynamic value, Map<String, dynamic> answers) =>
+      value is num && answers['height_unit'] == 'ft'
+      ? MeasurementConverter.feetInchesLabel(value.toDouble())
+      : '${_n(value)} cm';
+
+  static String? _dietLine(dynamic value) {
+    final items = _list(value);
+    if (items.isEmpty) return null;
+    if (items.length > 1) {
+      return '${_join(items)}, noted. Meals that fit how you eat.';
+    }
+    final base = _byOption['preferred_diet']?[items.first];
+    if (base == null) return null;
+    return _pick([base, ...?_alternates['preferred_diet']?[items.first]]);
   }
 
   static String? _careLine(
@@ -508,6 +1044,7 @@ class OnboardingWaveLines {
     return buffer.toString();
   }
 
-  static String _pick(List<String> pool, Object seed) =>
-      pool[seed.toString().hashCode.abs() % pool.length];
+  static final Random _random = Random();
+
+  static String _pick(List<String> pool) => pool[_random.nextInt(pool.length)];
 }

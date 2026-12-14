@@ -10,7 +10,8 @@
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
     "eval:wave": "npm run build && node lib/src/evals/wave.chat.eval.js",
-    "eval:wave:light": "npm run build && node lib/src/evals/wave.chat.eval.js --light"
+    "eval:wave:light": "npm run build && node lib/src/evals/wave.chat.eval.js --light",
+    "test": "npm run build && node --test lib/src/tests/*.test.js"
   },
   "engines": {
     "node": "22"

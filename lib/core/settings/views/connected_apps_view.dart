@@ -10,6 +10,7 @@ import 'package:floww/core/settings/models/settings_view_data.dart';
 import 'package:floww/core/settings/view_models/connected_apps_view_model.dart';
 import 'package:floww/core/settings/widgets/connected_apps_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ConnectedAppsView extends StatelessWidget {
   const ConnectedAppsView({super.key});
@@ -31,7 +32,7 @@ class ConnectedAppsView extends StatelessWidget {
       message: viewModel.disconnectMessage(app.name),
       confirmLabel: viewModel.disconnectLabel,
       alternateLabel: viewModel.cancelLabel,
-      icon: Icons.link_off_rounded,
+      icon: AppIcons.healthSync,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
@@ -61,6 +62,7 @@ class ConnectedAppsView extends StatelessWidget {
               apps: viewModel.apps,
               connectLabel: viewModel.connectLabel,
               connectedLabel: viewModel.connectedLabel,
+              comingSoonLabel: viewModel.comingSoonLabel,
               isPending: viewModel.isPending,
               isEnabled: viewModel.isEnabled,
               onToggle: (app) => _toggle(context, viewModel, app),

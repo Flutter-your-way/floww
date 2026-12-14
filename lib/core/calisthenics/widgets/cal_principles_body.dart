@@ -8,6 +8,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
 import 'package:floww/core/calisthenics/models/cal_principle_item.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CalPrinciplesBody extends StatelessWidget {
   const CalPrinciplesBody({super.key});
@@ -22,7 +23,7 @@ class CalPrinciplesBody extends StatelessWidget {
         SizedBox(height: AppSpacing.lg),
         const AppBulletCard(
           title: CalPrinciplesCopy.stopRulesHeading,
-          icon: Icons.health_and_safety_outlined,
+          icon: AppIcons.shield,
           items: CalPrinciplesCopy.stopRules,
           footnote: CalPrinciplesCopy.disclaimer,
         ),
@@ -44,7 +45,7 @@ class CalPrincipleList extends StatelessWidget {
         children: [
           CardHeader(
             title: CalPrinciplesCopy.principlesHeading,
-            icon: Icons.bolt_rounded,
+            icon: AppIcons.bolt,
             iconColor: context.colors.primary,
           ),
           SizedBox(height: AppSpacing.lg),

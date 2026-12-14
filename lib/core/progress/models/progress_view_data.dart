@@ -198,16 +198,20 @@ class VolumeSessionItem {
   final String volumeLabel;
 }
 
+enum HabitDayMark { done, missed, rest, upcoming }
+
 class HabitConsistencyItem {
   const HabitConsistencyItem({
     required this.label,
     required this.completedDays,
     required this.targetDays,
+    this.days = const [],
   });
 
   final String label;
   final int completedDays;
   final int targetDays;
+  final List<HabitDayMark> days;
 
   double get progress =>
       targetDays == 0 ? 0 : (completedDays / targetDays).clamp(0.0, 1.0);

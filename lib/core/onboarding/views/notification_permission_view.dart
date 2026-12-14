@@ -7,7 +7,7 @@ import 'package:floww/config/widgets/animations/step_reveal_item.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/core/onboarding/providers/notification_permission_provider.dart';
 import 'package:floww/core/onboarding/widgets/notification_preview_card.dart';
-import 'package:floww/navigation/app_router.dart';
+import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -38,7 +38,9 @@ class _NotificationPermissionViewState extends State<NotificationPermissionView>
 
   void _handlePrimary(NotificationPermissionProvider provider) {
     if (provider.hasAnswered) {
-      NavigationService.instance.pushAndRemoveUntil(AppRouter.home);
+      NavigationService.instance.pushAndRemoveUntil(
+        context.read<PremiumAccessProvider>().routeAfterOnboarding,
+      );
       return;
     }
     provider.allow();

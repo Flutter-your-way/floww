@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
-
 import 'package:floww/core/achievements/models/achievement.dart';
 import 'package:floww/core/achievements/models/achievement_category.dart';
 import 'package:floww/core/achievements/models/badge_rarity.dart';
 import 'package:floww/core/achievements/models/streak_badge_tier.dart';
 import 'package:floww/core/achievements/models/streak_milestone.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class AchievementsData {
   AchievementsData._();
@@ -12,7 +11,7 @@ class AchievementsData {
   static const List<Achievement> achievements = [
     Achievement(
       id: 'first_flame',
-      icon: Icons.local_fire_department_rounded,
+      icon: AppIcons.streak,
       rarity: BadgeRarity.bronze,
       badgeLabel: '3',
       title: 'First Flame',
@@ -23,7 +22,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'week_warrior',
-      icon: Icons.local_fire_department_rounded,
+      icon: AppIcons.streak,
       rarity: BadgeRarity.silver,
       badgeLabel: '7',
       title: 'Week Warrior',
@@ -34,7 +33,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'fortnight_force',
-      icon: Icons.local_fire_department_rounded,
+      icon: AppIcons.streak,
       rarity: BadgeRarity.gold,
       badgeLabel: '14',
       title: 'Fortnight Force',
@@ -45,7 +44,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'monthly_master',
-      icon: Icons.local_fire_department_rounded,
+      icon: AppIcons.streak,
       rarity: BadgeRarity.ember,
       badgeLabel: '30',
       title: 'Monthly Master',
@@ -56,7 +55,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'first_sweat',
-      icon: Icons.directions_run_rounded,
+      icon: AppIcons.running,
       rarity: BadgeRarity.bronze,
       title: 'First Sweat',
       description: 'Complete your first workout',
@@ -66,7 +65,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'consistent',
-      icon: Icons.event_repeat_rounded,
+      icon: AppIcons.reminder,
       rarity: BadgeRarity.gold,
       title: 'Consistent',
       description: 'Complete 10 workouts',
@@ -76,7 +75,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'iron_will',
-      icon: Icons.sports_martial_arts_rounded,
+      icon: AppIcons.stretch,
       rarity: BadgeRarity.ember,
       title: 'Iron Will',
       description: 'Complete 50 workouts',
@@ -86,7 +85,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'century_lifter',
-      icon: Icons.military_tech_rounded,
+      icon: AppIcons.perfectDay,
       rarity: BadgeRarity.prism,
       title: 'Century Lifter',
       description: 'Complete 100 workouts',
@@ -96,7 +95,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'challenger',
-      icon: Icons.flag_rounded,
+      icon: AppIcons.goal,
       rarity: BadgeRarity.bronze,
       title: 'Challenger',
       description: 'Complete your first challenge',
@@ -106,7 +105,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'challenge_regular',
-      icon: Icons.flag_rounded,
+      icon: AppIcons.goal,
       rarity: BadgeRarity.gold,
       badgeLabel: '5',
       title: 'Challenge Regular',
@@ -117,7 +116,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'gym_first_lift',
-      icon: Icons.fitness_center_rounded,
+      icon: AppIcons.workouts,
       rarity: BadgeRarity.bronze,
       title: 'First Lift',
       description: 'Complete your first gym workout',
@@ -127,7 +126,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'gym_grinder',
-      icon: Icons.fitness_center_rounded,
+      icon: AppIcons.workouts,
       rarity: BadgeRarity.gold,
       badgeLabel: '25',
       title: 'Gym Grinder',
@@ -138,7 +137,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'pr_hunter',
-      icon: Icons.emoji_events_rounded,
+      icon: AppIcons.trophy,
       rarity: BadgeRarity.ember,
       title: 'PR Hunter',
       description: 'Set 10 personal records',
@@ -148,7 +147,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'cali_first',
-      icon: Icons.sports_gymnastics_rounded,
+      icon: AppIcons.calisthenics,
       rarity: BadgeRarity.bronze,
       title: 'Bodyweight Begins',
       description: 'Complete your first calisthenics session',
@@ -158,7 +157,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'cali_regular',
-      icon: Icons.sports_gymnastics_rounded,
+      icon: AppIcons.calisthenics,
       rarity: BadgeRarity.gold,
       badgeLabel: '25',
       title: 'Bar Regular',
@@ -169,7 +168,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'muscle_up_unlocked',
-      icon: Icons.accessibility_new_rounded,
+      icon: AppIcons.stretch,
       rarity: BadgeRarity.ember,
       title: 'Over the Bar',
       description: 'Unlock the muscle-up',
@@ -179,7 +178,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'handstand_unlocked',
-      icon: Icons.accessibility_new_rounded,
+      icon: AppIcons.stretch,
       iconTurns: 2,
       rarity: BadgeRarity.ember,
       title: 'Upside Down',
@@ -190,7 +189,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'handstand_master',
-      icon: Icons.accessibility_new_rounded,
+      icon: AppIcons.stretch,
       iconTurns: 2,
       rarity: BadgeRarity.prism,
       title: 'Freestanding',
@@ -201,7 +200,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'front_lever_unlocked',
-      icon: Icons.accessibility_new_rounded,
+      icon: AppIcons.stretch,
       iconTurns: 1,
       rarity: BadgeRarity.prism,
       title: 'Front Lever',
@@ -212,7 +211,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'yoga_first',
-      icon: Icons.self_improvement_rounded,
+      icon: AppIcons.yoga,
       rarity: BadgeRarity.bronze,
       title: 'On the Mat',
       description: 'Complete your first yoga class',
@@ -222,7 +221,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'yoga_regular',
-      icon: Icons.spa_rounded,
+      icon: AppIcons.restore,
       rarity: BadgeRarity.silver,
       badgeLabel: '10',
       title: 'Mat Regular',
@@ -233,7 +232,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'yoga_devotee',
-      icon: Icons.self_improvement_rounded,
+      icon: AppIcons.yoga,
       rarity: BadgeRarity.ember,
       badgeLabel: '50',
       title: 'Devoted Yogi',
@@ -244,7 +243,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'habit_starter',
-      icon: Icons.eco_rounded,
+      icon: AppIcons.veggies,
       rarity: BadgeRarity.bronze,
       title: 'Habit Starter',
       description: 'Create your first habit',
@@ -254,7 +253,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'daily_driver',
-      icon: Icons.event_available_rounded,
+      icon: AppIcons.calendar,
       rarity: BadgeRarity.silver,
       title: 'Daily Driver',
       description: 'Log habits 7 days in a row',
@@ -264,7 +263,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'habit_stack',
-      icon: Icons.layers_rounded,
+      icon: AppIcons.program,
       rarity: BadgeRarity.silver,
       title: 'Habit Stack',
       description: 'Track 5 habits in one day',
@@ -274,7 +273,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'routine_master',
-      icon: Icons.all_inclusive_rounded,
+      icon: AppIcons.premium,
       rarity: BadgeRarity.ember,
       title: 'Routine Master',
       description: 'Complete 100 habit logs',
@@ -284,7 +283,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'personal_best',
-      icon: Icons.trending_up_rounded,
+      icon: AppIcons.trendUp,
       rarity: BadgeRarity.silver,
       title: 'Personal Best',
       description: 'Set your first personal record',
@@ -294,7 +293,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'volume_up',
-      icon: Icons.speed_rounded,
+      icon: AppIcons.flowScore,
       rarity: BadgeRarity.gold,
       title: 'Volume Up',
       description: 'Lift 10,000 kg in a week',
@@ -304,7 +303,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'peak_flow',
-      icon: Icons.waves_rounded,
+      icon: AppIcons.flow,
       rarity: BadgeRarity.gold,
       title: 'Peak FLOWW',
       description: 'Reach a 100 FLOWW Score',
@@ -314,7 +313,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'recovery_pro',
-      icon: Icons.self_improvement_rounded,
+      icon: AppIcons.yoga,
       rarity: BadgeRarity.gold,
       title: 'Recovery Pro',
       description: 'Reach full recovery on every muscle',
@@ -324,7 +323,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'clean_plate',
-      icon: Icons.restaurant_rounded,
+      icon: AppIcons.meal,
       rarity: BadgeRarity.bronze,
       title: 'Clean Plate',
       description: 'Log your first meal',
@@ -334,7 +333,7 @@ class AchievementsData {
     ),
     Achievement(
       id: 'hydrated',
-      icon: Icons.water_drop_rounded,
+      icon: AppIcons.water,
       rarity: BadgeRarity.silver,
       title: 'Hydrated',
       description: 'Hit your water goal 7 days',

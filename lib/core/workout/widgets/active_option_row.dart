@@ -7,6 +7,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ActiveOptionRow extends StatelessWidget {
   const ActiveOptionRow({super.key, required this.option, this.onTap});
@@ -36,7 +37,7 @@ class ActiveOptionRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(option.icon, size: AppSizes.s20, color: color),
+            AppGlyph(option.icon, size: AppIconSizes.md, color: color),
             SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Text(

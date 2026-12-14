@@ -11,6 +11,8 @@ class WorkoutCatalogService extends WorkoutFirestore {
   WorkoutCatalogService();
 
   static const String _loadFailure = 'Could not load your exercise library.';
+
+  static final Map<String, Future<void>> _seeding = {};
   static const String _saveFailure =
       'Could not save this exercise. Please try again.';
   static const String _programSaveFailure =
@@ -22,10 +24,16 @@ class WorkoutCatalogService extends WorkoutFirestore {
   CollectionReference<Map<String, dynamic>> _programs(String uid) =>
       collectionOf(uid, AppCollection.workoutPrograms);
 
-  Future<void> ensureSeeded() async {
+  Future<void> ensureSeeded() {
     final uid = userId;
-    if (uid == null) return;
+    if (uid == null) return Future.value();
+    return _seeding.putIfAbsent(
+      uid,
+      () => _seed(uid).whenComplete(() => _seeding.remove(uid)),
+    );
+  }
 
+  Future<void> _seed(String uid) async {
     await guard('ensureSeeded', _loadFailure, () async {
       final state = await stateDoc(uid).get();
       final stored = WorkoutStateEntity.fromJson(state.data() ?? const {});

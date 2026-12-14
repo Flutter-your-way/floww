@@ -65,6 +65,8 @@ class _AppPalette {
   static const hydrationAccent = Color(0xFF38BDF8);
   static const anatomyGlass = Color(0xFFB7C4D8);
   static const anatomyRim = Color(0xFFF2F6FF);
+  static const recoveryReady = Color(0xFFBAFF1F);
+  static const recoveryReadyHighlight = Color(0xFFC3FF3D);
 }
 
 class _MacroGradients {
@@ -157,21 +159,20 @@ class _BadgeGradients {
   );
 
   static const dayFire = LinearGradient(
-    colors: [Color(0xFFDC2626), Color(0xFFEF4444), Color(0xFFF97316)],
-    stops: [0.0, 0.4, 1.0],
+    colors: [Color(0xFFFF9C82), Color(0xFFFF5A2E), Color(0xFFB23F20)],
+    stops: [0.0, 0.5, 1.0],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 
   static const dayFireMiddle = LinearGradient(
-    colors: [Color(0xFFF97316), Color(0xFFFB923C), Color(0xFFFACC15)],
-    stops: [0.0, 0.45, 1.0],
+    colors: [Color(0x4DFFFFFF), Color(0x00FFFFFF)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 
   static const dayFireCore = LinearGradient(
-    colors: [Color(0xFFFDE047), Color(0xFFFEF08A)],
+    colors: [Color(0xF0FFFFFF), Color(0xF0FFFFFF)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
@@ -289,6 +290,18 @@ class _OverlayGradients {
     end: Alignment.bottomCenter,
   );
 
+  static const photoSideScrim = LinearGradient(
+    colors: [
+      Color(0xFF0A0A0A),
+      Color(0x8C0A0A0A),
+      Color(0x1F0A0A0A),
+      Color(0x000A0A0A),
+    ],
+    stops: [0.0, 0.2, 0.48, 1.0],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
+
   static const timerScrim = LinearGradient(
     colors: [
       Color(0x000A0A0A),
@@ -369,6 +382,17 @@ class _OverlayGradients {
     end: Alignment.bottomCenter,
   );
 
+  static const photoFade = LinearGradient(
+    colors: [
+      Color(0x000A0A0A),
+      Color(0x800A0A0A),
+      _AppPalette.backgroundPrimary,
+    ],
+    stops: [0.0, 0.5, 0.88],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
   static const footerScrim = LinearGradient(
     colors: [Color(0x000A0A0A), Color(0x470A0A0A)],
     begin: Alignment.topCenter,
@@ -430,6 +454,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     this.hydrationAccent = _AppPalette.hydrationAccent,
     this.anatomyGlass = _AppPalette.anatomyGlass,
     this.anatomyRim = _AppPalette.anatomyRim,
+    this.recoveryReady = _AppPalette.recoveryReady,
+    this.recoveryReadyHighlight = _AppPalette.recoveryReadyHighlight,
   });
 
   final Color primary;
@@ -484,6 +510,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   final Color hydrationAccent;
   final Color anatomyGlass;
   final Color anatomyRim;
+  final Color recoveryReady;
+  final Color recoveryReadyHighlight;
 
   static const flow = AppColorTokens(
     primary: Color(0xFFC3FF3D),
@@ -583,6 +611,8 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     Color? hydrationAccent,
     Color? anatomyGlass,
     Color? anatomyRim,
+    Color? recoveryReady,
+    Color? recoveryReadyHighlight,
   }) {
     return AppColorTokens(
       primary: primary ?? this.primary,
@@ -636,6 +666,9 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       hydrationAccent: hydrationAccent ?? this.hydrationAccent,
       anatomyGlass: anatomyGlass ?? this.anatomyGlass,
       anatomyRim: anatomyRim ?? this.anatomyRim,
+      recoveryReady: recoveryReady ?? this.recoveryReady,
+      recoveryReadyHighlight:
+          recoveryReadyHighlight ?? this.recoveryReadyHighlight,
     );
   }
 
@@ -734,6 +767,12 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       hydrationAccent: Color.lerp(hydrationAccent, other.hydrationAccent, t)!,
       anatomyGlass: Color.lerp(anatomyGlass, other.anatomyGlass, t)!,
       anatomyRim: Color.lerp(anatomyRim, other.anatomyRim, t)!,
+      recoveryReady: Color.lerp(recoveryReady, other.recoveryReady, t)!,
+      recoveryReadyHighlight: Color.lerp(
+        recoveryReadyHighlight,
+        other.recoveryReadyHighlight,
+        t,
+      )!,
     );
   }
 }
@@ -750,6 +789,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     required this.darkGlow,
     required this.reversed,
     required this.amber,
+    required this.effortScale,
     required this.subtle,
     required this.orange,
     required this.glowRadial,
@@ -758,6 +798,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     required this.glowCard,
     required this.chartArea,
     required this.shareSheen,
+    required this.orbLight,
     this.macroProtein = _MacroGradients.protein,
     this.macroCarbs = _MacroGradients.carbs,
     this.macroFats = _MacroGradients.fats,
@@ -765,11 +806,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     this.mediaScrim = _OverlayGradients.mediaScrim,
     this.photoScrim = _OverlayGradients.photoScrim,
     this.cardPhotoScrim = _OverlayGradients.cardPhotoScrim,
+    this.photoSideScrim = _OverlayGradients.photoSideScrim,
     this.timerScrim = _OverlayGradients.timerScrim,
     this.cardSheen = _OverlayGradients.cardSheen,
     this.actionScrim = _OverlayGradients.actionScrim,
     this.topFade = _OverlayGradients.topFade,
     this.bottomFade = _OverlayGradients.bottomFade,
+    this.photoFade = _OverlayGradients.photoFade,
     this.footerScrim = _OverlayGradients.footerScrim,
     this.glassFill = _OverlayGradients.glassFill,
     this.glassRim = _OverlayGradients.glassRim,
@@ -796,6 +839,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   final Gradient darkGlow;
   final Gradient reversed;
   final Gradient amber;
+  final LinearGradient effortScale;
   final Gradient subtle;
   final Gradient orange;
   final Gradient glowRadial;
@@ -804,6 +848,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   final Gradient glowCard;
   final Gradient chartArea;
   final Gradient shareSheen;
+  final Gradient orbLight;
   final Gradient macroProtein;
   final Gradient macroCarbs;
   final Gradient macroFats;
@@ -811,11 +856,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   final Gradient mediaScrim;
   final Gradient photoScrim;
   final Gradient cardPhotoScrim;
+  final Gradient photoSideScrim;
   final Gradient timerScrim;
   final Gradient cardSheen;
   final Gradient actionScrim;
   final Gradient topFade;
   final Gradient bottomFade;
+  final Gradient photoFade;
   final Gradient footerScrim;
   final Gradient glassFill;
   final Gradient glassRim;
@@ -1008,6 +1055,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     ),
     reversed: LinearGradient(colors: [Color(0xFF87B26B), Color(0xFFC3FF3D)]),
     amber: LinearGradient(colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
+    effortScale: LinearGradient(
+      colors: [
+        _AppPalette.success,
+        _AppPalette.warning,
+        _AppPalette.destructiveBorder,
+      ],
+    ),
     subtle: LinearGradient(colors: [Color(0xFFC3FF3D), Color(0xFFC3FF3D)]),
     orange: LinearGradient(colors: [Color(0xFFD55900), Color(0xFFF97316)]),
     glowRadial: RadialGradient(
@@ -1021,6 +1075,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       stops: [0.3, 1.0],
+    ),
+    orbLight: RadialGradient(
+      colors: [Color(0x33C3FF3D), Color(0x00C3FF3D)],
+      center: Alignment.topCenter,
+      radius: 1.1,
     ),
     chartArea: LinearGradient(
       colors: [Color(0x59C3FF3D), Color(0x00C3FF3D)],
@@ -1065,6 +1124,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     ),
     reversed: LinearGradient(colors: [Color(0xFFD55900), Color(0xFFF97316)]),
     amber: LinearGradient(colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
+    effortScale: LinearGradient(
+      colors: [
+        _AppPalette.success,
+        _AppPalette.warning,
+        _AppPalette.destructiveBorder,
+      ],
+    ),
     subtle: LinearGradient(colors: [Color(0xFFF97316), Color(0xFFF97316)]),
     orange: LinearGradient(colors: [Color(0xFFD55900), Color(0xFFF97316)]),
     glowRadial: RadialGradient(
@@ -1078,6 +1144,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       stops: [0.3, 1.0],
+    ),
+    orbLight: RadialGradient(
+      colors: [Color(0x33F97316), Color(0x00F97316)],
+      center: Alignment.topCenter,
+      radius: 1.1,
     ),
     chartArea: LinearGradient(
       colors: [Color(0x59F97316), Color(0x00F97316)],
@@ -1124,6 +1195,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     ),
     reversed: LinearGradient(colors: [Color(0xFF00C4D5), Color(0xFF22D3EE)]),
     amber: LinearGradient(colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
+    effortScale: LinearGradient(
+      colors: [
+        _AppPalette.success,
+        _AppPalette.warning,
+        _AppPalette.destructiveBorder,
+      ],
+    ),
     subtle: LinearGradient(colors: [Color(0xFF22D3EE), Color(0xFF22D3EE)]),
     orange: LinearGradient(colors: [Color(0xFFD55900), Color(0xFFF97316)]),
     glowRadial: RadialGradient(
@@ -1137,6 +1215,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       stops: [0.3, 1.0],
+    ),
+    orbLight: RadialGradient(
+      colors: [Color(0x3322D3EE), Color(0x0022D3EE)],
+      center: Alignment.topCenter,
+      radius: 1.1,
     ),
     chartArea: LinearGradient(
       colors: [Color(0x5922D3EE), Color(0x0022D3EE)],
@@ -1168,6 +1251,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     Gradient? darkGlow,
     Gradient? reversed,
     Gradient? amber,
+    LinearGradient? effortScale,
     Gradient? subtle,
     Gradient? orange,
     Gradient? glowRadial,
@@ -1175,6 +1259,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     Gradient? innerBackground,
     Gradient? glowCard,
     Gradient? chartArea,
+    Gradient? orbLight,
     Gradient? shareSheen,
     Gradient? macroProtein,
     Gradient? macroCarbs,
@@ -1183,11 +1268,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     Gradient? mediaScrim,
     Gradient? photoScrim,
     Gradient? cardPhotoScrim,
+    Gradient? photoSideScrim,
     Gradient? timerScrim,
     Gradient? cardSheen,
     Gradient? actionScrim,
     Gradient? topFade,
     Gradient? bottomFade,
+    Gradient? photoFade,
     Gradient? footerScrim,
     Gradient? glassFill,
     Gradient? glassRim,
@@ -1214,6 +1301,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       darkGlow: darkGlow ?? this.darkGlow,
       reversed: reversed ?? this.reversed,
       amber: amber ?? this.amber,
+      effortScale: effortScale ?? this.effortScale,
       subtle: subtle ?? this.subtle,
       orange: orange ?? this.orange,
       glowRadial: glowRadial ?? this.glowRadial,
@@ -1221,6 +1309,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       innerBackground: innerBackground ?? this.innerBackground,
       glowCard: glowCard ?? this.glowCard,
       chartArea: chartArea ?? this.chartArea,
+      orbLight: orbLight ?? this.orbLight,
       shareSheen: shareSheen ?? this.shareSheen,
       macroProtein: macroProtein ?? this.macroProtein,
       macroCarbs: macroCarbs ?? this.macroCarbs,
@@ -1229,11 +1318,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       mediaScrim: mediaScrim ?? this.mediaScrim,
       photoScrim: photoScrim ?? this.photoScrim,
       cardPhotoScrim: cardPhotoScrim ?? this.cardPhotoScrim,
+      photoSideScrim: photoSideScrim ?? this.photoSideScrim,
       timerScrim: timerScrim ?? this.timerScrim,
       cardSheen: cardSheen ?? this.cardSheen,
       actionScrim: actionScrim ?? this.actionScrim,
       topFade: topFade ?? this.topFade,
       bottomFade: bottomFade ?? this.bottomFade,
+      photoFade: photoFade ?? this.photoFade,
       footerScrim: footerScrim ?? this.footerScrim,
       glassFill: glassFill ?? this.glassFill,
       glassRim: glassRim ?? this.glassRim,
@@ -1265,6 +1356,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       darkGlow: Gradient.lerp(darkGlow, other.darkGlow, t)!,
       reversed: Gradient.lerp(reversed, other.reversed, t)!,
       amber: Gradient.lerp(amber, other.amber, t)!,
+      effortScale: LinearGradient.lerp(effortScale, other.effortScale, t)!,
       subtle: Gradient.lerp(subtle, other.subtle, t)!,
       orange: Gradient.lerp(orange, other.orange, t)!,
       glowRadial: Gradient.lerp(glowRadial, other.glowRadial, t)!,
@@ -1276,6 +1368,7 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       )!,
       glowCard: Gradient.lerp(glowCard, other.glowCard, t)!,
       chartArea: Gradient.lerp(chartArea, other.chartArea, t)!,
+      orbLight: Gradient.lerp(orbLight, other.orbLight, t)!,
       shareSheen: Gradient.lerp(shareSheen, other.shareSheen, t)!,
       macroProtein: Gradient.lerp(macroProtein, other.macroProtein, t)!,
       macroCarbs: Gradient.lerp(macroCarbs, other.macroCarbs, t)!,
@@ -1284,11 +1377,13 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       mediaScrim: Gradient.lerp(mediaScrim, other.mediaScrim, t)!,
       photoScrim: Gradient.lerp(photoScrim, other.photoScrim, t)!,
       cardPhotoScrim: Gradient.lerp(cardPhotoScrim, other.cardPhotoScrim, t)!,
+      photoSideScrim: Gradient.lerp(photoSideScrim, other.photoSideScrim, t)!,
       timerScrim: Gradient.lerp(timerScrim, other.timerScrim, t)!,
       cardSheen: Gradient.lerp(cardSheen, other.cardSheen, t)!,
       actionScrim: Gradient.lerp(actionScrim, other.actionScrim, t)!,
       topFade: Gradient.lerp(topFade, other.topFade, t)!,
       bottomFade: Gradient.lerp(bottomFade, other.bottomFade, t)!,
+      photoFade: Gradient.lerp(photoFade, other.photoFade, t)!,
       footerScrim: Gradient.lerp(footerScrim, other.footerScrim, t)!,
       glassFill: Gradient.lerp(glassFill, other.glassFill, t)!,
       glassRim: Gradient.lerp(glassRim, other.glassRim, t)!,

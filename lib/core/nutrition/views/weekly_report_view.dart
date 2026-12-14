@@ -11,6 +11,8 @@ import 'package:floww/core/nutrition/view_models/weekly_report_view_model.dart';
 import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/core/nutrition/widgets/weekly_report_cards.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WeeklyReportView extends StatelessWidget {
   const WeeklyReportView({super.key});
@@ -27,10 +29,10 @@ class WeeklyReportView extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.calendar_today_rounded,
+                AppGlyph(
+                  AppIcons.calendar,
                   color: context.colors.textSecondary,
-                  size: AppSizes.s16,
+                  size: AppIconSizes.sm,
                 ),
                 SizedBox(width: AppSpacing.sm),
                 Text(

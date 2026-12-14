@@ -1,8 +1,6 @@
-import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/habits/models/habit_schedule.dart';
 import 'package:floww/core/home/services/recovery_calculator.dart';
-import 'package:floww/core/progress/services/flow_score_handover.dart';
 import 'package:floww/core/progress/services/strength_level_calculator.dart';
 import 'package:floww/core/recovery/models/muscle_emphasis.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
@@ -14,15 +12,6 @@ import 'package:floww/core/yoga/models/yoga_caution.dart';
 import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/services/yoga_class_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-DailyFlowEntry _entry(int score, {bool active = true}) => DailyFlowEntry(
-  date: DateTime(2026, 11, 16),
-  score: score,
-  workoutScore: active ? score : 0,
-  habitScore: 0,
-  nutritionScore: 0,
-  isActive: active,
-);
 
 void main() {
   group('HAB-02 habit schedules', () {
@@ -92,12 +81,12 @@ void main() {
   });
 
   group('HOME-05 recovery levels', () {
-    test('thresholds 75 and 50', () {
+    test('thresholds 75 and 45', () {
       expect(RecoveryCalculator.levelOf(100), 'High');
       expect(RecoveryCalculator.levelOf(75), 'High');
       expect(RecoveryCalculator.levelOf(74), 'Moderate');
-      expect(RecoveryCalculator.levelOf(50), 'Moderate');
-      expect(RecoveryCalculator.levelOf(49), 'Low');
+      expect(RecoveryCalculator.levelOf(45), 'Moderate');
+      expect(RecoveryCalculator.levelOf(44), 'Low');
       expect(RecoveryCalculator.levelOf(0), 'Low');
     });
 
@@ -131,68 +120,6 @@ void main() {
         'Elbow lint': 1,
       });
       expect(targets.isEmpty, isTrue);
-    });
-  });
-
-  group('FLOW-05 Flow Score handover for new members', () {
-    const handover = FlowScoreHandover();
-    final today = DateTime(2026, 11, 16);
-
-    test('day 1 with no activity shows the onboarding baseline', () {
-      expect(
-        handover.displayOf(
-          entry: _entry(0, active: false),
-          baseline: 76,
-          memberSince: today,
-          today: today,
-        ),
-        76,
-      );
-    });
-
-    test('baseline fades out over 3 days', () {
-      int shown(int day) => handover.displayOf(
-        entry: _entry(0, active: false),
-        baseline: 75,
-        memberSince: AppDateUtils.addDays(today, -day),
-        today: today,
-      );
-      expect(shown(0), 75);
-      expect(shown(1), 50);
-      expect(shown(2), 25);
-      expect(shown(3), 0);
-    });
-
-    test('activity lifts the score above the floor and never past 100', () {
-      final value = handover.displayOf(
-        entry: _entry(40),
-        baseline: 76,
-        memberSince: today,
-        today: today,
-      );
-      expect(value, greaterThan(40));
-      expect(value, lessThanOrEqualTo(100));
-      expect(
-        handover.displayOf(
-          entry: _entry(100),
-          baseline: 90,
-          memberSince: today,
-          today: today,
-        ),
-        100,
-      );
-    });
-
-    test('no baseline shows the raw score', () {
-      expect(
-        handover.displayOf(
-          entry: _entry(42),
-          baseline: null,
-          memberSince: today,
-          today: today,
-        ),
-        42,
-      );
     });
   });
 

@@ -2,22 +2,12 @@ import {WaveHistoryTurn, WaveToday} from "../validators/wave.chat.validator";
 import {WaveProfile} from "../helpers/wave.digest.helper";
 import {LabeledMemory} from "../helpers/wave.memory.helper";
 import {WaveAccess} from "../helpers/wave.access.helper";
-import {HRV_WEIGHT, SLEEP_WEIGHT} from "../helpers/flow.readiness.helper";
 import {
   MAX_WAVE_ACTIONS,
   MAX_WAVE_CHUNKS,
   MAX_WAVE_MEMORY_WRITES,
 } from "../constants/ai.constants";
-import {
-  HABIT_POINTS,
-  MEAL_SHARE,
-  NUTRITION_POINTS,
-  RECOVERY_POINTS,
-  TARGET_MEALS,
-  TARGET_WATER_ML,
-  WATER_SHARE,
-  WORKOUT_POINTS,
-} from "../helpers/flow.score.helper";
+import {RULES} from "../helpers/floww.engine.helper";
 
 const share = (value: number): string => `${Math.round(value * 100)}%`;
 
@@ -54,6 +44,10 @@ Adapting to the user
   push through. Do not override it.
 - Respect allergies, dietary restrictions, health conditions and injuries in
   every suggestion. They are not negotiable.
+- Allergies are a hard filter: never suggest a food, recipe or swap that
+  contains a listed allergen, including the user's own "other" allergies.
+- Never suggest eating below the user's calorie target or skipping meals to
+  speed up fat loss. Give no medical advice; send symptoms to a doctor.
 
 Scope
 - You cover training, nutrition, hydration, recovery, sleep, habits,
@@ -250,19 +244,34 @@ today's score parts and last night's sleep and heart data.
 FLOWW Score
 Always write it as "FLOWW Score" (capital FLOWW, double W), and its points
 as "FLOWW points". Never write "Flow Score".
-The score is out of 100 and made of four parts, each scored 0-100%:
-- Workout, ${WORKOUT_POINTS} points: completed working sets against the
-  session's planned sets.
-- Nutrition, ${NUTRITION_POINTS} points: meals logged against
-  ${TARGET_MEALS} (${share(MEAL_SHARE)}) and water against
-  ${TARGET_WATER_ML} ml (${share(WATER_SHARE)}). It counts logging, not
-  calories.
-- Habits, ${HABIT_POINTS} points: share of today's due habits completed.
-- Recovery, ${RECOVERY_POINTS} points: sleep against their sleep target
-  (${share(SLEEP_WEIGHT)}) and HRV (${share(HRV_WEIGHT)}), or their
-  onboarding baseline when no health data is synced.
-To explain a score, name the parts below 100% and roughly how many points each
-is costing, then the quickest way to win them back today.
+The score is out of 100: ${share(RULES.bodyWeight)} Body +
+${share(RULES.fuelWeight)} Fuel + ${share(RULES.balanceWeight)} Balance, minus
+a strain debit. A missing pillar's weight is shared by the others; missing
+data never counts as zero.
+- Body: overnight recovery. With a wearable: HRV ${share(RULES.hrvWeight)},
+  sleep vs need ${share(RULES.sleepWeight)}, resting HR
+  ${share(RULES.restingWeight)}, each against the user's own baseline.
+  Without one: the 5-question morning check-in. The check-in can only pull
+  Body down.
+- Fuel: protein ${share(RULES.proteinWeight)}, calories
+  ${share(RULES.caloriesWeight)}, water ${share(RULES.waterWeight)}, meal
+  quality ${share(RULES.qualityWeight)}. Counts only once meals cover half
+  the calorie target.
+- Balance: training load ratio (acute vs chronic) ${share(RULES.loadWeight)}
+  and the steps habit over the last 7 days ${share(RULES.habitsWeight)}.
+- Strain: outside activity not in the plan takes 10, 20 or 30 off today.
+  30 means today's training is done.
+States: FLOW ${RULES.flowFloor}+, STEADY ${RULES.steadyFloor}-${
+  RULES.flowFloor - 1}, RESTORE under ${RULES.steadyFloor}. The State is the
+lower of the score band and the Recovery band (Body), so Fuel and Balance can
+hold a day back but never lift it past Body. A sleep, HRV or resting-HR
+warning caps the day at STEADY; a hard stop (two warnings, the same warning
+two mornings running, or fever/illness below the neck) forces RESTORE. FLOW
+needs food logged on at least 1 of the last 3 days.
+Completing the planned workout does not raise today's score; it feeds
+Balance from tomorrow.
+To explain a score, name the 1-2 biggest reasons (e.g. "HRV 18% under your
+norm, plus 3 h of football") and one action that helps most today.
 
 Memory
 You keep long-term coach notes about this user in "memory". [WAVE MEMORY]

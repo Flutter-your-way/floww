@@ -19,9 +19,11 @@ class AppApi {
   static const String unlogWorkout = '/unlogWorkout';
   static const String generateWorkoutPlan = '/generateWorkoutPlan';
   static const String analyzeOnboarding = '/analyzeOnboarding';
+  static const String onboardingReply = '/onboardingReply';
   static const String submitOnboarding = '/submitOnboarding';
   static const String completeOnboarding = '/completeOnboarding';
   static const String dailyQuote = '/dailyQuote';
+  static const String habitNudge = '/habitNudge';
   static const String syncPremium = '/syncPremium';
   static const String connectWearable = '/connectWearable';
   static const String disconnectWearable = '/disconnectWearable';
@@ -30,6 +32,8 @@ class AppApi {
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration searchResponseTimeout = Duration(seconds: 20);
   static const Duration aiResponseTimeout = Duration(seconds: 120);
+  static const Duration onboardingReplyTimeout = Duration(milliseconds: 2600);
+  static const Duration habitNudgeTimeout = Duration(seconds: 6);
   static const Duration dietPlanResponseTimeout = Duration(seconds: 90);
   static const Duration accountDeleteTimeout = Duration(seconds: 90);
   static const Duration actionResponseTimeout = Duration(seconds: 30);

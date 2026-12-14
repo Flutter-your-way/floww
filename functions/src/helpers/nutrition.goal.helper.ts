@@ -5,12 +5,27 @@ import {
   USER_COLLECTIONS,
   userCollection,
 } from "../constants/collections";
+import {
+  ageOf,
+  healthScreeningOf,
+  maxDeficitShareOf,
+  proteinPerKgCapOf,
+} from "./health.screening.helper";
+import {isHolding, nutritionAdaptOf} from "./nutrition.adapt.helper";
 
 const MIN_CALORIES = 1200;
+const CALORIE_FLOORS: Record<string, number> = {Male: 1500, Female: 1200};
+const NEUTRAL_CALORIE_FLOOR = 1350;
 const MAX_CALORIES = 5000;
-const BASELINE_TRAINING_DAYS = 3;
-const TRAINING_DAY_BONUS = 0.025;
-const MAX_TRAINING_BONUS = 0.15;
+const TRAINING_KCAL_PER_KG_MINUTE = 0.05;
+const DAYS_PER_WEEK = 7;
+const MIN_WATER_ML = 2000;
+const MAX_WATER_ML = 4000;
+const OBESE_BMI = 30;
+const SKIP_MEALS = "I often skip meals or eat very little";
+const MAINTENANCE_DAYS = 14;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const SMALL_SURPLUS_LEVELS = ["IA", "AD"];
 const FAT_SHARE = 0.25;
 const SUGAR_SHARE = 0.1;
 const PROTEIN_KCAL = 4;
@@ -24,7 +39,7 @@ const HEALTHY_BMI_CEILING = 25;
 const CM_PER_METER = 100;
 
 export const CALORIE_FACTOR_RANGE = {min: 0.85, max: 1.15};
-export const PROTEIN_PER_KG_RANGE = {min: 1.2, max: 2.4};
+export const PROTEIN_PER_KG_RANGE = {min: 1.2, max: 2.2};
 
 export interface NutritionTargets {
   calories: number;
@@ -53,29 +68,50 @@ const NEUTRAL_OFFSET = -78;
 
 const ACTIVITY: Record<string, number> = {
   "Sedentary": 1.2,
-  "Lightly Active": 1.375,
-  "Active": 1.55,
-  "Very Active": 1.725,
+  "Lightly Active": 1.3,
+  "Active": 1.4,
+  "Very Active": 1.5,
 };
-const DEFAULT_ACTIVITY = 1.375;
+const DEFAULT_ACTIVITY = 1.3;
 
 const GOAL_FACTORS: Record<string, number> = {
   "Lose Fat": 0.8,
-  "Gain Muscle": 1.12,
+  "Recomposition": 0.9,
+  "Gain Muscle": 1.1,
 };
-
-const PROTEIN_PER_KG: Record<string, number> = {
-  "Lose Fat": 2.2,
-  "Gain Muscle": 2.0,
-  "Recomposition": 2.2,
-};
+const SMALL_SURPLUS = 1.05;
+const DEFICIT_GOALS = ["Lose Fat", "Recomposition"];
+const DEFICIT_PROTEIN_PER_KG = 2.0;
 const MAINTENANCE_PROTEIN_PER_KG = 1.6;
 
 export const baselineProteinPerKgOf = (details: DocumentData): number => {
   const goal = recordOf(details.goalsActivity).primaryGoal;
-  return typeof goal === "string" ?
-    PROTEIN_PER_KG[goal] ?? MAINTENANCE_PROTEIN_PER_KG :
+  return typeof goal === "string" && DEFICIT_GOALS.includes(goal) ?
+    DEFICIT_PROTEIN_PER_KG :
     MAINTENANCE_PROTEIN_PER_KG;
+};
+
+export const goalFactorOf = (details: DocumentData, now: Date): number => {
+  if (inMaintenanceWindow(details, now)) return 1;
+  const goal = recordOf(details.goalsActivity).primaryGoal;
+  if (typeof goal !== "string") return 1;
+  const level = recordOf(details.trainingSetup).provisionalLevel;
+  if (goal === "Gain Muscle" &&
+    typeof level === "string" && SMALL_SURPLUS_LEVELS.includes(level)) {
+    return SMALL_SURPLUS;
+  }
+  return GOAL_FACTORS[goal] ?? 1;
+};
+
+export const inMaintenanceWindow = (
+  details: DocumentData,
+  now: Date,
+): boolean => {
+  if (recordOf(details.healthDiet).eatingNow !== SKIP_MEALS) return false;
+  const since = Date.parse(
+    String(details.completedAt ?? details.startedAt ?? ""));
+  if (Number.isNaN(since)) return true;
+  return now.getTime() - since < MAINTENANCE_DAYS * MS_PER_DAY;
 };
 
 const TRAINING_SECTIONS: Record<string, string> = {
@@ -89,25 +125,27 @@ const positive = (value: unknown): number | null => {
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 };
 
-const ageOf = (value: unknown, now: Date): number | null => {
+const minutesOfLabel = (value: unknown): number | null => {
   if (typeof value !== "string") return null;
-  const birth = new Date(value);
-  if (Number.isNaN(birth.getTime())) return null;
-  let age = now.getUTCFullYear() - birth.getUTCFullYear();
-  const hadBirthday = now.getUTCMonth() > birth.getUTCMonth() ||
-    (now.getUTCMonth() === birth.getUTCMonth() &&
-      now.getUTCDate() >= birth.getUTCDate());
-  if (!hadBirthday) age -= 1;
-  return age;
+  const minutes = Number.parseInt(value, 10);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
 };
 
-const trainingDaysOf = (details: DocumentData): number | null => {
-  const type = recordOf(details.trainingSetup).trainingType;
+export const plannedMinutesPerWeekOf = (details: DocumentData): number => {
+  const setup = recordOf(details.trainingSetup);
+  const setupDays = listOf(setup.trainingDays).length;
+  const setupMinutes = positive(setup.sessionMinutes);
+  if (setupDays > 0 && setupMinutes !== null) {
+    return setupDays * setupMinutes;
+  }
+  const type = setup.trainingType;
   const key = typeof type === "string" ? TRAINING_SECTIONS[type] : undefined;
-  if (!key) return null;
+  if (!key) return 0;
   const section = recordOf(details[key]);
-  const days = listOf(section.trainingDays ?? section.practiceDays);
-  return days.length > 0 ? days.length : null;
+  const days = listOf(section.trainingDays ?? section.practiceDays).length;
+  const minutes = minutesOfLabel(
+    section.workoutDuration ?? section.practiceDuration);
+  return days * (minutes ?? 0);
 };
 
 export const referenceWeightKgOf = (details: DocumentData): number | null => {
@@ -117,7 +155,10 @@ export const referenceWeightKgOf = (details: DocumentData): number | null => {
   if (weightKg === null) return null;
   if (heightCm === null) return weightKg;
   const heightM = heightCm / CM_PER_METER;
-  return Math.min(weightKg, HEALTHY_BMI_CEILING * heightM * heightM);
+  if (weightKg / (heightM * heightM) < OBESE_BMI) return weightKg;
+  const target = positive(recordOf(details.goalsActivity).targetWeightKg);
+  if (target !== null && target < weightKg) return target;
+  return HEALTHY_BMI_CEILING * heightM * heightM;
 };
 
 const CALISTHENICS_PROTEIN_PER_KG_RANGE = {min: 1.6, max: 2.2};
@@ -145,10 +186,17 @@ const adjustmentsOf = (details: DocumentData) => {
   };
 };
 
+export const calorieFloorOf = (bmr: number, sex: string): number =>
+  Math.max(
+    Math.round(bmr),
+    CALORIE_FLOORS[sex] ?? NEUTRAL_CALORIE_FLOOR,
+    MIN_CALORIES,
+  );
+
 const waterOf = (liters: number | null, weightKg: number): number =>
   liters !== null ?
     Math.round(liters * ML_PER_LITER) :
-    Math.round(weightKg * WATER_ML_PER_KG);
+    clamp(Math.round(weightKg * WATER_ML_PER_KG), MIN_WATER_ML, MAX_WATER_ML);
 
 export const nutritionTargetsOf = (
   details: DocumentData,
@@ -178,28 +226,33 @@ export const nutritionTargetsOf = (
   const activityLevel = typeof goals.activityLevel === "string" ?
     goals.activityLevel :
     "";
-  const days = trainingDaysOf(details) ?? BASELINE_TRAINING_DAYS;
-  const bonus = Math.min(
-    MAX_TRAINING_BONUS,
-    Math.max(0, days - BASELINE_TRAINING_DAYS) * TRAINING_DAY_BONUS,
-  );
-  const multiplier = (ACTIVITY[activityLevel] ?? DEFAULT_ACTIVITY) + bonus;
-
-  const goal = typeof goals.primaryGoal === "string" ? goals.primaryGoal : "";
+  const trainingKcal = TRAINING_KCAL_PER_KG_MINUTE * weightKg *
+    plannedMinutesPerWeekOf(details) / DAYS_PER_WEEK;
   const adjustments = adjustmentsOf(details);
+  const screening = healthScreeningOf(details);
+  const adapt = nutritionAdaptOf(details);
+  const maintenance = adapt.maintenanceKcal ??
+    bmr * (ACTIVITY[activityLevel] ?? DEFAULT_ACTIVITY) + trainingKcal;
+  const goalFactor = isHolding(adapt, now.toISOString().slice(0, 10)) ?
+    1 :
+    goalFactorOf(details, now);
+  const boost = goalFactor < 1 ? adapt.boost : 1;
   const calories = Math.min(
     Math.max(
       Math.round(
-        bmr * multiplier * (GOAL_FACTORS[goal] ?? 1) *
-          adjustments.calorieFactor,
+        maintenance * goalFactor * boost * adjustments.calorieFactor,
       ),
-      MIN_CALORIES,
+      Math.round(maintenance * (1 - maxDeficitShareOf(screening))),
+      calorieFloorOf(bmr, sex),
     ),
     MAX_CALORIES,
   );
 
-  const proteinG = (referenceWeightKgOf(details) ?? weightKg) *
-    adjustments.proteinPerKg;
+  const proteinPerKg = Math.min(
+    adjustments.proteinPerKg,
+    proteinPerKgCapOf(screening) ?? adjustments.proteinPerKg,
+  );
+  const proteinG = (referenceWeightKgOf(details) ?? weightKg) * proteinPerKg;
   const fatG = calories * FAT_SHARE / FAT_KCAL;
   const carbsG = Math.max(
     0,
@@ -215,6 +268,40 @@ export const nutritionTargetsOf = (
     sugarG: Math.round(calories * SUGAR_SHARE / CARBS_KCAL),
     sodiumMg: SODIUM_MG,
     waterMl: waterOf(waterLiters, weightKg),
+  };
+};
+
+export interface EnergyProfile {
+  maintenance: number;
+  floor: number;
+  inDeficit: boolean;
+}
+
+export const energyProfileOf = (
+  details: DocumentData,
+  now: Date = new Date(),
+): EnergyProfile | null => {
+  const profile = recordOf(details.profile);
+  const weightKg = positive(profile.weightKg);
+  const heightCm = positive(profile.heightCm);
+  const age = ageOf(profile.dateOfBirth, now);
+  if (weightKg === null || heightCm === null || age === null) return null;
+  const sex = typeof profile.biologicalSex === "string" ?
+    profile.biologicalSex :
+    "";
+  const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age +
+    (SEX_OFFSETS[sex] ?? NEUTRAL_OFFSET);
+  const goals = recordOf(details.goalsActivity);
+  const activityLevel = typeof goals.activityLevel === "string" ?
+    goals.activityLevel :
+    "";
+  const trainingKcal = TRAINING_KCAL_PER_KG_MINUTE * weightKg *
+    plannedMinutesPerWeekOf(details) / DAYS_PER_WEEK;
+  return {
+    maintenance: Math.round(
+      bmr * (ACTIVITY[activityLevel] ?? DEFAULT_ACTIVITY) + trainingKcal),
+    floor: calorieFloorOf(bmr, sex),
+    inDeficit: goalFactorOf(details, now) < 1,
   };
 };
 

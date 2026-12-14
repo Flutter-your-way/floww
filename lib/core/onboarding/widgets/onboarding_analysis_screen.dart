@@ -9,6 +9,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/effects/animated_orb.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
 import 'package:floww/config/widgets/placeholders/app_error_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 const double _orbBoxSize = AppSizes.s100 * 3;
 const double _orbSize = AppSizes.s160 * 3;
@@ -308,9 +310,9 @@ class _AnalysisStepIndicator extends StatelessWidget {
                 color: colors.primaryDeep,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.check_rounded,
-                size: AppSizes.s14,
+              child: AppGlyph(
+                AppIcons.check,
+                size: AppIconSizes.sm,
                 color: colors.backgroundPrimary,
               ),
             ),

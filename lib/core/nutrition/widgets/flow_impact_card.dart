@@ -7,6 +7,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/flow_points_row.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class FlowImpactCard extends StatelessWidget {
   const FlowImpactCard({
@@ -18,7 +20,6 @@ class FlowImpactCard extends StatelessWidget {
 
   static const String _title =
       'How this day\'s nutrition contributed to FLOWW Score Impact';
-  static const String _bolt = '⚡';
 
   final String totalPointsLabel;
   final String maxLabel;
@@ -34,7 +35,11 @@ class FlowImpactCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(_bolt, style: AppTypography.heading4SemiBold),
+              AppGlyph(
+                AppIcons.bolt,
+                size: AppIconSizes.lg,
+                color: context.colors.primary,
+              ),
               SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(

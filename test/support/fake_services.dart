@@ -25,6 +25,7 @@ ProfileAccount buildAccount({
   String? name = 'Von Doe',
   double? heightCm = 178,
   double? weightKg = 76,
+  String? biologicalSex,
   MeasurementSystem unitSystem = MeasurementSystem.metric,
   String? goal = 'Lose Fat',
   String? diet = 'Flexible',
@@ -39,6 +40,7 @@ ProfileAccount buildAccount({
   name: name,
   heightCm: heightCm,
   weightKg: weightKg,
+  biologicalSex: biologicalSex,
   unitSystem: unitSystem,
   goal: goal,
   diet: diet,
@@ -180,6 +182,9 @@ class FakePremiumService extends PremiumService {
     );
     return subscription!;
   }
+
+  @override
+  Future<SubscriptionEntity?> restore() async => subscription;
 
   @override
   Stream<SubscriptionEntity?> watchSubscription() => Stream.value(subscription);

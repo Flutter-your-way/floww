@@ -8,6 +8,7 @@ import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class EditNotesSheet extends StatefulWidget {
   const EditNotesSheet({
@@ -90,7 +91,7 @@ class _EditNotesSheetState extends State<EditNotesSheet> {
               SizedBox(height: AppSpacing.xl2),
               PillButton(
                 label: widget.submitLabel,
-                icon: Icons.check_rounded,
+                icon: AppIcons.check,
                 onPressed: _submit,
               ),
             ],
@@ -130,9 +131,9 @@ class _SheetHeader extends StatelessWidget {
         ),
         SizedBox(width: AppSpacing.md),
         CircularHeaderButton(
-          icon: Icons.close_rounded,
+          icon: AppIcons.close,
           size: AppSizes.s40,
-          iconSize: AppSizes.s20,
+          iconSize: AppIconSizes.md,
           backgroundColor: context.colors.backgroundPrimary,
           onPressed: () => Navigator.of(context).maybePop(),
         ),

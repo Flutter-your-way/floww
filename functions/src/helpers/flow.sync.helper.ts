@@ -7,11 +7,13 @@ import {
 import {
   FlowEntry,
   flowDocOf,
-  flowEntryOf,
+  flowwEntryOf,
   readDayActivity,
   sameFlowValues,
 } from "./flow.score.helper";
-import {readDayReadiness} from "./flow.readiness.helper";
+import {calcLogOf} from "./floww.calc.log.helper";
+import {resolveFloww} from "./floww.engine.helper";
+import {readFlowwInputs} from "./floww.inputs.helper";
 import {syncAutoHabits} from "./habit.source.helper";
 import {refreshFlowStats} from "./stats.helper";
 import {UserClock, clockOf, loadActiveUser} from "./user.clock.helper";
@@ -29,18 +31,27 @@ export const recomputeDailyFlow = async (
     if (!user) return null;
 
     const clock = clockOf(user);
-    const [activity, readiness] = await Promise.all([
+    const [activity, inputs] = await Promise.all([
       readDayActivity(transaction, uid, day, clock),
-      readDayReadiness(transaction, uid, day),
+      readFlowwInputs(transaction, uid, day, clock, user),
     ]);
     const ref = flowDoc(uid, day);
     const stored = await transaction.get(ref);
-    const entry = flowEntryOf(day, activity, readiness);
+    const resolved = resolveFloww(inputs);
+    const entry = flowwEntryOf(day, activity, resolved, stored.data());
 
     const shouldWrite = stored.exists ?
       !sameFlowValues(stored.data(), entry) :
-      restDaysOnly ? activity.isRestDay : entry.score > 0;
-    if (shouldWrite) transaction.set(ref, flowDocOf(entry));
+      restDaysOnly ?
+        activity.isRestDay :
+        entry.hasScore === true || entry.isActive;
+    if (shouldWrite) {
+      transaction.set(ref, flowDocOf(entry));
+      transaction.set(
+        userCollection(uid, USER_COLLECTIONS.calcLog).doc(),
+        calcLogOf(inputs, resolved, new Date()),
+      );
+    }
 
     return {entry, clock};
   });

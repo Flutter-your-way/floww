@@ -10,17 +10,16 @@ import 'package:floww/config/widgets/placeholders/app_error_card.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
 import 'package:floww/config/widgets/sheets/app_confirm_sheet.dart';
-import 'package:floww/core/habits/models/habit_period.dart';
-import 'package:floww/core/habits/models/habits_view_data.dart';
 import 'package:floww/core/habits/view_models/habit_details_view_model.dart';
 import 'package:floww/core/habits/views/edit_habit_sheet.dart';
-import 'package:floww/core/habits/views/habit_option_sheet.dart';
 import 'package:floww/core/habits/views/log_habit_sheet.dart';
 import 'package:floww/core/habits/widgets/habit_detail_header_card.dart';
-import 'package:floww/core/habits/widgets/habit_heatmap_card.dart';
-import 'package:floww/core/habits/widgets/habit_progress_calendar_card.dart';
+import 'package:floww/core/habits/widgets/habit_dot_calendar_card.dart';
+import 'package:floww/core/habits/widgets/habit_nudge_card.dart';
 import 'package:floww/core/habits/widgets/habit_quit_card.dart';
+import 'package:floww/core/habits/widgets/habit_recovery_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class HabitDetailsView extends StatelessWidget {
   const HabitDetailsView({super.key});
@@ -55,35 +54,13 @@ class HabitDetailsView extends StatelessWidget {
     NavigationService.instance.pop();
   }
 
-  void _openPeriods(BuildContext context, HabitDetailsViewModel viewModel) {
-    HapticManager.light();
-    HabitOptionSheet.show(
-      context: context,
-      title: viewModel.periodSheetTitle,
-      subtitle: viewModel.periodSheetSubtitle,
-      items: [
-        for (final period in viewModel.periods)
-          HabitOptionItem(
-            id: period.name,
-            label: viewModel.labelOfPeriod(period),
-          ),
-      ],
-      selectedId: viewModel.period.name,
-      onSelect: (id) => viewModel.selectPeriod(
-        HabitPeriod.values.firstWhere(
-          (period) => period.name == id,
-          orElse: () => viewModel.period,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<HabitDetailsViewModel>(
       builder: (context, viewModel, child) {
         final errorMessage = viewModel.errorMessage;
         final actionMessage = viewModel.actionMessage;
+        final nudge = viewModel.nudge;
 
         return InnerPageScaffold(
           title: viewModel.title,
@@ -109,6 +86,10 @@ class HabitDetailsView extends StatelessWidget {
                 onEdit: () => _openEdit(context, viewModel),
               ),
               SizedBox(height: AppSpacing.lg),
+              if (nudge != null) ...[
+                HabitNudgeCard(item: nudge, onDismiss: viewModel.dismissNudge),
+                SizedBox(height: AppSpacing.lg),
+              ],
               if (viewModel.isQuit)
                 HabitQuitCard(
                   title: viewModel.quitTitle,
@@ -127,22 +108,35 @@ class HabitDetailsView extends StatelessWidget {
               else
                 PillButton(
                   label: viewModel.logLabel,
-                  icon: Icons.add_rounded,
+                  icon: AppIcons.plus,
                   onPressed: () => _openLog(context, viewModel),
                 ),
+              if (viewModel.hasRecoveryHistory) ...[
+                SizedBox(height: AppSpacing.lg),
+                HabitRecoveryCard(
+                  title: viewModel.recoveryTitle,
+                  stats: viewModel.recoveryStats,
+                  runsLabel: viewModel.recoveryRunsLabel,
+                  runs: viewModel.recoveryRuns,
+                  message: viewModel.recoveryMessage,
+                ),
+              ],
               SizedBox(height: AppSpacing.lg),
-              HabitProgressCalendarCard(
+              HabitDotCalendarCard(
                 title: viewModel.progressTitle,
-                periodLabel: viewModel.periodLabel,
-                weekdayLabels: viewModel.weekdayLabels,
-                days: viewModel.days,
+                periods: viewModel.periods,
+                period: viewModel.period,
+                periodLabelOf: viewModel.periodLabelOf,
+                onSelectPeriod: viewModel.selectPeriod,
+                rangeTitle: viewModel.rangeTitle,
+                rangeCaption: viewModel.rangeCaption,
+                movedBack: viewModel.movedBack,
+                canGoPrevious: viewModel.canGoPrevious,
+                canGoNext: viewModel.canGoNext,
+                onPrevious: viewModel.goPrevious,
+                onNext: viewModel.goNext,
+                data: viewModel.calendar,
                 legend: viewModel.legend,
-                onSelectPeriod: () => _openPeriods(context, viewModel),
-              ),
-              SizedBox(height: AppSpacing.lg),
-              HabitHeatmapCard(
-                title: viewModel.heatmapTitle,
-                data: viewModel.heatmap,
               ),
               SizedBox(height: AppSpacing.lg),
               TipCard.wave(
@@ -152,7 +146,7 @@ class HabitDetailsView extends StatelessWidget {
               SizedBox(height: AppSpacing.lg),
               DestructivePillButton(
                 label: viewModel.deleteLabel,
-                icon: Icons.delete_outline_rounded,
+                icon: AppIcons.trash,
                 onPressed: () => _confirmDelete(context, viewModel),
               ),
             ],

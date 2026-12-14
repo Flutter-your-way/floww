@@ -3,6 +3,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
 import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CustomIconOutlinedButton extends StatefulWidget {
   const CustomIconOutlinedButton({
@@ -88,7 +89,11 @@ class _CustomIconOutlinedButtonState extends State<CustomIconOutlinedButton> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(widget.icon, color: contentColor, size: 20),
+                        AppGlyph(
+                          widget.icon,
+                          color: contentColor,
+                          size: AppIconSizes.md,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           widget.text,

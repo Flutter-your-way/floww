@@ -61,6 +61,7 @@ class CalSetRatingCard extends StatelessWidget {
                     variant: form == option
                         ? PillButtonVariant.primary
                         : PillButtonVariant.neutral,
+                    large: false,
                     label: option.label,
                     onPressed: () => onForm(option),
                   ),

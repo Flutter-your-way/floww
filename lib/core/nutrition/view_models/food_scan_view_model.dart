@@ -38,6 +38,10 @@ class FoodScanViewModel extends ChangeNotifier with WidgetsBindingObserver {
 
   String? get errorMessage => _errorMessage;
 
+  bool _isQuotaReached = false;
+
+  bool get isQuotaReached => _isQuotaReached;
+
   Uint8List? get scannedPhoto => _scannedPhoto;
 
   CameraController? get cameraController => _cameraService.controller;
@@ -121,6 +125,7 @@ class FoodScanViewModel extends ChangeNotifier with WidgetsBindingObserver {
       _errorMessage = e.message;
     } on FoodScanException catch (e) {
       _errorMessage = e.message;
+      _isQuotaReached = e.code == FoodScanErrorCode.quotaExceeded;
     }
 
     await _cameraService.resumePreview();

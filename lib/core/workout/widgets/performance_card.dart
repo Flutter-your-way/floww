@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/animations/app_collapsible_section.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -11,6 +13,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_tone_color.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class PerformanceCard extends StatelessWidget {
   const PerformanceCard({
@@ -47,7 +51,7 @@ class PerformanceCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: AppSpacing.xl),
-          _PersonalRecordsPanel(records: performance.records),
+          _PersonalRecordsPanel(performance: performance),
           SizedBox(height: AppSpacing.xl),
           PillButton(
             variant: PillButtonVariant.bright,
@@ -76,9 +80,9 @@ class _ViewDetailsLabel extends StatelessWidget {
           style: AppTypography.captionSemiBold.copyWith(color: colors.bgWarm),
         ),
         SizedBox(width: AppSpacing.xs),
-        Icon(
-          Icons.arrow_circle_right,
-          size: AppSizes.s16,
+        AppGlyph(
+          AppIcons.arrowRight,
+          size: AppIconSizes.sm,
           color: colors.onSurfaceBright,
         ),
       ],
@@ -120,14 +124,29 @@ class _PerformanceStatTile extends StatelessWidget {
   }
 }
 
-class _PersonalRecordsPanel extends StatelessWidget {
-  const _PersonalRecordsPanel({required this.records});
+class _PersonalRecordsPanel extends StatefulWidget {
+  const _PersonalRecordsPanel({required this.performance});
 
-  final List<PersonalRecordItem> records;
+  final PerformanceItem performance;
+
+  @override
+  State<_PersonalRecordsPanel> createState() => _PersonalRecordsPanelState();
+}
+
+class _PersonalRecordsPanelState extends State<_PersonalRecordsPanel> {
+  bool _expanded = false;
+
+  void _toggle() => setState(() => _expanded = !_expanded);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final performance = widget.performance;
+    final records = performance.records;
+    final preview = records.length < performance.previewCount
+        ? records.length
+        : performance.previewCount;
+    final hasMore = records.length > preview;
     final shape = AppShapes.border(
       borderRadius: BorderRadius.circular(AppRadius.lg),
     );
@@ -143,35 +162,121 @@ class _PersonalRecordsPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              color: colors.tint,
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.emoji_events_outlined,
-                    size: AppSizes.s14,
-                    color: colors.primary,
-                  ),
-                  SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'PERSONAL RECORDS',
-                    style: AppTypography.captionSemiBold.copyWith(
-                      color: colors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const _PersonalRecordsHeader(),
             if (records.isEmpty)
               const _PersonalRecordsEmpty()
             else
-              for (var i = 0; i < records.length; i++)
+              for (var i = 0; i < preview; i++)
                 _PersonalRecordRow(record: records[i], showDivider: i > 0),
+            if (hasMore) ...[
+              AppCollapsibleSection(
+                visible: _expanded,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = preview; i < records.length; i++)
+                      _PersonalRecordRow(record: records[i], showDivider: true),
+                  ],
+                ),
+              ),
+              _PersonalRecordsToggle(
+                label: _expanded
+                    ? performance.showLessLabel
+                    : performance.showAllLabel,
+                expanded: _expanded,
+                onTap: _toggle,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PersonalRecordsHeader extends StatelessWidget {
+  const _PersonalRecordsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      color: colors.tint,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AppGlyph(
+            AppIcons.trophy,
+            size: AppIconSizes.sm,
+            color: colors.primary,
+          ),
+          SizedBox(width: AppSpacing.sm),
+          Text(
+            'PERSONAL RECORDS',
+            style: AppTypography.captionSemiBold.copyWith(
+              color: colors.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PersonalRecordsToggle extends StatelessWidget {
+  const _PersonalRecordsToggle({
+    required this.label,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: colors.backgroundSurface,
+          border: Border(
+            top: BorderSide(color: colors.borderSubtle, width: AppSizes.s1),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: AppTypography.bodySmallSemiBold.copyWith(
+                color: colors.primary,
+              ),
+            ),
+            SizedBox(width: AppSpacing.xs),
+            AnimatedRotation(
+              turns: expanded ? AppMotion.halfTurn : 0,
+              duration: AppMotion.expand,
+              child: AppGlyph(
+                AppIcons.chevronDown,
+                size: AppIconSizes.xs,
+                color: colors.primary,
+              ),
+            ),
           ],
         ),
       ),

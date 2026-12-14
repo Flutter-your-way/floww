@@ -189,10 +189,21 @@ class WaveChatSheet extends StatelessWidget {
         NavigationService.instance.push(AppRouter.todaysWorkout);
       case WavePlanAction.resumeWorkout:
         _openActiveWorkout();
+      case WavePlanAction.viewWorkoutSummary:
+        _close();
+        NavigationService.instance.push(
+          AppRouter.workoutDetails,
+          arguments: item.sessionId,
+        );
       case WavePlanAction.logMeal:
         viewModel.sendQuickAction(WaveQuickAction.logMeal);
+      case WavePlanAction.viewMeals:
+        _close();
+        NavigationService.instance.push(AppRouter.foodLogHistory);
       case WavePlanAction.logWater:
         viewModel.logWater();
+      case WavePlanAction.viewWater:
+        _navigateTo(WaveDestination.nutrition);
     }
   }
 
@@ -698,14 +709,12 @@ class _WaveTranscriptList extends StatelessWidget {
           return index < 0 ? null : index + offset;
         },
         itemBuilder: (context, index) {
-          final spacing = EdgeInsets.only(
-            top: index == itemCount - 1 ? 0 : AppSpacing.xl3,
-          );
-
           if (viewModel.isBusy && index == 0) {
             return Padding(
               key: const ValueKey(_thinkingKey),
-              padding: spacing,
+              padding: EdgeInsets.only(
+                top: index == itemCount - 1 ? 0 : AppSpacing.xl3,
+              ),
               child: WaveMessageEntrance(
                 animate: true,
                 alignment: Alignment.bottomLeft,
@@ -714,10 +723,21 @@ class _WaveTranscriptList extends StatelessWidget {
             );
           }
 
-          final message = messages[index - offset];
+          final position = index - offset;
+          final message = messages[position];
+          final older = position + 1 < messages.length
+              ? messages[position + 1]
+              : null;
+          final newer = position > 0 ? messages[position - 1] : null;
           return Padding(
             key: ValueKey(message.id),
-            padding: spacing,
+            padding: EdgeInsets.only(
+              top: older == null
+                  ? 0
+                  : viewModel.isSameTurn(older, message)
+                  ? AppSpacing.md
+                  : AppSpacing.xl3,
+            ),
             child: WaveMessageEntrance(
               animate: viewModel.shouldEnter(message.id),
               onStarted: () => viewModel.markEntered(message.id),
@@ -732,6 +752,8 @@ class _WaveTranscriptList extends StatelessWidget {
                 onOpenWorkout: onOpenWorkout,
                 onOpenMemory: onOpenMemory,
                 onUpgrade: onUpgrade,
+                isGroupedWithNext:
+                    newer != null && viewModel.isSameTurn(message, newer),
               ),
             ),
           );

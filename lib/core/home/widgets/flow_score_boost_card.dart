@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class FlowScoreBoostCard extends StatelessWidget {
   const FlowScoreBoostCard({super.key, required this.boosts, this.onBoostTap});
@@ -22,10 +24,11 @@ class FlowScoreBoostCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.bolt,
+              AppGlyph(
+                AppIcons.bolt,
                 color: context.colors.primary,
-                size: AppSizes.s20,
+                monochrome: true,
+                size: AppIconSizes.md,
               ),
               SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -66,12 +69,12 @@ class _BoostRow extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Icon(
-            boost.completed ? Icons.check_circle : Icons.circle_outlined,
+          AppGlyph(
+            boost.completed ? AppIcons.habits : AppIcons.unchecked,
             color: boost.completed
                 ? context.colors.primary
                 : context.colors.borderMedium,
-            size: AppSizes.s24,
+            size: AppIconSizes.lg,
           ),
           SizedBox(width: AppSpacing.lg),
           Expanded(

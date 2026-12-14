@@ -17,6 +17,8 @@ import 'package:floww/core/workout/services/workout_session_service.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 import 'support/test_app.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'support/find_glyph.dart';
 
 class _StubSessionService implements WorkoutSessionService {
   _StubSessionService(this.sessions);
@@ -141,7 +143,7 @@ void main() {
     await _ready(tester);
     await _shot(tester, 'recovery_back');
 
-    await tester.tap(find.byIcon(Icons.format_list_bulleted_rounded));
+    await tester.tap(findGlyph(AppIcons.menu));
     await _ready(tester);
     expect(find.byType(MuscleRecoveryListSheet), findsOneWidget);
     await _shot(tester, 'recovery_sheet');

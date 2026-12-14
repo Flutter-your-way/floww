@@ -246,6 +246,11 @@ export const bestsOf = (
 const weightLabel = (value: number): string =>
   value % 1 === 0 ? value.toFixed(0) : value.toFixed(1);
 
+const NON_RECORD_SECTIONS = new Set(["warm-up", "cool-down"]);
+
+const countsTowardRecords = (entry: WorkoutEntry): boolean =>
+  !NON_RECORD_SECTIONS.has(entry.section);
+
 export const personalRecordsOf = (
   entries: WorkoutEntry[],
   previousBests: Map<string, ExerciseBest>,
@@ -254,8 +259,9 @@ export const personalRecordsOf = (
   for (const entry of entries) {
     const working = workingSets(entry);
     if (working.length === 0) continue;
-    const best = previousBests.get(entry.exerciseId) ??
-      {weightKg: 0, reps: 0, seconds: 0};
+    if (!countsTowardRecords(entry)) continue;
+    const best = previousBests.get(entry.exerciseId);
+    if (!best) continue;
     const weights = working
       .map((set) => set.weightKg)
       .filter((weight): weight is number => weight !== null);

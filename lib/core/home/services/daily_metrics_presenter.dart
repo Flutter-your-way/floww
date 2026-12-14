@@ -10,6 +10,7 @@ class DailyMetricsPresenter {
 
   static const String _empty = '--';
   static const String _noData = 'No data yet';
+  static const int _maxPercent = 999;
 
   static Set<HealthMetricKind> availableOf(HealthVitals vitals) => {
     for (final kind in HealthMetricKindX.daily)
@@ -27,7 +28,7 @@ class DailyMetricsPresenter {
       infoTitle: 'Daily Metrics',
       infoMessage:
           'These readings come from $source. Each shows your latest value, '
-          'and the arrow compares it with the reading before. Green means the '
+          'and the badge shows the change from the reading before. Green means the '
           'change is good for your recovery, red means keep an eye on it. '
           'Tap a metric to see its history, or tap the sliders to choose '
           'which metrics appear here.',
@@ -115,7 +116,17 @@ class DailyMetricsPresenter {
       hasReading: true,
       detail: detailOf(kind, reading),
       updatedLabel: updatedLabelOf(reading.at),
+      changeLabel: changeLabelOf(reading),
     );
+  }
+
+  static String? changeLabelOf(HealthMetricReading reading) {
+    final previous = reading.previous;
+    if (previous == null || previous == 0) return null;
+    if (reading.trend == HealthTrend.flat) return null;
+    final percent = ((reading.value - previous) / previous.abs() * 100).abs();
+    if (percent >= _maxPercent) return '>$_maxPercent%';
+    return '${percent < 1 ? '<1' : percent.round()}%';
   }
 
   static String? detailOf(HealthMetricKind kind, HealthMetricReading reading) {

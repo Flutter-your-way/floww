@@ -5,6 +5,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class NutritionLinkCard extends StatelessWidget {
   const NutritionLinkCard({
@@ -41,10 +43,10 @@ class NutritionLinkCard extends StatelessWidget {
                   ),
                   Row(
                     children: [
-                      Icon(
+                      AppGlyph(
                         icon,
                         color: context.colors.textSecondary,
-                        size: AppSizes.s12,
+                        size: AppIconSizes.xs,
                       ),
                       SizedBox(width: AppSpacing.xs),
                       Expanded(
@@ -63,10 +65,10 @@ class NutritionLinkCard extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.xl),
-            Icon(
-              Icons.chevron_right_rounded,
+            AppGlyph(
+              AppIcons.chevronRight,
               color: context.colors.textSecondary,
-              size: AppSizes.s16,
+              size: AppIconSizes.sm,
             ),
           ],
         ),

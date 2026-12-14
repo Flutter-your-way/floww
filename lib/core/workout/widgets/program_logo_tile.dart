@@ -4,6 +4,7 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/images/app_photo_tile.dart';
 import 'package:floww/core/workout/widgets/wave_logo_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProgramLogoTile extends StatelessWidget {
   const ProgramLogoTile({
@@ -25,7 +26,7 @@ class ProgramLogoTile extends StatelessWidget {
     if (isWave) return WaveLogoTile(size: size ?? AppSizes.s48);
     return AppPhotoTile(
       url: imageUrl,
-      fallbackIcon: Icons.fitness_center,
+      fallbackIcon: AppIcons.workouts,
       size: size,
       borderColor: isHighlighted
           ? context.colors.borderAccent

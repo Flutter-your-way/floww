@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -7,6 +8,7 @@ import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/core/nutrition/models/diet_plan.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
+import 'package:floww/core/wave/data/wave_intro_lines.dart';
 import 'package:floww/core/wave/models/wave_action.dart';
 import 'package:floww/core/wave/models/wave_action_outcome.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
@@ -47,6 +49,7 @@ class WaveChatViewModel extends ChangeNotifier {
        _approvalService = approvalService ?? WavePlanApprovalService(),
        _restoresOffset = initialDay == null,
        _welcomeTimestamp = DateTime.now(),
+       _introSeed = math.Random().nextInt(_introSeedRange),
        _selectedDay = initialDay == null
            ? _lastDay ?? AppDateUtils.dateOnly(DateTime.now())
            : AppDateUtils.dateOnly(initialDay) {
@@ -54,6 +57,8 @@ class WaveChatViewModel extends ChangeNotifier {
     _context = _contextService.cached ?? WaveContext.empty;
     _days.addAll(_transcriptService.cachedDays ?? const []);
     _seedDay();
+    _introPlaying = _shouldPlayIntro();
+    _introVisible = _introPlaying;
     _watchContext();
     _watchTranscript();
     _watchDays();
@@ -85,6 +90,12 @@ class WaveChatViewModel extends ChangeNotifier {
     initialScrollOffset: _restoresOffset ? _lastOffset : 0,
   );
   final DateTime _welcomeTimestamp;
+  final int _introSeed;
+  static const int _introSeedRange = 1 << 16;
+  static DateTime? _introDay;
+  bool _introPlaying = false;
+  bool _introVisible = false;
+  Timer? _introTimer;
 
   final List<WaveTranscriptEntry> _entries = [];
   final Map<String, WaveMealSlot> _mealSlots = {};
@@ -146,6 +157,36 @@ class WaveChatViewModel extends ChangeNotifier {
   static const String upgradeLabel = 'Go Premium';
 
   List<String> get thinkingSteps => WaveThinking.stepsFor(_thinkingQuestion);
+
+  bool get isIntroPlaying => _introPlaying;
+
+  bool get isIntroVisible => _introVisible;
+
+  String get introLine => WaveIntroLines.pick(
+    name: _context.hasName ? _context.userName : null,
+    random: math.Random(_introSeed),
+  );
+
+  bool _shouldPlayIntro() {
+    final introDay = _introDay;
+    return isViewingToday &&
+        (introDay == null || !AppDateUtils.isSameDay(introDay, DateTime.now()));
+  }
+
+  void completeIntro() {
+    if (!_introPlaying) return;
+    _introPlaying = false;
+    _introDay = DateTime.now();
+    notifyListeners();
+    _introTimer?.cancel();
+    _introTimer = Timer(AppMotion.waveIntroHold, _hideIntro);
+  }
+
+  void _hideIntro() {
+    if (!_introVisible) return;
+    _introVisible = false;
+    notifyListeners();
+  }
 
   bool shouldEnter(String messageId) => _entering.contains(messageId);
 
@@ -246,12 +287,20 @@ class WaveChatViewModel extends ChangeNotifier {
         id: welcomeId,
         timestamp: _welcomeTimestamp,
         brief: _service.briefOf(_context),
+        intro: introLine,
       ),
     for (final entry in _entries) ?_messageOf(entry),
   ]);
 
   String timeLabel(WaveMessage message) =>
       AppDateUtils.time(message.timestamp, padHour: true);
+
+  bool isSameTurn(WaveMessage earlier, WaveMessage later) =>
+      earlier is! WaveUserMessage &&
+      later is! WaveUserMessage &&
+      earlier is! WaveDailyBriefMessage &&
+      later is! WaveDailyBriefMessage &&
+      timeLabel(earlier) == timeLabel(later);
 
   bool isResolved(String messageId) => _entryOf(messageId)?.isResolved ?? false;
 
@@ -926,7 +975,7 @@ class WaveChatViewModel extends ChangeNotifier {
     WaveMessageKind.checkIn => WaveCheckInMessage(
       id: entry.id,
       timestamp: entry.createdAt,
-      title: 'How are you feeling? 💪',
+      title: 'How are you feeling?',
       subtitle: 'This helps WAVE plan your recovery',
     ),
     WaveMessageKind.scoreReport => WaveScoreReportMessage(
@@ -937,7 +986,7 @@ class WaveChatViewModel extends ChangeNotifier {
     WaveMessageKind.mealLog => WaveMealLogMessage(
       id: entry.id,
       timestamp: entry.createdAt,
-      title: 'Log a Meal 🍽️',
+      title: 'Log a Meal',
       subtitle: 'Tap to add items · WAVE will calculate macros',
       foods: _service.quickFoodsOf(_context),
     ),
@@ -1050,6 +1099,7 @@ class WaveChatViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _introTimer?.cancel();
     _lastDay = isViewingToday ? null : _selectedDay;
     if (scrollController.hasClients) _lastOffset = scrollController.offset;
     _contextSubscription?.cancel();

@@ -8,6 +8,7 @@ import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/settings/models/settings_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class SettingsService {
   SettingsService();
@@ -18,6 +19,7 @@ class SettingsService {
   static const String waveMemoryFlag = 'memory';
   static const String dietPlanStartedAtField = 'dietPlanStartedAt';
   static const String flowModeOverrideField = 'flowModeOverride';
+  static const String stillTrainField = 'stillTrainOn';
   static const String _overrideDateField = 'date';
   static const String _overrideModeField = 'mode';
 
@@ -98,6 +100,23 @@ class SettingsService {
         ],
       ),
       NotificationSection(
+        title: 'Habits',
+        items: [
+          NotificationToggleItem(
+            id: 'habit_streak_protection',
+            title: 'Streak Protection',
+            subtitle: 'One evening heads up when a streak is at risk',
+            isEnabled: true,
+          ),
+          NotificationToggleItem(
+            id: 'habit_comeback',
+            title: 'Missed Habit Nudges',
+            subtitle: 'A gentle restart after a missed day',
+            isEnabled: true,
+          ),
+        ],
+      ),
+      NotificationSection(
         title: 'Lifestyle',
         items: [
           NotificationToggleItem(
@@ -137,19 +156,19 @@ class SettingsService {
   static const _privacyLinks = [
     PrivacyLinkItem(
       id: 'privacy_policy',
-      icon: Icons.shield_outlined,
+      icon: AppIcons.shield,
       title: 'Privacy Policy',
       subtitle: 'How we use and protect your data',
     ),
     PrivacyLinkItem(
       id: 'terms_of_use',
-      icon: Icons.description_outlined,
+      icon: AppIcons.journal,
       title: 'Terms of Use',
       subtitle: 'The terms for using Floww',
     ),
     PrivacyLinkItem(
       id: 'data_sharing',
-      icon: Icons.language_rounded,
+      icon: AppIcons.language,
       title: 'Data Sharing',
       subtitle: 'Manage what data we can analyze',
     ),
@@ -275,6 +294,21 @@ class SettingsService {
               _overrideDateField: AppDateUtils.dateKey(date),
               _overrideModeField: mode.name,
             },
+    }, SetOptions(merge: true));
+  }
+
+  Future<bool> loadStillTrain(DateTime date) async {
+    final document = _preferences();
+    if (document == null) return false;
+    final snapshot = await document.get();
+    return snapshot.data()?[stillTrainField] == AppDateUtils.dateKey(date);
+  }
+
+  Future<void> setStillTrain(DateTime date) async {
+    final document = _preferences();
+    if (document == null) throw StateError('Please sign in again.');
+    await document.set({
+      stillTrainField: AppDateUtils.dateKey(date),
     }, SetOptions(merge: true));
   }
 

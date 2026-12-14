@@ -3,6 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_sizes.dart';
 
 class CustomSelectCardButton extends StatelessWidget {
   final String title;
@@ -111,7 +113,7 @@ class CustomSelectCardButton extends StatelessWidget {
               height: 20,
               colorFilter: ColorFilter.mode(activeIconColor, BlendMode.srcIn),
             )
-          : Icon(iconData, size: 20, color: activeIconColor),
+          : AppGlyph(iconData, size: AppIconSizes.md, color: activeIconColor),
     );
   }
 }

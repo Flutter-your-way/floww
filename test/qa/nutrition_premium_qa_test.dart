@@ -32,6 +32,8 @@ ProfileAccount _person({
   double heightCm = 175,
   int age = 30,
   int? days,
+  int? minutes,
+  String? level,
 }) => ProfileAccount(
   name: 'QA',
   weightKg: weightKg,
@@ -41,6 +43,8 @@ ProfileAccount _person({
   activityLevel: activity,
   goal: goal,
   trainingDaysPerWeek: days,
+  sessionMinutes: minutes,
+  provisionalLevel: level,
 );
 
 void main() {
@@ -91,7 +95,7 @@ void main() {
       expect(kcal('Gain Muscle'), greaterThan(kcal('Maintain')));
     });
 
-    test('more training days raise calories, capped at +15%', () {
+    test('planned training adds 0.05 kcal per kg per minute (ONB-6.2)', () {
       int kcal(int days) => calculator
           .build(
             _person(
@@ -99,11 +103,66 @@ void main() {
               goal: 'Maintain',
               activity: 'Sedentary',
               days: days,
+              minutes: 60,
             ),
           )
           .calories;
       expect(kcal(5), greaterThan(kcal(3)));
-      expect(kcal(14), kcal(9));
+      expect(kcal(4) - kcal(0), closeTo(0.05 * 75 * 240 / 7, 1));
+    });
+
+    test('activity factors are 1.2 / 1.3 / 1.4 / 1.5 (ONB-6.2)', () {
+      int kcal(String activity) => calculator
+          .build(_person(sex: 'Male', goal: 'Maintain', activity: activity))
+          .calories;
+      const bmr = 10 * 75 + 6.25 * 175 - 5 * 30 + 5;
+      expect(kcal('Lightly Active'), (bmr * 1.3).round());
+      expect(kcal('Active'), (bmr * 1.4).round());
+      expect(kcal('Very Active'), (bmr * 1.5).round());
+    });
+
+    test('goal adjustments: −20%, −10%, +10% and +5% at IA (ONB-6.3, O25)', () {
+      int kcal(String goal, {String? level}) => calculator
+          .build(
+            _person(
+              sex: 'Male',
+              goal: goal,
+              activity: 'Very Active',
+              level: level,
+            ),
+          )
+          .calories;
+      final maintenance = kcal('Maintain');
+      expect(kcal('Lose Fat'), closeTo(maintenance * 0.8, 1));
+      expect(kcal('Recomposition'), closeTo(maintenance * 0.9, 1));
+      expect(kcal('Gain Muscle'), closeTo(maintenance * 1.1, 1));
+      expect(kcal('Gain Muscle', level: 'IA'), closeTo(maintenance * 1.05, 1));
+    });
+
+    test('protein 1.6 g/kg, 2.0 in a deficit (ONB-6.5)', () {
+      int protein(String goal) => calculator
+          .build(_person(sex: 'Male', goal: goal, activity: 'Sedentary'))
+          .proteinG;
+      expect(protein('Maintain'), (75 * 1.6).round());
+      expect(protein('Gain Muscle'), (75 * 1.6).round());
+      expect(protein('Lose Fat'), (75 * 2.0).round());
+    });
+
+    test('skipping meals keeps calories at maintenance for 2 weeks', () {
+      final account = ProfileAccount(
+        weightKg: 75,
+        heightCm: 175,
+        dateOfBirth: DateTime(DateTime.now().year - 30, 1, 1),
+        biologicalSex: 'Male',
+        activityLevel: 'Sedentary',
+        goal: 'Lose Fat',
+        eatingNow: 'I often skip meals or eat very little',
+        onboardedAt: DateTime.now().subtract(const Duration(days: 3)),
+      );
+      final maintain = calculator
+          .build(_person(sex: 'Male', goal: 'Maintain', activity: 'Sedentary'))
+          .calories;
+      expect(calculator.build(account).calories, maintain);
     });
 
     test('missing body data falls back to defaults without crashing', () {

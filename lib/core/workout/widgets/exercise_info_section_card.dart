@@ -10,6 +10,8 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/models/exercise_info.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ExerciseInfoSectionCard extends StatelessWidget {
   const ExerciseInfoSectionCard({
@@ -45,9 +47,9 @@ class ExerciseInfoSectionCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
+                  AppGlyph(
                     section.icon,
-                    size: AppSizes.s20,
+                    size: AppIconSizes.md,
                     color: isExpanded ? colors.primary : colors.textSecondary,
                   ),
                   SizedBox(width: AppSpacing.md),
@@ -66,9 +68,9 @@ class ExerciseInfoSectionCard extends StatelessWidget {
                     turns: isExpanded ? AppMotion.halfTurn : 0,
                     duration: AppMotion.expandSoft,
                     curve: AppMotion.expandCurve,
-                    child: Icon(
-                      Icons.arrow_downward,
-                      size: AppSizes.s20,
+                    child: AppGlyph(
+                      AppIcons.arrowDown,
+                      size: AppIconSizes.md,
                       color: colors.textSecondary,
                     ),
                   ),
@@ -146,9 +148,9 @@ class _SectionRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          isNegative ? Icons.close : Icons.check,
-          size: AppSizes.s20,
+        AppGlyph(
+          isNegative ? AppIcons.close : AppIcons.check,
+          size: AppIconSizes.md,
           color: markColor,
         ),
         SizedBox(width: AppSpacing.lg),

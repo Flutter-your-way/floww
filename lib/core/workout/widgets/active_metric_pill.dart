@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ActiveMetricPill extends StatelessWidget {
   const ActiveMetricPill({
@@ -37,7 +38,7 @@ class ActiveMetricPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: AppSizes.s16, color: colors.textSecondary),
+            AppGlyph(icon, size: AppIconSizes.sm, color: colors.textSecondary),
             SizedBox(width: AppSpacing.sm),
           ],
           Flexible(

@@ -89,6 +89,8 @@ class HabitService {
     }
   }
 
+  Future<DateTime?> fetchFirstLogDate() => _logService.fetchFirstDay();
+
   Stream<HabitRecords> watchRecords({int days = historyDays}) {
     final uid = userId;
     if (uid == null) return Stream.value(HabitRecords.empty);
@@ -133,6 +135,8 @@ class HabitService {
         description: draft.description,
         about: about,
         quitDays: draft.quitDays,
+        startDate: draft.startDate,
+        endDate: draft.endDate,
       );
       await document.set(habit.toJson());
       return document.id;
@@ -181,6 +185,8 @@ class HabitService {
       'reminderTime': draft.reminder.toJson(),
       'description': draft.description,
       'quitDays': draft.quitDays,
+      'startDate': HabitDefinition.isoOf(draft.startDate),
+      'endDate': HabitDefinition.isoOf(draft.endDate),
     }),
   );
 

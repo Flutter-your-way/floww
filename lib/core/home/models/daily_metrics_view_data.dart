@@ -14,6 +14,7 @@ class DailyMetricTile {
     this.hasReading = false,
     this.detail,
     this.updatedLabel,
+    this.changeLabel,
   });
 
   final HealthMetricKind kind;
@@ -22,6 +23,7 @@ class DailyMetricTile {
   final String unit;
   final String? detail;
   final String? updatedLabel;
+  final String? changeLabel;
   final HealthTrend trend;
   final DailyMetricTone tone;
   final bool hasReading;

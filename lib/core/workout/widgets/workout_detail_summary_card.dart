@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/core/workout/widgets/workout_stat_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutDetailSummaryCard extends StatelessWidget {
   const WorkoutDetailSummaryCard({super.key, required this.detail});
@@ -73,7 +74,7 @@ class _IdentityRow extends StatelessWidget {
       children: [
         AppPhotoTile(
           url: detail.imageUrl,
-          fallbackIcon: Icons.fitness_center,
+          fallbackIcon: AppIcons.workouts,
           size: AppSizes.s56,
         ),
         SizedBox(width: AppSpacing.lg),
@@ -105,7 +106,7 @@ class _IdentityRow extends StatelessWidget {
         SizedBox(width: AppSpacing.lg),
         WorkoutChip(
           label: detail.statusLabel,
-          icon: detail.isCompleted ? Icons.check : null,
+          icon: detail.isCompleted ? AppIcons.check : null,
         ),
       ],
     );

@@ -11,6 +11,7 @@ import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/core/progress/view_models/strength_level_view_model.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class LogBenchmarkSheet extends StatefulWidget {
   const LogBenchmarkSheet({
@@ -86,7 +87,7 @@ class _LogBenchmarkSheetState extends State<LogBenchmarkSheet> {
             CompactTextField(
               hintText: viewModel.exerciseHint,
               initialText: _exercise,
-              icon: Icons.fitness_center_rounded,
+              icon: AppIcons.workouts,
               textCapitalization: TextCapitalization.words,
               onChanged: (value) => setState(() => _exercise = value),
             ),
@@ -134,7 +135,7 @@ class _LogBenchmarkSheetState extends State<LogBenchmarkSheet> {
             child: PillButton(
               height: AppSizes.s52,
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl4),
-              icon: Icons.check_rounded,
+              icon: AppIcons.check,
               label: viewModel.saveBenchmarkLabel,
               labelStyle: AppTypography.heading4SemiBold,
               onPressed: canSave ? _save : null,

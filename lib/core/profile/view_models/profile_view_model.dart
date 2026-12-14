@@ -14,6 +14,7 @@ import 'package:floww/core/profile/models/profile_photo_args.dart';
 import 'package:floww/core/profile/models/profile_view_data.dart';
 import 'package:floww/core/profile/services/profile_service.dart';
 import 'package:floww/navigation/app_router.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel(this._service, this._authService, [this._access]) {
@@ -75,19 +76,19 @@ class ProfileViewModel extends ChangeNotifier {
     actionLabel: 'Edit',
     items: [
       ProfileMetricItem(
-        icon: Icons.straighten_rounded,
+        icon: AppIcons.bodyComposition,
         label: 'Height',
         value: _heightValue,
         unit: _account.heightCm == null ? null : _heightUnitLabel,
       ),
       ProfileMetricItem(
-        icon: Icons.monitor_weight_outlined,
+        icon: AppIcons.bodyComposition,
         label: 'Weight',
         value: _weightValue,
         unit: _account.weightKg == null ? null : _weightUnitLabel,
       ),
       ProfileMetricItem(
-        icon: Icons.person_outline_rounded,
+        icon: AppIcons.profile,
         label: 'Diet',
         value: _account.diet ?? _emptyValue,
       ),
@@ -99,7 +100,7 @@ class ProfileViewModel extends ChangeNotifier {
     actionLabel: 'Edit',
     items: [
       ProfileMetricItem(
-        icon: Icons.directions_walk_rounded,
+        icon: AppIcons.walk,
         label: 'Steps',
         value: _account.stepsTarget == null
             ? _emptyValue
@@ -107,13 +108,13 @@ class ProfileViewModel extends ChangeNotifier {
         unit: _account.stepsTarget == null ? null : 'steps',
       ),
       ProfileMetricItem(
-        icon: Icons.bedtime_outlined,
+        icon: AppIcons.sleep,
         label: 'Sleep',
         value: _decimal(_account.sleepTargetHours),
         unit: _account.sleepTargetHours == null ? null : 'hours',
       ),
       ProfileMetricItem(
-        icon: Icons.water_drop_outlined,
+        icon: AppIcons.water,
         label: 'Water',
         value: _decimal(_account.waterTargetLiters),
         unit: _account.waterTargetLiters == null ? null : 'liters',
@@ -168,44 +169,44 @@ class ProfileViewModel extends ChangeNotifier {
 
   List<ProfileSettingItem> get settings => [
     const ProfileSettingItem(
-      icon: Icons.link,
+      icon: AppIcons.wearable,
       title: 'Connected Apps & Devices',
       subtitle: 'Sync recovery & activity automatically.',
       route: AppRouter.connectedApps,
     ),
     const ProfileSettingItem(
-      icon: Icons.notifications_none_rounded,
+      icon: AppIcons.bell,
       title: 'Notifications',
       subtitle: 'Workout, habit & sleep reminders',
       route: AppRouter.notificationSettings,
     ),
     ProfileSettingItem(
-      icon: Icons.language_rounded,
+      icon: AppIcons.bodyComposition,
       title: 'Units',
       subtitle: 'Currently: $_unitSystemLabel',
       route: AppRouter.units,
     ),
     const ProfileSettingItem(
-      icon: Icons.psychology_outlined,
+      icon: AppIcons.insight,
       title: 'WAVE Memory',
       subtitle: 'What WAVE remembers about you',
       route: AppRouter.waveMemory,
     ),
     const ProfileSettingItem(
-      icon: Icons.quiz_outlined,
+      icon: AppIcons.program,
       title: 'Onboarding Answers',
       subtitle: 'Review & edit your questionnaire',
       route: AppRouter.onboardingAnswers,
     ),
     const ProfileSettingItem(
-      icon: Icons.explore_outlined,
+      icon: AppIcons.compass,
       title: 'App Tour',
       subtitle: 'Replay the full app walkthrough',
       route: AppRouter.home,
       replaysGuide: true,
     ),
     const ProfileSettingItem(
-      icon: Icons.shield_outlined,
+      icon: AppIcons.lock,
       title: 'Privacy & Data',
       subtitle: 'Export data · Delete account',
       route: AppRouter.privacyData,

@@ -35,12 +35,26 @@ const MONTHS = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-const COMPONENTS = [
+const LEGACY_COMPONENTS = [
   ["workout", "workoutScore"],
   ["nutrition", "nutritionScore"],
   ["habits", "habitScore"],
   ["recovery", "readinessScore"],
 ] as const;
+
+const PILLARS = [
+  ["body", "body"],
+  ["fuel", "fuel"],
+  ["balance", "balance"],
+] as const;
+
+const PILLAR_VERSION = 2;
+
+const isPillarFlow = (flow: DocumentData): boolean =>
+  numberOf(flow.version, 1) >= PILLAR_VERSION;
+
+const componentsOf = (flow: DocumentData) =>
+  isPillarFlow(flow) ? PILLARS : LEGACY_COMPONENTS;
 
 export interface WaveHistoryRecords {
   flows: DocumentData[];
@@ -176,10 +190,14 @@ const scoreOf = (flow: DocumentData | undefined): number =>
 
 const scorePart = (flow: DocumentData | undefined): string | null => {
   if (!flow || scoreOf(flow) <= 0) return null;
-  const parts = COMPONENTS
-    .map(([label, field]) => `${label} ${Math.round(numberOf(flow[field]))}%`)
+  const parts = componentsOf(flow)
+    .filter(([, field]) => typeof flow[field] === "number")
+    .map(([label, field]) => `${label} ${Math.round(numberOf(flow[field]))}`)
     .join(", ");
-  return `score ${Math.round(scoreOf(flow))} (${parts})`;
+  const state = typeof flow.state === "string" ?
+    ` ${flow.state.toUpperCase()}` :
+    "";
+  return `score ${Math.round(scoreOf(flow))}${state} (${parts})`;
 };
 
 const healthParts = (health: DocumentData | undefined): string[] => {
@@ -268,9 +286,10 @@ const scoreTrend = (
 const componentTrend = (index: HistoryIndex, week: string[]) => {
   const flows = week
     .map((day) => index.flows.get(day))
-    .filter((flow): flow is DocumentData => scoreOf(flow) > 0);
+    .filter((flow): flow is DocumentData =>
+      flow !== undefined && scoreOf(flow) > 0 && isPillarFlow(flow));
   if (flows.length === 0) return null;
-  const ranked = COMPONENTS
+  const ranked = PILLARS
     .map(([label, field]) => ({
       label,
       value: Math.round(average(flows.map((flow) => numberOf(flow[field])))),
@@ -278,9 +297,9 @@ const componentTrend = (index: HistoryIndex, week: string[]) => {
     .sort((a, b) => a.value - b.value);
   const weakest = ranked[0];
   const strongest = ranked[ranked.length - 1];
-  return `Weakest score part this week: ${weakest.label} ` +
-    `(avg ${weakest.value}%); strongest: ${strongest.label} ` +
-    `(avg ${strongest.value}%)`;
+  return `Weakest pillar this week: ${weakest.label} ` +
+    `(avg ${weakest.value}); strongest: ${strongest.label} ` +
+    `(avg ${strongest.value})`;
 };
 
 const healthValues = (

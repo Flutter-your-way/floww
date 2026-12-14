@@ -17,6 +17,7 @@ import 'package:floww/core/calisthenics/widgets/cal_stage_card.dart';
 import 'package:floww/core/workout/view_models/exercise_library_view_model.dart';
 import 'package:floww/core/workout/views/exercise_detail_sheet.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CalSkillDetailView extends StatelessWidget {
   const CalSkillDetailView({super.key, required this.skillId});
@@ -50,6 +51,7 @@ class CalSkillDetailView extends StatelessWidget {
                         variant: card.isSecondary
                             ? PillButtonVariant.primary
                             : PillButtonVariant.neutral,
+                        large: true,
                         label: card.isSecondary ? 'Secondary ✓' : 'Secondary',
                         onPressed: card.isPrimary
                             ? null
@@ -123,7 +125,7 @@ class _SkillContent extends StatelessWidget {
         SizedBox(height: AppSpacing.md),
         AppBulletCard(
           title: 'About this track',
-          icon: Icons.sports_gymnastics,
+          icon: AppIcons.calisthenics,
           items: [
             'Prerequisite: ${skill.prerequisite}',
             'Main joint stress: ${skill.jointStress}',
@@ -138,7 +140,7 @@ class _SkillContent extends StatelessWidget {
           TipCard.inline(
             title: 'Build first',
             message: missing.join(' · '),
-            icon: Icons.construction_rounded,
+            icon: AppIcons.settings,
           ),
         ],
         if (lock != null) ...[
@@ -146,7 +148,7 @@ class _SkillContent extends StatelessWidget {
           TipCard.inline(
             title: 'Body check',
             message: lock,
-            icon: Icons.health_and_safety_outlined,
+            icon: AppIcons.shield,
           ),
         ],
         SizedBox(height: AppSpacing.xl3),

@@ -11,6 +11,8 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class FlowModeSheet extends StatelessWidget {
   const FlowModeSheet({super.key, required this.detail, this.onStartWorkout});
@@ -39,12 +41,12 @@ class FlowModeSheet extends StatelessWidget {
       child: AppSheetPanel(
         title: '$modeName MODE',
         closeButtonSize: AppSizes.s32,
-        closeIconSize: AppSizes.s16,
+        closeIconSize: AppIconSizes.sm,
         onClose: () => NavigationService.instance.pop(),
         leading: AppIconTile(
-          icon: Icons.bolt,
+          icon: AppIcons.bolt,
           size: AppSizes.s44,
-          iconSize: AppSizes.s24,
+          iconSize: AppIconSizes.lg,
           radius: AppRadius.md,
           backgroundColor: context.colors.tint,
           borderColor: context.colors.borderGlow,
@@ -77,7 +79,7 @@ class FlowModeSheet extends StatelessWidget {
         footer: Center(
           child: PillButton(
             label: "Start Today's Workout",
-            icon: Icons.play_arrow_rounded,
+            icon: AppIcons.play,
             padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl4),
             onPressed: onStartWorkout,
           ),
@@ -164,23 +166,10 @@ class _ModeReasonRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: AppSizes.s20,
-          height: AppSizes.s20,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: context.colors.tint,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: context.colors.borderAccent,
-              width: AppSizes.s1,
-            ),
-          ),
-          child: Icon(
-            Icons.check_rounded,
-            size: AppSizes.s12,
-            color: context.colors.primary,
-          ),
+        AppGlyph(
+          AppIcons.habits,
+          color: context.colors.primary,
+          size: AppIconSizes.md,
         ),
         SizedBox(width: AppSpacing.md),
         Expanded(child: Text(reason, style: context.textTheme.bodyLarge)),

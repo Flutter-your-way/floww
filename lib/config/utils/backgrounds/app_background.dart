@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/theme/theme_controller.dart';
+import 'package:floww/config/utils/backgrounds/app_background_ambient.dart';
+import 'package:floww/config/utils/scroll/top_clamped_scroll_physics.dart';
 import 'package:floww/config/widgets/effects/edge_fade_mask.dart';
+import 'package:floww/config/widgets/theme/forced_theme_mode.dart';
 
 enum AppBackgroundMode {
   defaultMode,
@@ -22,7 +23,7 @@ enum AppBackgroundMode {
   };
 
   static AppBackgroundMode active(BuildContext context) =>
-      of(context.watch<ThemeModeController>().mode);
+      of(ForcedThemeMode.of(context));
 }
 
 class AppBackground extends StatelessWidget {
@@ -33,6 +34,7 @@ class AppBackground extends StatelessWidget {
     this.isInner = false,
     this.safeAreaTop = true,
     this.scrollable = false,
+    this.clampTop = false,
   }) : children = null,
        padding = null;
 
@@ -43,6 +45,7 @@ class AppBackground extends StatelessWidget {
     this.mode = AppBackgroundMode.defaultMode,
     this.isInner = false,
     this.safeAreaTop = true,
+    this.clampTop = false,
   }) : child = null,
        scrollable = true;
 
@@ -53,17 +56,21 @@ class AppBackground extends StatelessWidget {
   final bool isInner;
   final bool safeAreaTop;
   final bool scrollable;
+  final bool clampTop;
 
   @override
   Widget build(BuildContext context) {
     final layer = _BackgroundLayer(decoration: _decoration, modeKey: _modeKey);
+    final ambient = AppBackgroundAmbient.of(context);
     final items = children;
 
     if (items != null) {
       return _ListBackground(
         layer: layer,
+        ambient: ambient,
         safeAreaTop: safeAreaTop,
         padding: padding,
+        clampTop: clampTop,
         children: items,
       );
     }
@@ -71,7 +78,9 @@ class AppBackground extends StatelessWidget {
     if (scrollable) {
       return _ScrollableBackground(
         layer: layer,
+        ambient: ambient,
         safeAreaTop: safeAreaTop,
+        clampTop: clampTop,
         child: child!,
       );
     }
@@ -80,12 +89,13 @@ class AppBackground extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         layer,
+        ?ambient,
         SafeArea(
           top: safeAreaTop,
           bottom: false,
           left: false,
           right: false,
-          child: child!,
+          child: AppBackgroundAmbient(layer: null, child: child!),
         ),
       ],
     );
@@ -168,14 +178,18 @@ class _BackgroundLayerState extends State<_BackgroundLayer> {
 class _ListBackground extends StatefulWidget {
   const _ListBackground({
     required this.layer,
+    required this.ambient,
     required this.safeAreaTop,
     required this.padding,
+    required this.clampTop,
     required this.children,
   });
 
   final Widget layer;
+  final Widget? ambient;
   final bool safeAreaTop;
   final EdgeInsetsGeometry? padding;
+  final bool clampTop;
   final List<Widget> children;
 
   @override
@@ -207,6 +221,7 @@ class _ListBackgroundState extends State<_ListBackground> {
           ),
           child: widget.layer,
         ),
+        ?widget.ambient,
         SafeArea(
           top: widget.safeAreaTop,
           bottom: false,
@@ -215,11 +230,17 @@ class _ListBackgroundState extends State<_ListBackground> {
           child: EdgeFadeMask(
             bottomInset: MediaQuery.viewPaddingOf(context).bottom,
             fadeBottom: true,
-            child: ListView.builder(
-              controller: _controller,
-              padding: widget.padding,
-              itemCount: widget.children.length,
-              itemBuilder: (context, index) => widget.children[index],
+            child: AppBackgroundAmbient(
+              layer: null,
+              child: ListView.builder(
+                controller: _controller,
+                physics: widget.clampTop
+                    ? const TopClampedScrollPhysics()
+                    : null,
+                padding: widget.padding,
+                itemCount: widget.children.length,
+                itemBuilder: (context, index) => widget.children[index],
+              ),
             ),
           ),
         ),
@@ -231,12 +252,16 @@ class _ListBackgroundState extends State<_ListBackground> {
 class _ScrollableBackground extends StatefulWidget {
   const _ScrollableBackground({
     required this.layer,
+    required this.ambient,
     required this.safeAreaTop,
+    required this.clampTop,
     required this.child,
   });
 
   final Widget layer;
+  final Widget? ambient;
   final bool safeAreaTop;
+  final bool clampTop;
   final Widget child;
 
   @override
@@ -268,6 +293,7 @@ class _ScrollableBackgroundState extends State<_ScrollableBackground> {
           ),
           child: widget.layer,
         ),
+        ?widget.ambient,
         SafeArea(
           top: widget.safeAreaTop,
           bottom: false,
@@ -276,9 +302,15 @@ class _ScrollableBackgroundState extends State<_ScrollableBackground> {
           child: EdgeFadeMask(
             bottomInset: MediaQuery.viewPaddingOf(context).bottom,
             fadeBottom: true,
-            child: SingleChildScrollView(
-              controller: _controller,
-              child: widget.child,
+            child: AppBackgroundAmbient(
+              layer: null,
+              child: SingleChildScrollView(
+                controller: _controller,
+                physics: widget.clampTop
+                    ? const TopClampedScrollPhysics()
+                    : null,
+                child: widget.child,
+              ),
             ),
           ),
         ),

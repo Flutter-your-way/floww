@@ -4,6 +4,9 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/widgets/pickers/floww_time_picker.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CustomDateTimeSelector extends StatelessWidget {
   final String title;
@@ -11,6 +14,9 @@ class CustomDateTimeSelector extends StatelessWidget {
   final DateTime? currentValue;
   final bool isDate;
   final bool isYearOnly;
+  final DateTime? initialDate;
+  final DateTime? minimumDate;
+  final DateTime? maximumDate;
   final ValueChanged<DateTime> onChanged;
 
   const CustomDateTimeSelector({
@@ -20,6 +26,9 @@ class CustomDateTimeSelector extends StatelessWidget {
     this.currentValue,
     this.isDate = false,
     this.isYearOnly = false,
+    this.initialDate,
+    this.minimumDate,
+    this.maximumDate,
     required this.onChanged,
   });
 
@@ -93,7 +102,11 @@ class CustomDateTimeSelector extends StatelessWidget {
                 color: themeColors.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(leadingIcon, color: themeColors.primary, size: 24),
+              child: AppGlyph(
+                leadingIcon,
+                color: themeColors.primary,
+                size: AppIconSizes.lg,
+              ),
             ),
             const SizedBox(width: 16),
 
@@ -127,12 +140,10 @@ class CustomDateTimeSelector extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Icon(
-                    isDate
-                        ? Icons.calendar_today_outlined
-                        : CupertinoIcons.clock,
+                  AppGlyph(
+                    isDate ? AppIcons.calendar : AppIcons.timer,
                     color: Colors.white.withValues(alpha: 0.5),
-                    size: 16,
+                    size: AppIconSizes.sm,
                   ),
                 ],
               ),
@@ -160,6 +171,8 @@ class CustomDateTimeSelector extends StatelessWidget {
       _showTimePicker(context);
       return;
     }
+    final seed = currentValue == null && isDate ? initialDate : null;
+    if (seed != null) onChanged(seed);
     showModalBottomSheet(
       context: context,
       backgroundColor: context.colors.backgroundSurface,
@@ -186,7 +199,10 @@ class CustomDateTimeSelector extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.check, color: context.colors.primary),
+                      icon: AppGlyph(
+                        AppIcons.check,
+                        color: context.colors.primary,
+                      ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -208,7 +224,10 @@ class CustomDateTimeSelector extends StatelessWidget {
                           mode: isDate
                               ? CupertinoDatePickerMode.date
                               : CupertinoDatePickerMode.time,
-                          initialDateTime: currentValue ?? DateTime.now(),
+                          initialDateTime:
+                              currentValue ?? seed ?? DateTime.now(),
+                          minimumDate: isDate ? minimumDate : null,
+                          maximumDate: isDate ? maximumDate : null,
                           onDateTimeChanged: onChanged,
                         ),
                       ),

@@ -8,6 +8,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumPaymentMethodCard extends StatelessWidget {
   const PremiumPaymentMethodCard({
@@ -19,7 +20,7 @@ class PremiumPaymentMethodCard extends StatelessWidget {
     this.onUpdate,
   });
 
-  static const IconData cardIcon = Icons.credit_card_rounded;
+  static const IconData cardIcon = AppIcons.card;
 
   final String title;
   final String methodLabel;

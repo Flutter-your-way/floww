@@ -9,16 +9,27 @@ import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/widgets/charts/app_line_chart_point_label.dart';
 import 'package:floww/core/achievements/models/streak_summary.dart';
 import 'package:floww/core/achievements/services/achievements_service.dart';
+import 'package:floww/core/progress/models/flow_score_report.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 import 'package:floww/core/progress/services/progress_service.dart';
+import 'package:floww/core/progress/services/flow_score_report_builder.dart';
 import 'package:floww/core/progress/services/progress_snapshot_builder.dart';
+import 'package:floww/config/theme/app_mode.dart';
+import 'package:floww/core/progress/models/wave_accuracy.dart';
+import 'package:floww/core/progress/services/wave_accuracy_calculator.dart';
+import 'package:floww/core/progress/view_models/flow_score_period_copy.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProgressViewModel extends ChangeNotifier {
   ProgressViewModel(
     this._service, {
     this._builder = const ProgressSnapshotBuilder(),
+    this._reportBuilder = const FlowScoreReportBuilder(),
+    this._accuracyCalculator = const WaveAccuracyCalculator(),
     AchievementsService? achievementsService,
-  }) : _achievementsService = achievementsService ?? AchievementsService() {
+    DateTime Function()? clock,
+  }) : _achievementsService = achievementsService ?? AchievementsService(),
+       _clock = clock ?? DateTime.now {
     start();
   }
 
@@ -27,12 +38,18 @@ class ProgressViewModel extends ChangeNotifier {
 
   final ProgressService _service;
   final ProgressSnapshotBuilder _builder;
+  final FlowScoreReportBuilder _reportBuilder;
+  final WaveAccuracyCalculator _accuracyCalculator;
   final AchievementsService _achievementsService;
+  final DateTime Function() _clock;
 
   StreamSubscription<ProgressRecords>? _subscription;
   ProgressRecords _records = ProgressRecords.empty;
   ProgressSnapshot _snapshot = ProgressSnapshot.empty;
   List<DailyFlowEntry> _flowHistory = const [];
+  Map<String, DailyFlowEntry> _flowDays = const {};
+  FlowScorePeriod _flowPeriod = FlowScorePeriod.week;
+  FlowScoreReport? _flowReport;
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -62,6 +79,8 @@ class ProgressViewModel extends ChangeNotifier {
     final result = _builder.build(records);
     _snapshot = result.snapshot;
     _flowHistory = result.flowHistory;
+    _flowDays = result.displayFlow;
+    _flowReport = null;
     _isLoading = false;
     _errorMessage = null;
     notifyListeners();
@@ -80,19 +99,19 @@ class ProgressViewModel extends ChangeNotifier {
 
   List<ProgressOverviewStat> get overviewStats => [
     ProgressOverviewStat(
-      icon: Icons.bolt,
+      icon: AppIcons.bolt,
       label: 'AVERAGE FLOWW',
       value: '${_snapshot.averageFlow}',
       tone: ProgressTone.primary,
     ),
     ProgressOverviewStat(
-      icon: Icons.local_fire_department,
+      icon: AppIcons.streak,
       label: 'CURRENT STREAK',
       value: '${_snapshot.streakDays}d',
       tone: ProgressTone.accent,
     ),
     ProgressOverviewStat(
-      icon: Icons.trending_up_rounded,
+      icon: AppIcons.trendUp,
       label: 'COMPLETED WORKOUTS',
       value: '${_snapshot.completedWorkouts}',
       tone: ProgressTone.neutral,
@@ -134,26 +153,101 @@ class ProgressViewModel extends ChangeNotifier {
 
   String get monthlyRangeLabel => 'Monthly';
 
-  String get flowScoreValueLabel => '${_snapshot.flowScore.score}';
+  DateTime get today => _clock();
 
-  String get flowScoreDeltaLabel {
-    final delta = _snapshot.flowScore.weeklyDelta;
-    return '${delta >= 0 ? '+' : ''}$delta this week';
+  Map<String, DailyFlowEntry> get flowDays => _flowDays;
+
+  List<FlowScorePeriod> get flowPeriods => FlowScorePeriodCopy.periods;
+
+  FlowScorePeriod get flowPeriod => _flowPeriod;
+
+  String flowPeriodLabel(FlowScorePeriod period) =>
+      FlowScorePeriodCopy.chipLabel(period);
+
+  void selectFlowPeriod(FlowScorePeriod period) {
+    if (period == _flowPeriod) return;
+    _flowPeriod = period;
+    _flowReport = null;
+    notifyListeners();
   }
 
-  bool get isFlowScoreImproving => _snapshot.flowScore.weeklyDelta >= 0;
+  FlowScoreReport get flowReport => _flowReport ??= _reportBuilder.build(
+    flow: _flowDays,
+    period: _flowPeriod,
+    today: today,
+  );
+
+  String get flowRangeLabel => switch (_flowPeriod) {
+    FlowScorePeriod.week => weeklyRangeLabel,
+    FlowScorePeriod.month => AppDateUtils.monthName(flowReport.start),
+    FlowScorePeriod.year => '${flowReport.start.year}',
+  };
+
+  String get flowScoreValueLabel => '${_snapshot.flowScore.score}';
+
+  String get flowScoreDeltaLabel =>
+      '${FlowScorePeriodCopy.signed(flowReport.delta)} this '
+      '${FlowScorePeriodCopy.unit(_flowPeriod)}';
+
+  bool get isFlowScoreImproving => flowReport.isImproving;
+
+  String get flowBestLabel => FlowScorePeriodCopy.bestLabel(_flowPeriod);
+
+  String get flowWorstLabel => FlowScorePeriodCopy.worstLabel(_flowPeriod);
+
+  String get flowAverageLabel => FlowScorePeriodCopy.averageLabel();
+
+  String get flowAverageCaption =>
+      FlowScorePeriodCopy.relativeLabel(_flowPeriod, 0);
+
+  String get flowReportLinkLabel => 'View full report';
 
   String get flowScoreEmptyTitle => 'No scores yet';
 
-  String get flowScoreEmptyMessage =>
-      'Complete workouts and habits daily to earn your FLOWW Score. It updates '
-      'every day.';
+  String get flowScoreEmptyMessage => isNewUser
+      ? 'Complete workouts and habits daily to earn your FLOWW Score. It '
+            'updates every day.'
+      : 'No scores this ${FlowScorePeriodCopy.unit(_flowPeriod)} yet. Log a '
+            'workout, meal or habit to get on the board.';
 
   String get startWorkoutLabel => 'START A WORKOUT';
 
   WaveInsights? get insights => _snapshot.insights;
 
   String get insightsTitle => 'WAVE Insights';
+
+  WaveAccuracy get accuracy => _accuracyCalculator.weekOf(
+    sessions: _records.sessions,
+    flowDays: _flowDays,
+    weekStart: AppDateUtils.startOfWeek(_clock()),
+  );
+
+  bool get showAccuracy => accuracy.hasAnswers;
+
+  String get accuracyTitle => 'WAVE Accuracy';
+
+  String get accuracyValueLabel => _percentOf(accuracy.overall.share);
+
+  String get accuracyCaption {
+    final overall = accuracy.overall;
+    final verdict = accuracy.meetsTarget
+        ? 'On target'
+        : 'Target ${_percentOf(WaveAccuracy.target)}';
+    return '${overall.right} of ${overall.answered} days right · $verdict';
+  }
+
+  List<AccuracyRow> get accuracyRows => [
+    for (final state in AppThemeMode.values)
+      if (accuracy.of(state).answered > 0)
+        AccuracyRow(
+          label: state.name.toUpperCase(),
+          value: '${accuracy.of(state).right}/${accuracy.of(state).answered}',
+          progress: accuracy.of(state).share ?? 0,
+        ),
+  ];
+
+  static String _percentOf(double? share) =>
+      share == null ? '—' : '${(share * 100).round()}%';
 
   String get improvementLabel => 'Biggest improvement';
 
@@ -272,7 +366,7 @@ class ProgressViewModel extends ChangeNotifier {
   String get volumeEmptyTitle => 'No workouts logged yet';
 
   String get volumeEmptyMessage =>
-      'Every session you complete will appear here as a volume bar — building '
+      'Every session you complete will appear here as a volume bar, building '
       'your weekly picture.';
 
   String get logWorkoutLabel => 'LOG A WORKOUT';
@@ -280,6 +374,12 @@ class ProgressViewModel extends ChangeNotifier {
   List<HabitConsistencyItem> get habits => _snapshot.habits;
 
   String get habitsTitle => 'Habit Consistency';
+
+  String get habitsPeriodLabel => 'This week';
+
+  List<String> get habitDayLabels => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+  String habitDaysLabel(int done, int total) => '$done/$total days';
 
   bool get hasHabitData =>
       _snapshot.habits.any((habit) => habit.completedDays > 0);

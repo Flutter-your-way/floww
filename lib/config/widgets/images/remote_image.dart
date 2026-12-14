@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class RemoteImage extends StatelessWidget {
   const RemoteImage({
@@ -124,7 +125,7 @@ class _Fallback extends StatelessWidget {
     return ColoredBox(
       color: context.colors.backgroundElevated,
       child: Center(
-        child: Icon(icon, size: size, color: context.colors.textTertiary),
+        child: AppGlyph(icon, size: size, color: context.colors.textTertiary),
       ),
     );
   }

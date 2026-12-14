@@ -19,6 +19,15 @@ class FakeNutritionLogService implements NutritionLogService {
   final StreamController<void> _changes = StreamController.broadcast();
   int _nextId = 0;
 
+  @override
+  Future<DateTime?> fetchFirstLogDate() async {
+    final dates = [
+      for (final log in foodLogs) log.loggedAt,
+      for (final log in waterLogs) log.loggedAt,
+    ]..sort();
+    return dates.firstOrNull;
+  }
+
   NutritionLogs _between(DateTime from, DateTime to) => NutritionLogs(
     foods: foodLogs
         .where(

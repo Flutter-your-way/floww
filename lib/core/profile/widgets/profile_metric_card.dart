@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/profile/models/profile_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProfileMetricCard extends StatelessWidget {
   const ProfileMetricCard({super.key, required this.section, this.onEdit});
@@ -61,9 +63,9 @@ class _ProfileEditAction extends StatelessWidget {
           ),
         ),
         SizedBox(width: AppSpacing.xxs),
-        Icon(
-          Icons.chevron_right_rounded,
-          size: AppSizes.s18,
+        AppGlyph(
+          AppIcons.chevronRight,
+          size: AppIconSizes.md,
           color: colors.primary,
         ),
       ],
@@ -83,7 +85,7 @@ class _ProfileMetricRow extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(item.icon, size: AppSizes.s20, color: colors.textMuted),
+        AppGlyph(item.icon, size: AppIconSizes.md, color: colors.textMuted),
         SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Text(

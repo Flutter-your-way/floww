@@ -4,10 +4,9 @@ import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/streams/combine_latest.dart';
 import 'package:floww/core/achievements/models/achievement.dart';
-import 'package:floww/core/achievements/models/streak_day.dart';
-import 'package:floww/core/achievements/models/streak_day_status.dart';
 import 'package:floww/core/achievements/models/streak_summary.dart';
 import 'package:floww/core/achievements/services/achievements_data.dart';
+import 'package:floww/core/achievements/services/streak_history.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_state_service.dart';
@@ -62,7 +61,7 @@ class AchievementsService {
 
   static const int historyDays = 365;
   static const int challengeRegularCount = 5;
-  static const int completedFloor = 70;
+  static const int completedFloor = StreakHistory.completedFloor;
   static const int weeklyVolumeTargetKg = 10000;
   static const double waterGoalMl = 2500;
   static const int hydrationTargetDays = 7;
@@ -250,7 +249,6 @@ class AchievementsService {
   }) {
     final today = AppDateUtils.dateOnly(date ?? DateTime.now());
     final flow = flowByDay(flowHistory);
-    final weekStart = AppDateUtils.startOfWeek(today);
     final joined = joinedAt == null
         ? _joinedAt ?? _firstTrackedDayOf(flowHistory) ?? today
         : AppDateUtils.dateOnly(joinedAt);
@@ -265,21 +263,17 @@ class AchievementsService {
     }
 
     final bestDays = longestStreakOf(flow);
+    final history = StreakHistory(flow: flow, today: today, joinedAt: joined);
 
     return StreakSummary(
       currentDays: currentStreakOf(flow, today),
       bestDays: bestDays,
       monthCompletedDays: monthCompleted,
       monthTotalDays: today.day - trackedStart.day + 1,
-      days: [
-        for (var index = 0; index < DateTime.daysPerWeek; index++)
-          _streakDayOf(
-            flow,
-            AppDateUtils.addDays(weekStart, index),
-            today,
-            joined,
-          ),
-      ],
+      days: history.weekOf(today),
+      today: today,
+      joinedAt: joined,
+      flow: flow,
       milestones: [
         for (final milestone in AchievementsData.milestones)
           milestone.reached(bestDays),
@@ -306,26 +300,6 @@ class AchievementsService {
 
   static int longestStreakOf(Map<String, DailyFlowEntry> flow) =>
       FlowStreak.longestOf(flow);
-
-  StreakDay _streakDayOf(
-    Map<String, DailyFlowEntry> flow,
-    DateTime date,
-    DateTime today,
-    DateTime joinedAt,
-  ) {
-    final label = AppDateUtils.shortWeekday(date).substring(0, 1);
-    if (date.isAfter(today) || date.isBefore(joinedAt)) {
-      return StreakDay(label: label, status: StreakDayStatus.upcoming);
-    }
-    final score = flow[AppDateUtils.dateKey(date)]?.score ?? 0;
-    if (score >= completedFloor) {
-      return StreakDay(label: label, status: StreakDayStatus.completed);
-    }
-    if (score > 0) {
-      return StreakDay(label: label, status: StreakDayStatus.partial);
-    }
-    return StreakDay(label: label, status: StreakDayStatus.missed);
-  }
 
   int _habitStreakOf(List<HabitDayLog> habitDays, DateTime today) {
     final byDay = {

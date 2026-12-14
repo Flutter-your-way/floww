@@ -1,3 +1,5 @@
+import 'package:floww/config/constants/app_images.dart';
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:flutter/material.dart';
 import 'package:floww/navigation/app_router.dart';
@@ -13,30 +15,46 @@ class SplashView extends StatefulWidget {
   State<SplashView> createState() => _SplashViewState();
 }
 
-class _SplashViewState extends State<SplashView> {
+class _SplashViewState extends State<SplashView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _logo = AnimationController(
+    vsync: this,
+    duration: AppMotion.splashLogoIn,
+  )..forward();
+
+  late final Animation<double> _logoCurve = CurvedAnimation(
+    parent: _logo,
+    curve: AppMotion.splashLogoCurve,
+  );
+
   @override
   void initState() {
     super.initState();
     _navigateToNext();
   }
 
-  void _navigateToNext() async {
-    await Future.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
+  @override
+  void dispose() {
+    _logo.dispose();
+    super.dispose();
+  }
 
+  void _navigateToNext() async {
     final viewModel = context.read<AuthViewModel>();
-    final user = await viewModel.restoreSession();
-    final hasSeenIntro = await viewModel.hasSeenIntro();
+    final hold = Future<void>.delayed(AppMotion.splashHold);
+    final userFuture = viewModel.restoreSession();
+    final introFuture = viewModel.hasSeenIntro();
+    final user = await userFuture;
+    final hasSeenIntro = await introFuture;
+    await hold;
     if (!mounted) return;
 
     if (user == null) {
-      NavigationService.instance.pushReplacement(
+      NavigationService.instance.fadeToRoot(
         hasSeenIntro ? AppRouter.accountSetup : AppRouter.meetWaves,
       );
     } else {
-      NavigationService.instance.pushAndRemoveUntil(
-        AppRouter.routeAfterAuth(user),
-      );
+      NavigationService.instance.fadeToRoot(AppRouter.routeAfterAuth(user));
     }
   }
 
@@ -45,12 +63,21 @@ class _SplashViewState extends State<SplashView> {
     return Scaffold(
       backgroundColor: context.colors.backgroundSurface,
       body: Center(
-        child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(AppRadius.full),
-          child: Image.asset(
-            'assets/icons/app_icon.png',
-            width: 120,
-            height: 120,
+        child: FadeTransition(
+          opacity: _logoCurve,
+          child: ScaleTransition(
+            scale: Tween<double>(
+              begin: AppMotion.splashLogoStartScale,
+              end: 1,
+            ).animate(_logoCurve),
+            child: ClipRSuperellipse(
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              child: Image.asset(
+                AppImages.appIcon,
+                width: AppSizes.s120,
+                height: AppSizes.s120,
+              ),
+            ),
           ),
         ),
       ),

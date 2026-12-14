@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
@@ -9,6 +11,8 @@ import 'package:floww/config/widgets/effects/dashed_border.dart';
 import 'package:floww/core/workout/models/workout_completion_view_data.dart';
 import 'package:floww/core/workout/widgets/share_stat_tile.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutShareCard extends StatelessWidget {
   const WorkoutShareCard({super.key, required this.card, this.onAddPhoto});
@@ -23,12 +27,20 @@ class WorkoutShareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final caption = card.caption;
     final headline = card.headline;
+    final modeLabel = card.modeLabel;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         _ShareCardHeader(card: card),
+        if (modeLabel != null) ...[
+          SizedBox(height: AppSpacing.lg),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _ShareModeChip(label: modeLabel),
+          ),
+        ],
         SizedBox(height: AppSpacing.xl),
         AspectRatio(
           aspectRatio: _mediaAspectRatio,
@@ -75,8 +87,6 @@ class _ShareCardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final modeLabel = card.modeLabel;
-
     return Row(
       children: [
         Container(
@@ -87,9 +97,9 @@ class _ShareCardHeader extends StatelessWidget {
             color: colors.primary,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            Icons.star_rounded,
-            size: AppSizes.s20,
+          child: AppGlyph(
+            AppIcons.skillLevel,
+            size: AppIconSizes.md,
             color: colors.backgroundPrimary,
           ),
         ),
@@ -109,27 +119,34 @@ class _ShareCardHeader extends StatelessWidget {
             ),
           ),
         ),
-        if (modeLabel != null) ...[
-          SizedBox(width: AppSpacing.md),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: AppShapes.decoration(
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              side: BorderSide(color: colors.borderAccent, width: AppSizes.s1),
-            ),
-            child: Text(
-              modeLabel,
-              style: AppTypography.captionSemiBold.copyWith(
-                color: colors.primary,
-              ),
-            ),
-          ),
-        ],
         SizedBox(width: _closeSlot),
       ],
+    );
+  }
+}
+
+class _ShareModeChip extends StatelessWidget {
+  const _ShareModeChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: AppShapes.decoration(
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        side: BorderSide(color: colors.borderAccent, width: AppSizes.s1),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.captionSemiBold.copyWith(color: colors.primary),
+      ),
     );
   }
 }
@@ -148,11 +165,7 @@ class _ShareHeroMedia extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: colors.borderAccent, width: AppSizes.s1),
       ),
-      child: Icon(
-        Icons.fitness_center_rounded,
-        size: AppSizes.s56,
-        color: colors.primary,
-      ),
+      child: const AppGlyph(AppIcons.trophy, size: AppSizes.s64),
     );
   }
 }
@@ -169,17 +182,9 @@ class _SharePhotoSlot extends StatelessWidget {
     final photoBytes = card.photoBytes;
 
     if (photoBytes != null) {
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Image.memory(
-            photoBytes,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-          ),
-        ),
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: _AdjustablePhoto(bytes: photoBytes, onTap: onTap),
       );
     }
 
@@ -206,9 +211,9 @@ class _SharePhotoSlot extends StatelessWidget {
                   color: colors.backgroundElevated,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.add_photo_alternate_outlined,
-                  size: AppSizes.s24,
+                child: AppGlyph(
+                  AppIcons.photo,
+                  size: AppIconSizes.lg,
                   color: colors.textSecondary,
                 ),
               ),
@@ -231,6 +236,54 @@ class _SharePhotoSlot extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdjustablePhoto extends StatefulWidget {
+  const _AdjustablePhoto({required this.bytes, this.onTap});
+
+  final Uint8List bytes;
+  final VoidCallback? onTap;
+
+  @override
+  State<_AdjustablePhoto> createState() => _AdjustablePhotoState();
+}
+
+class _AdjustablePhotoState extends State<_AdjustablePhoto> {
+  static const double _maxScale = 4;
+
+  final TransformationController _controller = TransformationController();
+
+  @override
+  void didUpdateWidget(covariant _AdjustablePhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.bytes, widget.bytes)) {
+      _controller.value = Matrix4.identity();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: InteractiveViewer(
+        transformationController: _controller,
+        maxScale: _maxScale,
+        child: SizedBox.expand(
+          child: Image.memory(
+            widget.bytes,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
           ),
         ),
       ),

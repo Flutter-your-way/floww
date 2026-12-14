@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:floww/core/nutrition/models/food_catalog.dart';
 import 'package:floww/core/nutrition/models/food_model.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveDailyBrief {
   const WaveDailyBrief({
@@ -27,7 +28,15 @@ class WaveDailyBrief {
   final List<String> focusItems;
 }
 
-enum WavePlanAction { startWorkout, resumeWorkout, logMeal, logWater }
+enum WavePlanAction {
+  startWorkout,
+  resumeWorkout,
+  viewWorkoutSummary,
+  logMeal,
+  viewMeals,
+  logWater,
+  viewWater,
+}
 
 enum WaveConfirmationAction {
   openWorkout,
@@ -42,20 +51,22 @@ enum WaveConfirmationTone { success, water, memory, warning, premium }
 
 class WavePlanItem {
   const WavePlanItem({
-    required this.emoji,
+    required this.icon,
     required this.label,
     required this.title,
     required this.detail,
     required this.actionLabel,
     required this.action,
+    this.sessionId,
   });
 
-  final String emoji;
+  final IconData icon;
   final String label;
   final String title;
   final String detail;
   final String actionLabel;
   final WavePlanAction action;
+  final String? sessionId;
 }
 
 class WaveInjurySwap {
@@ -96,16 +107,24 @@ class WaveScoreReport {
   const WaveScoreReport({
     required this.score,
     required this.potentialLabel,
+    required this.pointsLeft,
     required this.factors,
   });
 
   final int score;
   final String potentialLabel;
+  final int pointsLeft;
   final List<WaveScoreFactor> factors;
 
   int get lowFactorCount => factors.where((factor) => factor.isLow).length;
 
-  String get summary => '$lowFactorCount factors pulling your score down';
+  String get summary {
+    final low = lowFactorCount;
+    if (low == 1) return '1 factor pulling your score down';
+    if (low > 1) return '$low factors pulling your score down';
+    if (pointsLeft > 0) return 'No major drags · $pointsLeft pts left today';
+    return 'Nothing pulling your score down';
+  }
 }
 
 enum WaveFeeling {
@@ -114,11 +133,11 @@ enum WaveFeeling {
   fatigued,
   sore;
 
-  String get emoji => switch (this) {
-    WaveFeeling.great => '😊',
-    WaveFeeling.normal => '😐',
-    WaveFeeling.fatigued => '😓',
-    WaveFeeling.sore => '🤕',
+  IconData get icon => switch (this) {
+    WaveFeeling.great => AppIcons.mood,
+    WaveFeeling.normal => AppIcons.moodOkay,
+    WaveFeeling.fatigued => AppIcons.moodLow,
+    WaveFeeling.sore => AppIcons.recovery,
   };
 
   String get label => switch (this) {
@@ -129,7 +148,7 @@ enum WaveFeeling {
   };
 
   String get response => switch (this) {
-    WaveFeeling.great => "Let's keep the momentum! 🔥",
+    WaveFeeling.great => "Let's keep the momentum!",
     WaveFeeling.normal => 'Steady work. Recovery stays on plan.',
     WaveFeeling.fatigued => "Noted — I'll lighten tomorrow's load.",
     WaveFeeling.sore => "I'll add extra recovery before your next session.",
@@ -142,11 +161,11 @@ enum WaveMealSlot {
   dinner,
   snack;
 
-  String get emoji => switch (this) {
-    WaveMealSlot.breakfast => '🌅',
-    WaveMealSlot.lunch => '☀️',
-    WaveMealSlot.dinner => '🌙',
-    WaveMealSlot.snack => '🍎',
+  IconData get icon => switch (this) {
+    WaveMealSlot.breakfast => AppIcons.wakeEarly,
+    WaveMealSlot.lunch => AppIcons.sunlight,
+    WaveMealSlot.dinner => AppIcons.sleep,
+    WaveMealSlot.snack => AppIcons.cookie,
   };
 
   String get label => switch (this) {
@@ -159,7 +178,7 @@ enum WaveMealSlot {
 
 class WaveQuickFood {
   const WaveQuickFood({
-    required this.emoji,
+    required this.icon,
     required this.name,
     required this.calories,
     required this.protein,
@@ -170,7 +189,7 @@ class WaveQuickFood {
   });
 
   factory WaveQuickFood.fromCatalog(CatalogFood food) => WaveQuickFood(
-    emoji: WaveFoodEmoji.of(food.name),
+    icon: WaveFoodIcon.of(food.name),
     name: food.name,
     calories: food.calories.round(),
     protein: food.proteinG.round(),
@@ -182,7 +201,7 @@ class WaveQuickFood {
   factory WaveQuickFood.fromLoggedFood(FoodModel food) {
     final macros = food.nutrition.macros;
     return WaveQuickFood(
-      emoji: WaveFoodEmoji.of(food.name),
+      icon: WaveFoodIcon.of(food.name),
       name: food.name,
       calories: macros.calories.round(),
       protein: macros.proteinG.round(),
@@ -192,7 +211,7 @@ class WaveQuickFood {
     );
   }
 
-  final String emoji;
+  final IconData icon;
   final String name;
   final int calories;
   final int protein;
@@ -202,49 +221,99 @@ class WaveQuickFood {
   final FoodModel? template;
 }
 
-class WaveFoodEmoji {
-  WaveFoodEmoji._();
+class WaveFoodIcon {
+  WaveFoodIcon._();
 
-  static const String fallback = '🍽️';
+  static const IconData fallback = AppIcons.meal;
 
-  static const Map<String, String> _byKeyword = {
-    'rice': '🍚',
-    'chicken': '🍗',
-    'egg': '🥚',
-    'lentil': '🫘',
-    'dal': '🫘',
-    'bean': '🫘',
-    'roti': '🫓',
-    'chapati': '🫓',
-    'bread': '🍞',
-    'paneer': '🧀',
-    'cheese': '🧀',
-    'yogurt': '🥛',
-    'milk': '🥛',
-    'banana': '🍌',
-    'apple': '🍎',
-    'avocado': '🥑',
-    'almond': '🌰',
-    'peanut': '🥜',
-    'oat': '🥣',
-    'salmon': '🐟',
-    'tuna': '🐟',
-    'fish': '🐟',
-    'beef': '🥩',
-    'steak': '🥩',
-    'broccoli': '🥦',
-    'green': '🥬',
-    'potato': '🍠',
-    'quinoa': '🌾',
-    'tofu': '🧊',
-    'pasta': '🍝',
-    'juice': '🧃',
-    'oil': '🫒',
-    'protein': '🥤',
-    'chocolate': '🍫',
+  static const Map<String, IconData> _byKeyword = {
+    'eggplant': AppIcons.brinjal,
+    'protein shake': AppIcons.whey,
+    'whey': AppIcons.whey,
+    'rice': AppIcons.rice,
+    'chicken': AppIcons.chicken,
+    'egg': AppIcons.egg,
+    'lentil': AppIcons.dal,
+    'dal': AppIcons.dal,
+    'bean': AppIcons.dal,
+    'roti': AppIcons.roti,
+    'chapati': AppIcons.roti,
+    'paratha': AppIcons.roti,
+    'naan': AppIcons.roti,
+    'bread': AppIcons.bread,
+    'toast': AppIcons.bread,
+    'paneer': AppIcons.paneer,
+    'cheese': AppIcons.paneer,
+    'curd': AppIcons.curd,
+    'yogurt': AppIcons.curd,
+    'milk': AppIcons.milk,
+    'ghee': AppIcons.ghee,
+    'butter': AppIcons.ghee,
+    'banana': AppIcons.banana,
+    'apple': AppIcons.apple,
+    'avocado': AppIcons.avocado,
+    'mango': AppIcons.mango,
+    'orange': AppIcons.orange,
+    'grape': AppIcons.grapes,
+    'strawberr': AppIcons.strawberry,
+    'watermelon': AppIcons.watermelon,
+    'cherr': AppIcons.cherry,
+    'lemon': AppIcons.lemon,
+    'almond': AppIcons.nuts,
+    'peanut': AppIcons.nuts,
+    'walnut': AppIcons.nuts,
+    'cashew': AppIcons.nuts,
+    'nut': AppIcons.nuts,
+    'oat': AppIcons.oats,
+    'salmon': AppIcons.fish,
+    'tuna': AppIcons.fish,
+    'prawn': AppIcons.fish,
+    'fish': AppIcons.fish,
+    'beef': AppIcons.protein,
+    'steak': AppIcons.protein,
+    'mutton': AppIcons.protein,
+    'broccoli': AppIcons.broccoli,
+    'spinach': AppIcons.leafyGreens,
+    'salad': AppIcons.leafyGreens,
+    'green': AppIcons.leafyGreens,
+    'sweet potato': AppIcons.potato,
+    'potato': AppIcons.potato,
+    'carrot': AppIcons.carrot,
+    'tomato': AppIcons.tomato,
+    'onion': AppIcons.onion,
+    'cucumber': AppIcons.cucumber,
+    'corn': AppIcons.corn,
+    'mushroom': AppIcons.mushroom,
+    'capsicum': AppIcons.capsicum,
+    'pepper': AppIcons.capsicum,
+    'chilli': AppIcons.chilli,
+    'brinjal': AppIcons.brinjal,
+    'quinoa': AppIcons.rice,
+    'tofu': AppIcons.tofu,
+    'pasta': AppIcons.noodles,
+    'noodle': AppIcons.noodles,
+    'idli': AppIcons.idli,
+    'dosa': AppIcons.dosa,
+    'samosa': AppIcons.samosa,
+    'pizza': AppIcons.pizza,
+    'burger': AppIcons.burger,
+    'fries': AppIcons.fries,
+    'juice': AppIcons.juice,
+    'smoothie': AppIcons.smoothie,
+    'soda': AppIcons.soda,
+    'cola': AppIcons.soda,
+    'chai': AppIcons.chai,
+    'tea': AppIcons.chai,
+    'coffee': AppIcons.coffee,
+    'ice cream': AppIcons.iceCream,
+    'cookie': AppIcons.cookie,
+    'biscuit': AppIcons.cookie,
+    'chocolate': AppIcons.chocolate,
+    'oil': AppIcons.fat,
+    'protein': AppIcons.whey,
   };
 
-  static String of(String name) {
+  static IconData of(String name) {
     final normalized = name.toLowerCase();
     for (final entry in _byKeyword.entries) {
       if (normalized.contains(entry.key)) return entry.value;
@@ -285,12 +354,12 @@ class WaveMealTotals {
 
 class WaveDietMeal {
   const WaveDietMeal({
-    required this.emoji,
+    required this.icon,
     required this.name,
     required this.calories,
   });
 
-  final String emoji;
+  final IconData icon;
   final String name;
   final int calories;
 }

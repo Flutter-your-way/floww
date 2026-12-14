@@ -1,12 +1,15 @@
-enum WorkoutSectionKind {
-  warmUp('warm-up', '🔥', 'Warm-up'),
-  main('main-exercises', '⚡', 'Workout'),
-  coolDown('cool-down', '🌊', 'Cool-down');
+import 'package:flutter/widgets.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
-  const WorkoutSectionKind(this.id, this.glyph, this.title);
+enum WorkoutSectionKind {
+  warmUp('warm-up', AppIcons.skinTemp, 'Warm-up'),
+  main('main-exercises', AppIcons.workouts, 'Workout'),
+  coolDown('cool-down', AppIcons.flow, 'Cool-down');
+
+  const WorkoutSectionKind(this.id, this.icon, this.title);
 
   final String id;
-  final String glyph;
+  final IconData icon;
   final String title;
 
   static WorkoutSectionKind fromId(String? id) => values.firstWhere(

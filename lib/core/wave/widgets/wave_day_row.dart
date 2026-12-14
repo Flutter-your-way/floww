@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/wave/models/wave_chat_day.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveDayRow extends StatelessWidget {
   const WaveDayRow({
@@ -83,9 +85,9 @@ class WaveDayRow extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.md),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: AppSizes.s18,
+            AppGlyph(
+              AppIcons.chevronRight,
+              size: AppIconSizes.md,
               color: colors.textDim,
             ),
           ],

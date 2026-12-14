@@ -8,6 +8,8 @@ import 'package:floww/config/utils/dates/date_change_direction.dart';
 import 'package:floww/config/widgets/animations/date_change_transition.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DateSelectorPill extends StatelessWidget {
   const DateSelectorPill({
@@ -43,7 +45,7 @@ class DateSelectorPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _PillArrow(icon: Icons.arrow_back_ios_new_rounded, onTap: onPrevious),
+          _PillArrow(icon: AppIcons.chevronLeft, onTap: onPrevious),
           GestureDetector(
             onTap: onTapDate,
             behavior: HitTestBehavior.opaque,
@@ -52,10 +54,10 @@ class DateSelectorPill extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.calendar_today_rounded,
+                  AppGlyph(
+                    AppIcons.calendar,
                     color: contentColor,
-                    size: AppSizes.s16,
+                    size: AppIconSizes.sm,
                   ),
                   SizedBox(width: AppSpacing.xs),
                   DateChangeTransition(
@@ -74,7 +76,7 @@ class DateSelectorPill extends StatelessWidget {
               ),
             ),
           ),
-          _PillArrow(icon: Icons.arrow_forward_ios_rounded, onTap: onNext),
+          _PillArrow(icon: AppIcons.chevronRight, onTap: onNext),
         ],
       ),
     );
@@ -96,9 +98,9 @@ class _PillArrow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: AppSizes.s44,
-        child: Icon(
+        child: AppGlyph(
           icon,
-          size: AppSizes.s16,
+          size: AppIconSizes.sm,
           color: onTap == null
               ? color.withValues(alpha: AppOpacity.disabled)
               : color,

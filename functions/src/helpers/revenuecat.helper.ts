@@ -2,6 +2,7 @@ import {DocumentData} from "firebase-admin/firestore";
 import {recordOf} from "../common/utils";
 import {
   USER_COLLECTIONS,
+  storeEventsCollection,
   userCollection,
   usersCollection,
 } from "../constants/collections";
@@ -27,6 +28,14 @@ const BILLED_EVENTS = ["INITIAL_PURCHASE", "RENEWAL", "NON_RENEWING_PURCHASE"];
 
 export const STORE_SOURCE = "revenuecat";
 
+export type StoreEnvironment = "sandbox" | "production";
+
+export const environmentOf = (isSandbox: boolean): StoreEnvironment =>
+  isSandbox ? "sandbox" : "production";
+
+const eventEnvironmentOf = (event: RevenueCatEvent): StoreEnvironment =>
+  environmentOf(event.environment === SANDBOX_ENVIRONMENT);
+
 export interface StoreSubscription {
   status: "active" | "cancelled";
   term: SubscriptionTerm;
@@ -41,6 +50,8 @@ export interface StoreSubscription {
   trialEndsOn: string | null;
   updatedAt: string;
   isSimulated: boolean;
+  environment: StoreEnvironment;
+  lastPurchasedAt: string | null;
   source: typeof STORE_SOURCE;
   store: string | null;
   managementUrl: string | null;
@@ -59,7 +70,21 @@ export interface RevenueCatEvent {
   currency?: string;
   environment?: string;
   purchased_at_ms?: number;
+  expiration_at_ms?: number;
+  event_timestamp_ms?: number;
+  store?: string;
+  transaction_id?: string;
+  original_transaction_id?: string;
+  country_code?: string;
+  cancel_reason?: string;
+  expiration_reason?: string;
+  period_type?: string;
+  price?: number;
+  new_product_id?: string;
 }
+
+const REFUND_REASON = "CUSTOMER_SUPPORT";
+const ATTRIBUTES_PATH = "/attributes";
 
 const stringOf = (value: unknown): string | null =>
   typeof value === "string" && value.length > 0 ? value : null;
@@ -133,6 +158,9 @@ export const subscriptionFromSubscriber = (
     trialEndsOn: product.period_type === "trial" ? expiresAt : null,
     updatedAt: now.toISOString(),
     isSimulated: product.is_sandbox === true,
+    environment: environmentOf(product.is_sandbox === true),
+    lastPurchasedAt: isoOf(product.purchase_date) ??
+      isoOf(entitlement.purchase_date),
     source: STORE_SOURCE,
     store: stringOf(product.store),
     managementUrl: stringOf(subscriber.management_url),
@@ -215,32 +243,145 @@ export const syncCustomer = async (
   return subscription;
 };
 
-export const recordInvoice = async (event: RevenueCatEvent) => {
-  const uid = event.app_user_id;
+const isoOfMs = (value: unknown): string | null =>
+  typeof value === "number" && Number.isFinite(value) ?
+    new Date(value).toISOString() :
+    null;
+
+export const isRefundEvent = (event: RevenueCatEvent): boolean =>
+  event.type === "CANCELLATION" && event.cancel_reason === REFUND_REASON;
+
+export const storeEventOf = (
+  event: RevenueCatEvent,
+  email: string | null,
+  receivedAt: Date = new Date(),
+): DocumentData => ({
+  id: event.id,
+  type: event.type ?? null,
+  uid: isCustomerId(event.app_user_id) ? event.app_user_id : null,
+  originalUid: isCustomerId(event.original_app_user_id) ?
+    event.original_app_user_id :
+    null,
+  email,
+  store: event.store ?? null,
+  environment: eventEnvironmentOf(event),
+  isSandbox: event.environment === SANDBOX_ENVIRONMENT,
+  productId: event.product_id ?? null,
+  newProductId: event.new_product_id ?? null,
+  periodType: event.period_type ?? null,
+  transactionId: event.transaction_id ?? null,
+  originalTransactionId: event.original_transaction_id ?? null,
+  amount: event.price_in_purchased_currency ?? null,
+  currency: event.currency ?? null,
+  amountUsd: event.price ?? null,
+  countryCode: event.country_code ?? null,
+  cancelReason: event.cancel_reason ?? null,
+  expirationReason: event.expiration_reason ?? null,
+  isRefund: isRefundEvent(event),
+  purchasedAt: isoOfMs(event.purchased_at_ms),
+  expiresAt: isoOfMs(event.expiration_at_ms),
+  eventAt: isoOfMs(event.event_timestamp_ms),
+  receivedAt: receivedAt.toISOString(),
+  transferredFrom: event.transferred_from ?? null,
+  transferredTo: event.transferred_to ?? null,
+});
+
+export const recordStoreEvent = async (
+  event: RevenueCatEvent,
+  email: string | null,
+) => {
+  if (!event.id) return;
+  await storeEventsCollection.doc(event.id).set(storeEventOf(event, email));
+};
+
+export const invoiceOf = (event: RevenueCatEvent): DocumentData | null => {
   const amount = event.price_in_purchased_currency;
-  if (!isCustomerId(uid) || !event.id || !event.type) return;
-  if (!BILLED_EVENTS.includes(event.type)) return;
-  if (typeof amount !== "number" || amount <= 0) return;
-  if (!(await loadActiveUser(uid))) return;
+  if (!event.id || !event.type || !BILLED_EVENTS.includes(event.type)) {
+    return null;
+  }
+  if (typeof amount !== "number" || amount <= 0) return null;
 
   const productId = event.product_id ?? "";
   const plan = planForProduct(productId);
-  const paidAt = typeof event.purchased_at_ms === "number" ?
-    new Date(event.purchased_at_ms) :
-    new Date();
-
-  await userCollection(uid, USER_COLLECTIONS.invoices).doc(event.id).set({
+  return {
     id: event.id,
     amount,
     planLabel: plan.planLabel,
-    paidAt: paidAt.toISOString(),
+    paidAt: isoOfMs(event.purchased_at_ms) ?? new Date().toISOString(),
     isPaid: true,
     isSimulated: event.environment === SANDBOX_ENVIRONMENT,
+    environment: eventEnvironmentOf(event),
     planId: productId || plan.planId,
     currency: event.currency ?? "",
     source: STORE_SOURCE,
-  });
+    store: event.store ?? null,
+    type: event.type,
+    periodType: event.period_type ?? null,
+    periodStartsAt: isoOfMs(event.purchased_at_ms),
+    periodEndsAt: isoOfMs(event.expiration_at_ms),
+    amountUsd: event.price ?? null,
+    recordedAt: new Date().toISOString(),
+    transactionId: event.transaction_id ?? null,
+    originalTransactionId: event.original_transaction_id ?? null,
+    countryCode: event.country_code ?? null,
+    refundedAt: null,
+  };
 };
+
+export const recordInvoice = async (event: RevenueCatEvent) => {
+  const uid = event.app_user_id;
+  const invoice = invoiceOf(event);
+  if (!isCustomerId(uid) || !invoice) return;
+  if (!(await loadActiveUser(uid))) return;
+  await userCollection(uid, USER_COLLECTIONS.invoices)
+    .doc(invoice.id)
+    .set(invoice);
+};
+
+export const recordRefund = async (event: RevenueCatEvent) => {
+  const uid = event.app_user_id;
+  if (!isCustomerId(uid) || !isRefundEvent(event) || !event.transaction_id) {
+    return;
+  }
+  const refundedAt = isoOfMs(event.event_timestamp_ms) ??
+    new Date().toISOString();
+  const invoices = await userCollection(uid, USER_COLLECTIONS.invoices)
+    .where("transactionId", "==", event.transaction_id)
+    .get();
+  await Promise.all(
+    invoices.docs.map((doc) => doc.ref.update({refundedAt})),
+  );
+};
+
+export const pushCustomerAttributes = async (
+  uid: string,
+  email: string | null,
+  secretKey: string,
+) => {
+  if (!email) return;
+  const response = await fetch(
+    `${REVENUECAT_API}${encodeURIComponent(uid)}${ATTRIBUTES_PATH}`,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${secretKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        attributes: {
+          $email: {value: email, updated_at_ms: Date.now()},
+        },
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`RevenueCat attributes responded ${response.status}`);
+  }
+};
+
+export const emailOf = (user: DocumentData | undefined): string | null =>
+  stringOf(user?.email);
 
 export const customersOfEvent = (event: RevenueCatEvent): string[] => {
   const ids = event.type === "TRANSFER" ?

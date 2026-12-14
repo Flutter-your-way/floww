@@ -12,6 +12,11 @@ import {
   calisthenicsProgramOf,
   calisthenicsTrainingDaysOf,
 } from "../constants/calisthenics.constants";
+import {
+  GYM_LEVEL_NAMES,
+  gymProgramOf,
+  gymTrainingDaysOf,
+} from "../constants/gym.constants";
 
 type Slot =
   | "squat" | "hinge" | "lunge" | "quad" | "calf"
@@ -435,6 +440,42 @@ const calisthenicsDaysOf = (
   });
 };
 
+const GYM_RESERVE = 2;
+
+const gymDaysOf = (
+  profile: PlanProfile,
+  allowed: Map<string, CatalogExercise>,
+): PlannedDay[] => {
+  const program = gymProgramOf(profile.gymProgramId);
+  if (!program || !profile.gymLevel) return [];
+  const sessions = gymTrainingDaysOf(program);
+  return profile.weekdays.map((weekday, index) => {
+    const session = sessions[index % sessions.length];
+    const seen = new Set<string>();
+    const main: PlannedExercise[] = [];
+    for (const [exerciseId, sets, reps, restSeconds] of session.moves) {
+      if (!allowed.has(exerciseId) || seen.has(exerciseId)) continue;
+      seen.add(exerciseId);
+      main.push({
+        exerciseId,
+        section: "main-exercises",
+        sets,
+        reps,
+        restSeconds,
+        repsInReserve: GYM_RESERVE,
+      });
+    }
+    return {
+      weekday,
+      name: session.name,
+      focus: program.name,
+      goal: `${program.id} · ${GYM_LEVEL_NAMES[profile.gymLevel || "UB"]}`,
+      durationMinutes: program.minutes,
+      exercises: main,
+    };
+  });
+};
+
 export const standardDaysOf = (
   profile: PlanProfile,
   allowed: CatalogExercise[],
@@ -442,6 +483,9 @@ export const standardDaysOf = (
   const byId = new Map(allowed.map((exercise) => [exercise.id, exercise]));
   if (profile.trainingType === "Calisthenics" && profile.calLevel > 0) {
     return calisthenicsDaysOf(profile, byId);
+  }
+  if (profile.trainingType === "Gym" && profile.gymLevel) {
+    return gymDaysOf(profile, byId);
   }
   return templatesOf(profile).map((template, index) =>
     dayOf(template, profile.weekdays[index], profile, byId));
@@ -455,7 +499,18 @@ const calisthenicsDescriptionOf = (profile: PlanProfile): string => {
     `${program.minutes}-minute sessions placed by your level gates.`;
 };
 
+const gymDescriptionOf = (profile: PlanProfile): string => {
+  const program = gymProgramOf(profile.gymProgramId);
+  if (!program) return "Gym program placed by your level.";
+  return `Gym ${program.id} · ${program.name}: ${program.weeks}-week ` +
+    `program, ${profile.weekdays.length}x/week, ${program.minutes}-minute ` +
+    "sessions placed by your level.";
+};
+
 export const standardDescriptionOf = (profile: PlanProfile): string => {
+  if (profile.trainingType === "Gym" && profile.gymLevel) {
+    return gymDescriptionOf(profile);
+  }
   if (profile.trainingType === "Calisthenics" && profile.calLevel > 0) {
     return calisthenicsDescriptionOf(profile);
   }

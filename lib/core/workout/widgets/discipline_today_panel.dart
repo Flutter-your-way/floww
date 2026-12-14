@@ -11,6 +11,8 @@ import 'package:floww/core/workout/models/workout_hero_card.dart';
 import 'package:floww/core/workout/widgets/program_section_heading.dart';
 import 'package:floww/core/workout/widgets/workout_hero_rail.dart';
 import 'package:floww/core/workout/widgets/workout_shift_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DisciplineTodayPanel extends StatelessWidget {
   const DisciplineTodayPanel({
@@ -32,7 +34,7 @@ class DisciplineTodayPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         WorkoutShiftCard(
-          icon: Icons.event_note_rounded,
+          icon: AppIcons.calendar,
           title: today.title,
           message: today.message,
           actionLabel: today.planActionLabel,
@@ -99,9 +101,9 @@ class _SessionRow extends StatelessWidget {
             if (session.isActive)
               const AppStatusChip(label: 'Resume')
             else
-              Icon(
-                Icons.chevron_right_rounded,
-                size: AppSizes.s24,
+              AppGlyph(
+                AppIcons.chevronRight,
+                size: AppIconSizes.lg,
                 color: colors.textTertiary,
               ),
           ],

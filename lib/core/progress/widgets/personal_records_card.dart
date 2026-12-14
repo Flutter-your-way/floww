@@ -5,7 +5,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
-import 'package:floww/core/progress/widgets/progress_metric_tile.dart';
+import 'package:floww/config/widgets/stats/app_metric_tile.dart';
 import 'package:floww/core/progress/widgets/progress_tone_color.dart';
 
 class PersonalRecordsCard extends StatelessWidget {
@@ -32,7 +32,7 @@ class PersonalRecordsCard extends StatelessWidget {
               children: [
                 for (final record in records) ...[
                   Expanded(
-                    child: ProgressMetricTile(
+                    child: AppMetricTile(
                       label: record.label,
                       value: record.value,
                       caption: record.caption,

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
-import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
@@ -138,7 +136,7 @@ class _HabitHeatmapGridState extends State<HabitHeatmapGrid> {
       controller: _portal,
       overlayChildBuilder: (context) => active == null
           ? const SizedBox.shrink()
-          : _HeatmapTooltipOverlay(anchor: _anchor, cell: active),
+          : HabitHeatmapTooltipOverlay(anchor: _anchor, cell: active),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -312,79 +310,6 @@ class _HeatmapWeek extends StatelessWidget {
       ],
     );
   }
-}
-
-class _HeatmapTooltipOverlay extends StatelessWidget {
-  const _HeatmapTooltipOverlay({required this.anchor, required this.cell});
-
-  final Rect anchor;
-  final HabitHeatmapCell cell;
-
-  @override
-  Widget build(BuildContext context) {
-    final overlayBox = Overlay.of(context).context.findRenderObject();
-    final shift = overlayBox is RenderBox
-        ? overlayBox.globalToLocal(Offset.zero)
-        : Offset.zero;
-
-    return IgnorePointer(
-      child: CustomSingleChildLayout(
-        delegate: _TooltipLayout(
-          anchor: anchor.shift(shift),
-          padding: MediaQuery.paddingOf(context),
-        ),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: AppMotion.press,
-          curve: AppMotion.expandCurve,
-          builder: (context, value, child) => Opacity(
-            opacity: value,
-            child: Transform.scale(
-              scale:
-                  AppMotion.tooltipStartScale +
-                  (1 - AppMotion.tooltipStartScale) * value,
-              child: child,
-            ),
-          ),
-          child: HabitHeatmapTooltip(cell: cell),
-        ),
-      ),
-    );
-  }
-}
-
-class _TooltipLayout extends SingleChildLayoutDelegate {
-  const _TooltipLayout({required this.anchor, required this.padding});
-
-  static const double _gap = AppSpacing.md;
-  static const double _edge = AppSpacing.xl;
-
-  final Rect anchor;
-  final EdgeInsets padding;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints.loose(
-        constraints.biggest,
-      ).deflate(const EdgeInsets.symmetric(horizontal: _edge));
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final maxX = math.max(_edge, size.width - childSize.width - _edge);
-    final x = (anchor.center.dx - childSize.width / 2).clamp(_edge, maxX);
-    final top = padding.top + _edge;
-    final above = anchor.top - _gap - childSize.height;
-    if (above >= top) return Offset(x, above);
-    final maxY = math.max(
-      top,
-      size.height - padding.bottom - childSize.height - _edge,
-    );
-    return Offset(x, (anchor.bottom + _gap).clamp(top, maxY));
-  }
-
-  @override
-  bool shouldRelayout(_TooltipLayout oldDelegate) =>
-      oldDelegate.anchor != anchor || oldDelegate.padding != padding;
 }
 
 class HabitHeatmapCellBox extends StatelessWidget {

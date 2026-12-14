@@ -6,6 +6,7 @@ import 'package:floww/config/widgets/sheets/app_info_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_option_sheet.dart';
 import 'package:floww/core/nutrition/providers/food_photo_provider.dart';
 import 'package:floww/core/nutrition/services/food_image_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodPhotoSheet {
   FoodPhotoSheet._();
@@ -16,7 +17,7 @@ class FoodPhotoSheet {
     final action = await AppOptionSheet.show(
       context,
       title: name,
-      icon: Icons.photo_outlined,
+      icon: AppIcons.photo,
       options: provider.optionsFor(name),
     );
     if (action == null) return;

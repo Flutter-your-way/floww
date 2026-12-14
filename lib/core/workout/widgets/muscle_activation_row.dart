@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MuscleActivationRow extends StatelessWidget {
   const MuscleActivationRow({
@@ -65,7 +67,11 @@ class MuscleActivationRow extends StatelessWidget {
           SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              Icon(Icons.bolt, size: AppSizes.s14, color: colors.primaryAlt),
+              AppGlyph(
+                AppIcons.bolt,
+                size: AppIconSizes.sm,
+                color: colors.primaryAlt,
+              ),
               SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(

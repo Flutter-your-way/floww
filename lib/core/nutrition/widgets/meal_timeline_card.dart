@@ -43,7 +43,10 @@ class MealTimelineCard extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            MealTimeIcon(meal: entry.meal, size: AppSizes.s20),
+                            MealTimeIcon(
+                              meal: entry.meal,
+                              size: AppIconSizes.lg,
+                            ),
                             SizedBox(width: AppSpacing.xs),
                             Flexible(
                               child: Text(

@@ -13,6 +13,7 @@ import 'package:floww/config/widgets/headers/custom_header.dart';
 import 'package:floww/core/profile/view_models/profile_photo_crop_view_model.dart';
 import 'package:floww/core/profile/widgets/profile_photo_crop_area.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProfilePhotoCropView extends StatelessWidget {
   ProfilePhotoCropView({super.key});
@@ -124,7 +125,7 @@ class ProfilePhotoCropView extends StatelessWidget {
                     child: CustomHeader(
                       title: viewModel.title,
                       onBackPressed: () => NavigationService.instance.pop(),
-                      moreIcon: Icons.refresh_rounded,
+                      moreIcon: AppIcons.sync,
                       onMorePressed: viewModel.canReset
                           ? () => _reset(viewModel)
                           : null,

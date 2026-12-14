@@ -1,3 +1,4 @@
+import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/core/achievements/models/streak_day.dart';
 import 'package:floww/core/achievements/models/streak_day_status.dart';
 import 'package:floww/core/achievements/models/streak_milestone.dart';
@@ -10,6 +11,9 @@ class StreakSummary {
     required this.monthTotalDays,
     required this.days,
     required this.milestones,
+    required this.today,
+    required this.joinedAt,
+    this.flow = const {},
   });
 
   final int currentDays;
@@ -18,6 +22,9 @@ class StreakSummary {
   final int monthTotalDays;
   final List<StreakDay> days;
   final List<StreakMilestone> milestones;
+  final DateTime today;
+  final DateTime joinedAt;
+  final Map<String, DailyFlowEntry> flow;
 
   String get currentLabel => '${currentDays}d';
 

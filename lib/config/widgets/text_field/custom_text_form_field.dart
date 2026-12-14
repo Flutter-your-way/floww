@@ -12,6 +12,7 @@ class CustomTextFormField extends StatelessWidget {
   final Widget? prefixIcon;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
+  final void Function(String)? onFieldSubmitted;
   final void Function(String?)? onSaved;
   final VoidCallback? onTap;
   final bool enabled;
@@ -38,6 +39,7 @@ class CustomTextFormField extends StatelessWidget {
     this.prefixIcon,
     this.validator,
     this.onChanged,
+    this.onFieldSubmitted,
     this.onSaved,
     this.onTap,
     this.enabled = true,
@@ -108,6 +110,7 @@ class CustomTextFormField extends StatelessWidget {
         obscureText: obscureText,
         validator: validator,
         onChanged: onChanged,
+        onFieldSubmitted: onFieldSubmitted,
         onSaved: onSaved,
         onTap: onTap,
         enabled: enabled || partiallyEnabled,

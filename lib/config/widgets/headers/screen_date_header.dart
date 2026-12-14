@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
+import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/utils/dates/date_change_direction.dart';
 import 'package:floww/config/widgets/headers/date_selector_pill.dart';
@@ -16,6 +17,7 @@ class ScreenDateHeader extends StatelessWidget {
     this.onNextDay,
     this.onPickDate,
     this.showDateSelector = true,
+    this.titleSlot,
   });
 
   final String titlePrefix;
@@ -26,36 +28,52 @@ class ScreenDateHeader extends StatelessWidget {
   final VoidCallback? onNextDay;
   final VoidCallback? onPickDate;
   final bool showDateSelector;
+  final Widget? titleSlot;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: ScreenTitle(
-            eyebrow: titlePrefix,
-            title: title,
-            eyebrowDirection: direction,
+    final dateSelector = AnimatedSwitcher(
+      duration: AppMotion.expand,
+      switchInCurve: AppMotion.expandCurve,
+      switchOutCurve: AppMotion.collapseCurve,
+      child: showDateSelector
+          ? Padding(
+              padding: EdgeInsets.only(left: AppSpacing.lg),
+              child: DateSelectorPill(
+                label: dateLabel,
+                direction: direction,
+                onPrevious: onPreviousDay,
+                onNext: onNextDay,
+                onTapDate: onPickDate,
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
+    final slot = titleSlot;
+
+    if (slot == null) {
+      return Row(
+        children: [
+          Expanded(
+            child: ScreenTitle(
+              eyebrow: titlePrefix,
+              title: title,
+              eyebrowDirection: direction,
+            ),
           ),
-        ),
-        AnimatedSwitcher(
-          duration: AppMotion.expand,
-          switchInCurve: AppMotion.expandCurve,
-          switchOutCurve: AppMotion.collapseCurve,
-          child: showDateSelector
-              ? Padding(
-                  padding: EdgeInsets.only(left: AppSpacing.lg),
-                  child: DateSelectorPill(
-                    label: dateLabel,
-                    direction: direction,
-                    onPrevious: onPreviousDay,
-                    onNext: onNextDay,
-                    onTapDate: onPickDate,
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-      ],
+          dateSelector,
+        ],
+      );
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.s44),
+      child: Row(
+        children: [
+          Expanded(child: slot),
+          dateSelector,
+        ],
+      ),
     );
   }
 }

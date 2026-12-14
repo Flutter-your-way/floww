@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_butt
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/images/exercise_video_surface.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class RestTimerCard extends StatelessWidget {
   const RestTimerCard({
@@ -82,7 +83,7 @@ class RestTimerCard extends StatelessWidget {
                 imageUrl: imageUrl,
                 video: video,
                 isLoading: isVideoLoading,
-                fallbackIcon: Icons.fitness_center,
+                fallbackIcon: AppIcons.workouts,
                 fallbackIconSize: AppSizes.s64,
               ),
             ),
@@ -137,7 +138,7 @@ class _MediaTimerPanel extends StatelessWidget {
         Row(
           children: [
             CircularHeaderButton(
-              icon: Icons.remove_rounded,
+              icon: AppIcons.minus,
               size: _adjustButtonSize,
               iconColor: colors.textSecondary,
               backgroundColor: colors.surfaceTranslucent,
@@ -175,7 +176,7 @@ class _MediaTimerPanel extends StatelessWidget {
               ),
             ),
             CircularHeaderButton(
-              icon: Icons.add_rounded,
+              icon: AppIcons.plus,
               size: _adjustButtonSize,
               iconColor: colors.textSecondary,
               backgroundColor: colors.surfaceTranslucent,
@@ -253,7 +254,7 @@ class _TimerContent extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircularHeaderButton(
-              icon: Icons.remove_rounded,
+              icon: AppIcons.minus,
               size: _adjustButtonSize,
               iconColor: colors.textSecondary,
               backgroundColor: colors.surfaceTranslucent,
@@ -269,7 +270,7 @@ class _TimerContent extends StatelessWidget {
             ),
             SizedBox(width: AppSpacing.xl3),
             CircularHeaderButton(
-              icon: Icons.add_rounded,
+              icon: AppIcons.plus,
               size: _adjustButtonSize,
               iconColor: colors.textSecondary,
               backgroundColor: colors.surfaceTranslucent,

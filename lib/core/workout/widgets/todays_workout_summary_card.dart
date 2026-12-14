@@ -11,6 +11,7 @@ import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/config/widgets/images/app_photo_tile.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_stat_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class TodaysWorkoutSummaryCard extends StatelessWidget {
   const TodaysWorkoutSummaryCard({super.key, required this.workout});
@@ -31,7 +32,7 @@ class TodaysWorkoutSummaryCard extends StatelessWidget {
           TipCard.inline(
             title: workout.goalTitle,
             message: workout.goal,
-            icon: Icons.track_changes,
+            icon: AppIcons.target,
           ),
         ],
       ),

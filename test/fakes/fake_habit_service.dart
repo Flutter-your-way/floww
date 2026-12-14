@@ -26,6 +26,12 @@ class FakeHabitService implements HabitService {
   @override
   final DateTime? accountCreatedAt;
 
+  @override
+  Future<DateTime?> fetchFirstLogDate() async {
+    final dates = [for (final day in _days.values) day.date]..sort();
+    return dates.firstOrNull;
+  }
+
   final HabitException? writeError;
 
   final List<HabitDayLog> savedDays = [];

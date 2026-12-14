@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:floww/core/calisthenics/data/generated/cal_ladders_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
@@ -10,6 +12,8 @@ import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
 import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/core/workout/models/move_library_view_data.dart';
 
 class CalisthenicsLibraryPresenter {
   CalisthenicsLibraryPresenter._();
@@ -17,6 +21,89 @@ class CalisthenicsLibraryPresenter {
   static const int _maxSearchQueries = 3;
   static const int _namedChecksMax = 2;
   static final RegExp _parenthetical = RegExp(r'\s*\([^)]*\)');
+
+  static const String newBadge = 'New';
+
+  static List<LibraryGuideItem<CalHubSection>> guidesOf(
+    CalLibraryOverview overview, {
+    required String principlesTitle,
+    required String principlesSummary,
+    required bool showPrinciplesBadge,
+  }) {
+    LibraryGuideItem<CalHubSection>? fromTile(
+      CalHubSection section,
+      String title,
+      IconData icon,
+    ) {
+      for (final tile in overview.tiles) {
+        if (tile.section != section) continue;
+        return LibraryGuideItem(
+          value: section,
+          icon: icon,
+          title: title,
+          subtitle: tile.subtitle,
+          isAlert: tile.isAlert,
+        );
+      }
+      return null;
+    }
+
+    final tiles = [
+      fromTile(CalHubSection.skills, 'Skills', AppIcons.calisthenics),
+      fromTile(
+        CalHubSection.retest,
+        CalisthenicsCopy.levelUpTest,
+        AppIcons.program,
+      ),
+      fromTile(
+        CalHubSection.screening,
+        CalisthenicsCopy.bodyCheck,
+        AppIcons.shield,
+      ),
+      fromTile(CalHubSection.levels, 'Levels', AppIcons.skillLevel),
+      fromTile(CalHubSection.ladders, 'Easier & harder', AppIcons.trendUp),
+    ];
+    final alerts = [
+      for (final tile in tiles)
+        if (tile != null && tile.isAlert) tile,
+    ];
+    return [
+      ...alerts,
+      for (final tile in tiles)
+        if (tile != null && !tile.isAlert) tile,
+      LibraryGuideItem(
+        value: CalHubSection.routine,
+        icon: AppIcons.streak,
+        title: 'Warm-up & cooldown',
+        subtitle: '${overview.dayName} routine, move by move.',
+      ),
+      LibraryGuideItem(
+        value: CalHubSection.principles,
+        icon: AppIcons.read,
+        title: principlesTitle,
+        subtitle: principlesSummary,
+        badge: showPrinciplesBadge ? newBadge : null,
+      ),
+      const LibraryGuideItem(
+        value: CalHubSection.conditioning,
+        icon: AppIcons.walk,
+        title: 'Conditioning',
+        subtitle: 'Zone-2 base and mobility targets for skills.',
+      ),
+      const LibraryGuideItem(
+        value: CalHubSection.adaptations,
+        icon: AppIcons.filter,
+        title: 'Adaptations',
+        subtitle: 'Body size, age, pregnancy, injury, no equipment.',
+      ),
+      const LibraryGuideItem(
+        value: CalHubSection.program,
+        icon: AppIcons.calendar,
+        title: 'Your pathway',
+        subtitle: 'How WAVE moves you between programs and levels.',
+      ),
+    ];
+  }
 
   static List<String> searchQueriesOf(String moveId, {String? name}) {
     final exercise = CalisthenicsLibrary.exercise(moveId);
@@ -162,13 +249,13 @@ class CalisthenicsLibraryPresenter {
     final byId = <String, List<CalLadderStepItem>>{};
     final names = <String, String>{};
     for (final step in CalLaddersData.steps) {
-      names[step.ladderId] = step.track;
+      names[step.ladderId] = CalisthenicsCopy.readable(step.track);
       byId
           .putIfAbsent(step.ladderId, () => [])
           .add(
             CalLadderStepItem(
               step: step.step,
-              name: step.exercise,
+              name: CalisthenicsCopy.readable(step.exercise),
               levelLabel: CalisthenicsCopy.readable(step.levels),
               target: CalisthenicsCopy.readable(step.target),
               advanceWhen: CalisthenicsCopy.readable(step.advanceWhen),

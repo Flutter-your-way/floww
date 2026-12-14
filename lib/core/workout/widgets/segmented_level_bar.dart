@@ -4,6 +4,7 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 
 class SegmentedLevelBar extends StatelessWidget {
   const SegmentedLevelBar({
@@ -37,6 +38,9 @@ class SegmentedLevelBar extends StatelessWidget {
                 decoration: AppShapes.decoration(
                   color: i < filled ? colors.primaryAlt : colors.borderSubtle,
                   borderRadius: radius,
+                  shadows: i < filled
+                      ? AppProgressBar.glowOf(colors.primaryAlt, AppSizes.s8)
+                      : null,
                 ),
               ),
             ),

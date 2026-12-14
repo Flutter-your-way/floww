@@ -8,6 +8,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class PremiumLockedRow extends StatelessWidget {
   const PremiumLockedRow({super.key, required this.capability, this.label});
@@ -32,7 +34,11 @@ class PremiumLockedRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.lock_rounded, size: AppSizes.s18, color: colors.primary),
+            AppGlyph(
+              AppIcons.lock,
+              size: AppIconSizes.md,
+              color: colors.primary,
+            ),
             SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(

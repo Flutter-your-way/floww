@@ -8,6 +8,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/swipe_to_delete.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaterLogCard extends StatelessWidget {
   const WaterLogCard({
@@ -160,9 +162,9 @@ class _UnlogButton extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.all(AppSpacing.xs),
-        child: Icon(
-          Icons.remove_circle_outline_rounded,
-          size: AppSizes.s18,
+        child: AppGlyph(
+          AppIcons.minus,
+          size: AppIconSizes.md,
           color: context.colors.textSecondary,
         ),
       ),

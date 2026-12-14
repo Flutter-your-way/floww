@@ -52,7 +52,9 @@ class _FlowModeToastState extends State<FlowModeToast>
   @override
   void initState() {
     super.initState();
-    widget.onThemeApply?.call();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onThemeApply?.call();
+    });
     HapticManager.selection();
     _controller.forward();
   }

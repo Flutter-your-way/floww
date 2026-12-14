@@ -12,11 +12,12 @@ class CalScreeningData {
       id: 'S0',
       name: 'Health readiness questions',
       how:
-          'Ask: chest pain or pressure with activity, fainting/dizziness, known heart or blood-pressure condition, recent surgery, pregnancy, or a doctor who advised against exercise?',
+          'Ask (PAR-Q+ style): 1) a heart condition or high blood pressure ever diagnosed? 2) chest pain at rest, in daily life or with activity? 3) dizziness, loss of balance or fainting in the last 12 months? 4) another chronic condition, or medicines for one? 5) a bone, joint or soft-tissue problem that activity makes worse? 6) a doctor said only supervised activity? 7) surgery in the last 6 months? 8) pregnant or gave birth in the last 6 months?',
       pass: 'All answers "no"',
       onFail:
-          'Show only walking, mobility and gentle UB work; ask the user to get medical clearance first',
-      locks: 'All programs beyond walking/mobility until cleared',
+          '2, 3, 6 or 7 = yes, or a heart condition: walking and mobility only until a doctor clears. High blood pressure alone: controlled and under 160/90 → screen S11 (train, capped); not controlled or not known → clearance first. 4: the conditions rule. 5: screen S7. 8: the pregnancy pathway (Adaptations).',
+      locks:
+          'Everything beyond walking and mobility, only for the answers that need clearance',
       retest: 'Every 6 months',
       retestDays: 180,
     ),
@@ -29,7 +30,7 @@ class CalScreeningData {
       onFail:
           'Start the wrist circuit daily for 4 weeks; use fists or parallettes',
       locks:
-          'SK-HS2–4, SK-CR, SK-FS, SK-EL, SK-PL, SK-PP, SK-PH, SK-MU (false grip)',
+          'SK-HS1–4, SK-CR, SK-FS, SK-EL, SK-PL, SK-PP, SK-PH, SK-MU (false grip), SK-LS, SK-OP (each per its lock behaviour in the map below)',
       retest: '8 weeks',
       retestDays: 56,
     ),
@@ -40,7 +41,7 @@ class CalScreeningData {
           'Back to wall, ribs down, raise arms overhead and touch the wall without arching',
       pass: 'Hands reach the wall with ribs down',
       onFail: 'Wall angels and thoracic extension 2×/day; keep pike work only',
-      locks: 'SK-HS3–4, HSPU, SK-PH',
+      locks: 'SK-HS2–4, SK-PH, HSPU',
       retest: '8 weeks',
       retestDays: 56,
     ),
@@ -54,7 +55,7 @@ class CalScreeningData {
       onFail:
           'Use the shoulder extension opener; no end-range hangs; cap dip depth',
       locks:
-          'SK-BL (skin the cat, German hang, back lever), SK-HF, SK-MU, deep ring dips',
+          'SK-BL (skin the cat, German hang, back lever), SK-HF, SK-MU, SK-OC, deep ring dips',
       retest: '8 weeks',
       retestDays: 56,
     ),
@@ -94,10 +95,10 @@ class CalScreeningData {
       id: 'S7',
       name: 'Pain and injury history',
       how:
-          'Ask: any joint pain ≥3/10 in the last 6 months, current tendon pain, diagnosed injury',
+          'Ask: any joint pain 3/10+ in the last 6 months, current tendon pain, or a diagnosed injury? Which joint? Bothering you now (0–10)?',
       pass: 'No active pain',
       onFail:
-          'Flag the joint; regress related skills 1–2 stages; suggest a professional if pain persists over 2 weeks',
+          "Now 3+/10: flag the joint and apply the joint → tag map below; regress related skills 1–2 stages. Past only (0–2 now): run that joint's screen in the placement session. Pain 3+ for 2 weeks → suggest a professional (App Logic 21)",
       locks: 'Skills that load that joint',
       retest: 'Every 4 weeks',
       retestDays: 28,
@@ -109,7 +110,8 @@ class CalScreeningData {
           'Ask: glaucoma, retinal problems, uncontrolled high blood pressure, pregnancy, recent head injury',
       pass: 'All "no"',
       onFail: 'Lock inverted positions and head-below-heart work',
-      locks: 'SK-IH, free handstand, German hang, rolls, HSPU',
+      locks:
+          'SK-IH, SK-RL, SK-HS3–4, SK-PH, SK-BL (German hang), free handstand, HSPU',
       retest: 'Every 6 months',
       retestDays: 180,
     ),
@@ -130,6 +132,30 @@ class CalScreeningData {
       pass: '30 s clean each side',
       onFail: 'Side-plank work only',
       locks: 'SK-HF stage 2+',
+      retest: '8 weeks',
+      retestDays: 56,
+    ),
+    CalScreen(
+      id: 'S11',
+      name: 'Blood pressure and breath-holding',
+      how:
+          'Ask (from the onboarding health screen): high blood pressure (controlled or not), a heart condition, or advice to avoid heavy lifting?',
+      pass: 'All "no", or medical clearance',
+      onFail:
+          'S11 (blood pressure): all work capped at RPE 8, breathing through every rep; no 1–3RM, max-rep or max-hold tests and no push press. Placement uses submaximal tests: stop at RPE 8 (about 2 reps or 5 s in reserve) and count that result. Uncontrolled high blood pressure: medical clearance first (S0).',
+      locks:
+          'Max-rep and max-hold tests (gates run submaximal), weighted dips and pull-ups above +25% BW',
+      retest: 'Every 6 months',
+      retestDays: 180,
+    ),
+    CalScreen(
+      id: 'S12',
+      name: 'Landing readiness',
+      how:
+          'Balance on one leg for 30 s each side, then 5 slow step-downs from a low box each leg',
+      pass: 'Steady balance, knees track the toes, no pain',
+      onFail: 'Landing drill and step-ups only',
+      locks: 'Box jumps, broad jumps, jump rope and other plyometric rows',
       retest: '8 weeks',
       retestDays: 56,
     ),
@@ -184,8 +210,8 @@ class CalScreeningData {
     ),
     CalSkillLock(
       skillId: 'SK-FL',
-      screens: ['S7'],
-      behaviour: 'Cap volume if elbow pain',
+      screens: ['S6', 'S7'],
+      behaviour: 'Cap volume if elbow pain; stop at advanced tuck if S6 fails',
     ),
     CalSkillLock(
       skillId: 'SK-FT',
@@ -194,7 +220,7 @@ class CalScreeningData {
     ),
     CalSkillLock(
       skillId: 'SK-BL',
-      screens: ['S3', 'S6', 'S7'],
+      screens: ['S3', 'S6', 'S7', 'S8'],
       behaviour: 'Hide stages 2+; keep stage 1 prep',
     ),
     CalSkillLock(
@@ -232,6 +258,70 @@ class CalScreeningData {
       skillId: 'SK-OC',
       screens: ['S3', 'S7'],
       behaviour: 'Stop at assisted stage',
+    ),
+  ];
+
+  static const List<CalJointHold> jointHolds = [
+    CalJointHold(
+      joint: 'Wrist',
+      tagsHeld: 'WR',
+      screens: ['S1'],
+      also: 'Fists or parallettes for push-ups and supports',
+    ),
+    CalJointHold(
+      joint: 'Elbow',
+      tagsHeld: 'EF, SA',
+      screens: ['S7'],
+      also: 'No weighted pulls; band-assisted levers',
+    ),
+    CalJointHold(
+      joint: 'Shoulder',
+      tagsHeld: 'SA, SE, overhead WR',
+      screens: ['S2', 'S3'],
+      also: 'No dips past 90°; no end-range hangs',
+    ),
+    CalJointHold(
+      joint: 'Knee',
+      tagsHeld: 'Power rows; pistols, shrimp and deep squats',
+      screens: ['S4', 'S12'],
+      also: 'Box squats to a pain-free depth',
+    ),
+    CalJointHold(
+      joint: 'Lower back',
+      tagsHeld: 'Hinge rows (Nordics, loaded single-leg RDL)',
+      screens: ['S5'],
+      also: 'Hinge drill and glute bridges',
+    ),
+    CalJointHold(
+      joint: 'Neck',
+      tagsHeld: 'Rolls, HSPU, dragon flag',
+      screens: ['S9'],
+      also: 'Neutral-neck work only',
+    ),
+    CalJointHold(
+      joint: 'Other',
+      tagsHeld: 'No tag map',
+      screens: ['S7'],
+      also:
+          'WAVE asks which movements hurt; physio check suggested before loading them',
+    ),
+  ];
+
+  static const List<CalExerciseLock> exerciseLocks = [
+    CalExerciseLock(
+      rows: 'Box jumps, broad jumps, jump rope, pogo hops',
+      screens: ['S12'],
+      fallback: 'Landing drill and step-ups',
+    ),
+    CalExerciseLock(
+      rows: 'Max-rep and max-hold tests',
+      screens: ['S11'],
+      fallback: 'Submaximal placement tests at RPE 8 (S11 rule)',
+    ),
+    CalExerciseLock(
+      rows: 'Nordic curls, loaded single-leg RDL',
+      screens: ['S5'],
+      fallback: 'Hinge drill, glute bridge',
     ),
   ];
 }

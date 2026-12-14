@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:floww/core/calisthenics/models/cal_gate.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_gates_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_reference_data.dart';
@@ -352,19 +353,37 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
     return saved;
   }
 
-  CalLevel? get retestLevel => level.next ?? level;
+  bool get needsPlacement => CalisthenicsPlacement.needsPlacement(_profile);
+
+  CalLevel? get retestLevel => needsPlacement
+      ? CalisthenicsPlacement.placementLevels(_profile).last
+      : level.next ?? level;
+
+  List<CalGate> get _testGates {
+    if (!needsPlacement) {
+      return CalisthenicsPlacement.gatesOf(retestLevel ?? level);
+    }
+    final seen = <String>{};
+    return [
+      for (final tier in CalisthenicsPlacement.placementLevels(_profile))
+        for (final gate in CalisthenicsPlacement.gatesOf(tier))
+          if (seen.add(gate.id)) gate,
+    ];
+  }
 
   List<CalGateInputItem> get retestGates {
     final target = retestLevel ?? level;
-    final results = _profile.latestResults;
+    final results = needsPlacement
+        ? const <String, double>{}
+        : _profile.latestResults;
     return [
-      for (final gate in CalisthenicsPlacement.gatesOf(target))
+      for (final gate in _testGates)
         CalGateInputItem(
           id: gate.id,
           name: gate.name,
           unit: gate.unit,
           max: gate.max,
-          gate: gate.gates[target] ?? 0,
+          gate: gate.gates[target] ?? gate.gates[level] ?? 0,
           value: _gateDraft[gate.id] ?? results[gate.id] ?? 0,
         ),
       if (target == CalLevel.bg && _profile.usesAltGates)
@@ -380,7 +399,38 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
     ];
   }
 
+  List<String> get retestTargets => [
+    for (final gate in retestGates)
+      '${gate.name}: ${_amountOf(gate.gate, gate.unit)} · '
+          '${gate.value > 0 ? 'you: ${_amountOf(gate.value, gate.unit)}${gate.passes ? ' ✓' : ''}' : 'not tested yet'}',
+  ];
+
+  List<String> get placementScreens => [
+    for (final id in CalisthenicsScreening.placementScreensOf(_profile))
+      '$id ${CalisthenicsLibrary.screen(id)?.name ?? ''}'.trim(),
+  ];
+
+  List<String> get testRules => [
+    if (needsPlacement && placementScreens.isNotEmpty)
+      'Run these checks first, for the joints you mentioned: '
+          '${placementScreens.join(', ')}.',
+    for (final rule in gateRules)
+      if (!rule.startsWith(_workbookNotePrefix)) rule,
+  ];
+
+  static const String _workbookNotePrefix = 'Note';
+
+  static String _amountOf(double value, String unit) {
+    final number = value == value.roundToDouble()
+        ? value.round().toString()
+        : value.toStringAsFixed(1);
+    if (unit.isEmpty) return number;
+    final single = value == 1 && unit.length > 1 && unit.endsWith('s');
+    return '$number ${single ? unit.substring(0, unit.length - 1) : unit}';
+  }
+
   String get retestTitle {
+    if (needsPlacement) return 'Placement & calibration';
     final target = retestLevel;
     final name = CalisthenicsLibrary.targetNameOf(level);
     return target == null || target == level || name == null
@@ -407,6 +457,11 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
   }
 
   CalPathwayDecision previewDecision() {
+    if (needsPlacement) {
+      return CalisthenicsPathways.placementOf({
+        ..._gateDraft,
+      }, useAlt: _profile.usesAltGates);
+    }
     final results = {..._profile.latestResults, ..._gateDraft};
     return CalisthenicsPathways.afterRetest(
       program.id,

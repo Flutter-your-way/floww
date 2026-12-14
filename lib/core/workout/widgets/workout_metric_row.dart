@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutMetricRow extends StatelessWidget {
   const WorkoutMetricRow({super.key, required this.metrics});
@@ -36,7 +37,11 @@ class _WorkoutMetric extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(metric.icon, size: AppSizes.s16, color: colors.textSecondary),
+        AppGlyph(
+          metric.icon,
+          size: AppIconSizes.sm,
+          color: colors.textSecondary,
+        ),
         SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(

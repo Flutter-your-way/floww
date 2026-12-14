@@ -8,6 +8,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/segmented_level_bar.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class TrainingEffectCard extends StatelessWidget {
   const TrainingEffectCard({super.key, required this.effect, this.onInfo});
@@ -29,9 +31,9 @@ class TrainingEffectCard extends StatelessWidget {
             titleStyle: AppTypography.heading4SemiBold.copyWith(
               color: colors.textPrimary,
             ),
-            titleTrailing: Icon(
-              Icons.info_outline,
-              size: AppSizes.s16,
+            titleTrailing: AppGlyph(
+              AppIcons.info,
+              size: AppIconSizes.sm,
               color: colors.textSecondary,
             ),
           ),

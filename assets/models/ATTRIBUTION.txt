@@ -4,4 +4,6 @@ https://creativecommons.org/licenses/by/4.0/
 
 anatomy.bin is adapted from BodyParts3D release 3.0 (20110915, polygon reduction 99%), downloaded from the official DBCLS archive. Changes: selected the outer skin and 134 skeletal muscle meshes, simplified the geometry, removed the deep (inner) faces of each muscle, rescaled from millimetres to centimetres, rotated to Y-up, recomputed normals, added crease shading values and labelled the muscles by training group.
 
+anatomy_female.bin is derived from anatomy.bin. Changes: reshaped into a female body by narrowing the shoulders, neck, waist and limbs, widening the hips, and adding breast and gluteal volume.
+
 Mitsuhashi N. et al. BodyParts3D: 3D structure database for anatomical concepts. Nucleic Acids Research 37 (2009), D782-D785.

@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_gates_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
@@ -15,6 +13,7 @@ import 'package:floww/core/calisthenics/services/calisthenics_session_builder.da
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutCoursePresenter {
   WorkoutCoursePresenter._();
@@ -37,18 +36,15 @@ class WorkoutCoursePresenter {
       segments: _segmentsOf(week, total),
       facts: [
         const WorkoutCourseFact(
-          icon: Icons.self_improvement,
+          icon: AppIcons.yoga,
           text: YogaModuleData.motto,
         ),
         for (final caution in profile.cautions)
           if (YogaModuleData.cautionNotes[caution] case final note?)
-            WorkoutCourseFact(
-              icon: Icons.health_and_safety_outlined,
-              text: note,
-            ),
+            WorkoutCourseFact(icon: AppIcons.shield, text: note),
         if (week >= total)
           const WorkoutCourseFact(
-            icon: Icons.schedule_rounded,
+            icon: AppIcons.timer,
             text: YogaModuleData.teachingNote,
           ),
       ],
@@ -94,7 +90,7 @@ class WorkoutCoursePresenter {
       segments: _segmentsOf(weekNumber, program.weeks),
       facts: [
         WorkoutCourseFact(
-          icon: Icons.trending_up_rounded,
+          icon: AppIcons.trendUp,
           text: next == null
               ? 'Top level. Rotate your primary and secondary skills each '
                     '12-week block.'
@@ -102,7 +98,7 @@ class WorkoutCoursePresenter {
         ),
         if (addOn != null)
           WorkoutCourseFact(
-            icon: Icons.add_circle_outline_rounded,
+            icon: AppIcons.addHabit,
             text:
                 '${CalisthenicsLibrary.program(addOn)?.name ?? 'The lower-body'} '
                 'add-on runs after your Mon and Fri '
@@ -110,26 +106,26 @@ class WorkoutCoursePresenter {
           ),
         if (profile.state.pathwayNote case final note?)
           WorkoutCourseFact(
-            icon: Icons.route_rounded,
+            icon: AppIcons.program,
             text: CalisthenicsCopy.readable(note),
           ),
         if (pending.isNotEmpty)
           WorkoutCourseFact(
-            icon: Icons.health_and_safety_outlined,
+            icon: AppIcons.shield,
             text:
                 'Body check to do: '
                 '${pending.map((s) => s.name.toLowerCase()).join(', ')}. '
                 'Do it in Exercises to unlock skills.',
           ),
         WorkoutCourseFact(
-          icon: Icons.bar_chart_rounded,
+          icon: AppIcons.progress,
           text:
               'This week: push ${balance.push} · pull ${balance.pull} hard sets'
               '${balance.pull < balance.push ? ' — pull is below push, add rows.' : '.'}',
         ),
-        WorkoutCourseFact(icon: Icons.flag_outlined, text: program.goal),
+        WorkoutCourseFact(icon: AppIcons.goal, text: program.goal),
         WorkoutCourseFact(
-          icon: Icons.bedtime_outlined,
+          icon: AppIcons.sleep,
           text: program.level.restGuidance,
         ),
       ],

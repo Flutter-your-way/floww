@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/widgets/animations/app_pop_reveal.dart';
+import 'package:floww/core/guide/models/guide_step.dart';
+import 'package:floww/core/guide/widgets/guide_target.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_card.dart';
@@ -62,12 +64,15 @@ class WorkoutOverviewSection extends StatelessWidget {
           child: overview != null && showSummary
               ? Padding(
                   padding: spacing,
-                  child: _SummarySlot(
-                    overview: overview,
-                    onInfo: onSummaryInfo,
-                    onTap: onSummaryTap ?? onViewDetails,
-                    onSelect: onSelectSummary,
-                    onOpen: onOpenSummary,
+                  child: GuideTarget(
+                    id: GuideTargetId.workoutOverview,
+                    child: _SummarySlot(
+                      overview: overview,
+                      onInfo: onSummaryInfo,
+                      onTap: onSummaryTap ?? onViewDetails,
+                      onSelect: onSelectSummary,
+                      onOpen: onOpenSummary,
+                    ),
                   ),
                 )
               : null,

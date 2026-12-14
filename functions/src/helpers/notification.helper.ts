@@ -1,13 +1,49 @@
 import {DocumentData, FieldValue} from "firebase-admin/firestore";
 import {getMessaging} from "firebase-admin/messaging";
 import {logger} from "firebase-functions";
-import {listOf, recordOf} from "../common/utils";
+import {dayKeyAt, listOf, numberOf, recordOf} from "../common/utils";
 import {
   SETTINGS_DOC,
   USER_COLLECTIONS,
+  firestore,
   userCollection,
   usersCollection,
 } from "../constants/collections";
+import {offsetOf} from "./user.clock.helper";
+
+export const MAX_PUSHES_PER_DAY = 2;
+const HELD_MESSAGE_KIND = "dailyBrief";
+
+export const hasPushSlot = (sentToday: number): boolean =>
+  sentToday < MAX_PUSHES_PER_DAY;
+
+const claimPushSlot = async (uid: string, now: Date): Promise<boolean> =>
+  firestore.runTransaction(async (transaction) => {
+    const user = await transaction.get(usersCollection.doc(uid));
+    const day = dayKeyAt(now, offsetOf(user.data()));
+    const ref = userCollection(uid, USER_COLLECTIONS.pushLog).doc(day);
+    const log = await transaction.get(ref);
+    const sent = numberOf(log.get("count"));
+    if (!hasPushSlot(sent)) return false;
+    transaction.set(ref, {count: sent + 1, day}, {merge: true});
+    return true;
+  });
+
+export const holdInApp = async (
+  uid: string,
+  title: string,
+  body: string,
+  now: Date,
+): Promise<void> => {
+  const ref = userCollection(uid, USER_COLLECTIONS.waveMessages).doc();
+  await ref.set({
+    id: ref.id,
+    kind: HELD_MESSAGE_KIND,
+    createdAt: now.toISOString(),
+    title,
+    text: body,
+  });
+};
 
 const MINUTES_PER_DAY = 24 * 60;
 const OFFSET_STEP_MINUTES = 15;
@@ -72,6 +108,11 @@ export const sendPush = async (
   data: Record<string, string>,
 ): Promise<void> => {
   if (tokens.length === 0) return;
+  const now = new Date();
+  if (!(await claimPushSlot(uid, now))) {
+    await holdInApp(uid, title, body, now);
+    return;
+  }
   const response = await getMessaging().sendEachForMulticast({
     tokens,
     notification: {title, body},

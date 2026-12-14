@@ -4,6 +4,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class StartTrackingCard extends StatelessWidget {
   const StartTrackingCard({super.key});
@@ -15,10 +17,10 @@ class StartTrackingCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.waving_hand_rounded,
+          AppGlyph(
+            AppIcons.wave,
             color: context.colors.accentOrange,
-            size: AppSizes.s24,
+            size: AppIconSizes.lg,
           ),
           SizedBox(width: AppSpacing.lg),
           Expanded(

@@ -5,6 +5,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class PremiumSavedNotice extends StatelessWidget {
   const PremiumSavedNotice({
@@ -25,9 +27,9 @@ class PremiumSavedNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.check_circle_outline_rounded,
-            size: AppSizes.s20,
+          AppGlyph(
+            AppIcons.habits,
+            size: AppIconSizes.md,
             color: colors.primary,
           ),
           SizedBox(width: AppSpacing.md),
@@ -43,9 +45,9 @@ class PremiumSavedNotice extends StatelessWidget {
           GestureDetector(
             onTap: onDismiss,
             behavior: HitTestBehavior.opaque,
-            child: Icon(
-              Icons.close_rounded,
-              size: AppSizes.s18,
+            child: AppGlyph(
+              AppIcons.close,
+              size: AppIconSizes.md,
               color: colors.textTertiary,
             ),
           ),

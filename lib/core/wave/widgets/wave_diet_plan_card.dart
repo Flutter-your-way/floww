@@ -8,6 +8,8 @@ import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/widgets/wave_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveDietPlanCard extends StatelessWidget {
   const WaveDietPlanCard({
@@ -28,9 +30,9 @@ class WaveDietPlanCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.calendar_today_outlined,
-                size: AppSizes.s18,
+              AppGlyph(
+                AppIcons.calendar,
+                size: AppIconSizes.md,
                 color: context.colors.textPrimary,
               ),
               SizedBox(width: AppSpacing.md),
@@ -109,7 +111,11 @@ class _DietMealRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(meal.emoji, style: AppTypography.bodyMediumMedium),
+        AppGlyph(
+          meal.icon,
+          size: AppIconSizes.sm,
+          color: context.colors.primary,
+        ),
         SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(

@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ActiveWorkoutActionBar extends StatelessWidget {
   const ActiveWorkoutActionBar({
@@ -31,7 +32,7 @@ class ActiveWorkoutActionBar extends StatelessWidget {
     return Row(
       children: [
         CircularHeaderButton(
-          icon: isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+          icon: isPaused ? AppIcons.play : AppIcons.pause,
           size: _buttonSize,
           iconColor: context.colors.textSecondary,
           backgroundColor: context.colors.surfaceTranslucent,
@@ -44,6 +45,7 @@ class ActiveWorkoutActionBar extends StatelessWidget {
             variant: isResting
                 ? PillButtonVariant.outline
                 : PillButtonVariant.primary,
+            large: true,
             height: _buttonSize,
             label: label,
             onPressed: onPrimary,
@@ -51,7 +53,7 @@ class ActiveWorkoutActionBar extends StatelessWidget {
         ),
         SizedBox(width: AppSpacing.lg),
         CircularHeaderButton(
-          icon: Icons.skip_next_rounded,
+          icon: AppIcons.skip,
           size: _buttonSize,
           iconColor: context.colors.textSecondary,
           backgroundColor: context.colors.surfaceTranslucent,

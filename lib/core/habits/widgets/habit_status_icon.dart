@@ -4,6 +4,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/progress/app_progress_ring.dart';
 import 'package:floww/core/habits/models/habit_day.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitStatusIcon extends StatelessWidget {
   const HabitStatusIcon({
@@ -25,26 +27,14 @@ class HabitStatusIcon extends StatelessWidget {
 
     switch (status) {
       case HabitDayStatus.completed:
-        return Icon(
-          Icons.check_circle_rounded,
-          size: size,
-          color: colors.primaryDeep,
-        );
+        return AppGlyph(AppIcons.streak, size: size);
       case HabitDayStatus.missed:
-        return Icon(
-          Icons.cancel_rounded,
-          size: size,
-          color: colors.destructive,
-        );
+        return AppGlyph(AppIcons.close, size: size, color: colors.destructive);
       case HabitDayStatus.rest:
-        return Icon(
-          Icons.remove_circle_rounded,
-          size: size,
-          color: colors.textQuiet,
-        );
+        return AppGlyph(AppIcons.minus, size: size, color: colors.textQuiet);
       case HabitDayStatus.upcoming:
-        return Icon(
-          Icons.circle_rounded,
+        return AppGlyph(
+          AppIcons.unchecked,
           size: size,
           color: colors.borderSubtle,
         );

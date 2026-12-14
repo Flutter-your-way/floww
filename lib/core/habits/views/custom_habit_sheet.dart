@@ -13,6 +13,7 @@ import 'package:floww/core/habits/view_models/habit_rules_view_model.dart';
 import 'package:floww/core/habits/widgets/habit_rules_fields.dart';
 import 'package:floww/core/habits/widgets/habit_text_field.dart';
 import 'package:floww/core/habits/widgets/habit_unit_dropdown.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 typedef CustomHabitCallback = Future<void> Function(HabitDraft draft);
 
@@ -102,7 +103,7 @@ class CustomHabitSheet extends StatelessWidget {
                   SizedBox(height: AppSpacing.xl),
                   PillButton(
                     label: viewModel.submitLabel,
-                    icon: Icons.add_rounded,
+                    icon: AppIcons.plus,
                     height: AppSizes.s44,
                     onPressed: viewModel.canSubmit
                         ? () => _submit(context, viewModel)

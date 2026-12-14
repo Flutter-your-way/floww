@@ -8,10 +8,14 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/widgets/chips/check_in_option_group.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
+import 'package:floww/core/workout/models/session_rating.dart';
 import 'package:floww/core/workout/models/workout_completion_view_data.dart';
 import 'package:floww/core/workout/view_models/workout_completion_view_model.dart';
+import 'package:floww/core/workout/widgets/effort_scale_slider.dart';
 import 'package:floww/core/workout/widgets/recovery_mood_selector.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class RecoveryCheckInSheet extends StatelessWidget {
   const RecoveryCheckInSheet({super.key});
@@ -64,9 +68,9 @@ class RecoveryCheckInSheet extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: CircularHeaderButton(
-                    icon: Icons.close_rounded,
+                    icon: AppIcons.close,
                     size: AppSizes.s40,
-                    iconSize: AppSizes.s20,
+                    iconSize: AppIconSizes.md,
                     backgroundColor: colors.backgroundPrimary,
                     onPressed: () => _skip(context),
                   ),
@@ -75,7 +79,7 @@ class RecoveryCheckInSheet extends StatelessWidget {
                 Text(
                   recovery.title,
                   textAlign: TextAlign.center,
-                  style: AppTypography.heading1.copyWith(
+                  style: AppTypography.heading2Bold.copyWith(
                     color: colors.textPrimary,
                   ),
                 ),
@@ -86,6 +90,35 @@ class RecoveryCheckInSheet extends StatelessWidget {
                   style: AppTypography.bodyLargeMedium.copyWith(
                     color: colors.textSecondary,
                   ),
+                ),
+                SizedBox(height: AppSpacing.xl2),
+                if (viewModel.asksEffort) ...[
+                  EffortScaleSlider(
+                    title: viewModel.effortTitle,
+                    hint: viewModel.effortHint,
+                    min: WorkoutCompletionViewModel.minEffort,
+                    max: WorkoutCompletionViewModel.maxEffort,
+                    value: viewModel.selectedEffort,
+                    labelOf: viewModel.effortLabelOf,
+                    onChanged: (value) {
+                      if (value != viewModel.selectedEffort) {
+                        HapticManager.selection();
+                      }
+                      viewModel.selectEffort(value);
+                    },
+                  ),
+                  SizedBox(height: AppSpacing.xl),
+                ],
+                CheckInOptionGroup<SessionRating>(
+                  title: viewModel.ratingTitle,
+                  options: viewModel.ratingOptions,
+                  perRow: viewModel.ratingOptions.length,
+                  labelOf: (rating) => rating.label,
+                  selected: viewModel.selectedRating,
+                  onSelected: (rating) {
+                    HapticManager.selection();
+                    viewModel.selectRating(rating);
+                  },
                 ),
                 SizedBox(height: AppSpacing.xl2),
                 RecoveryMoodSelector(
@@ -140,7 +173,7 @@ class _RecoveryActions extends StatelessWidget {
         Expanded(
           child: PillButton(
             label: recovery.saveLabel,
-            icon: Icons.check_rounded,
+            icon: AppIcons.check,
             onPressed: canSave ? onSave : null,
           ),
         ),

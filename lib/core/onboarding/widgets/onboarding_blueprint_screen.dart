@@ -4,38 +4,54 @@ import 'package:flutter/services.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/theme/app_orb_palette.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/config/widgets/animations/staggered_reveal_mixin.dart';
 import 'package:floww/config/widgets/animations/step_reveal_item.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/config/widgets/effects/animated_orb.dart';
 
+import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/widgets/cards/app_info_note.dart';
+
 import '../models/onboarding_analysis.dart';
+import '../models/onboarding_models.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 const double _orbBoxSize = AppSizes.s100 * 2;
 const double _orbSize = _orbBoxSize * 1.6;
-const double _mlPerLiter = 1000;
 
 class OnboardingBlueprintScreen extends StatefulWidget {
   const OnboardingBlueprintScreen({
     super.key,
     required this.title,
     required this.analysis,
+    required this.program,
+    required this.targets,
+    required this.onAdjustTarget,
     required this.onEnter,
+    this.showsLearningLine = true,
+    this.doctorNote,
     this.isSubmitting = false,
     this.error,
   });
 
   final String title;
   final OnboardingAnalysis analysis;
+  final BlueprintProgram program;
+  final List<BlueprintTarget> targets;
+  final void Function(BlueprintTargetKind kind, {required bool up})
+  onAdjustTarget;
   final VoidCallback onEnter;
+  final bool showsLearningLine;
+  final String? doctorNote;
   final bool isSubmitting;
   final String? error;
+
+  static const String learningLine = 'WAVE is learning you · day 1 of 14';
 
   @override
   State<OnboardingBlueprintScreen> createState() =>
@@ -45,14 +61,14 @@ class OnboardingBlueprintScreen extends StatefulWidget {
 class _OnboardingBlueprintScreenState extends State<OnboardingBlueprintScreen>
     with SingleTickerProviderStateMixin, StaggeredRevealMixin {
   @override
-  int get revealCount => 8;
+  int get revealCount => 11;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final analysis = widget.analysis;
-    final targets = analysis.targets;
     final error = widget.error;
+    final note = widget.doctorNote;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -64,125 +80,113 @@ class _OnboardingBlueprintScreenState extends State<OnboardingBlueprintScreen>
           child: Column(
             children: [
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xl,
-                      vertical: AppSpacing.xl,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight - AppSpacing.xl * 2,
-                      ),
-                      child: IntrinsicHeight(
-                        child: Column(
-                          children: [
-                            StepRevealItem(
-                              presence: presence(0),
-                              child: Text(
-                                'YOUR FLOWW BLUEPRINT',
-                                style: AppTypography.labelLargeSemiBold
-                                    .copyWith(
-                                      color: colors.textSubtle,
-                                      letterSpacing: AppSizes.s1,
-                                    ),
-                              ),
-                            ),
-                            Expanded(
-                              child: StepRevealItem(
-                                presence: presence(1),
-                                child: const _BlueprintOrb(),
-                              ),
-                            ),
-                            StepRevealItem(
-                              presence: presence(2),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  widget.title,
-                                  textAlign: TextAlign.center,
-                                  style: context.textTheme.displayLarge
-                                      ?.copyWith(
-                                        color: colors.textPrimary,
-                                        letterSpacing: -0.6,
-                                      ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: AppSpacing.md),
-                            StepRevealItem(
-                              presence: presence(3),
-                              child: Text(
-                                analysis.headline.isEmpty
-                                    ? 'Designed by WAVE just for you'
-                                    : analysis.headline,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.labelLargeMedium.copyWith(
-                                  color: colors.textSubtle,
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: AppSpacing.xl3),
-                            StepRevealItem(
-                              presence: presence(4),
-                              child: _FlowScoreCard(
-                                blueprint: analysis.blueprint,
-                              ),
-                            ),
-                            SizedBox(height: AppSpacing.lg),
-                            StepRevealItem(
-                              presence: presence(5),
-                              child: _CaloriesCard(targets: targets),
-                            ),
-                            SizedBox(height: AppSpacing.lg),
-                            StepRevealItem(
-                              presence: presence(6),
-                              child: IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  spacing: AppSpacing.lg,
-                                  children: [
-                                    Expanded(
-                                      child: _GoalTile(
-                                        icon: Icons.water_drop_rounded,
-                                        title: 'Water Goal',
-                                        value: (targets.waterMl / _mlPerLiter)
-                                            .toStringAsFixed(1),
-                                        unit: 'Liters',
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: _GoalTile(
-                                        icon: Icons.nightlight_round,
-                                        title: 'Sleep Goal',
-                                        value: NumberFormatter.trimmed(
-                                          analysis.blueprint.sleepHours,
-                                        ),
-                                        unit: 'Hours',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                    vertical: AppSpacing.xl,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      StepRevealItem(
+                        presence: presence(0),
+                        child: Text(
+                          'YOUR FLOWW BLUEPRINT',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.labelLargeSemiBold.copyWith(
+                            color: colors.textSubtle,
+                            letterSpacing: AppSizes.s1,
+                          ),
                         ),
                       ),
-                    ),
+                      StepRevealItem(
+                        presence: presence(1),
+                        child: const _BlueprintOrb(),
+                      ),
+                      StepRevealItem(
+                        presence: presence(2),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            widget.title,
+                            textAlign: TextAlign.center,
+                            style: context.textTheme.displayLarge?.copyWith(
+                              color: colors.textPrimary,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                      StepRevealItem(
+                        presence: presence(3),
+                        child: Text(
+                          analysis.headline.isEmpty
+                              ? 'Designed by WAVE just for you'
+                              : analysis.headline,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.labelLargeMedium.copyWith(
+                            color: colors.textSubtle,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: AppSpacing.xl3),
+                      StepRevealItem(
+                        presence: presence(4),
+                        child: _StartingPointCard(
+                          blueprint: analysis.blueprint,
+                          learningLine: widget.showsLearningLine
+                              ? OnboardingBlueprintScreen.learningLine
+                              : null,
+                        ),
+                      ),
+                      SizedBox(height: AppSpacing.lg),
+                      StepRevealItem(
+                        presence: presence(5),
+                        child: const _PlacementCard(),
+                      ),
+                      SizedBox(height: AppSpacing.lg),
+                      StepRevealItem(
+                        presence: presence(6),
+                        child: _ProgramCard(program: widget.program),
+                      ),
+                      SizedBox(height: AppSpacing.lg),
+                      StepRevealItem(
+                        presence: presence(7),
+                        child: _TargetsCard(
+                          targets: widget.targets,
+                          onAdjust: widget.onAdjustTarget,
+                        ),
+                      ),
+                      if (analysis.insights.isNotEmpty) ...[
+                        SizedBox(height: AppSpacing.lg),
+                        StepRevealItem(
+                          presence: presence(8),
+                          child: _InsightsCard(insights: analysis.insights),
+                        ),
+                      ],
+                      if (note != null) ...[
+                        SizedBox(height: AppSpacing.lg),
+                        StepRevealItem(
+                          presence: presence(9),
+                          child: AppInfoNote(text: note, icon: AppIcons.info),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                 child: StepRevealItem(
-                  presence: presence(7),
+                  presence: presence(10),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (error != null) ...[
+                        SizedBox(height: AppSpacing.lg),
                         Text(
                           error,
                           textAlign: TextAlign.center,
@@ -190,11 +194,11 @@ class _OnboardingBlueprintScreenState extends State<OnboardingBlueprintScreen>
                             color: colors.destructive,
                           ),
                         ),
-                        SizedBox(height: AppSpacing.lg),
                       ],
+                      SizedBox(height: AppSpacing.lg),
                       CustomButton(
-                        text: 'Enter Floww',
-                        trailingIcon: Icons.arrow_forward_rounded,
+                        text: 'Save my plan',
+                        trailingIcon: AppIcons.arrowRight,
                         isLoading: widget.isSubmitting,
                         onPressed: widget.onEnter,
                       ),
@@ -273,11 +277,10 @@ class _BlueprintTile extends StatelessWidget {
 }
 
 class _TileHeader extends StatelessWidget {
-  const _TileHeader({required this.icon, required this.title, this.style});
+  const _TileHeader({required this.icon, required this.title});
 
   final IconData icon;
   final String title;
-  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -285,13 +288,17 @@ class _TileHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.lg,
       children: [
-        Icon(icon, size: AppSizes.s20, color: context.colors.textPrimary),
+        AppGlyph(
+          icon,
+          size: AppIconSizes.md,
+          color: context.colors.textPrimary,
+        ),
         Flexible(
           child: Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: style ?? context.textTheme.titleLarge,
+            style: context.textTheme.titleLarge,
           ),
         ),
       ],
@@ -299,63 +306,59 @@ class _TileHeader extends StatelessWidget {
   }
 }
 
-class _FlowScoreCard extends StatelessWidget {
-  const _FlowScoreCard({required this.blueprint});
+class _StartingPointCard extends StatelessWidget {
+  const _StartingPointCard({required this.blueprint, this.learningLine});
 
   final OnboardingBlueprint blueprint;
-
-  Color _modeColor(AppColorTokens colors) => switch (blueprint.mode) {
-    AppThemeMode.flow => colors.success,
-    AppThemeMode.steady => AppColorTokens.steady.primary,
-    AppThemeMode.restore => AppColorTokens.restore.primary,
-  };
+  final String? learningLine;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final start = blueprint.startingPoint;
+    final line = learningLine;
     return _BlueprintTile(
       gradient: context.gradients.glowCard,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: blueprint.flowScore.toDouble()),
+        tween: Tween(begin: 0, end: start.score.toDouble()),
         duration: AppMotion.blueprintScore,
         curve: AppMotion.blueprintScoreCurve,
         builder: (context, score, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Expanded(
                   child: _TileHeader(
-                    icon: Icons.bolt_rounded,
-                    title: 'FLOWW Score',
+                    icon: AppIcons.bolt,
+                    title: 'Your starting point',
                   ),
                 ),
                 Text(
                   '${score.round()}',
                   style: AppTypography.displayNumericSmall.copyWith(
                     fontSize: AppSizes.s40,
-                    color: colors.primary,
+                    color: colors.textPrimary,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                SizedBox(width: AppSpacing.sm),
-                Text(
-                  '%',
-                  style: context.textTheme.headlineSmall?.copyWith(
-                    color: colors.textSubtle,
                   ),
                 ),
               ],
             ),
             SizedBox(height: AppSpacing.lg),
             _FlowScoreBar(progress: score / 100),
+            if (line != null) ...[
+              SizedBox(height: AppSpacing.md),
+              Text(
+                line,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: colors.textSubtle,
+                ),
+              ),
+            ],
             if (blueprint.flowScoreReason.isNotEmpty) ...[
               SizedBox(height: AppSpacing.lg),
               Text(
                 blueprint.flowScoreReason,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: context.textTheme.bodyMedium?.copyWith(
                   color: colors.textSubtle,
                 ),
@@ -367,23 +370,11 @@ class _FlowScoreCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: Row(
-                      spacing: AppSpacing.xl,
-                      children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: _modeColor(colors),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const SizedBox.square(dimension: AppSizes.s8),
-                        ),
-                        Expanded(
-                          child: _BlueprintStat(
-                            label: "TODAY'S MODE",
-                            value: blueprint.mode.name.toUpperCase(),
-                          ),
-                        ),
-                      ],
+                    child: _BlueprintStat(
+                      label: 'WEEK 1',
+                      value: start.foundationBlock
+                          ? 'Foundation'
+                          : '${start.dosePercent}% volume',
                     ),
                   ),
                   VerticalDivider(
@@ -402,6 +393,183 @@ class _FlowScoreCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PlacementCard extends StatelessWidget {
+  const _PlacementCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return _BlueprintTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.sm,
+        children: [
+          const _TileHeader(icon: AppIcons.target, title: "Today's mode"),
+          Text(
+            'Placement & calibration session',
+            style: context.textTheme.titleMedium,
+          ),
+          Text(
+            "Today I'm learning your numbers.",
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.colors.textSubtle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgramCard extends StatelessWidget {
+  const _ProgramCard({required this.program});
+
+  final BlueprintProgram program;
+
+  @override
+  Widget build(BuildContext context) {
+    return _BlueprintTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.sm,
+        children: [
+          const _TileHeader(icon: AppIcons.program, title: 'Your program'),
+          Text(program.title, style: context.textTheme.titleMedium),
+          Text(
+            program.detail,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.colors.textSubtle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TargetsCard extends StatelessWidget {
+  const _TargetsCard({required this.targets, required this.onAdjust});
+
+  final List<BlueprintTarget> targets;
+  final void Function(BlueprintTargetKind kind, {required bool up}) onAdjust;
+
+  @override
+  Widget build(BuildContext context) {
+    return _BlueprintTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _TileHeader(icon: AppIcons.nutrition, title: 'Daily targets'),
+          for (final target in targets) ...[
+            SizedBox(height: AppSpacing.lg),
+            _TargetRow(
+              target: target,
+              onDecrease: target.canDecrease
+                  ? () => onAdjust(target.kind, up: false)
+                  : null,
+              onIncrease: target.canIncrease
+                  ? () => onAdjust(target.kind, up: true)
+                  : null,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TargetRow extends StatelessWidget {
+  const _TargetRow({required this.target, this.onDecrease, this.onIncrease});
+
+  final BlueprintTarget target;
+  final VoidCallback? onDecrease;
+  final VoidCallback? onIncrease;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.xxs,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '${target.label}  ',
+                      style: context.textTheme.bodyLarge?.copyWith(
+                        color: colors.textSubtle,
+                      ),
+                    ),
+                    TextSpan(
+                      text: '${target.value} ${target.unit}',
+                      style: context.textTheme.titleMedium?.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                target.why,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: colors.textSubtle,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(width: AppSpacing.md),
+        CircularHeaderButton(
+          icon: AppIcons.minus,
+          size: AppSizes.s32,
+          iconSize: AppIconSizes.sm,
+          onPressed: onDecrease,
+        ),
+        SizedBox(width: AppSpacing.sm),
+        CircularHeaderButton(
+          icon: AppIcons.plus,
+          size: AppSizes.s32,
+          iconSize: AppIconSizes.sm,
+          onPressed: onIncrease,
+        ),
+      ],
+    );
+  }
+}
+
+class _InsightsCard extends StatelessWidget {
+  const _InsightsCard({required this.insights});
+
+  final List<OnboardingInsight> insights;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return _BlueprintTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _TileHeader(icon: AppIcons.wave, title: 'From WAVE'),
+          for (final insight in insights) ...[
+            SizedBox(height: AppSpacing.lg),
+            Text(insight.title, style: context.textTheme.titleSmall),
+            SizedBox(height: AppSpacing.xs),
+            Text(
+              insight.body,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: colors.textSubtle,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -503,136 +671,6 @@ class _FlowScoreBar extends StatelessWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _CaloriesCard extends StatelessWidget {
-  const _CaloriesCard({required this.targets});
-
-  final OnboardingTargets targets;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final unitStyle = context.textTheme.headlineSmall?.copyWith(
-      color: colors.textSecondary,
-      fontWeight: FontWeight.w400,
-    );
-    return _BlueprintTile(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _TileHeader(
-            icon: Icons.assignment_rounded,
-            title: 'Daily Calories',
-          ),
-          SizedBox(height: AppSpacing.lg),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: NumberFormatter.grouped(targets.calories),
-                          style: AppTypography.displayNumericSmall.copyWith(
-                            fontSize: AppSizes.s40,
-                            color: colors.primary,
-                          ),
-                        ),
-                        TextSpan(text: '  kcal', style: unitStyle),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.xs,
-                children: [
-                  Text(
-                    'Protein Target',
-                    style: context.textTheme.bodyLarge?.copyWith(
-                      color: colors.textSubtle,
-                    ),
-                  ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '${targets.proteinG}',
-                          style: context.textTheme.headlineSmall?.copyWith(
-                            color: colors.accentOrangeLight,
-                          ),
-                        ),
-                        TextSpan(
-                          text: ' g/day',
-                          style: context.textTheme.bodyLarge?.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GoalTile extends StatelessWidget {
-  const _GoalTile({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.unit,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    return _BlueprintTile(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _TileHeader(
-            icon: icon,
-            title: title,
-            style: AppTypography.heading4SemiBold.copyWith(
-              color: context.colors.textPrimary,
-            ),
-          ),
-          SizedBox(height: AppSpacing.lg),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: value, style: context.textTheme.displaySmall),
-                TextSpan(
-                  text: '  $unit',
-                  style: context.textTheme.titleMedium?.copyWith(
-                    color: context.colors.textSecondary,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

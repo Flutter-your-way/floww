@@ -15,6 +15,7 @@ import 'package:floww/core/settings/widgets/danger_zone_card.dart';
 import 'package:floww/core/settings/widgets/wave_memory_section_card.dart';
 import 'package:floww/core/settings/widgets/wave_memory_summary_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveMemoryView extends StatelessWidget {
   const WaveMemoryView({super.key});
@@ -44,7 +45,7 @@ class WaveMemoryView extends StatelessWidget {
           onBack: () => NavigationService.instance.pop(),
           children: [
             AppToggleCard(
-              icon: Icons.psychology_outlined,
+              icon: AppIcons.insight,
               title: WaveMemoryViewModel.toggleTitle,
               subtitle: viewModel.toggleSubtitle,
               value: viewModel.isEnabled,
@@ -56,7 +57,7 @@ class WaveMemoryView extends StatelessWidget {
             SizedBox(height: AppSpacing.xl),
             const AppInfoNote(
               text: WaveMemoryViewModel.explainer,
-              icon: Icons.info_outline_rounded,
+              icon: AppIcons.info,
             ),
             if (errorMessage != null) ...[
               SizedBox(height: AppSpacing.xl2),
@@ -69,7 +70,7 @@ class WaveMemoryView extends StatelessWidget {
               const AppEmptyStateCard(
                 title: WaveMemoryViewModel.emptyTitle,
                 message: WaveMemoryViewModel.emptyMessage,
-                icon: Icons.psychology_outlined,
+                icon: AppIcons.insight,
               )
             else ...[
               for (final group in viewModel.groups) ...[

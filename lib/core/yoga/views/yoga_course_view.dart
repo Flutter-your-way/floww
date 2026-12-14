@@ -11,14 +11,13 @@ import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
 import 'package:floww/core/yoga/view_models/yoga_course_view_model.dart';
-import 'package:floww/core/yoga/views/yoga_pose_lesson_sheet.dart';
 import 'package:floww/config/widgets/cards/app_bullet_card.dart';
 import 'package:floww/core/yoga/widgets/yoga_course_hero_card.dart';
-import 'package:floww/core/yoga/widgets/yoga_family_section.dart';
 import 'package:floww/core/yoga/widgets/yoga_timeline_card.dart';
 import 'package:floww/core/yoga/widgets/yoga_week_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class YogaCourseView extends StatelessWidget {
   const YogaCourseView({super.key});
@@ -62,12 +61,6 @@ class _CourseContent extends StatelessWidget {
 
   final YogaCourseViewModel viewModel;
 
-  void _openPose(BuildContext context, String id) => YogaPoseLessonSheet.show(
-    context: context,
-    postureId: id,
-    profile: viewModel.profile,
-  );
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -89,13 +82,13 @@ class _CourseContent extends StatelessWidget {
         SizedBox(height: AppSpacing.xl),
         AppBulletCard(
           title: 'Learning goals',
-          icon: Icons.flag_outlined,
+          icon: AppIcons.goal,
           items: viewModel.learningGoals,
         ),
         SizedBox(height: AppSpacing.lg),
         AppBulletCard(
           title: 'Safety essentials',
-          icon: Icons.health_and_safety_outlined,
+          icon: AppIcons.shield,
           items: viewModel.safetyEssentials,
           footnote: viewModel.disclaimer,
         ),
@@ -104,7 +97,7 @@ class _CourseContent extends StatelessWidget {
           TipCard.inline(
             title: 'For you',
             message: note,
-            icon: Icons.tune_rounded,
+            icon: AppIcons.filter,
           ),
         ],
         SizedBox(height: AppSpacing.xl3),
@@ -122,32 +115,8 @@ class _CourseContent extends StatelessWidget {
         TipCard.inline(
           title: 'Teaching note',
           message: viewModel.teachingNote,
-          icon: Icons.schedule_rounded,
+          icon: AppIcons.timer,
         ),
-        SizedBox(height: AppSpacing.xl3),
-        const SectionLabel(label: 'Surya Namaskar'),
-        SizedBox(height: AppSpacing.lg),
-        Text(
-          viewModel.suryaIntro,
-          style: AppTypography.bodyMediumRegular.copyWith(
-            color: colors.textSecondary,
-          ),
-        ),
-        SizedBox(height: AppSpacing.lg),
-        YogaTimelineCard(items: viewModel.suryaSteps),
-        SizedBox(height: AppSpacing.lg),
-        AppBulletCard(
-          title: 'Pacing',
-          icon: Icons.air_rounded,
-          items: viewModel.suryaPacing,
-        ),
-        for (final family in viewModel.library) ...[
-          SizedBox(height: AppSpacing.xl3),
-          YogaFamilySection(
-            family: family,
-            onOpen: (id) => _openPose(context, id),
-          ),
-        ],
         SizedBox(height: AppSpacing.xl3),
         Text(
           viewModel.publicationNote,

@@ -1,5 +1,6 @@
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_day.dart';
+import 'package:floww/core/habits/models/habit_period.dart';
 
 class HabitRowItem {
   const HabitRowItem({
@@ -43,20 +44,6 @@ class WeekdayProgressItem {
   final String percentLabel;
   final double progress;
   final HabitDayStatus status;
-}
-
-class CalendarDayItem {
-  const CalendarDayItem({
-    required this.label,
-    required this.progress,
-    required this.status,
-    required this.isToday,
-  });
-
-  final String label;
-  final double progress;
-  final HabitDayStatus status;
-  final bool isToday;
 }
 
 class HabitStreakItem {
@@ -129,8 +116,10 @@ class HabitHeatmapEntry {
 class HabitHeatmapCell {
   const HabitHeatmapCell({
     required this.date,
+    required this.status,
     required this.level,
     required this.isToday,
+    required this.dayLabel,
     required this.weekdayLabel,
     required this.dateLabel,
     required this.summaryLabel,
@@ -140,8 +129,10 @@ class HabitHeatmapCell {
   });
 
   final DateTime date;
+  final HabitDayStatus status;
   final HabitHeatmapLevel level;
   final bool isToday;
+  final String dayLabel;
   final String weekdayLabel;
   final String dateLabel;
   final String summaryLabel;
@@ -151,6 +142,37 @@ class HabitHeatmapCell {
 
   int countOf(HabitDayStatus status) =>
       entries.where((entry) => entry.status == status).length;
+
+  bool get isTracked => status != HabitDayStatus.upcoming;
+}
+
+class HabitDotMonth {
+  const HabitDotMonth({required this.label, required this.days});
+
+  final String label;
+  final List<HabitHeatmapCell?> days;
+}
+
+class HabitDotCalendarData {
+  const HabitDotCalendarData({
+    required this.period,
+    required this.weekdayLabels,
+    this.days = const [],
+    this.months = const [],
+  });
+
+  final HabitPeriod period;
+  final List<String> weekdayLabels;
+  final List<HabitHeatmapCell?> days;
+  final List<HabitDotMonth> months;
+
+  Iterable<HabitHeatmapCell> get cells => [
+    ...days,
+    for (final month in months) ...month.days,
+  ].whereType<HabitHeatmapCell>();
+
+  int countOf(HabitDayStatus status) =>
+      cells.where((cell) => cell.status == status).length;
 }
 
 class HabitHeatmapMonth {
@@ -179,4 +201,32 @@ class HabitHeatmapData {
   final List<HabitHeatmapMonth> months;
   final List<String?> weekdayLabels;
   final String summaryLabel;
+}
+
+class HabitNudgeItem {
+  const HabitNudgeItem({
+    required this.key,
+    required this.label,
+    required this.title,
+    required this.message,
+    required this.isCelebration,
+  });
+
+  final String key;
+  final String label;
+  final String title;
+  final String message;
+  final bool isCelebration;
+}
+
+class HabitRunItem {
+  const HabitRunItem({
+    required this.days,
+    required this.ratio,
+    required this.isCurrent,
+  });
+
+  final int days;
+  final double ratio;
+  final bool isCurrent;
 }

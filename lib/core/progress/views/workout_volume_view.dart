@@ -12,9 +12,10 @@ import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
 import 'package:floww/core/progress/view_models/workout_volume_view_model.dart';
 import 'package:floww/core/progress/widgets/progress_bar_chart.dart';
-import 'package:floww/core/progress/widgets/progress_metric_tile.dart';
+import 'package:floww/config/widgets/stats/app_metric_tile.dart';
 import 'package:floww/core/progress/widgets/volume_session_row.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutVolumeView extends StatelessWidget {
   const WorkoutVolumeView({super.key});
@@ -37,7 +38,7 @@ class WorkoutVolumeView extends StatelessWidget {
           AppEmptyStateCard(
             title: viewModel.emptyTitle,
             message: viewModel.emptyMessage,
-            icon: Icons.fitness_center_rounded,
+            icon: AppIcons.workouts,
           )
         else ...[
           IntrinsicHeight(
@@ -45,7 +46,7 @@ class WorkoutVolumeView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: ProgressMetricTile(
+                  child: AppMetricTile(
                     label: viewModel.sessionsLabel,
                     value: viewModel.sessionCountValue,
                     caption: viewModel.statsCaption,
@@ -54,7 +55,7 @@ class WorkoutVolumeView extends StatelessWidget {
                 ),
                 SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: ProgressMetricTile(
+                  child: AppMetricTile(
                     label: viewModel.setsLabel,
                     value: viewModel.totalSetsValue,
                     caption: viewModel.statsCaption,
@@ -63,7 +64,7 @@ class WorkoutVolumeView extends StatelessWidget {
                 ),
                 SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: ProgressMetricTile(
+                  child: AppMetricTile(
                     label: viewModel.liftedLabel,
                     value: viewModel.liftedValue,
                     caption: viewModel.statsCaption,

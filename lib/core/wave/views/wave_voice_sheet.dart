@@ -16,6 +16,8 @@ import 'package:floww/core/wave/view_models/wave_voice_view_model.dart';
 import 'package:floww/core/wave/widgets/wave_backdrop.dart';
 import 'package:floww/core/wave/widgets/wave_sheet_glow.dart';
 import 'package:floww/core/wave/widgets/wave_voice_orb.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 Future<String?> showWaveVoiceSheet(BuildContext context) {
   final forcedMode = SheetTheme.forcedModeOf(context);
@@ -251,9 +253,9 @@ class _WaveVoiceHeader extends StatelessWidget {
           ),
         ),
         CircularHeaderButton(
-          icon: Icons.close_rounded,
+          icon: AppIcons.close,
           size: AppSizes.s32,
-          iconSize: AppSizes.s16,
+          iconSize: AppIconSizes.sm,
           iconColor: colors.textSubtle,
           backgroundColor: colors.backgroundElevated,
           onPressed: onClose,
@@ -365,10 +367,10 @@ class _WaveVoiceActions extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _WaveVoiceRoundButton(icon: Icons.close_rounded, onTap: onCancel),
+        _WaveVoiceRoundButton(icon: AppIcons.close, onTap: onCancel),
         SizedBox(width: AppSpacing.xl5),
         _WaveVoiceRoundButton(
-          icon: Icons.arrow_upward_rounded,
+          icon: AppIcons.arrowUp,
           filled: true,
           onTap: canFinish ? onFinish : null,
         ),
@@ -406,9 +408,9 @@ class _WaveVoiceRoundButton extends StatelessWidget {
           color: active ? null : colors.backgroundElevated,
           border: Border.all(color: colors.borderSubtle, width: AppSizes.s1),
         ),
-        child: Icon(
+        child: AppGlyph(
           icon,
-          size: AppSizes.s24,
+          size: AppIconSizes.lg,
           color: active
               ? context.scheme.onPrimary
               : filled

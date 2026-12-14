@@ -26,17 +26,21 @@ class HealthMetricDetailView extends StatelessWidget {
           AppEmptyStateCard(
             title: viewModel.emptyTitle,
             message: viewModel.emptyMessage,
-            icon: Icons.monitor_heart_outlined,
+            icon: viewModel.icon,
           )
         else ...[
           HealthMetricHeadline(
+            icon: viewModel.icon,
             value: viewModel.latestValueLabel,
             unit: viewModel.unit,
             dateLabel: viewModel.latestDateLabel,
             sourceLabel: viewModel.sourceLabel,
-            trend: viewModel.trend,
-            isImproving: viewModel.isImproving,
+            hasChange: viewModel.hasChange,
+            changeIcon: viewModel.changeIcon,
             changeLabel: viewModel.changeLabel,
+            changeCaption: viewModel.changeCaption,
+            isImproving: viewModel.isImproving,
+            insights: viewModel.insights,
           ),
           SizedBox(height: AppSpacing.xl2),
           HealthMetricTrendCard(viewModel: viewModel),
@@ -44,14 +48,21 @@ class HealthMetricDetailView extends StatelessWidget {
             SizedBox(height: AppSpacing.xl2),
             HealthMetricHistoryCard(
               title: viewModel.historyTitle,
+              caption: viewModel.historyCaption,
               rows: viewModel.historyRows,
+              canToggle: viewModel.canToggleHistory,
+              toggleLabel: viewModel.historyToggleLabel,
+              onToggle: viewModel.toggleHistory,
             ),
           ],
         ],
         SizedBox(height: AppSpacing.xl2),
         HealthMetricAboutCard(
+          icon: viewModel.icon,
           title: viewModel.aboutTitle,
           message: viewModel.about,
+          recommendedLabel: viewModel.recommendedLabel,
+          recommendedValue: viewModel.recommendedValue,
         ),
       ],
     );

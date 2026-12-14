@@ -10,6 +10,8 @@ import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DietPlanProgressCard extends StatelessWidget {
   const DietPlanProgressCard({
@@ -134,24 +136,24 @@ class DietPlanDayCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
+                AppGlyph(
                   day.isCompleted
-                      ? Icons.check_circle_outline_rounded
+                      ? AppIcons.habits
                       : day.isMissed
-                      ? Icons.highlight_off_rounded
-                      : Icons.radio_button_unchecked_rounded,
+                      ? AppIcons.close
+                      : AppIcons.unchecked,
                   color: statusColor ?? colors.textSecondary,
-                  size: AppSizes.s20,
+                  size: AppIconSizes.md,
                 ),
                 SizedBox(width: AppSpacing.sm),
                 AnimatedRotation(
                   turns: day.isExpanded ? AppMotion.quarterTurn : 0,
                   duration: AppMotion.expandSoft,
                   curve: AppMotion.expandCurve,
-                  child: Icon(
-                    Icons.chevron_right_rounded,
+                  child: AppGlyph(
+                    AppIcons.chevronRight,
                     color: colors.textSecondary,
-                    size: AppSizes.s20,
+                    size: AppIconSizes.md,
                   ),
                 ),
               ],
@@ -218,10 +220,10 @@ class _PlanMealRow extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
         children: [
-          Icon(
+          AppGlyph(
             meal.meal.icon,
             color: meal.meal.colorOf(context),
-            size: AppSizes.s20,
+            size: AppIconSizes.md,
           ),
           SizedBox(width: AppSpacing.md),
           Expanded(

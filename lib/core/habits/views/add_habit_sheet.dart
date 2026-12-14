@@ -20,6 +20,7 @@ import 'package:floww/core/habits/views/custom_habit_sheet.dart';
 import 'package:floww/core/habits/views/habit_reminder_sheet.dart';
 import 'package:floww/core/habits/widgets/habit_suggestion_tile.dart';
 import 'package:floww/core/habits/widgets/wave_suggestion_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 typedef HabitSuggestionCallback =
     Future<void> Function(
@@ -120,7 +121,7 @@ class AddHabitSheet extends StatelessWidget {
               child: IntrinsicWidth(
                 child: PillButton(
                   label: viewModel.createCustomLabel,
-                  icon: Icons.add_rounded,
+                  icon: AppIcons.plus,
                   padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl3),
                   onPressed: () =>
                       Navigator.of(context).pop(const AddHabitChoice.custom()),

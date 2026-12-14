@@ -105,6 +105,10 @@ class ProgressService {
   static const int habitHistoryDays = 60;
   static const int nutritionHistoryDays = 60;
   static const int weightLogLimit = 200;
+  static const int flowHistoryYears = 1;
+
+  static DateTime flowHistoryStart(DateTime today) =>
+      DateTime(today.year - flowHistoryYears, 1, 1);
 
   static const String _loggedAtField = 'loggedAt';
   static const String _completedAtField = 'completedAt';
@@ -194,7 +198,7 @@ class ProgressService {
       _weightStream(uid),
       _sessionStream(uid, historyStart),
       _habitStream(uid, habitStart),
-      _flowStream(uid, historyStart),
+      _flowStream(uid, flowHistoryStart(now)),
       _nutritionLogs.watchLogs(nutritionStart, nutritionEnd).handleError((
         Object error,
       ) {

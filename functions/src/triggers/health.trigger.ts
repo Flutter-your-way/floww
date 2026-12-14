@@ -7,6 +7,15 @@ import {
   mergeHealthSources,
 } from "../helpers/health.merge.helper";
 
+const RECOVERY_FIELDS = [
+  "sleepMinutes",
+  "hrvMs",
+  "restingHeartRate",
+  "workoutMinutes",
+  "workoutTrimp",
+  "steps",
+] as const;
+
 export const onHealthLogWritten = onDocumentWritten(
   "users/{uid}/health_logs/{dayId}",
   async (event) => {
@@ -21,8 +30,10 @@ export const onHealthLogWritten = onDocumentWritten(
     if (!merged || matchesMerged(data, merged)) {
       const before = event.data?.before.data();
       const recoveryChanged =
-        numberOf(before?.sleepMinutes) !== numberOf(data.sleepMinutes) ||
-        numberOf(before?.hrvMs) !== numberOf(data.hrvMs);
+        RECOVERY_FIELDS.some((field) =>
+          numberOf(before?.[field]) !== numberOf(data[field])) ||
+        JSON.stringify(before?.checkIn ?? null) !==
+          JSON.stringify(data.checkIn ?? null);
       if (recoveryChanged) {
         await syncActivityDays(event.params.uid, [event.params.dayId]);
       }
@@ -34,8 +45,10 @@ export const onHealthLogWritten = onDocumentWritten(
       activeCaloriesKcal: merged.activeCaloriesKcal,
       sleepMinutes: merged.sleepMinutes,
       workoutCount: merged.workoutCount,
+      workoutMinutes: merged.workoutMinutes,
       restingHeartRate: merged.restingHeartRate ?? FieldValue.delete(),
       hrvMs: merged.hrvMs ?? FieldValue.delete(),
+      workoutTrimp: merged.workoutTrimp ?? FieldValue.delete(),
       syncedAt: merged.syncedAt ?? data.syncedAt ?? new Date().toISOString(),
     });
   },

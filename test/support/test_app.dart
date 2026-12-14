@@ -7,6 +7,7 @@ import 'package:floww/core/guide/models/guide_step.dart';
 import 'package:floww/core/guide/providers/guide_controller.dart';
 import 'package:floww/core/guide/services/guide_service.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
+import 'package:floww/core/safety/providers/safety_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -44,12 +45,14 @@ class TestApp extends StatelessWidget {
     this.mode = AppThemeMode.flow,
     this.premium,
     this.navigatorKey,
+    this.safety,
   });
 
   final Widget home;
   final AppThemeMode mode;
   final PremiumAccessProvider? premium;
   final GlobalKey<NavigatorState>? navigatorKey;
+  final SafetyProvider? safety;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +64,7 @@ class TestApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FlowModeController(theme)),
         ChangeNotifierProvider(create: (_) => AuthViewModel(FakeAuthService())),
         ChangeNotifierProvider.value(value: access),
+        ChangeNotifierProvider.value(value: safety ?? SafetyProvider()),
         ChangeNotifierProvider(
           create: (_) => GuideController(FakeGuideService(), access),
         ),

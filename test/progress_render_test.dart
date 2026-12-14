@@ -1,3 +1,4 @@
+import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -83,7 +84,22 @@ ProgressRecords _activeRecords() {
           ],
         ),
     ],
-    storedFlow: const [],
+    storedFlow: [
+      for (final date in trackedDays)
+        DailyFlowEntry(
+          date: date,
+          score: 72,
+          workoutScore: 0,
+          habitScore: 0,
+          nutritionScore: 0,
+          isActive: true,
+          version: DailyFlowEntry.currentVersion,
+          body: 78,
+          fuel: 64,
+          balance: 70,
+          state: AppThemeMode.steady,
+        ),
+    ],
     nutrition: NutritionLogs(
       foods: [
         for (final date in trackedDays)

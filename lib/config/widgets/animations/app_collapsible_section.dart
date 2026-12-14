@@ -10,6 +10,8 @@ class AppCollapsibleSection extends StatefulWidget {
     this.gap = 0,
     this.animateIn = false,
     this.duration = AppMotion.expand,
+    this.collapseCurve = AppMotion.collapseCurve,
+    this.fadeOutCurve = AppMotion.fadeIn,
   });
 
   final bool visible;
@@ -17,6 +19,8 @@ class AppCollapsibleSection extends StatefulWidget {
   final double gap;
   final bool animateIn;
   final Duration duration;
+  final Curve collapseCurve;
+  final Curve fadeOutCurve;
 
   @override
   State<AppCollapsibleSection> createState() => _AppCollapsibleSectionState();
@@ -33,13 +37,13 @@ class _AppCollapsibleSectionState extends State<AppCollapsibleSection>
   late final Animation<double> _size = CurvedAnimation(
     parent: _controller,
     curve: AppMotion.expandCurve,
-    reverseCurve: AppMotion.collapseCurve,
+    reverseCurve: widget.collapseCurve,
   );
 
   late final Animation<double> _fade = CurvedAnimation(
     parent: _controller,
     curve: AppMotion.fadeIn,
-    reverseCurve: AppMotion.fadeIn,
+    reverseCurve: widget.fadeOutCurve,
   );
 
   @override

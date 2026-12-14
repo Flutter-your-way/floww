@@ -11,6 +11,7 @@ import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/muscle_activation_card.dart';
 import 'package:floww/core/workout/widgets/muscle_figures.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class MuscleAnatomySheet extends StatelessWidget {
   const MuscleAnatomySheet({
@@ -64,7 +65,7 @@ class MuscleAnatomySheet extends StatelessWidget {
             TipCard.stacked(
               title: 'Recovery Tip',
               message: anatomy.recoveryTip,
-              icon: Icons.lightbulb,
+              icon: AppIcons.insight,
             ),
           ],
         ),

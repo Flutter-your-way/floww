@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/config/widgets/cards/app_bullet_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class YogaSafetySheet extends StatelessWidget {
   const YogaSafetySheet({super.key});
@@ -27,7 +28,7 @@ class YogaSafetySheet extends StatelessWidget {
       child: AppSheetPanel(
         title: 'Before you begin',
         subtitle: YogaModuleData.motto,
-        icon: Icons.health_and_safety_outlined,
+        icon: AppIcons.shield,
         onClose: () => Navigator.of(context).pop(false),
         body: Column(
           mainAxisSize: MainAxisSize.min,
@@ -35,7 +36,7 @@ class YogaSafetySheet extends StatelessWidget {
           children: [
             const AppBulletCard(
               title: 'Safety essentials',
-              icon: Icons.health_and_safety_outlined,
+              icon: AppIcons.shield,
               items: YogaModuleData.safetyEssentials,
             ),
             SizedBox(height: AppSpacing.lg),
@@ -50,7 +51,7 @@ class YogaSafetySheet extends StatelessWidget {
         footer: PillButton(
           variant: PillButtonVariant.primary,
           label: 'I understand',
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           onPressed: () {
             HapticManager.success();
             Navigator.of(context).pop(true);

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 enum HealthMetricRange { week, month, year }
 
 extension HealthMetricRangeX on HealthMetricRange {
@@ -8,9 +10,9 @@ extension HealthMetricRangeX on HealthMetricRange {
   };
 
   String get label => switch (this) {
-    HealthMetricRange.week => '7D',
-    HealthMetricRange.month => '30D',
-    HealthMetricRange.year => '1Y',
+    HealthMetricRange.week => 'Week',
+    HealthMetricRange.month => 'Month',
+    HealthMetricRange.year => 'Year',
   };
 }
 
@@ -159,6 +161,33 @@ extension HealthMetricKindX on HealthMetricKind {
 
   String formatWithUnit(double value) =>
       unit.isEmpty ? format(value) : '${format(value)} $unit';
+
+  ({double low, double high})? get recommendedRange => switch (this) {
+    HealthMetricKind.sleep => (low: 7, high: 9),
+    HealthMetricKind.oxygenSaturation => (low: 95, high: 100),
+    _ => null,
+  };
+
+  String formatRange(double low, double high) {
+    final label = '${formatCompact(low)}–${formatCompact(high)}';
+    return unit.isEmpty ? label : '$label $unit';
+  }
+
+  String formatCompact(double value) {
+    if (this == HealthMetricKind.sleep) return _duration(value);
+    if (value == value.roundToDouble()) return _grouped(value.round());
+    return format(value);
+  }
+
+  double get minAxisStep => switch (this) {
+    HealthMetricKind.sleep => 0.25,
+    _ => 1 / math.pow(10, digits),
+  };
+
+  String get dayNoun => this == HealthMetricKind.sleep ? 'night' : 'day';
+
+  String dayCountLabel(int count) =>
+      '$count ${count == 1 ? dayNoun : '${dayNoun}s'}';
 
   bool get isLongTerm => body.contains(this) || this == HealthMetricKind.vo2Max;
 

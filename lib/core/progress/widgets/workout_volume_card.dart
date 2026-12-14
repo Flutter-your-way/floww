@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 import 'package:floww/core/progress/widgets/progress_bar_chart.dart';
 import 'package:floww/core/progress/widgets/progress_card_empty_state.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutVolumeCard extends StatelessWidget {
   const WorkoutVolumeCard({
@@ -56,7 +57,7 @@ class WorkoutVolumeCard extends StatelessWidget {
             SizedBox(height: AppSpacing.xl),
             if (!volume.hasVolume)
               ProgressCardEmptyState(
-                icon: Icons.fitness_center_rounded,
+                icon: AppIcons.workouts,
                 title: emptyTitle,
                 message: emptyMessage,
                 buttonLabel: emptyButtonLabel,

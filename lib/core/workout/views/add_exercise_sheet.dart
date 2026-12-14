@@ -18,6 +18,7 @@ import 'package:floww/core/workout/view_models/add_exercise_view_model.dart';
 import 'package:floww/core/workout/widgets/exercise_picker_row.dart';
 import 'package:floww/core/workout/widgets/selectable_chip.dart';
 import 'package:floww/core/workout/widgets/value_stepper.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 typedef AddExerciseCallback =
     void Function(String sectionId, WorkoutEntryEntity exercise);
@@ -96,7 +97,7 @@ class AddExerciseSheet extends StatelessWidget {
                 SizedBox(height: AppSpacing.md),
                 CompactTextField(
                   hintText: viewModel.searchHint,
-                  icon: Icons.search_rounded,
+                  icon: AppIcons.search,
                   onChanged: viewModel.search,
                 ),
                 SizedBox(height: AppSpacing.md),
@@ -196,7 +197,7 @@ class AddExerciseSheet extends StatelessWidget {
                 SizedBox(height: AppSpacing.lg),
                 PillButton(
                   label: viewModel.submitLabel,
-                  icon: Icons.add,
+                  icon: AppIcons.plus,
                   onPressed: viewModel.canSubmit
                       ? () => _submit(context, viewModel)
                       : null,

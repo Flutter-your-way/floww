@@ -6,13 +6,15 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class AppEmptyStateCard extends StatelessWidget {
   const AppEmptyStateCard({
     super.key,
     required this.title,
     required this.message,
-    this.icon = Icons.calendar_today_rounded,
+    this.icon = AppIcons.calendar,
     this.iconAsset,
   });
 
@@ -77,7 +79,7 @@ class _EmptyStateIcon extends StatelessWidget {
     final color = context.colors.textSecondary;
     final asset = iconAsset;
     if (asset == null) {
-      return Icon(icon, color: color, size: AppSizes.s28);
+      return AppGlyph(icon, color: color, size: AppIconSizes.xl);
     }
     return SvgPicture.asset(
       asset,

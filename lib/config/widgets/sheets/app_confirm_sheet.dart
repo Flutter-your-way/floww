@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum AppConfirmChoice { confirm, alternate }
 
@@ -19,7 +20,7 @@ class AppConfirmSheet extends StatelessWidget {
     required this.message,
     required this.confirmLabel,
     required this.alternateLabel,
-    this.icon = Icons.priority_high_rounded,
+    this.icon = AppIcons.warning,
     this.isDestructive = false,
   });
 
@@ -29,7 +30,7 @@ class AppConfirmSheet extends StatelessWidget {
     required String message,
     required String confirmLabel,
     required String alternateLabel,
-    IconData icon = Icons.priority_high_rounded,
+    IconData icon = AppIcons.warning,
     bool isDestructive = false,
   }) {
     return showAppFloatingSheet<AppConfirmChoice>(
@@ -72,6 +73,7 @@ class AppConfirmSheet extends StatelessWidget {
                 variant: PillButtonVariant.outline,
                 label: alternateLabel,
                 height: AppSizes.s56,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                 labelStyle: AppTypography.labelLargeSemiBold,
                 onPressed: () =>
                     NavigationService.instance.pop(AppConfirmChoice.alternate),
@@ -90,6 +92,9 @@ class AppConfirmSheet extends StatelessWidget {
                       variant: PillButtonVariant.primary,
                       label: confirmLabel,
                       height: AppSizes.s56,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xl,
+                      ),
                       labelStyle: AppTypography.labelLargeSemiBold,
                       onPressed: () => NavigationService.instance.pop(
                         AppConfirmChoice.confirm,

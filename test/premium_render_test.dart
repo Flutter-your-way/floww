@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
+import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
 import 'package:floww/core/premium/view_models/premium_view_model.dart';
 import 'package:floww/core/premium/views/premium_upgrade_view.dart';
@@ -115,6 +116,40 @@ void main() {
     );
     expect(find.text('Manage Subscription'), findsOneWidget);
   });
+
+  testWidgets(
+    'a fresh purchase shows the active plan before Firestore catches up',
+    (tester) async {
+      final service = FakePremiumService();
+      final access = PremiumAccessProvider(service);
+      addTearDown(access.dispose);
+      final viewModel = PremiumViewModel(
+        service,
+        FakeInvoicePdfService(),
+        FakeShareService(),
+        access,
+      );
+      addTearDown(viewModel.dispose);
+
+      await _pumpView(
+        tester,
+        ChangeNotifierProvider.value(
+          value: viewModel,
+          child: const PremiumView(),
+        ),
+      );
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      expect(find.text('No Active Plan'), findsOneWidget);
+
+      access.apply(buildSubscription());
+      await tester.pump();
+
+      expect(find.text("You're a Floww Pro!"), findsOneWidget);
+      expect(find.text('PREMIUM ACTIVE'), findsOneWidget);
+      expect(find.text('Manage Subscription'), findsOneWidget);
+      expect(find.text('No Active Plan'), findsNothing);
+    },
+  );
 
   testWidgets('a user without a plan sees the upgrade prompt', (tester) async {
     await pumpPremium(tester, FakePremiumService());

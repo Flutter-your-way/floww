@@ -15,6 +15,8 @@ import 'package:floww/config/widgets/stats/app_stat_column.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/core/home/widgets/recovery_mini_ring.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class FlowScoreCard extends StatelessWidget {
   const FlowScoreCard({
@@ -28,9 +30,25 @@ class FlowScoreCard extends StatelessWidget {
     this.onBreakdownTap,
     this.onRecoveryTap,
     this.onModeTap,
+    this.isEmpty,
+    this.caption,
+    this.onCaptionTap,
+    this.emptyMessage = defaultEmptyMessage,
+    this.emptyActionLabel = defaultEmptyActionLabel,
+    this.onEmptyAction,
   });
 
+  static const String defaultEmptyMessage =
+      'Complete your first workout to unlock your FLOWW Score.';
+  static const String defaultEmptyActionLabel = 'Start Workout';
+
   final int percent;
+  final bool? isEmpty;
+  final String? caption;
+  final VoidCallback? onCaptionTap;
+  final String emptyMessage;
+  final String emptyActionLabel;
+  final VoidCallback? onEmptyAction;
   final String recoveryLevel;
   final bool hasRecoveryData;
   final List<RecoveryMetric> recoveryMetrics;
@@ -84,10 +102,11 @@ class FlowScoreCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.bolt,
+                      AppGlyph(
+                        AppIcons.bolt,
                         color: context.colors.primary,
-                        size: AppSizes.s20,
+                        monochrome: true,
+                        size: AppIconSizes.md,
                       ),
                       SizedBox(width: AppSpacing.sm),
                       Text('FLOWW Score', style: context.textTheme.titleLarge),
@@ -103,7 +122,7 @@ class FlowScoreCard extends StatelessWidget {
                   SizedBox(height: AppSpacing.lg),
                   _AnimatedFlowScoreBar(percent: percent),
                   SizedBox(height: AppSpacing.lg),
-                  if (percent == 0)
+                  if (isEmpty ?? percent == 0)
                     ..._buildEmptyState(context)
                   else ...[
                     Row(
@@ -116,37 +135,63 @@ class FlowScoreCard extends StatelessWidget {
                             color: context.colors.textSecondary,
                           ),
                         ),
-                        const Spacer(),
-                        AppStatColumn(
-                          label: 'RECOVERY',
-                          value: recoveryLevel,
-                          dotColor: hasRecoveryData
-                              ? context.colors.success
-                              : context.colors.textSecondary,
-                          showInfoIcon: true,
-                          onTap: onRecoveryTap,
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                          ),
-                          child: Container(
-                            width: AppSizes.s1,
-                            height: AppSizes.s32,
-                            color: context.colors.borderSubtle,
-                          ),
-                        ),
-                        GuideTarget(
-                          id: GuideTargetId.homeMode,
-                          radius: AppRadius.md,
-                          child: AppStatColumn(
-                            label: "TODAY'S MODE",
-                            value: todayMode.name.toUpperCase(),
-                            showInfoIcon: true,
-                            onTap: onModeTap,
+                        SizedBox(width: AppSpacing.lg),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.bottomRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                AppStatColumn(
+                                  label: 'RECOVERY',
+                                  value: recoveryLevel,
+                                  dotColor: hasRecoveryData
+                                      ? context.colors.success
+                                      : context.colors.textSecondary,
+                                  showInfoIcon: true,
+                                  onTap: onRecoveryTap,
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.lg,
+                                  ),
+                                  child: Container(
+                                    width: AppSizes.s1,
+                                    height: AppSizes.s32,
+                                    color: context.colors.borderSubtle,
+                                  ),
+                                ),
+                                GuideTarget(
+                                  id: GuideTargetId.homeMode,
+                                  radius: AppRadius.md,
+                                  child: AppStatColumn(
+                                    label: "TODAY'S MODE",
+                                    value: todayMode.name.toUpperCase(),
+                                    showInfoIcon: true,
+                                    onTap: onModeTap,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
+                    ),
+                  ],
+                  if (caption != null) ...[
+                    SizedBox(height: AppSpacing.md),
+                    PressScale(
+                      onTap: onCaptionTap,
+                      child: Text(
+                        caption!,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: onCaptionTap == null
+                              ? context.colors.textSecondary
+                              : context.colors.primary,
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -200,7 +245,7 @@ class FlowScoreCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Complete your first workout to unlock your FLOWW Score.',
+                    emptyMessage,
                     style: context.textTheme.bodySmall?.copyWith(
                       color: context.colors.textSecondary,
                     ),
@@ -211,10 +256,10 @@ class FlowScoreCard extends StatelessWidget {
                       variant: PillButtonVariant.glass,
                       height: AppSizes.s32,
                       padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                      label: 'Start Workout',
+                      label: emptyActionLabel,
                       labelStyle: AppTypography.bodySmallSemiBold,
                       labelColor: context.colors.primary,
-                      onPressed: onStartWorkout,
+                      onPressed: onEmptyAction ?? onStartWorkout,
                     ),
                   ),
                 ],

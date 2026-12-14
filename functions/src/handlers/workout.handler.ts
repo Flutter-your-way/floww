@@ -31,19 +31,9 @@ import {
   catalogExerciseOf,
   planProfileOf,
 } from "../helpers/workout.plan.profile.helper";
-import {
-  COMPLETED_STATUS,
-  DayActivity,
-  flowDocOf,
-  flowEntryOf,
-  ratioOf,
-  readDayActivity,
-  sessionCreditedSetsOf,
-  sessionPlannedSetsOf,
-  sessionRatioOf,
-} from "../helpers/flow.score.helper";
-import {readDayReadiness} from "../helpers/flow.readiness.helper";
-import {flowDoc} from "../helpers/flow.sync.helper";
+import {COMPLETED_STATUS} from "../helpers/flow.score.helper";
+import {flowDoc, recomputeDailyFlow} from "../helpers/flow.sync.helper";
+import {syncAutoHabits} from "../helpers/habit.source.helper";
 import {UserClock, clockOf, loadActiveUser} from "../helpers/user.clock.helper";
 import {
   FALLBACK_BODY_WEIGHT_KG,
@@ -64,6 +54,7 @@ import {
   generateWorkoutPlanValidator,
   unlogWorkoutValidator,
 } from "../validators/workout.validator";
+import {GYM_EXERCISE_PREFIX} from "../constants/gym.constants";
 
 const HISTORY_LIMIT = 60;
 
@@ -119,34 +110,6 @@ const bodyWeightOf = async (
   return profileWeight > 0 ? profileWeight : FALLBACK_BODY_WEIGHT_KG;
 };
 
-const withoutSession = (
-  activity: DayActivity,
-  sessionId: string,
-  session: DocumentData,
-): DayActivity => {
-  if (!activity.sessionIds.includes(sessionId)) return activity;
-  return {
-    ...activity,
-    workoutSets: Math.max(
-      0,
-      activity.workoutSets - numberOf(session.totalSets),
-    ),
-    workoutPlannedSets: Math.max(
-      0,
-      activity.workoutPlannedSets - sessionPlannedSetsOf(session),
-    ),
-    workoutCreditedSets: Math.max(
-      0,
-      activity.workoutCreditedSets - sessionCreditedSetsOf(session),
-    ),
-    workoutRatio: Math.max(
-      0,
-      activity.workoutRatio - sessionRatioOf(session),
-    ),
-    sessionIds: activity.sessionIds.filter((id) => id !== sessionId),
-  };
-};
-
 export const handleCompleteWorkout = async (req: Request, res: Response) => {
   const body = completeWorkoutValidator.parse(req.body);
   const uid = req.user.uid;
@@ -157,7 +120,7 @@ export const handleCompleteWorkout = async (req: Request, res: Response) => {
     const day: string = session.date;
     const endOfToday = dayBoundsUtc(clock.today, clock.offsetMinutes).end;
 
-    const [history, bodyWeightKg, activity, plan, readiness] =
+    const [history, bodyWeightKg, plan, storedFlow] =
       await Promise.all([
         transaction.get(
           sessionsOf(uid)
@@ -166,9 +129,8 @@ export const handleCompleteWorkout = async (req: Request, res: Response) => {
             .limit(HISTORY_LIMIT),
         ),
         bodyWeightOf(uid, transaction, endOfToday),
-        readDayActivity(transaction, uid, day, clock),
         transaction.get(planDoc(uid, planDayOf(session))),
-        readDayReadiness(transaction, uid, day),
+        transaction.get(flowDoc(uid, day)),
       ]);
 
     const entries = entriesOf(body.exercises);
@@ -182,16 +144,9 @@ export const handleCompleteWorkout = async (req: Request, res: Response) => {
     const effort = effortEntriesOf(entries);
     const effect = trainingEffectOf(totalsOf(effort), body.durationSeconds);
 
-    const before = withoutSession(activity, body.sessionId, session);
-    const beforeEntry = flowEntryOf(day, before, readiness);
-    const afterEntry = flowEntryOf(day, {
-      ...before,
-      workoutSets: before.workoutSets + totals.totalSets,
-      workoutPlannedSets: before.workoutPlannedSets + plannedSets,
-      workoutCreditedSets: before.workoutCreditedSets + creditedSets,
-      workoutRatio: before.workoutRatio +
-        ratioOf(plannedSets, creditedSets, totals.totalSets),
-    }, readiness);
+    const flowScore = numberOf(storedFlow.get("score"));
+    const flowHadScore = storedFlow.get("hasScore") !== false &&
+      storedFlow.exists;
 
     const heartRate = body.heartRate;
     const payload: DocumentData = {
@@ -214,9 +169,9 @@ export const handleCompleteWorkout = async (req: Request, res: Response) => {
       muscleActivation: muscleActivationOf(effort),
       metricsVersion: METRICS_VERSION,
       personalRecords: personalRecordsOf(entries, bestsOf(previous)),
-      flowPoints: afterEntry.score - beforeEntry.score,
-      flowScoreBefore: beforeEntry.score,
-      flowScoreAfter: afterEntry.score,
+      flowPoints: 0,
+      flowScoreBefore: flowScore,
+      flowScoreAfter: flowScore,
       heartRateSamples: heartRate?.samples ?? [],
       ...(heartRate?.average ? {averageHeartRate: heartRate.average} : {}),
       ...(heartRate?.peak ? {peakHeartRate: heartRate.peak} : {}),
@@ -224,19 +179,44 @@ export const handleCompleteWorkout = async (req: Request, res: Response) => {
 
     transaction.set(sessionsOf(uid).doc(body.sessionId), payload,
       {merge: true});
-    transaction.set(flowDoc(uid, day), flowDocOf(afterEntry));
     if (plan.exists && session.source !== MANUAL_SOURCE) {
       transaction.update(plan.ref, {sessionId: body.sessionId});
     }
 
     return {
-      session: {...session, ...payload, id: body.sessionId},
-      flowScoreBefore: beforeEntry.score,
-      flowScoreAfter: afterEntry.score,
+      session: {...session, ...payload, id: body.sessionId} as DocumentData,
+      flowScoreBefore: flowScore,
+      flowScoreAfter: flowScore,
+      flowHadScore,
+      flowHasScore: flowHadScore,
+      day,
     };
   });
 
-  sendData(res, result);
+  const {day, ...response} = result;
+  try {
+    await syncAutoHabits(uid, day);
+    const fresh = await recomputeDailyFlow(uid, day);
+    if (fresh) {
+      const after = fresh.entry.score;
+      const points = after - response.flowScoreBefore;
+      response.flowScoreAfter = after;
+      response.flowHasScore = fresh.entry.hasScore === true;
+      response.session = {
+        ...response.session,
+        flowScoreAfter: after,
+        flowPoints: points,
+      };
+      await sessionsOf(uid).doc(body.sessionId).set(
+        {flowScoreAfter: after, flowPoints: points},
+        {merge: true},
+      );
+    }
+  } catch (error) {
+    logger.error("completeWorkout: flow recompute failed", {uid, error});
+  }
+
+  sendData(res, response);
 };
 
 export const handleUnlogWorkout = async (req: Request, res: Response) => {
@@ -244,29 +224,13 @@ export const handleUnlogWorkout = async (req: Request, res: Response) => {
   const uid = req.user.uid;
 
   await firestore.runTransaction(async (transaction) => {
-    const clock = await requireUser(uid, transaction);
+    await requireUser(uid, transaction);
     const session = await requireSession(uid, body.sessionId, transaction);
-    const day: string = session.date;
-
-    const [activity, plan, stored, readiness] = await Promise.all([
-      readDayActivity(transaction, uid, day, clock),
-      transaction.get(planDoc(uid, planDayOf(session))),
-      transaction.get(flowDoc(uid, day)),
-      readDayReadiness(transaction, uid, day),
-    ]);
-
-    const entry = flowEntryOf(
-      day,
-      withoutSession(activity, body.sessionId, session),
-      readiness,
-    );
+    const plan = await transaction.get(planDoc(uid, planDayOf(session)));
 
     transaction.delete(sessionsOf(uid).doc(body.sessionId));
     if (plan.exists && plan.get("sessionId") === body.sessionId) {
       transaction.update(plan.ref, {sessionId: FieldValue.delete()});
-    }
-    if (stored.exists || entry.score > 0) {
-      transaction.set(stored.ref, flowDocOf(entry));
     }
   });
 
@@ -328,10 +292,21 @@ export const handleGenerateWorkoutPlan = async (
   if (!answers) {
     throw new ApiError("INVALID_REQUEST", "Finish onboarding first.");
   }
+  if (recordOf(answers.trainingSetup).coachLed === true) {
+    throw new ApiError(
+      "INVALID_REQUEST",
+      "You run your own program. Log your sessions and WAVE tracks them.",
+    );
+  }
 
-  const profile = planProfileOf(answers);
+  const placed = planProfileOf(answers);
+  const hasGymLibrary = catalog.some((exercise) =>
+    exercise.id.startsWith(GYM_EXERCISE_PREFIX));
+  const profile = placed.gymLevel && !hasGymLibrary ?
+    {...placed, gymLevel: "" as const, gymProgramId: ""} :
+    placed;
   const allowed = allowedExercisesOf(catalog, profile, answers);
-  const draft = draftOf(profile, allowed);
+  const draft = draftOf(profile, profile.gymLevel ? catalog : allowed);
   if (!hasUsableDraft(draft)) {
     throw new ApiError(
       "INVALID_REQUEST",
@@ -339,7 +314,9 @@ export const handleGenerateWorkoutPlan = async (
     );
   }
 
-  const usesCourse = profile.trainingType === "Yoga" || profile.calLevel > 0;
+  const usesCourse = profile.trainingType === "Yoga" ||
+    profile.calLevel > 0 ||
+    profile.gymLevel !== "";
   const program = (useAi && !usesCourse ?
     await aiProgramFor(uid, profile, allowed, draft) :
     null) ?? standardProgramOf(profile, draft);

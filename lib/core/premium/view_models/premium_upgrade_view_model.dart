@@ -35,6 +35,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
   SubscriptionEntity? _purchased;
   String? _errorMessage;
   String? _noticeMessage;
+  bool _restoreFoundNothing = false;
 
   String get title => 'Upgrade to Premium';
 
@@ -49,6 +50,10 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
   bool get isLoadingOffers => _isLoadingOffers;
 
   bool get hasStoreOffers => _offers.isNotEmpty;
+
+  StoreOffer? offerFor(SubscriptionTerm term) => _offers[term];
+
+  int? get yearlySavingsPercent => _yearlySavingsPercent;
 
   String tabLabel(SubscriptionTerm term) => _service.planFor(term).tabLabel;
 
@@ -141,6 +146,15 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
 
   String? get noticeMessage => _noticeMessage;
 
+  bool get restoreFoundNothing => _restoreFoundNothing;
+
+  String get restoreMissingTitle => 'No purchase found';
+
+  String get restoreMissingMessage =>
+      'We couldn\'t find an active Floww Premium purchase for this store '
+      'account. Make sure you\'re signed in with the account you subscribed '
+      'with, then try again.';
+
   SubscriptionEntity? get purchased => _purchased;
 
   String get successTitle => 'Floww Pro Complete!';
@@ -208,6 +222,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
   Future<SubscriptionEntity?> restore() async {
     if (isBusy) return null;
     _isRestoring = true;
+    _restoreFoundNothing = false;
     _errorMessage = null;
     _noticeMessage = null;
     _notify();
@@ -219,9 +234,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
         _access?.apply(restored);
         return restored;
       }
-      _noticeMessage =
-          'No active Floww Premium purchase was found for this '
-          'store account.';
+      _restoreFoundNothing = true;
       return null;
     } on PremiumException catch (e) {
       if (!e.isCancelled) _errorMessage = e.message;

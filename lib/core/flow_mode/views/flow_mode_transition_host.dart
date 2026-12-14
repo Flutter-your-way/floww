@@ -1,6 +1,5 @@
 import 'package:floww/core/flow_mode/models/flow_mode_change.dart';
 import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
-import 'package:floww/core/flow_mode/widgets/flow_mode_toast.dart';
 import 'package:floww/core/flow_mode/widgets/flow_mode_transition.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -45,19 +44,11 @@ class _FlowModeTransitionHostState extends State<FlowModeTransitionHost> {
       fit: StackFit.expand,
       children: [
         widget.child,
-        if (change != null && change.isCelebration)
+        if (change != null)
           FlowModeTransition(
             key: ValueKey(change.id),
             mode: change.mode,
             previousMode: change.previousMode,
-            message: FlowModeCopy.lineOf(change),
-            onThemeApply: controller.applyTransitionTheme,
-            onCompleted: controller.completeTransition,
-          ),
-        if (change != null && !change.isCelebration)
-          FlowModeToast(
-            key: ValueKey(change.id),
-            mode: change.mode,
             message: FlowModeCopy.lineOf(change),
             onThemeApply: controller.applyTransitionTheme,
             onCompleted: controller.completeTransition,

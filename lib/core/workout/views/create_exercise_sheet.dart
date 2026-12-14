@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/core/workout/view_models/exercise_library_view_model.dart';
 import 'package:floww/core/workout/widgets/selectable_chip.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CreateExerciseSheet extends StatelessWidget {
   const CreateExerciseSheet({super.key});
@@ -83,7 +84,7 @@ class CreateExerciseSheet extends StatelessWidget {
               child: IntrinsicWidth(
                 child: PillButton(
                   label: 'Add to Library',
-                  icon: Icons.add,
+                  icon: AppIcons.plus,
                   padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl3),
                   onPressed: viewModel.canSaveDraft
                       ? () {

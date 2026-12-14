@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DestructivePillButton extends StatelessWidget {
   const DestructivePillButton({
@@ -38,7 +39,11 @@ class DestructivePillButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: AppSizes.s20, color: colors.destructiveBorder),
+              AppGlyph(
+                icon,
+                size: AppIconSizes.md,
+                color: colors.destructiveBorder,
+              ),
               SizedBox(width: AppSpacing.md),
             ],
             Text(

@@ -14,19 +14,21 @@ class ProgressBarChart extends StatelessWidget {
     super.key,
     required this.bars,
     this.trackHeight = defaultTrackHeight,
+    this.spacing = AppSpacing.md,
   });
 
   static const double defaultTrackHeight = 203;
 
   final List<ProgressBarPoint> bars;
   final double trackHeight;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       key: ValueKey((
         TabRevealScope.epochOf(context),
-        Object.hashAll(bars.map((bar) => bar.fraction)),
+        Object.hashAll(bars.map((bar) => (bar.label, bar.fraction))),
       )),
       tween: Tween<double>(begin: 0, end: 1),
       duration: AppMotion.chartRise,
@@ -34,7 +36,7 @@ class ProgressBarChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           for (var i = 0; i < bars.length; i++) ...[
-            if (i > 0) SizedBox(width: AppSpacing.md),
+            if (i > 0) SizedBox(width: spacing),
             Expanded(
               child: _ProgressBar(
                 bar: bars[i],
@@ -105,6 +107,12 @@ class _ProgressBar extends StatelessWidget {
                       shadowOpacity: _badgeShadowOpacity,
                     ),
                   ),
+                  badgeOverlap: _badgeOverlap,
+                )
+              : bar.fraction > 0
+              ? _ProgressBarFill(
+                  height: fillHeight,
+                  badge: const SizedBox.shrink(),
                   badgeOverlap: _badgeOverlap,
                 )
               : const SizedBox.shrink(),

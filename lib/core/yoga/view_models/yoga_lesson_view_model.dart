@@ -8,6 +8,7 @@ import 'package:floww/core/workout/models/exercise_info.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/core/yoga/models/yoga_posture.dart';
 import 'package:floww/core/yoga/models/yoga_profile.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class YogaLessonViewModel extends ChangeNotifier {
   YogaLessonViewModel(this.posture, this._profile, this._videoService) {
@@ -72,37 +73,33 @@ class YogaLessonViewModel extends ChangeNotifier {
   }
 
   List<ExerciseInfoSectionItem> get sections => [
-    _section(
-      _goalId,
-      Icons.flag_outlined,
-      'Lesson goal',
-      ExerciseInfoTone.neutral,
-      [ExerciseInfoItem(text: posture.goal)],
-    ),
+    _section(_goalId, AppIcons.goal, 'Lesson goal', ExerciseInfoTone.neutral, [
+      ExerciseInfoItem(text: posture.goal),
+    ]),
     _section(
       _safetyId,
-      Icons.health_and_safety_outlined,
+      AppIcons.shield,
       'Safety reminder',
       ExerciseInfoTone.negative,
       [for (final text in posture.avoid) ExerciseInfoItem(text: text)],
     ),
     _section(
       _entryId,
-      Icons.login_rounded,
+      AppIcons.arrowRight,
       'Step-by-step entry',
       ExerciseInfoTone.positive,
       _numbered(posture.entrySteps),
     ),
     _section(
       _exitId,
-      Icons.logout_rounded,
+      AppIcons.logout,
       'Exit',
       ExerciseInfoTone.neutral,
       _numbered(posture.exitSteps),
     ),
     _section(
       _breathId,
-      Icons.air_rounded,
+      AppIcons.respRate,
       'Breath and alignment cues',
       ExerciseInfoTone.positive,
       [
@@ -114,14 +111,14 @@ class YogaLessonViewModel extends ChangeNotifier {
     ),
     _section(
       _modificationsId,
-      Icons.tune_rounded,
+      AppIcons.filter,
       'Modifications',
       ExerciseInfoTone.neutral,
       _modifications,
     ),
     _section(
       _holdId,
-      Icons.timer_outlined,
+      AppIcons.timer,
       'Hold or repetitions',
       ExerciseInfoTone.neutral,
       [
@@ -130,21 +127,15 @@ class YogaLessonViewModel extends ChangeNotifier {
           const ExerciseInfoItem(text: 'Practise both sides evenly.'),
       ],
     ),
-    _section(
-      _propsId,
-      Icons.inventory_2_outlined,
-      'Props',
-      ExerciseInfoTone.neutral,
-      [
-        for (final prop in posture.props)
-          ExerciseInfoItem(
-            label: prop.label,
-            text: _profile.owns(prop)
-                ? prop.text
-                : '${prop.text} — or ${prop.substitute.toLowerCase()}',
-          ),
-      ],
-    ),
+    _section(_propsId, AppIcons.program, 'Props', ExerciseInfoTone.neutral, [
+      for (final prop in posture.props)
+        ExerciseInfoItem(
+          label: prop.label,
+          text: _profile.owns(prop)
+              ? prop.text
+              : '${prop.text} — or ${prop.substitute.toLowerCase()}',
+        ),
+    ]),
   ];
 
   List<ExerciseInfoItem> get _modifications {

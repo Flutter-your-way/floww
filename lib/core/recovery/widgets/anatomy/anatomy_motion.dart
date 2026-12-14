@@ -47,6 +47,7 @@ class AnatomyMotion extends ChangeNotifier {
   double _closenessTo = 0;
   double _zoomFrom = 1;
   Offset _panFrom = Offset.zero;
+  double spin = 0;
 
   double get yaw => _yaw;
 
@@ -70,6 +71,7 @@ class AnatomyMotion extends ChangeNotifier {
   bool get isSettled {
     if (_reveal < 1 || _frameProgress < 1) return false;
     if (_held) return true;
+    if (spin != 0) return false;
     if (_seeking || _yawVelocity != 0) return false;
     if (_pitch.abs() > _settle || _pitchVelocity.abs() > _settle) return false;
     if (_zoom < _zoomMin) return false;
@@ -184,6 +186,7 @@ class AnatomyMotion extends ChangeNotifier {
       _yawVelocity += force * h;
     } else {
       _yawVelocity *= math.exp(-_friction * h);
+      if (spin != 0) _yaw = (_yaw + spin * h) % _fullTurn;
     }
     _yaw += _yawVelocity * h;
     final pitchForce = -_stiffness * _pitch - _damping * _pitchVelocity;

@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'package:floww/core/gym/services/gym_catalog.dart';
+import 'package:floww/core/gym/services/gym_library.dart';
 
 import 'package:flutter/material.dart';
-import 'package:floww/config/constants/app_images.dart';
 
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
@@ -60,11 +61,14 @@ import 'package:floww/core/workout/services/workout_session_service.dart';
 import 'package:floww/core/workout/services/workout_shift_service.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/core/yoga/models/yoga_course_view_data.dart';
+import 'package:floww/core/yoga/models/yoga_library_guide.dart';
+import 'package:floww/core/workout/models/move_library_view_data.dart';
 import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
 import 'package:floww/core/yoga/services/yoga_library_presenter.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
 import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum WorkoutDayStatus { past, today, future }
 
@@ -133,7 +137,7 @@ class WorkoutViewModel extends ChangeNotifier {
     }, onError: (Object error) => debugPrint('pending plan failed: $error'));
   }
 
-  static const int _selectableRangeDays = 365;
+  static const int _selectableRangeDays = 5 * 365;
   static const int _weekdayReferenceDays = 6;
   static const int _heartRateAxisSteps = 4;
   static const int _secondsPerMinute = 60;
@@ -214,10 +218,14 @@ class WorkoutViewModel extends ChangeNotifier {
   String? _healedProgramKey;
   int _historyRequest = 0;
   bool _isLoading = true;
+  Future<void> _seeded = Future.value();
   bool _disposed = false;
   String? _errorMessage;
 
   bool get isLoading => _isLoading;
+
+  bool get showSectionLoader =>
+      (_isLoading && !_isBuildingPlan) || isHistoryLoading;
 
   WorkoutDiscipline get discipline => _discipline;
 
@@ -276,13 +284,12 @@ class WorkoutViewModel extends ChangeNotifier {
     return null;
   }
 
-  List<YogaFamilyItem> get yogaLibrary =>
-      YogaLibraryPresenter.familiesOf(yogaProfile);
-
   List<YogaTimelineItem> get yogaSuryaSteps =>
       YogaLibraryPresenter.suryaStepsOf(yogaProfile);
 
   String get yogaSuryaIntro => YogaModuleData.suryaIntro;
+
+  List<String> get yogaSuryaPacing => YogaModuleData.suryaPacing;
 
   CalLevel get calLevel =>
       _courseProgram?.level ?? CalisthenicsPlacement.levelOfProfile(calProfile);
@@ -307,6 +314,17 @@ class WorkoutViewModel extends ChangeNotifier {
 
   bool get showCalPrinciplesBadge => _calPrinciplesRead == false;
 
+  List<LibraryGuideItem<CalHubSection>> get calGuides =>
+      CalisthenicsLibraryPresenter.guidesOf(
+        calLibrary,
+        principlesTitle: calPrinciplesTitle,
+        principlesSummary: calPrinciplesSummary,
+        showPrinciplesBadge: showCalPrinciplesBadge,
+      );
+
+  List<LibraryGuideItem<YogaLibraryGuide>> get yogaGuides =>
+      YogaLibraryPresenter.guides;
+
   void markCalPrinciplesRead() {
     if (_calPrinciplesRead == true) return;
     _calPrinciplesRead = true;
@@ -330,22 +348,6 @@ class WorkoutViewModel extends ChangeNotifier {
         : CalisthenicsCopy.programName(program);
   }
 
-  String get currentProgramName => _activeProgramName ?? 'No program yet';
-
-  bool get isCurrentProgramWave {
-    final active = _state.activeProgram;
-    return active != null && active.id == _state.generatedProgramId;
-  }
-
-  String get changeProgramLabel =>
-      _state.activeProgram == null ? 'Choose program' : 'Change program';
-
-  void openProgramSwitcher() => selectTab(WorkoutTab.programs);
-
-  bool get canCreateProgram =>
-      _discipline == WorkoutDiscipline.gym &&
-      selectedDiscipline == WorkoutDiscipline.gym;
-
   bool get _activeMatchesDiscipline {
     final program = _activeProgramEntity;
     if (program == null || program.id != _state.generatedProgramId) {
@@ -367,6 +369,15 @@ class WorkoutViewModel extends ChangeNotifier {
   DateChangeDirection get dateDirection => _dateDirection;
 
   DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
+
+  int? _firstRecordYear;
+
+  Future<int> firstRecordYear() async {
+    final cached = _firstRecordYear;
+    if (cached != null) return cached;
+    final first = await _sessionService.fetchFirstSessionDate();
+    return _firstRecordYear = (first ?? _today).year;
+  }
 
   DateTime get firstSelectableDate =>
       AppDateUtils.addDays(_today, -_selectableRangeDays);
@@ -398,18 +409,19 @@ class WorkoutViewModel extends ChangeNotifier {
       ? 'Today\'s'
       : '${AppDateUtils.weekdayName(_selectedDate)}\'s';
 
+  String get typeTitle => '${selectedDiscipline.label} Workouts';
+
+  String get typeSemanticLabel =>
+      'Workout type: ${selectedDiscipline.label}. Change';
+
   String get dateLabel => AppDateUtils.dayMonth(
     _selectedDate,
     withYear: _selectedDate.year != _today.year,
   );
 
   Future<void> _start() async {
-    try {
-      await _catalogService.ensureSeeded();
-    } on WorkoutException catch (error) {
-      _onError(error);
-      return;
-    }
+    _seeded = _catalogService.ensureSeeded();
+    unawaited(_seeded.then((_) {}, onError: _onError));
 
     _answersSubscription = _answersService.watchAnswers().listen((answers) {
       _answers = answers;
@@ -468,10 +480,13 @@ class WorkoutViewModel extends ChangeNotifier {
     _programSubscription = _catalogService.watchPrograms().listen((programs) {
       _allPrograms = [
         for (final program in programs)
-          switch (CalisthenicsLibrary.programOfCourse(program.course)) {
-            final cal? => CalisthenicsCatalog.programOf(cal),
-            null => program,
-          },
+          if (CalisthenicsLibrary.programOfCourse(program.course)
+              case final cal?)
+            CalisthenicsCatalog.programOf(cal)
+          else if (GymLibrary.programOfCourse(program.course) case final gym?)
+            GymCatalog.programOf(gym)
+          else
+            program,
       ];
       notifyListeners();
       unawaited(_healStalePlan());
@@ -719,6 +734,11 @@ class WorkoutViewModel extends ChangeNotifier {
       canLogWorkout && primaryAction != WorkoutPrimaryAction.start;
 
   String get logWorkoutLabel => 'Log Workout';
+
+  bool get showStartActions =>
+      isOverviewTab &&
+      isPlanDiscipline &&
+      (canLogWorkout || primaryAction == WorkoutPrimaryAction.start);
 
   void focusSession(String id) {
     _focusedSessionId = id;
@@ -1055,7 +1075,7 @@ class WorkoutViewModel extends ChangeNotifier {
   bool get canDismissPlanBanner => !_isBuildingPlan;
 
   String? get planRebuildLabel {
-    if (_isLoading || !_isPlanBannerHidden) return null;
+    if (_isLoading || !_isPlanBannerHidden || isLoggingMode) return null;
     return _state.generatedProgramId == null
         ? 'Build my plan'
         : 'Rebuild my plan';
@@ -1076,8 +1096,10 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get isLoggingMode => WorkoutPlanBuildService.isLoggingMode(_answers);
+
   WorkoutPlanBuilderItem? get planBuilder {
-    if (_isLoading) return null;
+    if ((_isLoading && !_isBuildingPlan) || isLoggingMode) return null;
     final active = _state.activeProgram;
     final generatedId = _state.generatedProgramId;
     final isGeneratedActive = active != null && active.id == generatedId;
@@ -1195,6 +1217,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _planBuildError = null;
     notifyListeners();
     try {
+      await _seeded;
       await _buildService.build(answers: _answers.isEmpty ? null : _answers);
       _isBuildingPlan = false;
       if (showResult) {
@@ -1214,6 +1237,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _planBuildError = null;
     notifyListeners();
     try {
+      await _seeded;
       await _buildService.renewIfEnded();
     } on WorkoutException catch (error) {
       _planBuildError = error.message;
@@ -1289,14 +1313,14 @@ class WorkoutViewModel extends ChangeNotifier {
 
   WorkoutEmptyState get emptyState => switch (_selectedTab) {
     WorkoutTab.overview when _isRestDay => WorkoutEmptyState(
-      icon: Icons.bedtime_outlined,
+      icon: AppIcons.sleep,
       title: 'Rest day',
       message: _restDayMessage,
     ),
     WorkoutTab.overview =>
       dayStatus == WorkoutDayStatus.future
           ? WorkoutEmptyState(
-              icon: Icons.calendar_today,
+              icon: AppIcons.calendar,
               title: 'Nothing logged for this day',
               message:
                   'This is a future date. Come back on '
@@ -1304,8 +1328,7 @@ class WorkoutViewModel extends ChangeNotifier {
                   'workout, or start a program to schedule one.',
             )
           : WorkoutEmptyState(
-              icon: Icons.directions_run,
-              iconAsset: AppImages.runIcon,
+              icon: AppIcons.running,
               title: 'No ${_discipline.sessionNoun} logged yet',
               message: _discipline == WorkoutDiscipline.yoga
                   ? 'Start your first class to track practice minutes, your '
@@ -1314,21 +1337,21 @@ class WorkoutViewModel extends ChangeNotifier {
                         'muscle tracking, and progress insights.',
             ),
     WorkoutTab.history => WorkoutEmptyState(
-      icon: Icons.pending_actions,
+      icon: AppIcons.reminder,
       title: 'No ${selectedDiscipline.label.toLowerCase()} history',
       message:
           'Complete your first ${selectedDiscipline.sessionNoun} and it\'ll '
           'appear here with your stats.',
     ),
     WorkoutTab.programs => const WorkoutEmptyState(
-      icon: Icons.pending_actions,
+      icon: AppIcons.reminder,
       title: 'No programs available',
       message:
           'Your program library is still syncing. Pull back in a moment to '
           'pick a weekly training plan.',
     ),
     WorkoutTab.exercises => const WorkoutEmptyState(
-      icon: Icons.fitness_center,
+      icon: AppIcons.workouts,
       title: 'No exercises tracked',
       message:
           'Log a workout and every exercise you perform will show up here '
@@ -1558,15 +1581,15 @@ class WorkoutViewModel extends ChangeNotifier {
           : 'effect',
       metrics: [
         WorkoutMetricItem(
-          icon: Icons.schedule,
+          icon: AppIcons.timer,
           label: _durationLabel(session.trackedSeconds),
         ),
         WorkoutMetricItem(
-          icon: Icons.local_fire_department,
+          icon: AppIcons.streak,
           label: '${NumberFormatter.grouped(session.caloriesKcal)} kcal',
         ),
         WorkoutMetricItem(
-          icon: Icons.bar_chart,
+          icon: AppIcons.progress,
           label: _discipline.countLabel(session.exerciseCount),
         ),
       ],
@@ -1597,15 +1620,15 @@ class WorkoutViewModel extends ChangeNotifier {
           : plan.focus,
       metrics: [
         WorkoutMetricItem(
-          icon: Icons.schedule,
+          icon: AppIcons.timer,
           label: '${plan.durationMinutes} min',
         ),
         WorkoutMetricItem(
-          icon: Icons.bar_chart,
+          icon: AppIcons.progress,
           label: _discipline.countLabel(plan.exercises.length),
         ),
         WorkoutMetricItem(
-          icon: Icons.layers_outlined,
+          icon: AppIcons.program,
           label: '${plan.totalSets} sets',
         ),
       ],
@@ -1733,7 +1756,20 @@ class WorkoutViewModel extends ChangeNotifier {
     final consistency = analysis.consistency;
     final adherence = consistency.adherence;
     final today = _today;
-    final marks = [for (final day in days) _markOf(day)];
+    final cutoff = _historyCutoff;
+    final planStart = cutoff != null
+        ? AppDateUtils.dateOnly(cutoff)
+        : analysis.days.isEmpty
+        ? null
+        : analysis.days.first.date;
+    final marks = [
+      for (final day in days)
+        planStart != null &&
+                day.date.isBefore(planStart) &&
+                day.outcome == WorkoutDayOutcome.rest
+            ? WorkoutDayMark.beforePlan
+            : _markOf(day),
+    ];
 
     return WorkoutConsistencyItem(
       periodLabel: 'Last ${WorkoutHistoryAnalyzer.consistencyWeeks} weeks',
@@ -1783,6 +1819,7 @@ class WorkoutViewModel extends ChangeNotifier {
         WorkoutDayMark.missed,
         if (marks.contains(WorkoutDayMark.partial)) WorkoutDayMark.partial,
         if (marks.contains(WorkoutDayMark.planned)) WorkoutDayMark.planned,
+        if (marks.contains(WorkoutDayMark.rest)) WorkoutDayMark.rest,
       ],
       insight: _consistencyInsightOf(consistency),
     );
@@ -1873,6 +1910,25 @@ class WorkoutViewModel extends ChangeNotifier {
 
   bool get showExercises => _selectedTab == WorkoutTab.exercises;
 
+  WorkoutPlanBuilderItem? get leadPlanBuilder =>
+      pendingPlanBanner == null ? planBuilder : null;
+
+  WorkoutShiftOffer? get leadShiftOffer =>
+      pendingPlanBanner == null && planBuilder == null ? shiftOffer : null;
+
+  String? get todayPlanHeading =>
+      isOverviewTab &&
+          isPlanDiscipline &&
+          agenda == null &&
+          (showSuggestion || course != null)
+      ? '$titlePrefix plan'
+      : null;
+
+  String? get summaryHeading =>
+      isOverviewTab && isPlanDiscipline && showOverview && !isReadOnly
+      ? 'How it went'
+      : null;
+
   WorkoutOverviewItem? get overview {
     final session = _selectedSession;
     if (session == null) return null;
@@ -1912,20 +1968,20 @@ class WorkoutViewModel extends ChangeNotifier {
       sessionId: session.id,
       stats: [
         WorkoutStatItem(
-          icon: Icons.schedule,
+          icon: AppIcons.timer,
           title: 'DURATION',
           value: _durationLabel(session.trackedSeconds),
           unit: 'min',
         ),
         _loadStatOf(session),
         WorkoutStatItem(
-          icon: Icons.local_fire_department,
+          icon: AppIcons.streak,
           title: 'CALORIES',
           value: NumberFormatter.grouped(session.caloriesKcal),
           unit: 'kcal',
         ),
         WorkoutStatItem(
-          icon: Icons.monitor_heart,
+          icon: AppIcons.heartRate,
           title: 'AVG HEART RATE',
           value: session.averageHeartRate == null
               ? '—'
@@ -1939,19 +1995,19 @@ class WorkoutViewModel extends ChangeNotifier {
   WorkoutStatItem _loadStatOf(WorkoutSessionEntity session) =>
       switch (_discipline) {
         WorkoutDiscipline.gym => WorkoutStatItem(
-          icon: Icons.bar_chart,
+          icon: AppIcons.progress,
           title: 'VOLUME',
           value: NumberFormatter.grouped(session.volumeKg.round()),
           unit: 'kg',
         ),
         WorkoutDiscipline.calisthenics => WorkoutStatItem(
-          icon: Icons.bar_chart,
+          icon: AppIcons.progress,
           title: 'TOTAL REPS',
           value: NumberFormatter.grouped(session.totalReps),
           unit: _holdLabelOf(session),
         ),
         WorkoutDiscipline.yoga => WorkoutStatItem(
-          icon: Icons.self_improvement,
+          icon: AppIcons.yoga,
           title: 'COMFORT',
           value: session.selfCheckAverage?.toStringAsFixed(1) ?? '—',
           unit: session.selfCheckAverage == null ? '' : '/ 5',
@@ -2002,6 +2058,9 @@ class WorkoutViewModel extends ChangeNotifier {
         ),
       ],
       records: const [],
+      previewCount: _recordPreviewCount,
+      showAllLabel: '',
+      showLessLabel: '',
     );
   }
 
@@ -2191,14 +2250,38 @@ class WorkoutViewModel extends ChangeNotifier {
         ),
       ],
       records: [
-        for (final record in session.personalRecords)
+        for (final record in _rankedRecords(session.personalRecords))
           PersonalRecordItem(
-            label: '${record.glyph} ${record.exercise}',
+            label: record.exercise,
             improvement: record.improvement,
           ),
       ],
+      previewCount: _recordPreviewCount,
+      showAllLabel: 'See all ${session.personalRecords.length} PRs',
+      showLessLabel: 'Show top $_recordPreviewCount',
     );
   }
+
+  static const int _recordPreviewCount = 3;
+  static final RegExp _recordAmount = RegExp(r'[\d.]+');
+
+  List<PersonalRecordEntry> _rankedRecords(List<PersonalRecordEntry> records) {
+    final ranked = [...records];
+    ranked.sort((a, b) => _recordRank(b).compareTo(_recordRank(a)));
+    return ranked;
+  }
+
+  double _recordRank(PersonalRecordEntry record) {
+    final text = record.improvement;
+    final amount =
+        double.tryParse(_recordAmount.firstMatch(text)?.group(0) ?? '') ?? 0;
+    if (text.endsWith('kg')) return _weightRecordWeight + amount;
+    if (text.contains('rep')) return _repRecordWeight + amount;
+    return amount / _secondsPerMinute;
+  }
+
+  static const double _weightRecordWeight = 10000;
+  static const double _repRecordWeight = 1000;
 
   String _durationLabel(int seconds) {
     final minutes = seconds ~/ _secondsPerMinute;
@@ -2314,14 +2397,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   bool get _hasCustomPrograms => _programs.any((program) => program.isCustom);
 
-  List<ProgramFilterItem<WorkoutDiscipline>> get disciplinePills => [
-    for (final discipline in WorkoutDiscipline.values)
-      ProgramFilterItem(
-        value: discipline,
-        label: discipline.label,
-        isSelected: discipline == selectedDiscipline,
-      ),
-  ];
+  List<WorkoutDiscipline> get disciplines => WorkoutDiscipline.values;
 
   bool get isPlanDiscipline => selectedDiscipline == _discipline;
 
@@ -2489,6 +2565,11 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void showCustomPrograms() {
+    selectDiscipline(WorkoutDiscipline.gym);
+    showMyPrograms();
+  }
+
   bool _matchesFilters(WorkoutProgramEntity program) {
     final goalMatches = switch (_goalFilter) {
       _allFilter => true,
@@ -2626,14 +2707,14 @@ class WorkoutViewModel extends ChangeNotifier {
       stats: [
         if (program.isChallenge)
           WorkoutStatItem(
-            icon: Icons.schedule,
+            icon: AppIcons.timer,
             title: 'Time',
             value: '${program.averageMinutes}',
             unit: 'min',
           )
         else
           WorkoutStatItem(
-            icon: Icons.schedule,
+            icon: AppIcons.timer,
             title: 'Duration',
             value: program.hasFixedLength
                 ? '${program.lengthDays}'
@@ -2642,14 +2723,14 @@ class WorkoutViewModel extends ChangeNotifier {
           ),
         if (program.isStandard)
           WorkoutStatItem(
-            icon: Icons.track_changes,
+            icon: AppIcons.target,
             title: 'Frequency',
             value: '${program.sessionsPerWeek}x',
             unit: '/ week',
           )
         else
           WorkoutStatItem(
-            icon: Icons.track_changes,
+            icon: AppIcons.target,
             title: program.isSkill
                 ? 'Stages'
                 : hasSteps
@@ -2661,7 +2742,7 @@ class WorkoutViewModel extends ChangeNotifier {
             unit: '',
           ),
         WorkoutStatItem(
-          icon: Icons.bar_chart,
+          icon: AppIcons.progress,
           title: 'Level',
           value: calProgram == null
               ? program.level
@@ -3297,6 +3378,12 @@ class WorkoutViewModel extends ChangeNotifier {
     } on WorkoutException catch (error) {
       _onError(error);
     }
+  }
+
+  void stepTab(int delta) {
+    final index = _selectedTab.index + delta;
+    if (index < 0 || index >= WorkoutTab.values.length) return;
+    selectTab(WorkoutTab.values[index]);
   }
 
   void selectTab(WorkoutTab tab) {

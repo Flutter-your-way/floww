@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/images/remote_image.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/core/workout/widgets/workout_hero_photo.dart';
 
 class WorkoutPhotoCard extends StatelessWidget {
   const WorkoutPhotoCard({
@@ -55,7 +57,8 @@ class WorkoutPhotoCard extends StatelessWidget {
           children: [
             RemoteImage(
               url: imageUrl,
-              fallbackIcon: Icons.fitness_center,
+              alignment: WorkoutHeroPhoto.subjectFocus,
+              fallbackIcon: AppIcons.workouts,
               fallbackIconSize: AppSizes.s40,
             ),
             DecoratedBox(

@@ -5,6 +5,7 @@ import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/theme/theme_controller.dart';
 import 'package:floww/core/flow_mode/models/flow_mode_change.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 class FlowModeController extends ChangeNotifier {
   FlowModeController(this._themeController);
@@ -18,7 +19,9 @@ class FlowModeController extends ChangeNotifier {
   DateTime? _lastTransitionAt;
   int _transitionCount = 0;
   int? _score;
+  AppThemeMode? _state;
   AppThemeMode? _override;
+  AppThemeMode? _locked;
   FlowModeReason _reason = FlowModeReason.score;
   bool _hasBaseline = false;
   bool _isHydrating = false;
@@ -34,13 +37,31 @@ class FlowModeController extends ChangeNotifier {
 
   bool get isTransitioning => _activeTransition != null;
 
+  AppThemeMode? get lockedState => _locked;
+
+  bool get isLocked => _locked != null;
+
+  void lockState(AppThemeMode state) {
+    if (_disposed) return;
+    _locked = state;
+    _settleTimer?.cancel();
+  }
+
+  void unlockState() {
+    if (_disposed || _locked == null) return;
+    _locked = null;
+    _scheduleSettle(AppMotion.modeSettleRetry);
+  }
+
   void reportScore(
     int score, {
+    AppThemeMode? state,
     AppThemeMode? override,
     FlowModeReason reason = FlowModeReason.score,
   }) {
     if (_disposed || _isSuspended) return;
     _score = score;
+    _state = state;
     _override = override;
     _reason = override != null ? FlowModeReason.wave : reason;
 
@@ -69,12 +90,19 @@ class FlowModeController extends ChangeNotifier {
     _watchdogTimer?.cancel();
     _releaseBaseline();
     _score = null;
+    _state = null;
     _override = null;
     _hasBaseline = false;
     _lastTransitionAt = null;
     if (_activeTransition == null) return;
     _activeTransition = null;
     notifyListeners();
+  }
+
+  void clearAccountMode() {
+    if (_disposed) return;
+    endSession();
+    _applyMode(AppThemeMode.flow);
   }
 
   void resetSession() {
@@ -84,6 +112,7 @@ class FlowModeController extends ChangeNotifier {
     _watchdogTimer?.cancel();
     _releaseBaseline();
     _score = null;
+    _state = null;
     _override = null;
     _hasBaseline = false;
     _lastTransitionAt = null;
@@ -169,7 +198,7 @@ class FlowModeController extends ChangeNotifier {
   }
 
   AppThemeMode _resolve(int score) =>
-      _override ?? AppThemeMode.fromFlowScore(score);
+      _locked ?? _override ?? _state ?? AppThemeMode.fromFlowScore(score);
 
   Duration _cooldownRemaining() {
     final last = _lastTransitionAt;
@@ -205,7 +234,15 @@ class FlowModeController extends ChangeNotifier {
 
   void _applyMode(AppThemeMode target) {
     if (mode == target) return;
-    unawaited(_themeController.setMode(target));
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      unawaited(_themeController.setMode(target));
+      return;
+    }
+    scheduler.addPostFrameCallback((_) {
+      if (_disposed || mode == target) return;
+      unawaited(_themeController.setMode(target));
+    });
   }
 
   @override

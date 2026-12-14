@@ -8,9 +8,9 @@ import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/nutrition/models/macro_nutrient.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/macro_split_bar.dart';
-import 'package:floww/core/nutrition/widgets/macro_emoji.dart';
 import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MacroSplitCard extends StatelessWidget {
   const MacroSplitCard({super.key, required this.title, required this.shares});
@@ -96,7 +96,11 @@ class MacroDetailCard extends StatelessWidget {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: MacroEmoji(emoji: macro.emoji, size: AppSizes.s20),
+                child: AppGlyph(
+                  macro.icon,
+                  size: AppIconSizes.md,
+                  color: color,
+                ),
               ),
               SizedBox(width: AppSpacing.md),
               Expanded(

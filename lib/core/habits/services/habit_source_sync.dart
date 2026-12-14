@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/dates/day_rollover_timer.dart';
@@ -55,15 +55,29 @@ class HabitSourceSync {
   final HabitService _habitService;
 
   DayRolloverTimer? _dayRollover;
+  AppLifecycleListener? _lifecycle;
   StreamSubscription<HabitRecords>? _subscription;
   HabitRecords? _records;
+  DateTime _day = AppDateUtils.dateOnly(DateTime.now());
   bool _isSaving = false;
   bool _hasPendingSync = false;
 
   void start() {
     _health.addListener(_onHealthChanged);
     _dayRollover = DayRolloverTimer(_onNewDay);
+    _lifecycle = AppLifecycleListener(onResume: onResume);
     _subscribe();
+  }
+
+  @visibleForTesting
+  void onResume() {
+    _dayRollover?.cancel();
+    _dayRollover = DayRolloverTimer(_onNewDay);
+    if (!AppDateUtils.isSameDay(_day, DateTime.now())) {
+      _onNewDay();
+      return;
+    }
+    unawaited(_health.refresh());
   }
 
   void _subscribe() {
@@ -80,6 +94,7 @@ class HabitSourceSync {
   void _onHealthChanged() => unawaited(_sync());
 
   void _onNewDay() {
+    _day = AppDateUtils.dateOnly(DateTime.now());
     _records = null;
     _subscribe();
     unawaited(_health.refresh());
@@ -132,6 +147,7 @@ class HabitSourceSync {
   void dispose() {
     _health.removeListener(_onHealthChanged);
     _dayRollover?.cancel();
+    _lifecycle?.dispose();
     _subscription?.cancel();
   }
 }

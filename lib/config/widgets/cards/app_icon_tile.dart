@@ -4,13 +4,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AppIconTile extends StatelessWidget {
   const AppIconTile({
     super.key,
     required IconData this.icon,
     this.size = AppSizes.s44,
-    this.iconSize = AppSizes.s20,
+    this.iconSize = AppIconSizes.md,
     this.radius = AppRadius.md,
     this.backgroundColor,
     this.borderColor,
@@ -21,7 +22,7 @@ class AppIconTile extends StatelessWidget {
     super.key,
     required String this.assetPath,
     this.size = AppSizes.s44,
-    this.iconSize = AppSizes.s20,
+    this.iconSize = AppIconSizes.md,
     this.radius = AppRadius.md,
     this.backgroundColor,
     this.borderColor,
@@ -56,7 +57,7 @@ class AppIconTile extends StatelessWidget {
         ),
       ),
       child: assetPath == null
-          ? Icon(icon, size: iconSize, color: foreground)
+          ? AppGlyph(icon, size: iconSize, color: foreground)
           : SvgPicture.asset(
               assetPath,
               height: iconSize,

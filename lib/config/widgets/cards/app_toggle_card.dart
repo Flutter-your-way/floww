@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/app_toggle.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AppToggleCard extends StatelessWidget {
   const AppToggleCard({
@@ -30,7 +31,7 @@ class AppToggleCard extends StatelessWidget {
     return AppCard(
       child: Row(
         children: [
-          Icon(icon, size: AppSizes.s24, color: colors.textPrimary),
+          AppGlyph(icon, size: AppIconSizes.lg, color: colors.textPrimary),
           SizedBox(width: AppSpacing.lg),
           Expanded(
             child: Column(

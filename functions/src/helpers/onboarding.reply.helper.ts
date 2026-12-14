@@ -22,7 +22,12 @@ export interface OnboardingReplyResult {
 }
 
 const sanitizeReply = (reply: string): string =>
-  reply.replace(/\s+/g, " ").trim().slice(0, MAX_ONBOARDING_REPLY_LENGTH);
+  reply
+    .replace(/\s*[\u2014\u2013]\s*/g, ", ")
+    .replace(/\s+/g, " ")
+    .replace(/,\s*([.!?])/g, "$1")
+    .trim()
+    .slice(0, MAX_ONBOARDING_REPLY_LENGTH);
 
 export const answerOnboardingReply = async (
   uid: string,

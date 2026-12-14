@@ -13,6 +13,8 @@ import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/program_logo_tile.dart';
 import 'package:floww/core/workout/widgets/workout_stat_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProgramDetailSheet extends StatelessWidget {
   const ProgramDetailSheet({
@@ -96,7 +98,7 @@ class ProgramDetailSheet extends StatelessWidget {
           size: AppSizes.s72,
         ),
         closeButtonSize: AppSizes.s36,
-        closeIconSize: AppSizes.s20,
+        closeIconSize: AppIconSizes.md,
         onClose: () => Navigator.of(context).maybePop(),
         body: Column(
           mainAxisSize: MainAxisSize.min,
@@ -112,7 +114,7 @@ class ProgramDetailSheet extends StatelessWidget {
               PillButton(
                 variant: PillButtonVariant.outline,
                 label: retestLabel,
-                icon: Icons.fact_check_outlined,
+                icon: AppIcons.program,
                 onPressed: onRetest,
               ),
             ],
@@ -142,7 +144,7 @@ class ProgramDetailSheet extends StatelessWidget {
               PillButton(
                 variant: PillButtonVariant.outline,
                 label: courseLabel,
-                icon: Icons.self_improvement,
+                icon: AppIcons.yoga,
                 onPressed: onCourse,
               ),
             ],
@@ -157,9 +159,7 @@ class ProgramDetailSheet extends StatelessWidget {
                   if (!detail.isActive)
                     PillButton(
                       label: isLocked ? unlockLabel : startLabel,
-                      icon: isLocked
-                          ? Icons.lock_rounded
-                          : Icons.play_arrow_rounded,
+                      icon: isLocked ? AppIcons.lock : AppIcons.play,
                       onPressed: onStart,
                     ),
                   if (!detail.isActive) SizedBox(height: AppSpacing.md),
@@ -171,7 +171,7 @@ class ProgramDetailSheet extends StatelessWidget {
                             variant: PillButtonVariant.outline,
                             height: AppSizes.s44,
                             label: detail.isCustom ? 'Edit' : 'Customize',
-                            icon: Icons.tune_rounded,
+                            icon: AppIcons.filter,
                             onPressed: onCustomize,
                           ),
                         ),
@@ -182,7 +182,7 @@ class ProgramDetailSheet extends StatelessWidget {
                             variant: PillButtonVariant.outline,
                             height: AppSizes.s44,
                             label: 'Stop',
-                            icon: Icons.stop_rounded,
+                            icon: AppIcons.stop,
                             labelColor: colors.destructiveBorder,
                             iconColor: colors.destructiveBorder,
                             onPressed: onStop,
@@ -197,7 +197,7 @@ class ProgramDetailSheet extends StatelessWidget {
                             variant: PillButtonVariant.outline,
                             height: AppSizes.s44,
                             label: 'Delete',
-                            icon: Icons.delete_outline_rounded,
+                            icon: AppIcons.trash,
                             labelColor: colors.destructiveBorder,
                             iconColor: colors.destructiveBorder,
                             onPressed: onDelete,
@@ -270,9 +270,9 @@ class _ScheduleRow extends StatelessWidget {
             ),
             if (onAddToday != null) ...[
               SizedBox(width: AppSpacing.md),
-              Icon(
-                Icons.add_circle_outline_rounded,
-                size: AppSizes.s20,
+              AppGlyph(
+                AppIcons.addHabit,
+                size: AppIconSizes.md,
                 color: colors.primaryAlt,
               ),
               SizedBox(width: AppSpacing.xs),
@@ -351,9 +351,9 @@ class _ProgramWarningBox extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.warning_amber_rounded,
-            size: AppSizes.s16,
+          AppGlyph(
+            AppIcons.warning,
+            size: AppIconSizes.sm,
             color: colors.accentOrangeLight,
           ),
           SizedBox(width: AppSpacing.md),

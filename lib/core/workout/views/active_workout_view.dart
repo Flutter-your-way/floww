@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/widgets/cards/tip_card.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/utils/backgrounds/app_background.dart';
@@ -11,6 +12,7 @@ import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
 import 'package:floww/config/widgets/sheets/app_confirm_sheet.dart';
 import 'package:floww/core/calisthenics/widgets/cal_set_rating_card.dart';
+import 'package:floww/core/safety/views/stop_sign_flow.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/view_models/active_workout_view_model.dart';
 import 'package:floww/core/workout/views/active_exercise_options_sheet.dart';
@@ -30,6 +32,7 @@ import 'package:floww/core/workout/widgets/set_tracker.dart';
 import 'package:floww/core/yoga/views/yoga_class_view.dart';
 import 'package:floww/core/yoga/views/yoga_self_check_sheet.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ActiveWorkoutView extends StatelessWidget {
   const ActiveWorkoutView({super.key});
@@ -52,12 +55,25 @@ class ActiveWorkoutView extends StatelessWidget {
           'today stays, so you can start it again later.',
       confirmLabel: 'Cancel Workout',
       alternateLabel: 'Keep Going',
-      icon: Icons.close_rounded,
+      icon: AppIcons.close,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
     HapticManager.medium();
     if (await viewModel.cancel()) NavigationService.instance.pop();
+  }
+
+  Future<void> _reportUnwell(
+    BuildContext context,
+    ActiveWorkoutViewModel viewModel,
+  ) async {
+    final ended = await StopSignFlow.run(
+      context,
+      endSession: () async {
+        await viewModel.cancel();
+      },
+    );
+    if (ended) NavigationService.instance.pop();
   }
 
   Future<void> _openOptions(
@@ -99,7 +115,7 @@ class ActiveWorkoutView extends StatelessWidget {
           'session as not done.',
       confirmLabel: 'Finish Now',
       alternateLabel: 'Keep Going',
-      icon: Icons.flag_outlined,
+      icon: AppIcons.goal,
     );
     if (choice != AppConfirmChoice.confirm) return;
     HapticManager.success();
@@ -138,6 +154,7 @@ class ActiveWorkoutView extends StatelessWidget {
             onExit: _exit,
             onCancel: () => _confirmCancel(context, viewModel),
             onFinishEarly: () => _confirmFinish(context, viewModel),
+            onUnwell: () => _reportUnwell(context, viewModel),
           );
         }
 
@@ -146,6 +163,7 @@ class ActiveWorkoutView extends StatelessWidget {
           alertEvents: viewModel.restEnded,
           onExit: _exit,
           onClose: () => _confirmCancel(context, viewModel),
+          onUnwell: () => _reportUnwell(context, viewModel),
           progress: session.progress,
           exerciseLabel: session.exerciseLabel,
           setLabel: session.setLabel,
@@ -179,6 +197,7 @@ class ActiveWorkoutView extends StatelessWidget {
                         SetTracker(sets: session.exercise.setDots),
                         SizedBox(height: AppSpacing.xl2),
                         RestTimerCard(
+                          title: viewModel.restTitle,
                           secondsLabel: session.restSecondsLabel,
                           nextUpLabel: session.nextUpLabel,
                           canShorten: session.canShortenRest,
@@ -188,6 +207,10 @@ class ActiveWorkoutView extends StatelessWidget {
                             viewModel.adjustRest(steps);
                           },
                         ),
+                        if (viewModel.restNudge case final nudge?) ...[
+                          SizedBox(height: AppSpacing.xl),
+                          TipCard(title: nudge, icon: AppIcons.timer),
+                        ],
                         if (viewModel.canRateLastSet) ...[
                           SizedBox(height: AppSpacing.xl),
                           CalSetRatingCard(

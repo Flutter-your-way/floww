@@ -1,3 +1,4 @@
+import 'package:floww/config/utils/backgrounds/app_background_ambient.dart';
 import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
@@ -216,9 +217,11 @@ class _MainTabViewState extends State<MainTabView> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: LazyTabStack(index: controller.index, children: _screens),
+            child: AppBackgroundAmbient(
+              layer: const FlowModeAmbientLayer(),
+              child: LazyTabStack(index: controller.index, children: _screens),
+            ),
           ),
-          const Positioned.fill(child: FlowModeAmbientLayer()),
           Positioned(
             left: AppBottomNavBar.sideInset,
             right: AppBottomNavBar.sideInset,

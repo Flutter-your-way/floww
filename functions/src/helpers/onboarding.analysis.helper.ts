@@ -18,17 +18,12 @@ import {
   buildOnboardingAnalysisUserText,
 } from "../prompts/onboarding.analysis.prompt";
 import {NutritionTargets} from "./nutrition.goal.helper";
-import {
-  BlueprintRanges,
-  OnboardingBlueprint,
-  ProposedBlueprint,
-} from "./onboarding.blueprint.helper";
+import {OnboardingBlueprint} from "./onboarding.blueprint.helper";
 import {getOpenAI} from "./openai.helper";
 import {AiTokenUsage} from "./usage.helper";
 
 export interface OnboardingAnalysisResult {
   analysis: OnboardingAnalysis;
-  proposed: ProposedBlueprint;
   usage: AiTokenUsage;
 }
 
@@ -38,6 +33,10 @@ const OMITTED_KEYS = [
   "completedAt",
   "updatedAt",
   "blueprint",
+  "answerMeta",
+  "pushbacks",
+  "consent",
+  "targetEdits",
 ];
 
 const TRAINING_SECTIONS: Record<string, string> = {
@@ -78,8 +77,7 @@ const sanitizeAnalysis = (
 export const analyzeOnboardingProfile = async (
   details: DocumentData,
   targets: NutritionTargets,
-  baseline: OnboardingBlueprint,
-  ranges: BlueprintRanges,
+  blueprint: OnboardingBlueprint,
 ): Promise<OnboardingAnalysisResult> => {
   const response = await getOpenAI().responses.parse({
     model: ONBOARDING_ANALYSIS_MODEL,
@@ -94,8 +92,7 @@ export const analyzeOnboardingProfile = async (
             text: buildOnboardingAnalysisUserText(
               serializeDetails(details),
               targets,
-              baseline,
-              ranges,
+              blueprint,
             ),
           },
         ],
@@ -114,10 +111,8 @@ export const analyzeOnboardingProfile = async (
     throw new ApiError("AI_FAILED", "WAVE could not analyze your profile.");
   }
 
-  const {blueprint, ...analysis} = parsed;
   return {
-    analysis: sanitizeAnalysis(analysis),
-    proposed: blueprint,
+    analysis: sanitizeAnalysis(parsed),
     usage: {
       inputTokens: response.usage?.input_tokens ?? 0,
       outputTokens: response.usage?.output_tokens ?? 0,
@@ -152,6 +147,21 @@ const trainingInsightOf = (details: DocumentData): OnboardingInsight => {
   };
 };
 
+const WHY_QUOTE_LENGTH = 80;
+
+const whyInsightOf = (details: DocumentData): OnboardingInsight | null => {
+  const why = textOf(recordOf(details.profile).whyText);
+  if (!why) return null;
+  const quote = why.length > WHY_QUOTE_LENGTH ?
+    `${why.slice(0, WHY_QUOTE_LENGTH).trim()}...` :
+    why;
+  return {
+    title: "Your reason",
+    body: `You said "${quote}". Every week of this plan is built to get ` +
+      "you there.",
+  };
+};
+
 export const fallbackOnboardingAnalysis = (
   details: DocumentData,
   targets: NutritionTargets,
@@ -161,7 +171,8 @@ export const fallbackOnboardingAnalysis = (
   const permissions = recordOf(details.targetsPermissions);
   const goal = textOf(goals.primaryGoal) || "fitness";
   const activity = textOf(goals.activityLevel).toLowerCase();
-  const dietLabel = textOf(diet.preferredDiet).toLowerCase();
+  const dietLabel = textOf(diet.preferredDiet).toLowerCase()
+    .replace(/,\s*/g, " and ");
   const preferredDiet = dietLabel.startsWith("none") ? "" : dietLabel;
   const sleepHours = Number(permissions.sleepTargetHours);
   const liters = Math.round(targets.waterMl / 100) / 10;
@@ -173,7 +184,7 @@ export const fallbackOnboardingAnalysis = (
       `Aim for ${targets.calories} kcal and ${targets.proteinG} g of ` +
       "protein a day while WAVE learns how your body responds.",
     insights: [
-      trainingInsightOf(details),
+      whyInsightOf(details) ?? trainingInsightOf(details),
       {
         title: "Fuel the goal",
         body: `Hit ${targets.proteinG} g of protein across your meals` +

@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/progress/app_progress_ring.dart';
 import 'package:floww/core/yoga/models/yoga_class_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class YogaHoldCard extends StatelessWidget {
   const YogaHoldCard({
@@ -91,9 +93,9 @@ class YogaHoldCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.air_rounded,
-                size: AppSizes.s16,
+              AppGlyph(
+                AppIcons.respRate,
+                size: AppIconSizes.sm,
                 color: colors.primary,
               ),
               SizedBox(width: AppSpacing.sm),

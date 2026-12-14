@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutLevelReportCard extends StatelessWidget {
   const WorkoutLevelReportCard({
@@ -89,7 +90,7 @@ class WorkoutLevelReportCard extends StatelessWidget {
             PillButton(
               height: AppSizes.s44,
               label: actionLabel,
-              icon: Icons.trending_up_rounded,
+              icon: AppIcons.trendUp,
               onPressed: onLevelUp,
             ),
           ],
@@ -99,7 +100,7 @@ class WorkoutLevelReportCard extends StatelessWidget {
               variant: PillButtonVariant.outline,
               height: AppSizes.s44,
               label: secondaryActionLabel,
-              icon: Icons.fact_check_outlined,
+              icon: AppIcons.program,
               onPressed: onSecondaryAction,
             ),
           ],

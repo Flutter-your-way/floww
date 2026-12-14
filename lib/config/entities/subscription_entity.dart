@@ -66,6 +66,7 @@ class SubscriptionInvoiceEntity {
     required this.isSimulated,
     this.planId = AppSubscription.monthlyPlanId,
     this.currency = '',
+    this.refundedAt,
   });
 
   final String id;
@@ -76,6 +77,9 @@ class SubscriptionInvoiceEntity {
   final bool isSimulated;
   final String planId;
   final String currency;
+  final DateTime? refundedAt;
+
+  bool get isRefunded => refundedAt != null;
 
   factory SubscriptionInvoiceEntity.fromJson(Map<String, dynamic> json) =>
       SubscriptionInvoiceEntity(
@@ -87,6 +91,7 @@ class SubscriptionInvoiceEntity {
         isSimulated: json['isSimulated'] as bool? ?? false,
         planId: json['planId'] as String? ?? AppSubscription.monthlyPlanId,
         currency: json['currency'] as String? ?? '',
+        refundedAt: DateTime.tryParse(json['refundedAt'] as String? ?? ''),
       );
 
   Map<String, dynamic> toJson() => {
@@ -98,6 +103,7 @@ class SubscriptionInvoiceEntity {
     'isSimulated': isSimulated,
     'planId': planId,
     'currency': currency,
+    'refundedAt': refundedAt?.toIso8601String(),
   };
 }
 

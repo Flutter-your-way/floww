@@ -8,6 +8,8 @@ import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/health/models/health_metric_kind.dart';
 import 'package:floww/core/home/models/daily_metrics_view_data.dart';
 import 'package:floww/core/home/widgets/daily_metric_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DailyMetricsCard extends StatelessWidget {
   const DailyMetricsCard({
@@ -39,15 +41,12 @@ class DailyMetricsCard extends StatelessWidget {
               children: [
                 if (data.canCustomize) ...[
                   _HeaderIconButton(
-                    icon: Icons.tune_rounded,
+                    icon: AppIcons.filter,
                     onTap: onCustomizeTap,
                   ),
                   SizedBox(width: AppSpacing.lg),
                 ],
-                _HeaderIconButton(
-                  icon: Icons.info_outline_rounded,
-                  onTap: onInfoTap,
-                ),
+                _HeaderIconButton(icon: AppIcons.info, onTap: onInfoTap),
               ],
             ),
           ),
@@ -83,9 +82,9 @@ class _HeaderIconButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Icon(
+      child: AppGlyph(
         icon,
-        size: AppSizes.s20,
+        size: AppIconSizes.md,
         color: context.colors.textSecondary,
       ),
     );
@@ -118,9 +117,9 @@ class _BodyCompositionLink extends StatelessWidget {
             ),
           ),
           SizedBox(width: AppSpacing.md),
-          Icon(
-            Icons.arrow_forward_rounded,
-            size: AppSizes.s16,
+          AppGlyph(
+            AppIcons.arrowRight,
+            size: AppIconSizes.sm,
             color: colors.textSecondary,
           ),
         ],

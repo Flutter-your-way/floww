@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
-import 'package:floww/core/health/models/health_metric_kind.dart';
+import 'package:floww/core/health/models/health_metric_icon.dart';
 import 'package:floww/core/health/models/health_metric_reading.dart';
 import 'package:floww/core/home/models/daily_metrics_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DailyMetricTileCard extends StatelessWidget {
   const DailyMetricTileCard({super.key, required this.tile, this.onTap});
@@ -37,9 +40,9 @@ class DailyMetricTileCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  DailyMetricIcon.of(tile.kind),
-                  size: AppSizes.s14,
+                AppGlyph(
+                  tile.kind.icon,
+                  size: AppIconSizes.sm,
                   color: colors.primary,
                 ),
                 SizedBox(width: AppSpacing.xs),
@@ -53,19 +56,15 @@ class DailyMetricTileCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (tile.updatedLabel case final updated?)
+                if (tile.updatedLabel case final updated?) ...[
+                  SizedBox(width: AppSpacing.xs),
                   Text(
                     updated,
                     style: AppTypography.bodyXSmallMedium.copyWith(
                       color: colors.textMuted,
                     ),
                   ),
-                if (onTap != null)
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: AppSizes.s16,
-                    color: colors.textMuted,
-                  ),
+                ],
               ],
             ),
             SizedBox(height: AppSpacing.xxs),
@@ -91,19 +90,27 @@ class DailyMetricTileCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                const Spacer(),
-                if (tile.showsTrend) _TrendArrow(tile: tile),
               ],
             ),
-            if (tile.detail case final detail?) ...[
-              SizedBox(height: AppSpacing.xxs),
-              Text(
-                detail,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodyXSmallMedium.copyWith(
-                  color: colors.textMuted,
-                ),
+            if (tile.detail != null || tile.showsTrend) ...[
+              SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      tile.detail ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyXSmallMedium.copyWith(
+                        color: colors.textMuted,
+                      ),
+                    ),
+                  ),
+                  if (tile.showsTrend) ...[
+                    SizedBox(width: AppSpacing.xs),
+                    _TrendBadge(tile: tile),
+                  ],
+                ],
               ),
             ],
           ],
@@ -113,29 +120,8 @@ class DailyMetricTileCard extends StatelessWidget {
   }
 }
 
-class DailyMetricIcon {
-  DailyMetricIcon._();
-
-  static IconData of(HealthMetricKind kind) => switch (kind) {
-    HealthMetricKind.steps => Icons.directions_walk_rounded,
-    HealthMetricKind.sleep => Icons.bedtime_rounded,
-    HealthMetricKind.hrv => Icons.monitor_heart_outlined,
-    HealthMetricKind.heartRate => Icons.favorite_rounded,
-    HealthMetricKind.restingHeartRate => Icons.favorite_border_rounded,
-    HealthMetricKind.vo2Max => Icons.air_rounded,
-    HealthMetricKind.heartRateRecovery => Icons.trending_down_rounded,
-    HealthMetricKind.oxygenSaturation => Icons.water_drop_outlined,
-    HealthMetricKind.skinTemperature => Icons.thermostat_rounded,
-    HealthMetricKind.respiratoryRate => Icons.air_rounded,
-    HealthMetricKind.weight => Icons.monitor_weight_outlined,
-    HealthMetricKind.bodyFat => Icons.pie_chart_outline_rounded,
-    HealthMetricKind.leanMass => Icons.fitness_center_rounded,
-    HealthMetricKind.bodyMassIndex => Icons.straighten_rounded,
-  };
-}
-
-class _TrendArrow extends StatelessWidget {
-  const _TrendArrow({required this.tile});
+class _TrendBadge extends StatelessWidget {
+  const _TrendBadge({required this.tile});
 
   final DailyMetricTile tile;
 
@@ -147,13 +133,37 @@ class _TrendArrow extends StatelessWidget {
       DailyMetricTone.negative => colors.destructive,
       DailyMetricTone.neutral => colors.textSecondary,
     };
+    final change = tile.changeLabel;
 
-    return Icon(
-      tile.trend == HealthTrend.up
-          ? Icons.arrow_drop_up_rounded
-          : Icons.arrow_drop_down_rounded,
-      size: AppSizes.s24,
-      color: color,
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xxs,
+      ),
+      decoration: AppShapes.decoration(
+        color: color.withValues(alpha: AppOpacity.accentCardFill),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppGlyph(
+            tile.trend == HealthTrend.up
+                ? AppIcons.arrowUp
+                : AppIcons.arrowDown,
+            size: AppIconSizes.xs,
+            color: color,
+            monochrome: true,
+          ),
+          if (change != null) ...[
+            SizedBox(width: AppSpacing.xxs),
+            Text(
+              change,
+              style: AppTypography.bodyXSmallSemiBold.copyWith(color: color),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

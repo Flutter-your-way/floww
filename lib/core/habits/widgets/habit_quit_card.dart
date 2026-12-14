@@ -8,6 +8,8 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitQuitCard extends StatelessWidget {
   const HabitQuitCard({
@@ -46,7 +48,7 @@ class HabitQuitCard extends StatelessWidget {
         children: [
           CardHeader(
             title: title,
-            icon: isAchieved ? Icons.emoji_events_rounded : Icons.block_rounded,
+            icon: isAchieved ? AppIcons.trophy : AppIcons.avoid,
             trailingText: dayLabel,
           ),
           SizedBox(height: AppSpacing.lg),
@@ -70,9 +72,9 @@ class HabitQuitCard extends StatelessWidget {
           ],
           Row(
             children: [
-              Icon(
-                Icons.edit_note_rounded,
-                size: AppSizes.s16,
+              AppGlyph(
+                AppIcons.journal,
+                size: AppIconSizes.sm,
                 color: colors.textSecondary,
               ),
               SizedBox(width: AppSpacing.sm),
@@ -90,7 +92,7 @@ class HabitQuitCard extends StatelessWidget {
           PillButton(
             variant: PillButtonVariant.neutral,
             label: actionLabel,
-            icon: Icons.history_rounded,
+            icon: AppIcons.history,
             onPressed: onAction,
           ),
         ],

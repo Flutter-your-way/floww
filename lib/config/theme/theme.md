@@ -62,7 +62,7 @@ Container(
   decoration: BoxDecoration(
     border: Border.all(color: context.colors.borderMedium),
   ),
-  child: Icon(Icons.check, color: context.colors.primary),
+  child: AppGlyph(AppIcons.check, size: AppIconSizes.md),
 )
 ```
 

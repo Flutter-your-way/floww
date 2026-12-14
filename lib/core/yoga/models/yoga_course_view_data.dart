@@ -32,31 +32,3 @@ class YogaTimelineItem {
   final String title;
   final String detail;
 }
-
-class YogaPostureRowItem {
-  const YogaPostureRowItem({
-    required this.id,
-    required this.name,
-    required this.imageUrl,
-    required this.isCautioned,
-    this.sanskritName,
-  });
-
-  final String id;
-  final String name;
-  final String? sanskritName;
-  final String imageUrl;
-  final bool isCautioned;
-}
-
-class YogaFamilyItem {
-  const YogaFamilyItem({
-    required this.title,
-    required this.intro,
-    required this.postures,
-  });
-
-  final String title;
-  final String intro;
-  final List<YogaPostureRowItem> postures;
-}

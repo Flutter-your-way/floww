@@ -58,7 +58,6 @@ class LogWorkoutViewModel extends ChangeNotifier {
   List<AddExerciseSectionOption> get sections => [
     AddExerciseSectionOption(
       id: WorkoutSectionKind.main.id,
-      glyph: WorkoutSectionKind.main.glyph,
       title: WorkoutSectionKind.main.title,
     ),
   ];

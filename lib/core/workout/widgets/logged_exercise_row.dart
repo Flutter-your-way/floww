@@ -8,6 +8,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/workout/models/log_workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class LoggedExerciseRow extends StatelessWidget {
   const LoggedExerciseRow({
@@ -51,9 +53,9 @@ class LoggedExerciseRow extends StatelessWidget {
           SizedBox(width: AppSpacing.sm),
           PressScale(
             onTap: onRemove,
-            child: Icon(
-              Icons.close_rounded,
-              size: AppSizes.s20,
+            child: AppGlyph(
+              AppIcons.close,
+              size: AppIconSizes.md,
               color: colors.textMuted,
             ),
           ),

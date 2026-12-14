@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import '../buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CustomHeader extends StatelessWidget {
   const CustomHeader({
@@ -10,8 +11,9 @@ class CustomHeader extends StatelessWidget {
     this.onBackPressed,
     this.onClosePressed,
     this.onMorePressed,
-    this.moreIcon = Icons.more_horiz,
+    this.moreIcon = AppIcons.more,
     this.trailing,
+    this.center,
   });
 
   final String? title;
@@ -20,6 +22,7 @@ class CustomHeader extends StatelessWidget {
   final VoidCallback? onMorePressed;
   final IconData moreIcon;
   final Widget? trailing;
+  final Widget? center;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +32,9 @@ class CustomHeader extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (title != null)
+          if (center != null)
+            center!
+          else if (title != null)
             Text(
               title!,
               style: context.textTheme.titleMedium?.copyWith(
@@ -43,7 +48,7 @@ class CustomHeader extends StatelessWidget {
             Positioned(
               left: 0,
               child: CircularHeaderButton(
-                icon: Icons.chevron_left,
+                icon: AppIcons.chevronLeft,
                 onPressed: onBackPressed,
               ),
             ),
@@ -51,7 +56,7 @@ class CustomHeader extends StatelessWidget {
             Positioned(
               right: 0,
               child: CircularHeaderButton(
-                icon: Icons.close,
+                icon: AppIcons.close,
                 iconColor: context.colors.destructive,
                 onPressed: onClosePressed,
               ),

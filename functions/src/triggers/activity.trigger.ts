@@ -68,7 +68,8 @@ const sessionChanged = (
     numberOf(before?.totalSets) !== numberOf(after?.totalSets) ||
     numberOf(before?.plannedSets) !== numberOf(after?.plannedSets) ||
     numberOf(before?.creditedSets) !== numberOf(after?.creditedSets) ||
-    numberOf(before?.durationSeconds) !== numberOf(after?.durationSeconds);
+    numberOf(before?.durationSeconds) !== numberOf(after?.durationSeconds) ||
+    numberOf(before?.rpe) !== numberOf(after?.rpe);
 };
 
 export const onWorkoutSessionWritten = onDocumentWritten(

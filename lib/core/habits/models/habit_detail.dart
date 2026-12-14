@@ -19,6 +19,9 @@ class HabitDetail {
     required this.longestStreakDays,
     required this.weeklyAveragePercent,
     required this.totalCompletions,
+    required this.startsOn,
+    this.startDate,
+    this.endDate,
     this.quit,
   });
 
@@ -37,5 +40,8 @@ class HabitDetail {
   final int longestStreakDays;
   final int weeklyAveragePercent;
   final int totalCompletions;
+  final DateTime startsOn;
+  final DateTime? startDate;
+  final DateTime? endDate;
   final HabitQuitProgress? quit;
 }

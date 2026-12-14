@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/workout/view_models/active_workout_view_model.dart';
 import 'package:floww/core/workout/widgets/set_input_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class EditSetSheet extends StatelessWidget {
   const EditSetSheet({super.key});
@@ -40,7 +41,7 @@ class EditSetSheet extends StatelessWidget {
         return AppFloatingSheet(
           child: AppSheetPanel(
             title: edit.title,
-            icon: Icons.edit_rounded,
+            icon: AppIcons.edit,
             onClose: () => Navigator.of(context).maybePop(),
             body: SetInputCard(
               primary: edit.primary,

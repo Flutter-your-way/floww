@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CustomProgressWidget extends StatefulWidget {
   final double value;
@@ -45,7 +47,7 @@ class _CustomProgressWidgetState extends State<CustomProgressWidget> {
         Row(
           children: [
             CircularHeaderButton(
-              icon: Icons.remove,
+              icon: AppIcons.minus,
               onPressed: widget.value > widget.min ? widget.onDecrease : null,
             ),
             const SizedBox(width: 16),
@@ -59,7 +61,7 @@ class _CustomProgressWidgetState extends State<CustomProgressWidget> {
             ),
             const SizedBox(width: 16),
             CircularHeaderButton(
-              icon: Icons.add,
+              icon: AppIcons.plus,
               onPressed: widget.value < widget.max ? widget.onIncrease : null,
             ),
           ],
@@ -126,21 +128,64 @@ class CustomPillSlider extends StatefulWidget {
   State<CustomPillSlider> createState() => _CustomPillSliderState();
 }
 
-class _CustomPillSliderState extends State<CustomPillSlider> {
-  void _updateValue(double localPosition, double trackWidth) {
-    final double thumbWidth = 35.0;
-    // We calculate the fraction based on the center of the thumb.
-    // The thumb can move from (thumbWidth / 2) to (trackWidth - thumbWidth / 2).
+class _CustomPillSliderState extends State<CustomPillSlider>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _glide = AnimationController(
+    vsync: this,
+    duration: AppMotion.sliderGlide,
+  )..addListener(_onGlide);
+  double? _dragValue;
+  double? _settleFrom;
+
+  @override
+  void dispose() {
+    _glide.dispose();
+    super.dispose();
+  }
+
+  void _onGlide() => setState(() {});
+
+  double get _displayValue {
+    final drag = _dragValue;
+    if (drag != null) return drag;
+    final from = _settleFrom;
+    if (from == null || !_glide.isAnimating) return widget.value;
+    final t = AppMotion.sliderGlideCurve.transform(_glide.value);
+    return from + (widget.value - from) * t;
+  }
+
+  double _valueAt(double localPosition, double trackWidth) {
+    const double thumbWidth = 35.0;
     final double maxThumbX = trackWidth - thumbWidth;
     final double relativeX = localPosition - (thumbWidth / 2);
     final double fraction = (relativeX / maxThumbX).clamp(0.0, 1.0);
-    final double newValue = widget.min + fraction * (widget.max - widget.min);
-    widget.onChanged(newValue);
+    return widget.min + fraction * (widget.max - widget.min);
+  }
+
+  void _updateValue(double localPosition, double trackWidth) {
+    _glide.stop();
+    final value = _valueAt(localPosition, trackWidth);
+    setState(() => _dragValue = value);
+    widget.onChanged(value);
+  }
+
+  void _endDrag() {
+    final from = _dragValue;
+    if (from == null) return;
+    _dragValue = null;
+    _settleFrom = from;
+    _glide.forward(from: 0);
+  }
+
+  void _glideTo(double localPosition, double trackWidth) {
+    _settleFrom = _displayValue;
+    widget.onChanged(_valueAt(localPosition, trackWidth));
+    _glide.forward(from: 0);
   }
 
   @override
   Widget build(BuildContext context) {
-    final fraction = ((widget.value - widget.min) / (widget.max - widget.min))
+    final fraction = ((_displayValue - widget.min) / (widget.max - widget.min))
         .clamp(0.0, 1.0);
     final themeColors = context.colors;
 
@@ -156,11 +201,16 @@ class _CustomPillSliderState extends State<CustomPillSlider> {
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (details) {
+            _updateValue(details.localPosition.dx, trackWidth);
+          },
           onHorizontalDragUpdate: (details) {
             _updateValue(details.localPosition.dx, trackWidth);
           },
-          onTapDown: (details) {
-            _updateValue(details.localPosition.dx, trackWidth);
+          onHorizontalDragEnd: (_) => _endDrag(),
+          onHorizontalDragCancel: _endDrag,
+          onTapUp: (details) {
+            _glideTo(details.localPosition.dx, trackWidth);
           },
           child: SizedBox(
             height: thumbHeight,

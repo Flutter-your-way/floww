@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutMetaPill extends StatelessWidget {
   const WorkoutMetaPill({
@@ -42,7 +43,7 @@ class WorkoutMetaPill extends StatelessWidget {
             leading,
             SizedBox(width: AppSpacing.xs),
           ] else if (icon != null) ...[
-            Icon(icon, size: AppSizes.s14, color: colors.primary),
+            AppGlyph(icon, size: AppIconSizes.sm, color: colors.primary),
             SizedBox(width: AppSpacing.xs),
           ],
           Flexible(

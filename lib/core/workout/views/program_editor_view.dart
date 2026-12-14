@@ -20,6 +20,7 @@ import 'package:floww/core/workout/widgets/selectable_chip.dart';
 import 'package:floww/core/workout/widgets/value_stepper.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProgramEditorView extends StatelessWidget {
   const ProgramEditorView({super.key});
@@ -78,7 +79,7 @@ class ProgramEditorView extends StatelessWidget {
               ? null
               : PillButton(
                   label: viewModel.saveLabel,
-                  icon: Icons.check_rounded,
+                  icon: AppIcons.check,
                   isLoading: viewModel.isSaving,
                   onPressed: viewModel.canSave ? () => _save(viewModel) : null,
                 ),

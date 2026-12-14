@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/widgets/buttons/select_buttons/weekday_picker.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_reminder_setting.dart';
@@ -15,8 +16,13 @@ class HabitRulesViewModel extends ChangeNotifier {
     this._source = HabitSource.manual,
     this._reminderMinutes = HabitReminderSetting.fallbackMinutes,
     int? quitDays,
+    DateTime? startDate,
+    DateTime? endDate,
   }) : _quitDays = quitDays ?? defaultQuitDays,
-       _isQuit = quitDays != null;
+       _isQuit = quitDays != null,
+       _initialStartDate = AppDateUtils.dateOnly(startDate ?? DateTime.now()),
+       _startDate = AppDateUtils.dateOnly(startDate ?? DateTime.now()),
+       _endDate = endDate == null ? null : AppDateUtils.dateOnly(endDate);
 
   static const int defaultQuitDays = 90;
   static const List<int> quitDayOptions = [30, 60, 90, 180, 365];
@@ -26,6 +32,9 @@ class HabitRulesViewModel extends ChangeNotifier {
     DateTime.wednesday,
     DateTime.friday,
   ];
+  static const int _maxRangeDays = 5 * 365;
+  static const String _noEndDateId = 'end_none';
+  static const String _pickEndDateId = 'end_pick';
   static const int _minTimesPerWeek = 1;
   static const int _maxTimesPerWeek = 6;
   static const String _dailyId = 'daily';
@@ -50,6 +59,103 @@ class HabitRulesViewModel extends ChangeNotifier {
   int? _reminderMinutes;
   int _quitDays;
   bool _isQuit;
+  final DateTime _initialStartDate;
+  DateTime _startDate;
+  DateTime? _endDate;
+
+  DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
+
+  DateTime get startDate => _startDate;
+
+  bool get isStartDateEdited =>
+      !AppDateUtils.isSameDay(_startDate, _initialStartDate);
+
+  DateTime? get endDate => _isQuit ? null : _endDate;
+
+  String get startDateLabel => 'Start Date';
+
+  String get endDateLabel => 'End Date';
+
+  String get startDateSheetTitle => 'Start date';
+
+  String get endDateSheetTitle => 'End date';
+
+  String get endDateSheetSubtitle =>
+      'The habit stops tracking and reminding you after this day';
+
+  String get startDateValueLabel => _dateLabel(_startDate);
+
+  String get endDateValueLabel {
+    final end = _endDate;
+    return end == null ? 'No End Date' : _dateLabel(end);
+  }
+
+  String _dateLabel(DateTime date) => AppDateUtils.isSameDay(date, _today)
+      ? 'Today'
+      : AppDateUtils.monthDayYear(date);
+
+  bool get showsEndDate => !_isQuit;
+
+  DateTime get startPickerFirstDate =>
+      _initialStartDate.isBefore(_today) ? _initialStartDate : _today;
+
+  DateTime get startPickerLastDate =>
+      AppDateUtils.addDays(_today, _maxRangeDays);
+
+  DateTime get endPickerFirstDate =>
+      _startDate.isAfter(_today) ? _startDate : _today;
+
+  DateTime get endPickerLastDate =>
+      AppDateUtils.addDays(endPickerFirstDate, _maxRangeDays);
+
+  DateTime get endPickerInitialDate {
+    final end = _endDate;
+    if (end == null || end.isBefore(endPickerFirstDate)) {
+      return endPickerFirstDate;
+    }
+    return end.isAfter(endPickerLastDate) ? endPickerLastDate : end;
+  }
+
+  bool get hasDateRangeError {
+    final end = endDate;
+    return end != null && end.isBefore(_startDate);
+  }
+
+  String get dateRangeError => 'End date can\'t be before the start date';
+
+  bool get isValidDateRange => !hasDateRangeError;
+
+  String get endDateId => _endDate == null ? _noEndDateId : _pickEndDateId;
+
+  List<HabitOptionItem> get endDateItems => [
+    const HabitOptionItem(id: _noEndDateId, label: 'No End Date'),
+    HabitOptionItem(
+      id: _pickEndDateId,
+      label: _endDate == null
+          ? 'Pick a date'
+          : 'Ends · ${AppDateUtils.monthDayYear(_endDate!)}',
+    ),
+  ];
+
+  bool isPickEndDate(String id) => id == _pickEndDateId;
+
+  void selectEndDateId(String id) {
+    if (id == _noEndDateId) setEndDate(null);
+  }
+
+  void setStartDate(DateTime date) {
+    final day = AppDateUtils.dateOnly(date);
+    if (AppDateUtils.isSameDay(day, _startDate)) return;
+    _startDate = day;
+    notifyListeners();
+  }
+
+  void setEndDate(DateTime? date) {
+    final day = date == null ? null : AppDateUtils.dateOnly(date);
+    if (day == _endDate) return;
+    _endDate = day;
+    notifyListeners();
+  }
 
   HabitMetric get metric => _isQuit ? HabitMetric.sessions : _metric;
 

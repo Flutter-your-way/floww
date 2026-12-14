@@ -11,6 +11,8 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/core/workout/widgets/workout_hero_photo.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutAgendaHeroCard extends StatelessWidget {
   const WorkoutAgendaHeroCard({
@@ -40,7 +42,7 @@ class WorkoutAgendaHeroCard extends StatelessWidget {
           left: AppSpacing.lg,
           child: WorkoutPhotoBadge(
             label: entry.tagLabel,
-            icon: entry.isCatchUp ? Icons.history_rounded : null,
+            icon: entry.isCatchUp ? AppIcons.history : null,
           ),
         ),
         if (canRemove)
@@ -107,9 +109,9 @@ class _RemoveButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.full),
           side: BorderSide(color: colors.borderMedium, width: AppSizes.s1),
         ),
-        child: Icon(
-          Icons.close_rounded,
-          size: AppSizes.s20,
+        child: AppGlyph(
+          AppIcons.close,
+          size: AppIconSizes.md,
           color: colors.textPrimary,
         ),
       ),
@@ -155,7 +157,7 @@ class _AgendaHeroDetails extends StatelessWidget {
           children: [
             WorkoutChip(
               label: entry.statusLabel,
-              icon: isCompleted ? Icons.check_rounded : null,
+              icon: isCompleted ? AppIcons.check : null,
               tone: isCompleted
                   ? WorkoutChipTone.filled
                   : entry.status == WorkoutAgendaStatus.inProgress
@@ -168,6 +170,7 @@ class _AgendaHeroDetails extends StatelessWidget {
                 variant: entry.action == WorkoutAgendaAction.focus
                     ? PillButtonVariant.outline
                     : PillButtonVariant.primary,
+                large: false,
                 height: AppSizes.s36,
                 padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                 label: actionLabel,

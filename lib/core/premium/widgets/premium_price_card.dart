@@ -43,7 +43,7 @@ class _PremiumPriceCardState extends State<PremiumPriceCard> {
       variant: AppCardVariant.glow,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
-        vertical: AppSpacing.xl3,
+        vertical: AppSpacing.xl,
       ),
       child: TabContentSwitcher(
         reverse: _reverse,
@@ -91,7 +91,7 @@ class _PremiumPriceContent extends StatelessWidget {
           SizedBox(height: AppSpacing.lg),
         ],
         Text(priceLabel, style: AppTypography.bodyXXLargeBold),
-        SizedBox(height: AppSpacing.md),
+        SizedBox(height: AppSpacing.xs),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [

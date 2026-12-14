@@ -38,6 +38,9 @@ class AppBottomNavBar extends StatelessWidget {
   static double bottomInsetOf(BuildContext context) =>
       math.max(MediaQuery.viewPaddingOf(context).bottom, AppSpacing.lg);
 
+  static double clearanceOf(BuildContext context) =>
+      bottomInsetOf(context) + height;
+
   final List<NavTabItem> items;
   final int selectedIndex;
   final ValueChanged<int> onTabSelected;

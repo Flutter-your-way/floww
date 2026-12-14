@@ -5,6 +5,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/progress/app_progress_ring.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DietPlanCard extends StatelessWidget {
   const DietPlanCard({
@@ -75,10 +77,10 @@ class DietPlanCard extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.md),
-            Icon(
-              Icons.chevron_right_rounded,
+            AppGlyph(
+              AppIcons.chevronRight,
               color: colors.textSecondary,
-              size: AppSizes.s20,
+              size: AppIconSizes.md,
             ),
           ],
         ),

@@ -7,6 +7,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MicronutrientSummaryCard extends StatelessWidget {
   const MicronutrientSummaryCard({
@@ -52,7 +53,7 @@ class MicronutrientSummaryCard extends StatelessWidget {
                   color: colors.backgroundSecondary,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(kind.icon, color: color, size: AppSizes.s20),
+                child: AppGlyph(kind.icon, color: color, size: AppIconSizes.md),
               ),
               SizedBox(width: AppSpacing.md),
               Expanded(

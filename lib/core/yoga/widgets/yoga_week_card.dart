@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/yoga/models/yoga_course_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class YogaWeekCard extends StatelessWidget {
   const YogaWeekCard({super.key, required this.week});
@@ -38,9 +40,9 @@ class YogaWeekCard extends StatelessWidget {
               if (week.isCurrent)
                 const AppStatusChip(label: 'This week')
               else if (week.isDone)
-                Icon(
-                  Icons.check_circle_rounded,
-                  size: AppSizes.s20,
+                AppGlyph(
+                  AppIcons.habits,
+                  size: AppIconSizes.md,
                   color: colors.success,
                 ),
             ],

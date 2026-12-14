@@ -11,7 +11,6 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/backgrounds/app_background.dart';
 import 'package:floww/config/widgets/animations/app_pop_reveal.dart';
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_empty_state_card.dart';
 import 'package:floww/config/widgets/cards/tip_card.dart';
@@ -23,6 +22,7 @@ import 'package:floww/config/widgets/sheets/app_date_sheet.dart';
 import 'package:floww/core/habits/view_models/habits_view_model.dart';
 import 'package:floww/core/habits/views/add_habit_sheet.dart';
 import 'package:floww/core/habits/widgets/habit_heatmap_card.dart';
+import 'package:floww/core/habits/widgets/habit_nudge_card.dart';
 import 'package:floww/core/habits/widgets/habit_score_card.dart';
 import 'package:floww/core/habits/widgets/habits_empty_state_card.dart';
 import 'package:floww/core/habits/widgets/popular_habits_card.dart';
@@ -31,6 +31,7 @@ import 'package:floww/core/habits/widgets/weekly_progress_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/navigation/view_models/main_tab_controller.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class HabitsView extends StatefulWidget {
   const HabitsView({super.key});
@@ -93,11 +94,14 @@ class _HabitsViewState extends State<HabitsView> {
     BuildContext context,
     HabitsViewModel viewModel,
   ) async {
+    final firstRecordYear = await viewModel.firstRecordYear();
+    if (!context.mounted) return;
     final picked = await AppDateSheet.show(
       context,
       initialDate: viewModel.selectedDate,
       firstDate: viewModel.firstSelectableDate,
       lastDate: viewModel.lastSelectableDate,
+      firstActiveYear: firstRecordYear,
     );
     if (picked != null) viewModel.selectDate(picked);
   }
@@ -134,6 +138,7 @@ class _HabitsViewState extends State<HabitsView> {
         builder: (context, viewModel, child) {
           final errorMessage = viewModel.errorMessage;
           final actionMessage = viewModel.actionMessage;
+          final nudge = viewModel.nudge;
           final revealTrigger = viewModel.selectedDate;
           final showCurrentEmpty =
               !viewModel.isFuture && viewModel.showEmptyState;
@@ -222,7 +227,7 @@ class _HabitsViewState extends State<HabitsView> {
                                     ? AppEmptyStateCard(
                                         title: viewModel.futureTitle,
                                         message: viewModel.futureMessage,
-                                        iconAsset: AppImages.tab_4,
+                                        icon: AppIcons.habits,
                                       )
                                     : null,
                               ),
@@ -293,6 +298,20 @@ class _HabitsViewState extends State<HabitsView> {
                                                             item.id,
                                                           )
                                                     : null,
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                    AppPopReveal(
+                                      child: showCurrentHabits && nudge != null
+                                          ? Padding(
+                                              padding: EdgeInsets.only(
+                                                bottom: AppSpacing.lg,
+                                              ),
+                                              child: HabitNudgeCard(
+                                                item: nudge,
+                                                onDismiss:
+                                                    viewModel.dismissNudge,
                                               ),
                                             )
                                           : null,
@@ -403,8 +422,7 @@ class _HabitsViewState extends State<HabitsView> {
                                           : TipCard(
                                               title: viewModel.noteTitle,
                                               message: viewModel.noteMessage,
-                                              icon: Icons
-                                                  .local_fire_department_rounded,
+                                              icon: AppIcons.streak,
                                             ),
                                     ),
                                   ],
@@ -465,7 +483,7 @@ class _AddHabitButton extends StatelessWidget {
                 horizontal: AppSpacing.xl2,
                 vertical: AppSpacing.lg,
               ),
-              icon: Icons.add_rounded,
+              icon: AppIcons.plus,
               label: 'Add a Habit',
               labelStyle: AppTypography.labelMediumSemiBold,
             ),

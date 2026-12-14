@@ -10,11 +10,13 @@ import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_catalog.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/core/yoga/services/yoga_catalog.dart';
+import 'package:floww/core/gym/services/gym_catalog.dart';
+import 'package:floww/core/gym/data/gym_images_data.dart';
 
 class WorkoutCatalogData {
   WorkoutCatalogData._();
 
-  static const int version = 12;
+  static const int version = 13;
 
   static final Map<String, String> _imageById = {
     for (final exercise in exercises)
@@ -22,7 +24,9 @@ class WorkoutCatalogData {
   };
 
   static String? imageFor(String exerciseId) =>
-      _imageById[exerciseId] ?? CalisthenicsImagesData.of(exerciseId);
+      _imageById[exerciseId] ??
+      CalisthenicsImagesData.of(exerciseId) ??
+      GymImagesData.of(exerciseId);
 
   static final Set<String> _poolIds = {
     for (final exercise in exercises)
@@ -1145,6 +1149,7 @@ class WorkoutCatalogData {
     ),
     ...YogaCatalog.entries,
     ...CalisthenicsCatalog.entries,
+    ...GymCatalog.entries,
   ];
 
   static final List<WorkoutProgramEntity> programs = [
@@ -2495,6 +2500,7 @@ class WorkoutCatalogData {
       ],
     ),
     ...CalisthenicsCatalog.programs,
+    ...GymCatalog.programs,
     ...WorkoutExtrasData.challenges,
     ...WorkoutExtrasData.calisthenicsChallenges,
   ];

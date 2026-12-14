@@ -7,7 +7,6 @@ import 'package:floww/core/yoga/models/yoga_class_section.dart';
 import 'package:floww/core/yoga/models/yoga_course_view_data.dart';
 import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
-import 'package:floww/core/yoga/services/yoga_library_presenter.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
 
 class YogaCourseViewModel extends ChangeNotifier {
@@ -91,15 +90,6 @@ class YogaCourseViewModel extends ChangeNotifier {
   ];
 
   String get teachingNote => YogaModuleData.teachingNote;
-
-  String get suryaIntro => YogaModuleData.suryaIntro;
-
-  List<YogaTimelineItem> get suryaSteps =>
-      YogaLibraryPresenter.suryaStepsOf(_profile);
-
-  List<String> get suryaPacing => YogaModuleData.suryaPacing;
-
-  List<YogaFamilyItem> get library => YogaLibraryPresenter.familiesOf(_profile);
 
   Future<void> load() async {
     _isLoading = true;

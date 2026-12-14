@@ -48,4 +48,5 @@ export interface DietPreferences {
   diet: string;
   allergies: string[];
   restrictions: string[];
+  otherAllergies?: string[];
 }

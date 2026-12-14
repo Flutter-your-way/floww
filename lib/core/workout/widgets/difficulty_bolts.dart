@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/core/workout/models/workout_hero_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DifficultyBolts extends StatelessWidget {
   const DifficultyBolts({
@@ -22,8 +24,8 @@ class DifficultyBolts extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < WorkoutHeroCardItem.maxBolts; i++)
-          Icon(
-            Icons.bolt_rounded,
+          AppGlyph(
+            AppIcons.bolt,
             size: size,
             color: i < count ? colors.primary : colors.textFaint,
           ),

@@ -7,7 +7,7 @@ import 'package:floww/core/workout/models/workout_view_data.dart';
 
 class WorkoutCompleteItem {
   const WorkoutCompleteItem({
-    required this.glyph,
+    required this.icon,
     required this.title,
     required this.message,
     required this.scoreLabel,
@@ -20,7 +20,7 @@ class WorkoutCompleteItem {
     required this.doneLabel,
   });
 
-  final String glyph;
+  final IconData icon;
   final String title;
   final String message;
   final String scoreLabel;
@@ -38,13 +38,13 @@ class ShareStatItem {
     required this.label,
     required this.value,
     required this.unit,
-    this.glyph,
+    this.icon,
   });
 
   final String label;
   final String value;
   final String unit;
-  final String? glyph;
+  final IconData? icon;
 }
 
 class ShareTargetItem {
@@ -108,12 +108,12 @@ class WorkoutShareItem {
 class RecoveryMoodItem {
   const RecoveryMoodItem({
     required this.mood,
-    required this.glyph,
+    required this.icon,
     required this.label,
   });
 
   final RecoveryMood mood;
-  final String glyph;
+  final IconData icon;
   final String label;
 }
 

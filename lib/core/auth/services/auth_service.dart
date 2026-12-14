@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:floww/config/constants/app_api.dart';
 import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/user_model.dart';
+import 'package:floww/config/services/avatar_cache_service.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -236,6 +237,7 @@ class AuthService {
 
     await _removeFcmToken(user.uid);
     await _requestAccountDeletion(user);
+    await _clearLocalData();
 
     try {
       if (_googleSignInInitialized) await _googleSignIn.signOut();
@@ -328,6 +330,16 @@ class AuthService {
     } finally {
       client.close(force: true);
     }
+  }
+
+  Future<void> _clearLocalData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+    } catch (e, stackTrace) {
+      debugPrint('deleteAccount prefs cleanup skipped: $e\n$stackTrace');
+    }
+    await AvatarCacheService.instance.retainOnly(null);
   }
 
   Future<void> _removeFcmToken(String uid) async {

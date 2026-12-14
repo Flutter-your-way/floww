@@ -1,4 +1,15 @@
+import 'package:floww/core/gym/services/gym_pathways.dart';
+import 'package:floww/core/gym/services/gym_weeks.dart';
+import 'package:floww/core/gym/services/gym_profile_builder.dart';
+import 'package:floww/core/gym/models/gym_profile.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
+import 'package:floww/core/gym/services/gym_state_service.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_course_service.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
+import 'package:floww/core/workout/services/secondary_session_builder.dart';
+import 'package:floww/core/workout/services/session_dose.dart';
 import 'dart:async';
+import 'package:floww/core/gym/services/gym_plan_mapper.dart';
 
 import 'package:flutter/material.dart';
 
@@ -25,12 +36,14 @@ import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
 import 'package:floww/core/workout/services/workout_program_service.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
+import 'package:floww/core/settings/services/settings_service.dart';
 import 'package:floww/core/workout/services/workout_readiness_service.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
 import 'package:floww/core/workout/services/workout_shift_service.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum TodaysWorkoutAction { start, resume, viewSummary }
 
@@ -46,7 +59,14 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
     YogaCourseService? yogaService,
     OnboardingAnswersService? answersService,
     MuscleMapService? muscleMapService,
+    CalisthenicsCourseService? calisthenicsService,
+    GymStateService? gymStateService,
+    SettingsService? settingsService,
   }) : _date = AppDateUtils.dateOnly(date),
+       _settingsService = settingsService ?? SettingsService(),
+       _gymStateService = gymStateService ?? GymStateService(),
+       _calisthenicsService =
+           calisthenicsService ?? CalisthenicsCourseService(),
        _yogaService = yogaService ?? YogaCourseService(),
        _answersService = answersService ?? OnboardingAnswersService(),
        _muscleMapService = muscleMapService ?? MuscleMapService(),
@@ -60,32 +80,39 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
   static const String _shiftFailure = 'Could not move your schedule.';
 
   static const Map<String, IconData> _iconByKeyword = {
-    'leg': Icons.sports_gymnastics,
-    'lower': Icons.sports_gymnastics,
-    'squat': Icons.sports_gymnastics,
-    'glute': Icons.sports_gymnastics,
-    'calf': Icons.sports_gymnastics,
-    'quad': Icons.sports_gymnastics,
-    'hamstring': Icons.sports_gymnastics,
-    'push': Icons.fitness_center,
-    'chest': Icons.fitness_center,
-    'upper': Icons.fitness_center,
-    'pull': Icons.rowing,
-    'back': Icons.rowing,
-    'core': Icons.accessibility_new,
-    'abs': Icons.accessibility_new,
-    'cardio': Icons.monitor_heart,
-    'run': Icons.monitor_heart,
-    'mobility': Icons.self_improvement,
-    'yoga': Icons.self_improvement,
-    'hatha': Icons.self_improvement,
-    'recovery': Icons.self_improvement,
+    'leg': AppIcons.calisthenics,
+    'lower': AppIcons.calisthenics,
+    'squat': AppIcons.calisthenics,
+    'glute': AppIcons.calisthenics,
+    'calf': AppIcons.calisthenics,
+    'quad': AppIcons.calisthenics,
+    'hamstring': AppIcons.calisthenics,
+    'push': AppIcons.workouts,
+    'chest': AppIcons.workouts,
+    'upper': AppIcons.workouts,
+    'pull': AppIcons.workouts,
+    'back': AppIcons.workouts,
+    'core': AppIcons.stretch,
+    'abs': AppIcons.stretch,
+    'cardio': AppIcons.heartRate,
+    'run': AppIcons.heartRate,
+    'mobility': AppIcons.yoga,
+    'yoga': AppIcons.yoga,
+    'hatha': AppIcons.yoga,
+    'recovery': AppIcons.yoga,
   };
 
   final WorkoutPlanService _planService;
   final WorkoutProgramService _programService;
   final WorkoutSessionService _sessionService;
   final WorkoutReadinessService _readinessService;
+  final SettingsService _settingsService;
+  WorkoutReadiness? _readiness;
+  WorkoutPlanEntity? _secondaryPlan;
+  Map<String, dynamic> _answers = const {};
+  String _checkInSplit = GymSplitPreference.recommended.answer;
+  final Set<String> _checkInMuscles = {};
+  bool _isSavingCheckIn = false;
   final PremiumAccessProvider _access;
   final WorkoutShiftService _shiftService;
   final YogaCourseService _yogaService;
@@ -96,6 +123,27 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
   DateTime? _catchUpFrom;
 
   WorkoutPlanEntity? _plan;
+  final CalisthenicsCourseService _calisthenicsService;
+  final GymStateService _gymStateService;
+  bool _needsPlacement = false;
+  bool _isGymPlacement = false;
+
+  bool get needsPlacement =>
+      _needsPlacement && action != TodaysWorkoutAction.viewSummary;
+
+  bool get isGymPlacement => _isGymPlacement;
+
+  String get placementTitle => 'Placement & calibration';
+
+  String get placementMessage => _isGymPlacement
+      ? 'Before your program starts, run a short body check and test your '
+            'level: strict form, stop at form break, never at failure. '
+            'A joint that hurts means "not yet".'
+      : 'Before your program starts, test the gates for your level in the '
+            'Calisthenics hub: strict form, stop at form break, never at '
+            'failure. A joint that hurts means "not yet".';
+
+  String get placementActionLabel => 'Start placement tests';
   WorkoutPlanEntity? _pendingCatchUp;
   WorkoutDiscipline _answersDiscipline = WorkoutDiscipline.gym;
   WorkoutShiftOffer? _shiftOffer;
@@ -176,8 +224,7 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
 
   bool get _isRestDay => _plan == null && _activeProgram != null && !isCatchUp;
 
-  IconData get emptyIcon =>
-      _isRestDay ? Icons.self_improvement : Icons.calendar_today;
+  IconData get emptyIcon => _isRestDay ? AppIcons.yoga : AppIcons.calendar;
 
   String get emptyTitle =>
       _isRestDay ? 'Rest day' : 'No ${_discipline.sessionNoun} scheduled';
@@ -245,6 +292,41 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
   String? get sessionId => _session?.id;
 
   bool get isCompleted => _session?.isCompleted ?? false;
+
+  bool get offersShortSession {
+    final plan = _plan;
+    return plan != null &&
+        action == TodaysWorkoutAction.start &&
+        !isLocked &&
+        !SessionDose.isShortPlan(plan) &&
+        !plan.exercises.any(
+          (entry) => entry.id.startsWith(SessionDose.restorePrefix),
+        ) &&
+        plan.exercises.any((entry) => entry.section == WorkoutSectionKind.main);
+  }
+
+  String get shortTitle => 'Short on time?';
+
+  String get shortMessage =>
+      'Do the 15-min version: joint prep, your first skill and main lift, '
+      'then a short walk. Your streak stays and the full session is still owed.';
+
+  String get shortActionLabel => 'Start 15-min version';
+
+  ActiveWorkoutArgs? get shortWorkoutArgs {
+    final plan = _plan;
+    if (plan == null) return null;
+    final rows = CalisthenicsPlanMapper.isPlan(plan)
+        ? CalisthenicsPlanMapper.doseRowsOf(plan)
+        : GymPlanMapper.isPlan(plan)
+        ? GymPlanMapper.doseRowsOf(plan)
+        : WorkoutPlanService.gymDoseRowsOf(plan);
+    return ActiveWorkoutArgs(
+      date: _date,
+      plan: SessionDose.shortSession(plan, rows: rows),
+      history: _history,
+    );
+  }
 
   ActiveWorkoutArgs get activeWorkoutArgs {
     final session = _session;
@@ -318,11 +400,19 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
               _date,
               activeProgram: state.activeProgram,
               history: history,
-              readiness: () => _readinessService.assess(history),
+              readiness: () => _assessReadiness(history),
               adaptive: await _access.canUseResolved(
                 PremiumCapability.adaptiveEngine,
               ),
             );
+      if (_readiness == null &&
+          catchUpFrom == null &&
+          AppDateUtils.isSameDay(_date, DateTime.now())) {
+        _readiness = await _readinessService
+            .assess(history)
+            .then<WorkoutReadiness?>((value) => value)
+            .catchError((Object _) => null);
+      }
       final shiftFuture = catchUpFrom != null
           ? Future<WorkoutShiftOffer?>.value()
           : _shiftService.offerFor(
@@ -348,6 +438,30 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
           if (AppDateUtils.isSameDay(session.date, _date)) session,
       ]);
       _nextPlan = _isRestDay ? await _planService.nextPlanAfter(_date) : null;
+      _answers = await _answersService.loadAnswers().catchError(
+        (Object _) => <String, dynamic>{},
+      );
+      _checkInSplit = GymSplitPreference.of(
+        _answers[GymProfileBuilder.splitKey],
+      ).answer;
+      _checkInMuscles
+        ..clear()
+        ..addAll([
+          for (final item
+              in _answers[GymProfileBuilder.musclesKey] as List? ?? const [])
+            if (item is String) item,
+        ]);
+      _secondaryPlan = await _secondaryPlanOf(state.activeProgram, history);
+      final plan = _plan;
+      _isGymPlacement = plan != null && GymPlanMapper.isPlan(plan);
+      _needsPlacement = plan == null
+          ? false
+          : _isGymPlacement
+          ? !(await _gymStateService.load()).isTested
+          : CalisthenicsPlanMapper.isPlan(plan) &&
+                CalisthenicsPlacement.needsPlacement(
+                  await _calisthenicsService.loadProfile(),
+                );
       _errorMessage = null;
       _watchSessions();
     } on WorkoutException catch (error) {
@@ -357,6 +471,127 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
     }
     _isLoading = false;
     notifyListeners();
+  }
+
+  Future<WorkoutPlanEntity?> _secondaryPlanOf(
+    ActiveProgramEntry? activeProgram,
+    List<WorkoutSessionEntity> history,
+  ) async {
+    if (!_isToday || activeProgram == null || _catchUpFrom != null) {
+      return null;
+    }
+    try {
+      final answers = _answers;
+      final weekday = SecondarySessionBuilder.weekdayOf(
+        training: activeProgram.weekdays,
+        keyWeekdays: const {},
+      );
+      if (weekday != _date.weekday) return null;
+      final weekStart = AppDateUtils.startOfWeek(_date);
+      final doneThisWeek = history.any(
+        (session) =>
+            !session.date.isBefore(weekStart) &&
+            session.exercises.any(
+              (entry) => entry.id.startsWith(SecondarySessionBuilder.idPrefix),
+            ),
+      );
+      if (doneThisWeek) return null;
+      return await _planService.secondaryPlanFor(_date, answers: answers);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool get offersSecondary => _secondaryPlan != null;
+
+  static const List<String> checkInMuscles = [
+    'Chest',
+    'Back',
+    'Shoulders',
+    'Arms',
+    'Legs',
+    'Glutes',
+    'Core',
+  ];
+
+  List<String> get checkInSplits => [
+    for (final split in GymSplitPreference.values) split.answer,
+  ];
+
+  bool get offersSplitCheckIn {
+    final plan = _plan;
+    return plan != null &&
+        GymPlanMapper.isPlan(plan) &&
+        GymWeeks.weekOfPlan(plan) == GymPathways.checkInWeek &&
+        _answers[OnboardingAnswersService.splitCheckedInKey] != true;
+  }
+
+  String get checkInSplit => _checkInSplit;
+
+  Set<String> get selectedCheckInMuscles => Set.unmodifiable(_checkInMuscles);
+
+  bool get isSavingCheckIn => _isSavingCheckIn;
+
+  String get checkInTitle => 'Week-2 check-in';
+
+  String get checkInMessage =>
+      GymPathways.splitNote(GymSplitPreference.of(_checkInSplit)) ??
+      'Pick the split you enjoy and any muscles to prioritise. WAVE keeps '
+          'every muscle at twice a week and adds 1 set on 1–2 accessory rows '
+          'for your focus muscles, inside the safe weekly range.';
+
+  String get checkInSplitTitle => 'Split';
+
+  String get checkInMusclesTitle => 'Focus muscles (optional)';
+
+  String get checkInActionLabel => 'Save check-in';
+
+  void selectCheckInSplit(String split) {
+    _checkInSplit = split;
+    notifyListeners();
+  }
+
+  void toggleCheckInMuscle(String muscle) {
+    if (!_checkInMuscles.remove(muscle)) _checkInMuscles.add(muscle);
+    notifyListeners();
+  }
+
+  Future<void> saveSplitCheckIn() async {
+    final active = _activeProgram;
+    if (_isSavingCheckIn) return;
+    _isSavingCheckIn = true;
+    notifyListeners();
+    try {
+      await _answersService.saveGymCheckIn(
+        split: _checkInSplit,
+        muscles: _checkInMuscles.toList(),
+      );
+      if (active != null) {
+        await _planService.rebuildPlanFor(_date, activeProgram: active);
+      }
+      _isSavingCheckIn = false;
+      await load();
+      return;
+    } on WorkoutException catch (error) {
+      _errorMessage = error.message;
+    } catch (_) {
+      _errorMessage = _shiftFailure;
+    }
+    _isSavingCheckIn = false;
+    notifyListeners();
+  }
+
+  String get secondaryTitle => _secondaryPlan?.name ?? '';
+
+  String get secondaryMessage => _secondaryPlan?.insight ?? '';
+
+  String get secondaryActionLabel =>
+      'Start ${SecondarySessionBuilder.minutes}-min session';
+
+  ActiveWorkoutArgs? get secondaryWorkoutArgs {
+    final plan = _secondaryPlan;
+    if (plan == null) return null;
+    return ActiveWorkoutArgs(date: _date, plan: plan, history: _history);
   }
 
   Future<WorkoutDiscipline> _loadAnswersDiscipline() async {
@@ -397,6 +632,50 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
 
   String get shiftLabel => _shiftOffer?.actionLabel ?? '';
 
+  Future<WorkoutReadiness> _assessReadiness(
+    List<WorkoutSessionEntity> history,
+  ) async => _readiness = await _readinessService.assess(history);
+
+  bool get offersStillTrain {
+    final plan = _plan;
+    final readiness = _readiness;
+    return plan != null &&
+        readiness != null &&
+        readiness.trainingDone &&
+        _activeProgram != null &&
+        action == TodaysWorkoutAction.start &&
+        AppDateUtils.isSameDay(_date, DateTime.now());
+  }
+
+  String get stillTrainTitle => 'Still want to train?';
+
+  String get stillTrainMessage =>
+      'Your activity already did the work today. WAVE can build a STEADY '
+      'session that leaves out the areas it used, with no top sets or tests.';
+
+  String get stillTrainActionLabel => 'I still want to train';
+
+  Future<void> chooseStillTrain() async {
+    final active = _activeProgram;
+    if (active == null || _isShifting) return;
+    _isShifting = true;
+    notifyListeners();
+    try {
+      await _settingsService.setStillTrain(_date);
+      await _planService.rebuildPlanFor(_date, activeProgram: active);
+      _readiness = null;
+      _isShifting = false;
+      await load();
+      return;
+    } on WorkoutException catch (error) {
+      _errorMessage = error.message;
+    } catch (_) {
+      _errorMessage = _shiftFailure;
+    }
+    _isShifting = false;
+    notifyListeners();
+  }
+
   Future<void> shiftSchedule() async {
     final active = _activeProgram;
     final offer = _shiftOffer;
@@ -419,12 +698,12 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
 
   IconData get _workoutIcon {
     final plan = _plan;
-    if (plan == null) return Icons.fitness_center;
+    if (plan == null) return AppIcons.workouts;
     final source = '${plan.name} ${plan.focus}'.toLowerCase();
     for (final entry in _iconByKeyword.entries) {
       if (source.contains(entry.key)) return entry.value;
     }
-    return Icons.fitness_center;
+    return AppIcons.workouts;
   }
 
   TodayWorkoutItem? get workout {
@@ -438,8 +717,8 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
       },
       statusIcon: switch (action) {
         TodaysWorkoutAction.start => null,
-        TodaysWorkoutAction.resume => Icons.timelapse_rounded,
-        TodaysWorkoutAction.viewSummary => Icons.check_rounded,
+        TodaysWorkoutAction.resume => AppIcons.timer,
+        TodaysWorkoutAction.viewSummary => AppIcons.check,
       },
       name: plan.name,
       icon: _workoutIcon,
@@ -450,27 +729,27 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
           : plan.programLabel,
       stats: [
         WorkoutStatItem(
-          icon: Icons.schedule,
+          icon: AppIcons.timer,
           title: 'Duration',
           value: '${plan.durationMinutes}',
           unit: 'min',
         ),
         WorkoutStatItem(
-          icon: Icons.track_changes,
+          icon: AppIcons.target,
           title: 'Focus',
           value: plan.focus,
           unit: '',
         ),
         if (_discipline == WorkoutDiscipline.yoga)
           WorkoutStatItem(
-            icon: Icons.self_improvement,
+            icon: AppIcons.yoga,
             title: 'Poses',
             value: '${plan.exercises.length}',
             unit: 'total',
           )
         else
           WorkoutStatItem(
-            icon: Icons.bar_chart,
+            icon: AppIcons.progress,
             title: 'Sets',
             value: '${plan.totalSets}',
             unit: 'total',
@@ -516,7 +795,7 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
       for (final group in grouped.entries)
         WorkoutSectionItem(
           id: group.key.id,
-          glyph: group.key.glyph,
+          icon: group.key.icon,
           title: group.key.title,
           countLabel:
               '${_discipline.countLabel(group.value.length)} · '

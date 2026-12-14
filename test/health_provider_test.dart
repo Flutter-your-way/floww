@@ -38,7 +38,7 @@ class _FakeHealthService extends HealthService {
   }
 
   @override
-  Future<HealthSnapshot> fetchTodaySnapshot() async {
+  Future<HealthSnapshot> fetchTodaySnapshot({int? age}) async {
     fetchCount++;
     if (fetchFails) throw HealthServiceException('boom');
     return snapshot;

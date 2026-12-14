@@ -19,6 +19,8 @@ class AppLineChart extends StatefulWidget {
     this.plotHeight = AppSizes.s160,
     this.showDots = true,
     this.pointLabels,
+    this.referenceValue,
+    this.referenceLabel,
   });
 
   final List<double> samples;
@@ -29,6 +31,8 @@ class AppLineChart extends StatefulWidget {
   final double plotHeight;
   final bool showDots;
   final List<AppLineChartPointLabel>? pointLabels;
+  final double? referenceValue;
+  final String? referenceLabel;
 
   @override
   State<AppLineChart> createState() => _AppLineChartState();
@@ -106,6 +110,11 @@ class _AppLineChartState extends State<AppLineChart> {
                               areaGradient: context.gradients.chartArea,
                               showDots: widget.showDots,
                               selectedIndex: selected,
+                              referenceValue: widget.referenceValue,
+                              referenceLabel: widget.referenceLabel,
+                              referenceColor: colors.textTertiary,
+                              referenceStyle: AppTypography.captionMediumMicro
+                                  .copyWith(color: colors.textSecondary),
                             ),
                           ),
                         ),
@@ -221,9 +230,16 @@ class AppLineChartPainter extends CustomPainter {
     required this.areaGradient,
     this.showDots = true,
     this.selectedIndex,
+    this.referenceValue,
+    this.referenceLabel,
+    this.referenceColor,
+    this.referenceStyle,
   });
 
   static const double _strokeWidth = 2;
+  static const double _dashLength = AppSizes.s4;
+  static const double _dashGap = AppSizes.s4;
+  static const double _referenceLabelGap = AppSizes.s2;
   static const double _dotRadius = AppSizes.s4;
   static const double _selectedDotRadius = AppSizes.s6;
   static const double _dotStroke = 1;
@@ -242,6 +258,10 @@ class AppLineChartPainter extends CustomPainter {
   final Gradient areaGradient;
   final bool showDots;
   final int? selectedIndex;
+  final double? referenceValue;
+  final String? referenceLabel;
+  final Color? referenceColor;
+  final TextStyle? referenceStyle;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -293,6 +313,8 @@ class AppLineChartPainter extends CustomPainter {
       areaPath,
       Paint()..shader = areaGradient.createShader(Offset.zero & size),
     );
+    _paintReference(canvas, size, span, points);
+
     canvas.drawPath(
       linePath,
       Paint()
@@ -340,6 +362,78 @@ class AppLineChartPainter extends CustomPainter {
     );
   }
 
+  void _paintReference(
+    Canvas canvas,
+    Size size,
+    double span,
+    List<Offset> points,
+  ) {
+    final value = referenceValue;
+    final color = referenceColor;
+    if (value == null || color == null || span == 0) return;
+    final dy = size.height * (1 - (value - minValue) / span);
+    if (dy < 0 || dy > size.height) return;
+
+    final dashPaint = Paint()
+      ..color = color
+      ..strokeWidth = _dotStroke;
+    for (var dx = 0.0; dx < size.width; dx += _dashLength + _dashGap) {
+      final end = (dx + _dashLength).clamp(0.0, size.width);
+      canvas.drawLine(Offset(dx, dy), Offset(end, dy), dashPaint);
+    }
+
+    final label = referenceLabel;
+    if (label == null) return;
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: referenceStyle),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final above = dy - _referenceLabelGap - painter.height;
+    final below = dy + _referenceLabelGap;
+    final candidates = [
+      for (final left in [size.width - painter.width, 0.0])
+        for (final top in [above, below])
+          if (top >= 0 && top + painter.height <= size.height)
+            Rect.fromLTWH(left, top, painter.width, painter.height),
+    ];
+    if (candidates.isEmpty) {
+      painter.dispose();
+      return;
+    }
+    var best = candidates.first;
+    var bestHits = _hitsOf(best, points);
+    for (final rect in candidates.skip(1)) {
+      if (bestHits == 0) break;
+      final hits = _hitsOf(rect, points);
+      if (hits < bestHits) {
+        best = rect;
+        bestHits = hits;
+      }
+    }
+    painter.paint(canvas, best.topLeft);
+    painter.dispose();
+  }
+
+  int _hitsOf(Rect label, List<Offset> points) {
+    final rect = label.inflate(_dotRadius);
+    var hits = 0;
+    for (var index = 1; index < points.length; index++) {
+      final start = points[index - 1];
+      final end = points[index];
+      if (end.dx < rect.left || start.dx > rect.right) continue;
+      final width = end.dx - start.dx;
+      double yAt(double dx) => width == 0
+          ? start.dy
+          : start.dy + (end.dy - start.dy) * (dx - start.dx) / width;
+      final from = yAt(start.dx < rect.left ? rect.left : start.dx);
+      final to = yAt(end.dx > rect.right ? rect.right : end.dx);
+      final top = from < to ? from : to;
+      final bottom = from < to ? to : from;
+      if (bottom >= rect.top && top <= rect.bottom) hits++;
+    }
+    return hits;
+  }
+
   @override
   bool shouldRepaint(AppLineChartPainter oldDelegate) =>
       oldDelegate.samples != samples ||
@@ -353,5 +447,9 @@ class AppLineChartPainter extends CustomPainter {
       oldDelegate.guideColor != guideColor ||
       oldDelegate.areaGradient != areaGradient ||
       oldDelegate.showDots != showDots ||
-      oldDelegate.selectedIndex != selectedIndex;
+      oldDelegate.selectedIndex != selectedIndex ||
+      oldDelegate.referenceValue != referenceValue ||
+      oldDelegate.referenceLabel != referenceLabel ||
+      oldDelegate.referenceColor != referenceColor ||
+      oldDelegate.referenceStyle != referenceStyle;
 }

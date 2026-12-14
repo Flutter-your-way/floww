@@ -47,10 +47,11 @@ class CalisthenicsScreening {
   static const String inversion = 'S8';
   static const String neck = 'S9';
   static const String sidePlank = 'S10';
+  static const String bloodPressure = 'S11';
+  static const String landing = 'S12';
 
-  static const int teenFrontLeverMax = 5;
-  static const int teenBackLeverMax = 4;
-  static const int teenPlancheMax = 3;
+  static const double cappedWeightShare = 0.25;
+
   static const int hypermobileFrontLeverMax = 5;
   static const double elbowVolumeShare = 0.65;
 
@@ -64,6 +65,25 @@ class CalisthenicsScreening {
     'Knee': ['knee'],
     'Ankle': ['ankle'],
   };
+
+  static const String osteoporosisSwapId = 'EX-0112';
+  static const List<String> spinalFlexionWords = [
+    'crunch',
+    'sit-up',
+    'twist',
+    'v-up',
+    'jackknife',
+    'toes-to-bar',
+    'windshield',
+    'tuck-up',
+    'leg raise',
+  ];
+
+  static bool needsBoneSwap(CalExercise exercise, CalisthenicsProfile profile) {
+    if (!profile.screening.hasOsteoporosis) return false;
+    final lower = exercise.name.toLowerCase();
+    return spinalFlexionWords.any(lower.contains);
+  }
 
   static const Map<String, List<String>> _exerciseLocks = {
     overhead: ['hspu', 'handstand push-up'],
@@ -89,6 +109,21 @@ class CalisthenicsScreening {
       return profile.isHealthCleared
           ? CalScreenStatus.passed
           : CalScreenStatus.failed;
+    }
+    if (id == inversion && profile.risksAnswered) {
+      return profile.hasInversionRisk
+          ? CalScreenStatus.failed
+          : CalScreenStatus.passed;
+    }
+    if (id == neck && profile.risksAnswered) {
+      return profile.hasNeckRisk
+          ? CalScreenStatus.failed
+          : CalScreenStatus.passed;
+    }
+    if (id == bloodPressure && profile.healthAnswered) {
+      return profile.limitsEffort
+          ? CalScreenStatus.failed
+          : CalScreenStatus.passed;
     }
     if (id == pain && profile.painAnswered) {
       return profile.painJoints.isEmpty
@@ -156,14 +191,19 @@ class CalisthenicsScreening {
       for (final screen in lock?.screens ?? const <String>[])
         if (!_passed(screen, skillId, profile)) screen,
     ];
-    var access = blockers.isEmpty
+    final behaviourBlockers = skillId == 'SK-FL'
+        ? [
+            for (final screen in blockers)
+              if (screen != hypermobility) screen,
+          ]
+        : blockers;
+    var access = behaviourBlockers.isEmpty
         ? CalTrackAccess.open
-        : _behaviourOf(skillId, lock!.behaviour, blockers, profile);
+        : _behaviourOf(skillId, lock!.behaviour, behaviourBlockers, profile);
     if (skillId == 'SK-FL' &&
         statusOf(hypermobility, profile) == CalScreenStatus.failed) {
       access = _capped(access, hypermobileFrontLeverMax, blockers, profile);
     }
-    if (profile.isTeen) access = _teen(skillId, access, blockers);
     return access;
   }
 
@@ -184,44 +224,6 @@ class CalisthenicsScreening {
           access.note ??
           'Hypermobile track: shorter holds, no end range, beyond advanced '
               'tuck only once a coach clears you.',
-      blockers: blockers,
-    );
-  }
-
-  static CalTrackAccess _teen(
-    String skillId,
-    CalTrackAccess access,
-    List<String> blockers,
-  ) {
-    const note =
-        'Age 13–17: supervised and technique-first. No human flag, one-arm '
-        'work or full levers; skills stop at advanced tuck / tuck planche.';
-    return switch (skillId) {
-      'SK-HF' ||
-      'SK-OP' ||
-      'SK-OC' ||
-      'SK-PP' => CalTrackAccess(hidden: true, note: note, blockers: blockers),
-      'SK-FL' => _limit(access, teenFrontLeverMax, note, blockers),
-      'SK-BL' => _limit(access, teenBackLeverMax, note, blockers),
-      'SK-PL' => _limit(access, teenPlancheMax, note, blockers),
-      _ => access,
-    };
-  }
-
-  static CalTrackAccess _limit(
-    CalTrackAccess access,
-    int maxStage,
-    String note,
-    List<String> blockers,
-  ) {
-    final current = access.maxStage;
-    return CalTrackAccess(
-      hidden: access.hidden,
-      maxStage: current == null || current > maxStage ? maxStage : current,
-      redirectSkillId: access.redirectSkillId,
-      replacementId: access.replacementId,
-      volumeShare: access.volumeShare,
-      note: access.note ?? note,
       blockers: blockers,
     );
   }
@@ -310,6 +312,38 @@ class CalisthenicsScreening {
     final skill = CalisthenicsLibrary.skill(skillId);
     if (skill == null) return 0;
     return loadsPainfulJoint(skill.jointStress, profile) ? -1 : 0;
+  }
+
+  static bool failsLanding(CalisthenicsProfile profile) =>
+      statusOf(landing, profile) == CalScreenStatus.failed;
+
+  static double? weightCapOf(CalisthenicsProfile profile) {
+    final bodyweight = profile.bodyweightKg;
+    if (bodyweight == null) return null;
+    return statusOf(bloodPressure, profile) == CalScreenStatus.failed
+        ? bodyweight * cappedWeightShare
+        : null;
+  }
+
+  static List<String> placementScreensOf(CalisthenicsProfile profile) {
+    final joints = {...profile.painJoints, ...profile.pastPainJoints};
+    final ids = <String>{
+      for (final joint in joints)
+        for (final hold in CalisthenicsLibrary.jointHolds)
+          if (_sameJoint(hold.joint, joint)) ...hold.screens,
+    };
+    return [
+      for (final screen in CalisthenicsLibrary.screens)
+        if (ids.contains(screen.id) &&
+            statusOf(screen.id, profile) != CalScreenStatus.passed)
+          screen.id,
+    ];
+  }
+
+  static bool _sameJoint(String hold, String joint) {
+    final a = hold.toLowerCase();
+    final b = joint.toLowerCase();
+    return a == b || a.contains(b) || b.contains(a);
   }
 
   static bool isHypermobile(CalisthenicsProfile profile) =>

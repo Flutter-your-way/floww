@@ -5,6 +5,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProgressCardEmptyState extends StatelessWidget {
   const ProgressCardEmptyState({
@@ -29,7 +31,7 @@ class ProgressCardEmptyState extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(icon, size: AppSizes.s32, color: colors.textMuted),
+        AppGlyph(icon, size: AppIconSizes.xl2, color: colors.textMuted),
         SizedBox(height: AppSpacing.lg),
         Text(
           title,
@@ -48,7 +50,7 @@ class ProgressCardEmptyState extends StatelessWidget {
         ),
         SizedBox(height: AppSpacing.xl),
         BrightActionButton(
-          icon: Icons.add_rounded,
+          icon: AppIcons.plus,
           label: buttonLabel,
           onPressed: onPressed,
         ),

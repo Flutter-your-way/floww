@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/workout/models/workout_completion.dart';
 import 'package:floww/core/workout/models/workout_completion_view_data.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ShareTargetRow extends StatelessWidget {
   const ShareTargetRow({
@@ -112,7 +113,11 @@ class _ShareTargetGlyph extends StatelessWidget {
     final icon = target.icon;
     if (icon == null) return const SizedBox.shrink();
 
-    return Icon(icon, size: AppSizes.s24, color: context.colors.textPrimary);
+    return AppGlyph(
+      icon,
+      size: AppIconSizes.lg,
+      color: context.colors.textPrimary,
+    );
   }
 }
 

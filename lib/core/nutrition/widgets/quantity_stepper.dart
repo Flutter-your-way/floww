@@ -10,6 +10,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/animations/animated_value_text.dart';
 import 'package:floww/config/widgets/animations/rolling_text.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
@@ -33,7 +35,7 @@ class QuantityStepper extends StatelessWidget {
 
     return Row(
       children: [
-        _StepButton(icon: Icons.remove_rounded, onStep: onDecrement),
+        _StepButton(icon: AppIcons.minus, onStep: onDecrement),
         SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Container(
@@ -59,7 +61,7 @@ class QuantityStepper extends StatelessWidget {
           ),
         ),
         SizedBox(width: AppSpacing.lg),
-        _StepButton(icon: Icons.add_rounded, onStep: onIncrement),
+        _StepButton(icon: AppIcons.plus, onStep: onIncrement),
       ],
     );
   }
@@ -229,9 +231,9 @@ class _StepButtonState extends State<_StepButton> {
             color: _isPressed ? colors.tint : colors.backgroundPrimary,
             shape: BoxShape.circle,
           ),
-          child: Icon(
+          child: AppGlyph(
             widget.icon,
-            size: AppSizes.s24,
+            size: AppIconSizes.lg,
             color: isEnabled ? colors.primary : colors.textFaint,
           ),
         ),

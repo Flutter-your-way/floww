@@ -8,6 +8,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/widgets/habit_icon.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class HabitsEmptyStateCard extends StatelessWidget {
   const HabitsEmptyStateCard({
@@ -55,7 +56,7 @@ class HabitsEmptyStateCard extends StatelessWidget {
           SizedBox(height: AppSpacing.xl),
           BrightActionButton(
             onPressed: onCreateHabit,
-            icon: Icons.add_rounded,
+            icon: AppIcons.plus,
             label: buttonLabel,
           ),
         ],

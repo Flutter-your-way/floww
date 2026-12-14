@@ -4,11 +4,13 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/images/app_photo_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutIconTile extends StatelessWidget {
   const WorkoutIconTile({
     super.key,
-    this.icon = Icons.fitness_center,
+    this.icon = AppIcons.workouts,
     this.isHighlighted = false,
     this.backgroundColor,
     this.imageUrl,
@@ -44,10 +46,10 @@ class WorkoutIconTile extends StatelessWidget {
             ? BorderSide(color: colors.borderGlow, width: AppSizes.s1)
             : BorderSide.none,
       ),
-      child: Icon(
+      child: AppGlyph(
         icon,
         color: isHighlighted ? colors.primaryAlt : colors.textMuted,
-        size: AppSizes.s24,
+        size: AppIconSizes.lg,
       ),
     );
   }

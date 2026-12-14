@@ -4,12 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 
 import 'package:floww/config/constants/app_constants.dart';
+import 'package:floww/config/entities/health_day_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/dates/day_rollover_timer.dart';
 import 'package:floww/core/achievements/models/streak_summary.dart';
 import 'package:floww/core/achievements/services/achievements_service.dart';
+import 'package:floww/core/flow_score/models/flow_check_in.dart';
+import 'package:floww/core/flow_score/models/floww_day.dart';
+import 'package:floww/core/flow_score/view_models/floww_labels.dart';
+import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/habits/services/habit_snapshot_builder.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
@@ -17,10 +22,13 @@ import 'package:floww/core/home/services/daily_quote_service.dart';
 import 'package:floww/core/home/services/home_service.dart';
 import 'package:floww/core/home/services/home_snapshot_builder.dart';
 import 'package:floww/core/recovery/models/anatomy_mesh.dart';
+import 'package:floww/core/recovery/models/muscle_recovery_data.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/workout/models/active_workout_args.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_plan_build_service.dart';
+
+enum FlowCaptionAction { none, checkIn, logMeals }
 
 class HomeProvider extends ChangeNotifier {
   HomeProvider(
@@ -38,6 +46,7 @@ class HomeProvider extends ChangeNotifier {
     _greeting = _greetingForHour(DateTime.now().hour);
     _watchToday();
     _loadMuscleMap();
+    MuscleMapService.changes.addListener(_onMuscleMapChanged);
     _loadDailyQuote();
     unawaited(_renewPlanIfEnded());
     _dayRollover = DayRolloverTimer(_onNewDay);
@@ -62,6 +71,8 @@ class HomeProvider extends ChangeNotifier {
   StreamSubscription<HomeRecords>? _subscription;
   HomeRecords _records = HomeRecords.empty;
   HomeSnapshot _snapshot = HomeSnapshot.empty;
+  final Map<String, Habit> _pendingHabits = {};
+  final Map<String, Object> _pendingRequests = {};
   DateTime _date = AppDateUtils.dateOnly(DateTime.now());
   bool _isReady = false;
   bool _disposed = false;
@@ -96,6 +107,48 @@ class HomeProvider extends ChangeNotifier {
   int get displayFlowScorePercent => _snapshot.displayFlowScorePercent;
 
   bool get hasActivityToday => _snapshot.todayFlowEntry?.hasActivity ?? false;
+
+  FlowwDay get floww => _snapshot.floww;
+
+  bool get hasFlowScore => _snapshot.floww.hasScore;
+
+  bool get showsStartingPoint => _snapshot.startingPoint != null;
+
+  bool get needsCheckIn => !_snapshot.floww.body.hasData;
+
+  String? get flowNote => showsStartingPoint
+      ? FlowwLabels.startingPoint
+      : FlowwLabels.noteOf(_snapshot.floww);
+
+  bool get flowNoteIsFoodUnlock =>
+      !showsStartingPoint && _snapshot.floww.foodUnlock;
+
+  String? get flowCaption =>
+      flowNote ?? (hasCheckedInToday ? null : FlowwLabels.checkInNudge);
+
+  FlowCaptionAction get flowCaptionAction {
+    if (flowNoteIsFoodUnlock) return FlowCaptionAction.logMeals;
+    if (flowNote == null && !hasCheckedInToday) {
+      return FlowCaptionAction.checkIn;
+    }
+    return FlowCaptionAction.none;
+  }
+
+  FlowCheckIn? get todayCheckIn => _todayLog?.checkIn;
+
+  bool get hasCheckedInToday => todayCheckIn?.hasAnswers ?? false;
+
+  bool get hasWearableToday => _todayLog?.hasRecoverySignal ?? false;
+
+  HealthDayLog? get _todayLog {
+    for (final log in _records.healthDays) {
+      if (AppDateUtils.isSameDay(log.date, _date)) return log;
+    }
+    return null;
+  }
+
+  Future<void> saveCheckIn(FlowCheckIn checkIn) =>
+      _service.saveCheckIn(_date, checkIn);
 
   String get recoveryLevel => _snapshot.recovery.levelLabel;
 
@@ -144,6 +197,10 @@ class HomeProvider extends ChangeNotifier {
   StreakSummary get streakSummary =>
       _achievementsService.streakSummaryOf(_records.flowHistory, date: _date);
 
+  void _onMuscleMapChanged() {
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> _loadMuscleMap() async {
     try {
       await _muscleMapService.load();
@@ -182,10 +239,17 @@ class HomeProvider extends ChangeNotifier {
   void _apply(HomeRecords records) {
     _records = records;
     _snapshot = _builder.build(records, date: DateTime.now());
+    _settlePendingHabits();
+    _refreshHabits();
     _isReady = true;
     notifyListeners();
+    final locked =
+        _flowModeController.score != null &&
+        HomeSnapshotBuilder.activeSessionOn(records.sessions, _date) != null;
+    if (locked) return;
     _flowModeController.reportScore(
-      _snapshot.modeScore,
+      _snapshot.displayFlowScorePercent,
+      state: _snapshot.floww.state,
       override: records.flowModeOverride,
       reason: _snapshot.modeReason,
     );
@@ -196,15 +260,58 @@ class HomeProvider extends ChangeNotifier {
     final habit = habits.where((habit) => habit.id == id).firstOrNull;
     if (habit == null) return;
 
+    final shown = _pendingHabits[id]?.isCompleted ?? habit.isCompleted;
+    final next = shown ? _reopen(habit) : habit.completed();
+    if (next.isCompleted == shown) return;
+    final request = Object();
+    _pendingHabits[id] = next;
+    _pendingRequests[id] = request;
+    _refreshHabits();
+    notifyListeners();
+
     final updated = [
       for (final entry in habits)
-        if (entry.id == id) entry.toggled() else entry,
+        if (entry.id == id) next else entry,
     ];
 
     try {
       await _service.saveHabitDay(_date, updated, changedIds: {id});
     } on HabitException catch (e) {
       debugPrint('Home habit toggle failed: ${e.message}');
+      if (_disposed || _pendingRequests[id] != request) return;
+      _pendingHabits.remove(id);
+      _pendingRequests.remove(id);
+      _snapshot = _builder.build(_records, date: DateTime.now());
+      _refreshHabits();
+      notifyListeners();
+    }
+  }
+
+  Habit _reopen(Habit habit) {
+    if (!habit.isAuto || habit.isLimit) return habit.reopened();
+    return habit.copyWith(
+      value: HomeSnapshotBuilder.recordedValueOf(_records, habit, _date),
+    );
+  }
+
+  void _refreshHabits() {
+    if (_pendingHabits.isEmpty) return;
+    _snapshot = _snapshot.withHabits([
+      for (final item in _snapshot.habits)
+        if (_pendingHabits[item.id] case final habit?)
+          HomeSnapshotBuilder.habitItemOf(habit)
+        else
+          item,
+    ]);
+  }
+
+  void _settlePendingHabits() {
+    final stored = HabitSnapshot.of(_records.habits).habitsFor(_date);
+    for (final habit in stored) {
+      if (_pendingHabits[habit.id]?.isCompleted == habit.isCompleted) {
+        _pendingHabits.remove(habit.id);
+        _pendingRequests.remove(habit.id);
+      }
     }
   }
 
@@ -216,6 +323,7 @@ class HomeProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    MuscleMapService.changes.removeListener(_onMuscleMapChanged);
     _dayRollover.cancel();
     _subscription?.cancel();
     _flowModeController.resetSession();

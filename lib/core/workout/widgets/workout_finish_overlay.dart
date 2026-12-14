@@ -11,6 +11,8 @@ import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/animations/animated_value_text.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutFinishOverlay extends StatefulWidget {
   const WorkoutFinishOverlay({
@@ -191,10 +193,10 @@ class _FinishStatus extends StatelessWidget {
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
             child: isDone
-                ? Icon(
-                    Icons.check_rounded,
+                ? AppGlyph(
+                    AppIcons.check,
                     key: const ValueKey(true),
-                    size: AppSizes.s16,
+                    size: AppIconSizes.sm,
                     color: colors.primary,
                   )
                 : Center(

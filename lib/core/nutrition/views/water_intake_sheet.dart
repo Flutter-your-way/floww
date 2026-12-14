@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/nutrition/models/nutrition_goal.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/water_intake_view_model.dart';
+import 'package:floww/core/nutrition/views/water_log_sheet.dart';
 import 'package:floww/core/nutrition/widgets/goal_ring_summary.dart';
 import 'package:floww/config/widgets/cards/tip_card.dart';
 import 'package:floww/core/nutrition/widgets/water_log_card.dart';
-import 'package:floww/core/nutrition/widgets/water_quick_add_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 class WaterIntakeSheet extends StatelessWidget {
@@ -60,17 +63,13 @@ class WaterIntakeSheet extends StatelessWidget {
                 ),
                 if (viewModel.canEdit) ...[
                   SizedBox(height: AppSpacing.lg),
-                  WaterQuickAddCard(
-                    amounts: WaterIntakeViewModel.quickAmounts,
-                    isCustomOpen: viewModel.isCustomOpen,
-                    customHint: viewModel.customHint,
-                    isSaving: viewModel.isSaving,
-                    onAdd: viewModel.addQuick,
-                    onToggleCustom: viewModel.toggleCustom,
-                    onCustomChanged: viewModel.updateCustom,
-                    onAddCustom: viewModel.canAddCustom
-                        ? viewModel.addCustom
-                        : null,
+                  PillButton(
+                    variant: PillButtonVariant.primary,
+                    height: AppSizes.s48,
+                    label: viewModel.intakeLabel,
+                    icon: AppIcons.water,
+                    onPressed: () =>
+                        WaterLogSheet.present(context, viewModel.newLog),
                   ),
                 ],
                 if (errorMessage != null) ...[

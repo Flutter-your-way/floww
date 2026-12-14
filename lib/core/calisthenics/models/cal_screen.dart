@@ -21,3 +21,29 @@ class CalScreen {
 
   bool get isQuestionnaire => how.startsWith('Ask');
 }
+
+class CalJointHold {
+  const CalJointHold({
+    required this.joint,
+    required this.tagsHeld,
+    required this.screens,
+    required this.also,
+  });
+
+  final String joint;
+  final String tagsHeld;
+  final List<String> screens;
+  final String also;
+}
+
+class CalExerciseLock {
+  const CalExerciseLock({
+    required this.rows,
+    required this.screens,
+    required this.fallback,
+  });
+
+  final String rows;
+  final List<String> screens;
+  final String fallback;
+}

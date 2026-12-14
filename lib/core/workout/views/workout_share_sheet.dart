@@ -18,6 +18,7 @@ import 'package:floww/core/workout/models/workout_completion_view_data.dart';
 import 'package:floww/core/workout/view_models/workout_completion_view_model.dart';
 import 'package:floww/core/workout/widgets/share_target_row.dart';
 import 'package:floww/core/workout/widgets/workout_share_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutShareSheet extends StatefulWidget {
   const WorkoutShareSheet({super.key});
@@ -98,10 +99,7 @@ class _WorkoutShareSheetState extends State<WorkoutShareSheet> {
           child: Stack(
             children: [
               SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.xl2,
-                ),
+                padding: EdgeInsets.only(bottom: AppSpacing.xl2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
@@ -113,30 +111,38 @@ class _WorkoutShareSheetState extends State<WorkoutShareSheet> {
                       onAddPhoto: () => _onTargetSelected(ShareTarget.addImage),
                       cardKeyBuilder: _cardKey,
                     ),
-                    SizedBox(height: AppSpacing.xl2),
-                    PageDots(
-                      count: share.cards.length,
-                      activeIndex: viewModel.sharePageIndex,
-                      onSelected: _onDotSelected,
-                    ),
-                    SizedBox(height: AppSpacing.xl2),
-                    Text(
-                      share.promptLabel,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.heading4SemiBold.copyWith(
-                        color: context.colors.textPrimary,
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PageDots(
+                            count: share.cards.length,
+                            activeIndex: viewModel.sharePageIndex,
+                            onSelected: _onDotSelected,
+                          ),
+                          SizedBox(height: AppSpacing.xl2),
+                          Text(
+                            share.promptLabel,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.heading4SemiBold.copyWith(
+                              color: context.colors.textPrimary,
+                            ),
+                          ),
+                          if (statusMessage != null) ...[
+                            SizedBox(height: AppSpacing.md),
+                            _ShareStatusMessage(message: statusMessage),
+                          ],
+                          SizedBox(height: AppSpacing.xl),
+                          ShareTargetRow(
+                            targets: share.targets,
+                            onSelected: _onTargetSelected,
+                            busyTarget: viewModel.busyTarget,
+                            isBusy: viewModel.isSharing,
+                          ),
+                        ],
                       ),
-                    ),
-                    if (statusMessage != null) ...[
-                      SizedBox(height: AppSpacing.md),
-                      _ShareStatusMessage(message: statusMessage),
-                    ],
-                    SizedBox(height: AppSpacing.xl),
-                    ShareTargetRow(
-                      targets: share.targets,
-                      onSelected: _onTargetSelected,
-                      busyTarget: viewModel.busyTarget,
-                      isBusy: viewModel.isSharing,
                     ),
                   ],
                 ),
@@ -145,9 +151,9 @@ class _WorkoutShareSheetState extends State<WorkoutShareSheet> {
                 top: AppSpacing.xl2,
                 right: AppSpacing.xl,
                 child: CircularHeaderButton(
-                  icon: Icons.close_rounded,
+                  icon: AppIcons.close,
                   size: AppSizes.s40,
-                  iconSize: AppSizes.s20,
+                  iconSize: AppIconSizes.md,
                   backgroundColor: context.colors.backgroundPrimary,
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
@@ -202,7 +208,7 @@ class _ShareCardPager extends StatelessWidget {
             maintainSize: true,
             maintainState: true,
             maintainAnimation: true,
-            child: WorkoutShareCard(card: card),
+            child: _ShareCardFrame(child: WorkoutShareCard(card: card)),
           ),
         Positioned.fill(
           child: PageView(
@@ -212,8 +218,7 @@ class _ShareCardPager extends StatelessWidget {
               for (var index = 0; index < cards.length; index++)
                 RepaintBoundary(
                   key: cardKeyBuilder(index),
-                  child: ColoredBox(
-                    color: context.colors.backgroundSecondary,
+                  child: _ShareCardFrame(
                     child: WorkoutShareCard(
                       card: cards[index],
                       onAddPhoto: onAddPhoto,
@@ -224,6 +229,29 @@ class _ShareCardPager extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ShareCardFrame extends StatelessWidget {
+  const _ShareCardFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.xl2),
+      child: ColoredBox(
+        color: context.colors.backgroundSecondary,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl3,
+            vertical: AppSpacing.xl3,
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }

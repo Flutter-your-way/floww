@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutQueueRow extends StatelessWidget {
   const WorkoutQueueRow({
@@ -21,10 +23,10 @@ class WorkoutQueueRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   IconData get _statusIcon => switch (item.status) {
-    ActiveQueueStatus.done => Icons.check_circle_rounded,
-    ActiveQueueStatus.skipped => Icons.skip_next_rounded,
-    ActiveQueueStatus.current => Icons.play_circle_fill_rounded,
-    ActiveQueueStatus.pending => Icons.radio_button_unchecked,
+    ActiveQueueStatus.done => AppIcons.habits,
+    ActiveQueueStatus.skipped => AppIcons.skip,
+    ActiveQueueStatus.current => AppIcons.play,
+    ActiveQueueStatus.pending => AppIcons.unchecked,
   };
 
   @override
@@ -50,9 +52,9 @@ class WorkoutQueueRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
+            AppGlyph(
               _statusIcon,
-              size: AppSizes.s20,
+              size: AppIconSizes.md,
               color: isDone || isCurrent ? colors.primary : colors.textFaint,
             ),
             SizedBox(width: AppSpacing.lg),

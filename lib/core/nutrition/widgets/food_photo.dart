@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/images/app_photo_tile.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
 import 'package:floww/core/nutrition/providers/food_photo_provider.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodPhoto extends StatelessWidget {
   const FoodPhoto({
@@ -35,7 +36,7 @@ class FoodPhoto extends StatelessWidget {
       children: [
         AppPhotoTile(
           url: url,
-          fallbackIcon: Icons.restaurant_rounded,
+          fallbackIcon: AppIcons.meal,
           size: size,
           radius: radius,
         ),

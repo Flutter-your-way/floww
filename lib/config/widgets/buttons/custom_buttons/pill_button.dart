@@ -7,6 +7,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/effects/inner_glow.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 enum PillButtonVariant { accent, neutral, bright, primary, outline, glass }
 
@@ -25,6 +26,7 @@ class PillButton extends StatefulWidget {
     this.labelStyle,
     this.labelColor,
     this.isLoading = false,
+    this.large,
   });
 
   final VoidCallback? onPressed;
@@ -39,6 +41,7 @@ class PillButton extends StatefulWidget {
   final TextStyle? labelStyle;
   final Color? labelColor;
   final bool isLoading;
+  final bool? large;
 
   @override
   State<PillButton> createState() => _PillButtonState();
@@ -65,6 +68,7 @@ class _PillButtonState extends State<PillButton> {
     final colors = context.colors;
     final isAccent = widget.variant == PillButtonVariant.accent;
     final isPrimary = widget.variant == PillButtonVariant.primary;
+    final isLarge = widget.large ?? isPrimary;
     final Color? background;
     final Gradient? gradient;
     final Color foreground;
@@ -154,7 +158,7 @@ class _PillButtonState extends State<PillButton> {
             children: [
               Container(
                 height:
-                    widget.height ?? (isPrimary ? AppSizes.s56 : AppSizes.s48),
+                    widget.height ?? (isLarge ? AppSizes.s56 : AppSizes.s48),
                 width: widget.width,
                 padding: widget.padding,
                 alignment: Alignment.center,
@@ -183,7 +187,7 @@ class _PillButtonState extends State<PillButton> {
                             color: widget.labelColor ?? foreground,
                             iconColor: widget.iconColor,
                             labelStyle: widget.labelStyle,
-                            defaultStyle: isPrimary
+                            defaultStyle: isLarge
                                 ? AppTypography.heading4SemiBold
                                 : null,
                           ),
@@ -237,12 +241,13 @@ class _PillButtonLabel extends StatelessWidget {
     final label = this.label;
     final icon = this.icon;
     final labelStyle = this.labelStyle;
-    final iconSize = labelStyle == null ? AppSizes.s20 : AppSizes.s16;
+    final iconSize = labelStyle == null ? AppIconSizes.md : AppIconSizes.sm;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) Icon(icon, color: iconColor ?? color, size: iconSize),
+        if (icon != null)
+          AppGlyph(icon, color: iconColor ?? color, size: iconSize),
         if (icon != null && label != null)
           SizedBox(width: labelStyle == null ? AppSpacing.md : AppSpacing.xs),
         if (label != null)

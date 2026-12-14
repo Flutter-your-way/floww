@@ -3,16 +3,16 @@ enum AppThemeMode {
   steady,
   restore;
 
-  static const int restoreCeiling = 30;
-  static const int steadyCeiling = 70;
+  static const int steadyFloor = 45;
+  static const int flowFloor = 75;
 
   static const AppThemeMode? forcedMode = null;
 
   static AppThemeMode fromFlowScore(int score) {
     final forced = forcedMode;
     if (forced != null) return forced;
-    if (score <= restoreCeiling) return AppThemeMode.restore;
-    if (score <= steadyCeiling) return AppThemeMode.steady;
-    return AppThemeMode.flow;
+    if (score >= flowFloor) return AppThemeMode.flow;
+    if (score >= steadyFloor) return AppThemeMode.steady;
+    return AppThemeMode.restore;
   }
 }

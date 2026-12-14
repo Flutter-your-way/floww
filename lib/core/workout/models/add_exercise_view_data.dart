@@ -1,15 +1,10 @@
 class AddExerciseSectionOption {
-  const AddExerciseSectionOption({
-    required this.id,
-    required this.glyph,
-    required this.title,
-  });
+  const AddExerciseSectionOption({required this.id, required this.title});
 
   final String id;
-  final String glyph;
   final String title;
 
-  String get label => '$glyph $title';
+  String get label => title;
 }
 
 class AddExercisePickerItem {

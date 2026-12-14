@@ -15,79 +15,65 @@ class FlamePainter extends CustomPainter {
   final Color glowColor;
   final double glowBlur;
 
-  static const Rect _middleBounds = Rect.fromLTWH(0.17, 0.4, 0.66, 0.6);
-  static const Rect _coreBounds = Rect.fromLTWH(0.32, 0.62, 0.36, 0.34);
-  static const double _innerTipX = 0.56;
+  static const double _viewBox = 24;
+  static const double _outlineWidth = 1.2;
+  static const Rect _bodyBounds = Rect.fromLTRB(0, 2, _viewBox, 22);
+  static const Rect _sheenBounds = Rect.fromLTRB(0, 2, _viewBox, 13);
 
-  static Path _outerPath(Size size) {
-    final w = size.width;
-    final h = size.height;
-    return Path()
-      ..moveTo(w * 0.5, h)
-      ..cubicTo(w * 0.2, h, 0, h * 0.82, w * 0.02, h * 0.6)
-      ..cubicTo(w * 0.03, h * 0.5, w * 0.08, h * 0.42, w * 0.14, h * 0.35)
-      ..cubicTo(w * 0.16, h * 0.43, w * 0.2, h * 0.49, w * 0.27, h * 0.52)
-      ..cubicTo(w * 0.22, h * 0.3, w * 0.38, h * 0.12, w * 0.64, 0)
-      ..cubicTo(w * 0.56, h * 0.18, w * 0.6, h * 0.32, w * 0.74, h * 0.44)
-      ..cubicTo(w * 0.8, h * 0.41, w * 0.86, h * 0.36, w * 0.9, h * 0.29)
-      ..cubicTo(w * 0.98, h * 0.42, w * 1.02, h * 0.56, w * 0.98, h * 0.68)
-      ..cubicTo(w * 0.94, h * 0.88, w * 0.76, h, w * 0.5, h)
-      ..close();
-  }
+  static Path _bodyPath() => Path()
+    ..moveTo(12, 3)
+    ..cubicTo(12.6, 6.5, 17.5, 9, 17.5, 14)
+    ..arcToPoint(const Offset(6.5, 14), radius: const Radius.circular(5.5))
+    ..cubicTo(6.5, 12, 7.3, 10.4, 8.5, 9.5)
+    ..cubicTo(8.7, 11, 9.4, 12, 10.3, 12)
+    ..cubicTo(11, 10, 10.2, 6.5, 12, 3)
+    ..close();
 
-  static Path _innerPath(Rect rect) {
-    final x = rect.left;
-    final y = rect.top;
-    final w = rect.width;
-    final h = rect.height;
-    final tip = x + w * _innerTipX;
-    return Path()
-      ..moveTo(tip, y)
-      ..cubicTo(
-        tip + w * 0.04,
-        y + h * 0.22,
-        x + w,
-        y + h * 0.36,
-        x + w,
-        y + h * 0.64,
-      )
-      ..cubicTo(x + w, y + h * 0.86, x + w * 0.78, y + h, x + w * 0.5, y + h)
-      ..cubicTo(x + w * 0.22, y + h, x, y + h * 0.86, x, y + h * 0.64)
-      ..cubicTo(x, y + h * 0.4, x + w * 0.3, y + h * 0.3, tip, y)
-      ..close();
-  }
-
-  static Rect _scaled(Rect unit, Size size) => Rect.fromLTWH(
-    unit.left * size.width,
-    unit.top * size.height,
-    unit.width * size.width,
-    unit.height * size.height,
-  );
+  static Path _corePath() => Path()
+    ..moveTo(12, 19)
+    ..arcToPoint(const Offset(9.5, 16.5), radius: const Radius.circular(2.5))
+    ..cubicTo(9.5, 15, 10.7, 14.5, 12, 12.5)
+    ..cubicTo(13.3, 14.5, 14.5, 15, 14.5, 16.5)
+    ..arcToPoint(const Offset(12, 19), radius: const Radius.circular(2.5))
+    ..close();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    final outer = _outerPath(size);
-    final middleRect = _scaled(_middleBounds, size);
-    final coreRect = _scaled(_coreBounds, size);
+    final body = _bodyPath();
+    final bodyShader = outerGradient.createShader(_bodyBounds);
+    canvas.save();
+    canvas.scale(size.width / _viewBox, size.height / _viewBox);
     canvas.drawPath(
-      outer,
+      body,
       Paint()
         ..color = glowColor
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, glowBlur),
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          glowBlur * _viewBox / size.width,
+        ),
     );
+    canvas.drawPath(body, Paint()..shader = bodyShader);
     canvas.drawPath(
-      outer,
-      Paint()..shader = outerGradient.createShader(bounds),
+      body,
+      Paint()
+        ..shader = bodyShader
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _outlineWidth
+        ..strokeJoin = StrokeJoin.round,
     );
+    canvas.save();
+    canvas.clipPath(body);
+    canvas.drawRect(
+      _sheenBounds,
+      Paint()..shader = middleGradient.createShader(_sheenBounds),
+    );
+    canvas.restore();
+    final core = _corePath();
     canvas.drawPath(
-      _innerPath(middleRect),
-      Paint()..shader = middleGradient.createShader(middleRect),
+      core,
+      Paint()..shader = coreGradient.createShader(core.getBounds()),
     );
-    canvas.drawPath(
-      _innerPath(coreRect),
-      Paint()..shader = coreGradient.createShader(coreRect),
-    );
+    canvas.restore();
   }
 
   @override

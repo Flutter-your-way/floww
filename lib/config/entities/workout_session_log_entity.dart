@@ -1,3 +1,5 @@
+import 'package:floww/config/theme/app_mode.dart';
+import 'package:floww/core/workout/models/session_rating.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
@@ -16,6 +18,10 @@ class WorkoutSessionLog {
     double? creditedSets,
     DateTime? date,
     this.status = WorkoutSessionStatus.completed,
+    this.state,
+    this.rating,
+    this.rpe,
+    this.peakPain = 0,
   }) : date = date ?? AppDateUtils.dateOnly(completedAt),
        creditedSets =
            creditedSets ??
@@ -42,6 +48,10 @@ class WorkoutSessionLog {
       volumeKg: (json['volumeKg'] as num).toDouble(),
       plannedSets: plannedSets,
       creditedSets: _creditedSetsOf(json),
+      state: AppThemeMode.values.asNameMap()[json['state']],
+      rating: SessionRating.of(json['rating']),
+      rpe: (json['rpe'] as num?)?.toInt(),
+      peakPain: _peakPainOf(json),
     );
   }
 
@@ -57,6 +67,10 @@ class WorkoutSessionLog {
   final double volumeKg;
   final int plannedSets;
   final double creditedSets;
+  final AppThemeMode? state;
+  final SessionRating? rating;
+  final int? rpe;
+  final int peakPain;
 
   bool get isCompleted => status == WorkoutSessionStatus.completed;
 
@@ -81,6 +95,21 @@ class WorkoutSessionLog {
     return stored;
   }
 
+  static int _peakPainOf(Map<String, dynamic> json) {
+    var peak = 0;
+    try {
+      for (final entry in WorkoutPlanEntity.entriesOf(json['exercises'])) {
+        for (final set in entry.sets) {
+          final pain = set.painScore ?? 0;
+          if (pain > peak) peak = pain;
+        }
+      }
+    } catch (_) {
+      return peak;
+    }
+    return peak;
+  }
+
   static WorkoutSessionStatus _statusOf(String? value) =>
       WorkoutSessionStatus.values
           .where((status) => status.name == value)
@@ -100,5 +129,8 @@ class WorkoutSessionLog {
     'plannedSets': plannedSets,
     'creditedSets': creditedSets,
     'volumeKg': volumeKg,
+    if (state != null) 'state': state!.name,
+    if (rating != null) 'rating': rating!.name,
+    if (rpe != null) 'rpe': rpe,
   };
 }

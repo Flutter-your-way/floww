@@ -21,7 +21,7 @@ const SUNDAY = 0;
 const MAX_OFFSETS_PER_QUERY = 30;
 const MS_PER_MINUTE = 60_000;
 
-interface ReminderContext {
+export interface ReminderContext {
   uid: string;
   today: string;
   stats: DocumentData;
@@ -29,7 +29,9 @@ interface ReminderContext {
 
 type ReminderMessage = {title: string; body: string} | null;
 
-const streakAlertOf = ({stats, today}: ReminderContext): ReminderMessage => {
+export const streakAlertOf = (
+  {stats, today}: ReminderContext,
+): ReminderMessage => {
   const streak = numberOf(stats.currentStreak);
   const activeToday = stats.today === today && numberOf(stats.todayScore) > 0;
   if (streak <= 0 || activeToday) return null;
@@ -42,7 +44,9 @@ const streakAlertOf = ({stats, today}: ReminderContext): ReminderMessage => {
 
 const WEEK_DAYS = 7;
 
-const weeklySummaryOf = ({stats, today}: ReminderContext): ReminderMessage => {
+export const weeklySummaryOf = (
+  {stats, today}: ReminderContext,
+): ReminderMessage => {
   const average = numberOf(stats.weeklyAverage);
   const isRecent = typeof stats.today === "string" &&
     stats.today > addDaysToKey(today, -WEEK_DAYS);

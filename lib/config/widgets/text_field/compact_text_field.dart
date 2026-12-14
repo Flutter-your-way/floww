@@ -4,6 +4,7 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/text_field/smooth_input_border.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CompactTextField extends StatefulWidget {
   const CompactTextField({
@@ -75,7 +76,20 @@ class _CompactTextFieldState extends State<CompactTextField> {
         ),
         prefixIcon: icon == null
             ? null
-            : Icon(icon, color: colors.textSecondary, size: AppSizes.s20),
+            : Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: AppGlyph(
+                    icon,
+                    color: colors.textSecondary,
+                    size: AppIconSizes.sm,
+                    glow: false,
+                  ),
+                ),
+              ),
+        prefixIconConstraints: const BoxConstraints(),
         contentPadding: EdgeInsets.symmetric(
           horizontal: AppSpacing.xl,
           vertical: AppSpacing.lg,

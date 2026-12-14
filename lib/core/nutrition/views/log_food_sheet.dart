@@ -19,6 +19,7 @@ import 'package:floww/core/nutrition/widgets/catalog_food_row.dart';
 import 'package:floww/core/nutrition/widgets/food_search_status.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class LogFoodSheet extends StatelessWidget {
   const LogFoodSheet({super.key, this.query = ''});
@@ -89,7 +90,7 @@ class LogFoodSheet extends StatelessWidget {
                 CompactTextField(
                   hintText: 'Search foods...',
                   initialText: query,
-                  icon: Icons.search_rounded,
+                  icon: AppIcons.search,
                   onChanged: viewModel.search,
                 ),
                 SizedBox(height: AppSpacing.lg),
@@ -121,7 +122,7 @@ class LogFoodSheet extends StatelessWidget {
                   PillButton(
                     variant: PillButtonVariant.neutral,
                     label: viewModel.describeLabel,
-                    icon: Icons.auto_awesome_rounded,
+                    icon: AppIcons.insight,
                     height: AppSizes.s44,
                     labelColor: context.colors.primary,
                     isLoading: viewModel.isDescribing,

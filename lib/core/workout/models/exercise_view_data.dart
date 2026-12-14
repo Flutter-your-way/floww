@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:floww/config/entities/exercise_video_entity.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/models/exercise.dart';
@@ -5,12 +7,45 @@ import 'package:floww/core/workout/models/workout_view_data.dart';
 
 enum ExerciseScope {
   all('All'),
-  saved('My Exercises'),
-  trained('Done Before'),
+  saved('Starred'),
+  trained('Done before'),
   custom('Custom');
 
   const ExerciseScope(this.label);
 
+  final String label;
+}
+
+enum ExerciseFocusKind { starred, all, muscle, category }
+
+enum ExerciseFilterKind { equipment, scope }
+
+class ExerciseFocusItem {
+  const ExerciseFocusItem({
+    required this.kind,
+    required this.label,
+    required this.icon,
+    required this.isSelected,
+    this.group,
+    this.key,
+    this.imageUrl,
+    this.badge,
+  });
+
+  final ExerciseFocusKind kind;
+  final String label;
+  final IconData icon;
+  final bool isSelected;
+  final MuscleGroup? group;
+  final String? key;
+  final String? imageUrl;
+  final String? badge;
+}
+
+class ExerciseActiveFilter {
+  const ExerciseActiveFilter({required this.kind, required this.label});
+
+  final ExerciseFilterKind kind;
   final String label;
 }
 
@@ -22,6 +57,8 @@ class ExerciseRowItem {
     required this.isCustom,
     required this.isSaved,
     this.imageUrl,
+    this.badge,
+    this.isCautioned = false,
   });
 
   final String id;
@@ -30,24 +67,24 @@ class ExerciseRowItem {
   final bool isCustom;
   final bool isSaved;
   final String? imageUrl;
+  final String? badge;
+  final bool isCautioned;
 }
 
 class ExerciseGroupItem {
   const ExerciseGroupItem({
-    required this.group,
+    required this.id,
     required this.title,
     required this.countLabel,
-    required this.isExpanded,
     required this.exercises,
-    this.imageUrl,
+    this.subtitle,
   });
 
-  final MuscleGroup group;
+  final String id;
   final String title;
+  final String? subtitle;
   final String countLabel;
-  final bool isExpanded;
   final List<ExerciseRowItem> exercises;
-  final String? imageUrl;
 }
 
 class ExerciseDetailItem {

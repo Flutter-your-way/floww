@@ -8,7 +8,7 @@ import 'package:floww/core/workout/models/workout_section_kind.dart';
 class WorkoutHistoryAnalyzer {
   WorkoutHistoryAnalyzer._();
 
-  static const int consistencyWeeks = 2;
+  static const int consistencyWeeks = 4;
   static const int catchUpWindowDays = 1;
   static const int prioritizeWindowDays = 7;
   static const int patternThreshold = 2;

@@ -1,15 +1,16 @@
 import 'package:floww/core/workout/models/add_exercise_view_data.dart';
+import 'package:flutter/widgets.dart';
 
 class ProgramEditorExerciseItem {
   const ProgramEditorExerciseItem({
     required this.index,
-    required this.glyph,
+    required this.icon,
     required this.name,
     required this.targetLabel,
   });
 
   final int index;
-  final String glyph;
+  final IconData icon;
   final String name;
   final String targetLabel;
 }

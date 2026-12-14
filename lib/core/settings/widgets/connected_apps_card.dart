@@ -15,6 +15,7 @@ class ConnectedAppsCard extends StatelessWidget {
     required this.apps,
     required this.connectLabel,
     required this.connectedLabel,
+    required this.comingSoonLabel,
     required this.isPending,
     required this.isEnabled,
     this.onToggle,
@@ -23,6 +24,7 @@ class ConnectedAppsCard extends StatelessWidget {
   final List<ConnectedAppItem> apps;
   final String connectLabel;
   final String connectedLabel;
+  final String comingSoonLabel;
   final bool Function(String id) isPending;
   final bool Function(String id) isEnabled;
   final ValueChanged<ConnectedAppItem>? onToggle;
@@ -46,7 +48,7 @@ class ConnectedAppsCard extends StatelessWidget {
               ),
             _ConnectedAppRow(
               app: app,
-              connectLabel: connectLabel,
+              connectLabel: isEnabled(app.id) ? connectLabel : comingSoonLabel,
               connectedLabel: connectedLabel,
               isPending: isPending(app.id),
               onToggle: onToggle == null || !isEnabled(app.id)

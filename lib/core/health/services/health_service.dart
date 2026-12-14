@@ -9,8 +9,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:floww/config/constants/app_integrations.dart';
 
 import '../models/health_metric_reading.dart';
+import '../models/health_prefill.dart';
 import '../models/health_snapshot.dart';
 import '../models/health_vitals.dart';
+import 'package:floww/core/flow_score/services/trimp_calculator.dart';
+
 import 'health_kit_channel.dart';
 
 class HealthServiceException implements Exception {
@@ -27,7 +30,7 @@ class HealthService {
     : _health = client ?? Health(),
       _healthKit = healthKit ?? const HealthKitChannel();
 
-  static const int permissionsVersion = 3;
+  static const int permissionsVersion = 4;
   static const String connectedKey = 'health_connected';
   static const Duration _vitalsWindow = Duration(days: 30);
   static const Duration _bodyWindow = Duration(days: 365);
@@ -85,6 +88,7 @@ class HealthService {
 
   static List<HealthDataType> get _bodyTypes => <HealthDataType>[
     HealthDataType.WEIGHT,
+    HealthDataType.HEIGHT,
     HealthDataType.BODY_FAT_PERCENTAGE,
     HealthDataType.LEAN_BODY_MASS,
     if (Platform.isIOS) HealthDataType.BODY_MASS_INDEX,
@@ -208,7 +212,70 @@ class HealthService {
     }
   }
 
-  Future<HealthSnapshot> fetchTodaySnapshot() async {
+  static const String peakHeartRateKey = 'health_peak_hr';
+  static const String peakHeartRateDateKey = 'health_peak_hr_date';
+  static const int peakHeartRateDays = 90;
+
+  Future<double> _observedPeak(List<HeartRateSample> samples) async {
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now();
+    final storedAt = DateTime.tryParse(
+      prefs.getString(peakHeartRateDateKey) ?? '',
+    );
+    var peak =
+        storedAt != null && now.difference(storedAt).inDays <= peakHeartRateDays
+        ? prefs.getDouble(peakHeartRateKey) ?? 0
+        : 0.0;
+    final today = samples.fold<double>(
+      0,
+      (max, sample) => sample.bpm > max ? sample.bpm : max,
+    );
+    if (today > peak) {
+      peak = today;
+      await prefs.setDouble(peakHeartRateKey, peak);
+      await prefs.setString(peakHeartRateDateKey, now.toIso8601String());
+    }
+    return peak;
+  }
+
+  Future<double?> _workoutTrimpOf(
+    List<HealthDataPoint> workouts,
+    DateTime from,
+    DateTime to,
+    int? age,
+  ) async {
+    if (workouts.isEmpty) return null;
+    final points = await _health.getHealthDataFromTypes(
+      types: const [HealthDataType.HEART_RATE],
+      startTime: from,
+      endTime: to,
+    );
+    final samples = [
+      for (final point in points)
+        if (point.value is NumericHealthValue)
+          HeartRateSample(
+            at: point.dateFrom,
+            bpm: (point.value as NumericHealthValue).numericValue.toDouble(),
+          ),
+    ];
+    if (samples.isEmpty) return null;
+    final maxHeartRate = TrimpCalculator.maxHeartRateOf(
+      age: age,
+      observedPeak: await _observedPeak(samples),
+    );
+    var total = 0.0;
+    for (final workout in workouts) {
+      total += TrimpCalculator.trimpOf(
+        samples,
+        start: workout.dateFrom,
+        end: workout.dateTo,
+        maxHeartRate: maxHeartRate,
+      );
+    }
+    return total > 0 ? total : null;
+  }
+
+  Future<HealthSnapshot> fetchTodaySnapshot({int? age}) async {
     await configure();
     try {
       final now = DateTime.now();
@@ -237,12 +304,16 @@ class HealthService {
 
       var activeCalories = 0.0;
       var workoutCount = 0;
+      var workoutMinutes = 0;
       int? restingHeartRate;
+      final workouts = <HealthDataPoint>[];
 
       for (final point in dailyPoints) {
         final value = point.value;
         if (point.type == HealthDataType.WORKOUT) {
+          workouts.add(point);
           workoutCount++;
+          workoutMinutes += point.dateTo.difference(point.dateFrom).inMinutes;
         } else if (value is NumericHealthValue) {
           if (point.type == HealthDataType.ACTIVE_ENERGY_BURNED) {
             activeCalories += value.numericValue;
@@ -268,12 +339,158 @@ class HealthService {
         restingHeartRate: restingHeartRate,
         sleepMinutes: _sleepMinutesOf(sleepPoints).round(),
         workoutCount: workoutCount,
+        workoutMinutes: workoutMinutes,
+        workoutTrimp: await _workoutTrimpOf(
+          workouts,
+          dayStart,
+          now,
+          age,
+        ).catchError((_) => null),
         syncedAt: now,
         hrvMs: hrvCount == 0 ? null : hrvTotal / hrvCount,
       );
     } catch (e, stackTrace) {
       debugPrint('fetchTodaySnapshot failed: $e\n$stackTrace');
       throw HealthServiceException('Could not read your $sourceName data.');
+    }
+  }
+
+  static const int prefillDays = 14;
+  static const int prefillWorkoutDays = 28;
+  static const int _minutesPerDay = Duration.minutesPerDay;
+  static const int _noonMinutes = 12 * Duration.minutesPerHour;
+
+  Future<HealthPrefill> fetchPrefill() async {
+    await configure();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final from = today.subtract(const Duration(days: prefillDays));
+    final results = await Future.wait<Object?>([
+      _readingOf(HealthDataType.WEIGHT, now.subtract(_bodyWindow), now),
+      _readingOf(HealthDataType.HEIGHT, now.subtract(_bodyWindow), now),
+      _dailyStepsOf(from, today),
+      _sleepTimesOf(from, now),
+      _workoutDaysOf(
+        today.subtract(const Duration(days: prefillWorkoutDays)),
+        now,
+      ),
+    ]);
+    final weight = results[0] as HealthMetricReading?;
+    final height = results[1] as HealthMetricReading?;
+    final steps = results[2] as List<double>;
+    final sleep = results[3] as ({int? bed, int? wake, int nights});
+    final heightValue = height?.value;
+    return HealthPrefill(
+      weightKg: weight?.value,
+      heightCm: heightValue == null
+          ? null
+          : heightValue < 3
+          ? heightValue * 100
+          : heightValue,
+      averageSteps: steps.isEmpty
+          ? null
+          : steps.reduce((a, b) => a + b) / steps.length,
+      stepDays: steps.length,
+      bedtimeMinutes: sleep.bed,
+      wakeMinutes: sleep.wake,
+      sleepNights: sleep.nights,
+      workoutDays: results[4] as int?,
+    );
+  }
+
+  Future<List<double>> _dailyStepsOf(DateTime from, DateTime today) async {
+    try {
+      final totals = await Future.wait([
+        for (
+          var day = from;
+          day.isBefore(today);
+          day = DateTime(day.year, day.month, day.day + 1)
+        )
+          _health
+              .getTotalStepsInInterval(
+                day,
+                DateTime(day.year, day.month, day.day + 1),
+              )
+              .timeout(_readTimeout, onTimeout: () => null),
+      ]);
+      return [
+        for (final total in totals)
+          if ((total ?? 0) > 0) total!.toDouble(),
+      ];
+    } catch (e, stackTrace) {
+      debugPrint('prefill steps failed: $e\n$stackTrace');
+      return const [];
+    }
+  }
+
+  Future<({int? bed, int? wake, int nights})> _sleepTimesOf(
+    DateTime from,
+    DateTime to,
+  ) async {
+    try {
+      final points = await _health
+          .getHealthDataFromTypes(
+            types: _sleepTypes,
+            startTime: from,
+            endTime: to,
+          )
+          .timeout(_readTimeout);
+      final starts = <DateTime, DateTime>{};
+      final ends = <DateTime, DateTime>{};
+      for (final point in points) {
+        final night = DateTime(
+          point.dateTo.year,
+          point.dateTo.month,
+          point.dateTo.day,
+        );
+        final start = starts[night];
+        if (start == null || point.dateFrom.isBefore(start)) {
+          starts[night] = point.dateFrom;
+        }
+        final end = ends[night];
+        if (end == null || point.dateTo.isAfter(end)) {
+          ends[night] = point.dateTo;
+        }
+      }
+      if (starts.isEmpty) return (bed: null, wake: null, nights: 0);
+      int clockOf(DateTime time) => time.hour * 60 + time.minute;
+      int bedOffset(DateTime time) {
+        final minutes = clockOf(time);
+        return minutes < _noonMinutes ? minutes + _minutesPerDay : minutes;
+      }
+
+      final beds = [for (final time in starts.values) bedOffset(time)];
+      final wakes = [for (final time in ends.values) clockOf(time)];
+      final bed =
+          (beds.reduce((a, b) => a + b) / beds.length).round() % _minutesPerDay;
+      final wake = (wakes.reduce((a, b) => a + b) / wakes.length).round();
+      return (bed: bed, wake: wake, nights: starts.length);
+    } catch (e, stackTrace) {
+      debugPrint('prefill sleep failed: $e\n$stackTrace');
+      return (bed: null, wake: null, nights: 0);
+    }
+  }
+
+  Future<int?> _workoutDaysOf(DateTime from, DateTime to) async {
+    try {
+      final points = await _health
+          .getHealthDataFromTypes(
+            types: const [HealthDataType.WORKOUT],
+            startTime: from,
+            endTime: to,
+          )
+          .timeout(_readTimeout);
+      return {
+        for (final point in points)
+          DateTime(
+            point.dateFrom.year,
+            point.dateFrom.month,
+            point.dateFrom.day,
+          ),
+      }.length;
+    } catch (e, stackTrace) {
+      debugPrint('prefill workouts failed: $e\n$stackTrace');
+      return null;
     }
   }
 

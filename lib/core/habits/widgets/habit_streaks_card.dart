@@ -7,8 +7,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
-
-const String _flameEmoji = '🔥';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitStreaksCard extends StatelessWidget {
   const HabitStreaksCard({super.key, required this.items});
@@ -59,7 +59,7 @@ class _StreakRow extends StatelessWidget {
           ),
         ),
         SizedBox(width: AppSpacing.md),
-        Text(_flameEmoji, style: AppTypography.bodyLargeSemiBoldTight),
+        AppGlyph(AppIcons.streak, size: AppIconSizes.md),
         SizedBox(width: AppSpacing.xs),
         Text(
           item.daysLabel,

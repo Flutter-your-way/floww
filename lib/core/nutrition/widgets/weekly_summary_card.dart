@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/weekly_report_cards.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WeeklySummaryCard extends StatelessWidget {
   const WeeklySummaryCard({
@@ -76,10 +78,10 @@ class WeeklySummaryCard extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.md),
-            Icon(
-              Icons.chevron_right_rounded,
+            AppGlyph(
+              AppIcons.chevronRight,
               color: colors.textSecondary,
-              size: AppSizes.s16,
+              size: AppIconSizes.sm,
             ),
           ],
         ),

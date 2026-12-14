@@ -17,7 +17,7 @@ import 'package:floww/core/habits/view_models/habit_heatmap_builder.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/core/profile/services/profile_avatar_service.dart';
 import 'package:floww/core/profile/view_models/edit_personal_info_view_model.dart';
-import 'package:floww/core/progress/services/flow_readiness_calculator.dart';
+import 'package:floww/core/flow_score/services/body_pillar.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/services/workout_extras_data.dart';
 import 'package:floww/core/workout/services/workout_progression.dart';
@@ -306,20 +306,21 @@ void main() {
   });
 
   group('REC-03 restore mode', () {
-    test('score bands: 0–30 restore, 31–70 steady, 71+ flow', () {
+    test('score bands: 0–44 restore, 45–74 steady, 75+ flow', () {
       expect(AppThemeMode.fromFlowScore(0), AppThemeMode.restore);
-      expect(AppThemeMode.fromFlowScore(30), AppThemeMode.restore);
-      expect(AppThemeMode.fromFlowScore(31), AppThemeMode.steady);
-      expect(AppThemeMode.fromFlowScore(70), AppThemeMode.steady);
-      expect(AppThemeMode.fromFlowScore(71), AppThemeMode.flow);
+      expect(AppThemeMode.fromFlowScore(44), AppThemeMode.restore);
+      expect(AppThemeMode.fromFlowScore(45), AppThemeMode.steady);
+      expect(AppThemeMode.fromFlowScore(74), AppThemeMode.steady);
+      expect(AppThemeMode.fromFlowScore(75), AppThemeMode.flow);
     });
 
-    test('a poor night (3 h sleep, low HRV) lands in restore', () {
-      final readiness = const FlowReadinessCalculator().readinessOf(
-        sleepMinutes: 180,
-        hrvMs: 22,
+    test('a poor night (3 h sleep, low HRV, high RHR) lands in restore', () {
+      final body = BodyPillar.combine(
+        BodyPillar.hrvPointsOfPercent(-30),
+        BodyPillar.sleepPointsOf(180, 8),
+        BodyPillar.restingPointsOf(6),
       );
-      expect(AppThemeMode.fromFlowScore(readiness), AppThemeMode.restore);
+      expect(AppThemeMode.fromFlowScore(body), AppThemeMode.restore);
     });
   });
 

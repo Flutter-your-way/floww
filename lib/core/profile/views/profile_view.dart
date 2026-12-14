@@ -20,6 +20,7 @@ import 'package:floww/core/profile/widgets/profile_settings_card.dart';
 import 'package:floww/core/profile/widgets/profile_subscription_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
@@ -63,7 +64,7 @@ class ProfileView extends StatelessWidget {
       message: viewModel.logOutMessage,
       confirmLabel: viewModel.logOutLabel,
       alternateLabel: viewModel.cancelLabel,
-      icon: Icons.logout_rounded,
+      icon: AppIcons.logout,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm || !context.mounted) return;
@@ -77,6 +78,7 @@ class ProfileView extends StatelessWidget {
     HapticManager.warning();
     flowModeController.endSession();
     if (await viewModel.logOut()) {
+      flowModeController.clearAccountMode();
       await NavigationService.instance.pushAndRemoveUntil(
         AppRouter.accountSetup,
       );

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:floww/core/gym/services/gym_plan_mapper.dart';
 
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/constants/app_images.dart';
 
 enum WorkoutDiscipline {
   gym(
@@ -16,7 +19,7 @@ enum WorkoutDiscipline {
     itemNoun: 'exercise',
     itemsNoun: 'exercises',
     unitsNoun: 'sets',
-    icon: Icons.fitness_center,
+    icon: AppIcons.workouts,
   ),
   calisthenics(
     'calisthenics',
@@ -28,7 +31,7 @@ enum WorkoutDiscipline {
     itemNoun: 'move',
     itemsNoun: 'moves',
     unitsNoun: 'sets',
-    icon: Icons.sports_gymnastics,
+    icon: AppIcons.stretch,
   ),
   yoga(
     'yoga',
@@ -40,7 +43,7 @@ enum WorkoutDiscipline {
     itemNoun: 'pose',
     itemsNoun: 'poses',
     unitsNoun: 'holds',
-    icon: Icons.self_improvement,
+    icon: AppIcons.meditate,
   );
 
   const WorkoutDiscipline(
@@ -69,13 +72,21 @@ enum WorkoutDiscipline {
   final String unitsNoun;
   final IconData icon;
 
+  String get photo => switch (this) {
+    WorkoutDiscipline.gym => AppImages.workoutTypeGymPhoto,
+    WorkoutDiscipline.calisthenics => AppImages.workoutTypeCalisthenicsPhoto,
+    WorkoutDiscipline.yoga => AppImages.workoutTypeYogaPhoto,
+  };
+
   String countLabel(int count) => '$count ${count == 1 ? itemNoun : itemsNoun}';
 
   bool matches(WorkoutProgramEntity program) => switch (this) {
     WorkoutDiscipline.yoga => YogaPlanMapper.isCourse(program.course),
     WorkoutDiscipline.calisthenics =>
       program.isSkill || CalisthenicsPlanMapper.isCourse(program.course),
-    WorkoutDiscipline.gym => program.course == null && program.isStandard,
+    WorkoutDiscipline.gym =>
+      GymPlanMapper.isCourse(program.course) ||
+          (program.course == null && program.isStandard),
   };
 
   static WorkoutDiscipline ofProgram(WorkoutProgramEntity program) {

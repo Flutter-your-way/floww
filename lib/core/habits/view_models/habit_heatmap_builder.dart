@@ -58,7 +58,7 @@ class HabitHeatmapBuilder {
         }
         final day = snapshot.dayFor(date, habitId: habitId);
         if (day.status == HabitDayStatus.completed) completedDays++;
-        cells.add(_cellOf(snapshot, day, today, habitId));
+        cells.add(cellOf(snapshot, day, habitId: habitId));
       }
       weeks.add(cells);
     }
@@ -104,17 +104,19 @@ class HabitHeatmapBuilder {
     return start.isAfter(today) ? today : start;
   }
 
-  static HabitHeatmapCell _cellOf(
+  static HabitHeatmapCell cellOf(
     HabitSnapshot snapshot,
-    HabitDay day,
-    DateTime today,
+    HabitDay day, {
     String? habitId,
-  ) {
+  }) {
+    final today = snapshot.today;
     final date = day.date;
     final isToday = AppDateUtils.isSameDay(date, today);
+    final isTracked = day.status != HabitDayStatus.upcoming;
     final habits = [
-      for (final habit in snapshot.habitsFor(date))
-        if (habitId == null || habit.id == habitId) habit,
+      if (isTracked)
+        for (final habit in snapshot.habitsFor(date))
+          if (habitId == null || habit.id == habitId) habit,
     ];
     final entries = [
       for (final habit in habits)
@@ -129,8 +131,10 @@ class HabitHeatmapBuilder {
     final weekday = AppDateUtils.weekdayName(date).toUpperCase();
     return HabitHeatmapCell(
       date: date,
+      status: day.status,
       level: _levelOf(day),
       isToday: isToday,
+      dayLabel: '${date.day}',
       weekdayLabel: isToday ? '$weekday · TODAY' : weekday,
       dateLabel: AppDateUtils.dayMonth(date, withYear: date.year != today.year),
       summaryLabel: _summaryOf(day, habits),

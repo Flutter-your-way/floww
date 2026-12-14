@@ -1,10 +1,13 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/core/flow_mode/models/flow_mode_change.dart';
-import 'package:floww/core/recovery/models/muscle_group.dart';
-import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
+import 'package:floww/core/flow_score/models/floww_day.dart';
+import 'package:floww/core/recovery/models/muscle_recovery_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
-enum FlowScoreBoostKind { workout, habits, nutrition }
+enum FlowScoreBoostKind { checkIn, workout, habits, nutrition, water, sleep }
 
 class FlowScoreBoost {
   const FlowScoreBoost({
@@ -22,7 +25,7 @@ class FlowScoreBoost {
 
 class FlowScoreComponent {
   const FlowScoreComponent({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.detail,
     required this.points,
@@ -31,7 +34,7 @@ class FlowScoreComponent {
     required this.hint,
   });
 
-  final String emoji;
+  final IconData icon;
   final String title;
   final String detail;
   final int points;
@@ -48,6 +51,8 @@ class FlowScoreBreakdown {
   const FlowScoreBreakdown({
     required this.weeklyAveragePercent,
     required this.components,
+    this.todayPercent = 0,
+    this.strainDebit = 0,
   });
 
   static const empty = FlowScoreBreakdown(
@@ -57,9 +62,8 @@ class FlowScoreBreakdown {
 
   final int weeklyAveragePercent;
   final List<FlowScoreComponent> components;
-
-  int get todayPercent =>
-      components.fold(0, (total, component) => total + component.points);
+  final int todayPercent;
+  final int strainDebit;
 
   int get pointsLeftPercent => 100 - todayPercent;
 }
@@ -89,7 +93,7 @@ enum RecoveryMetricAccent { sleep, hrv, energy }
 
 class RecoveryMetric {
   const RecoveryMetric({
-    required this.emoji,
+    required this.icon,
     required this.label,
     required this.valueLabel,
     required this.percent,
@@ -98,10 +102,10 @@ class RecoveryMetric {
   });
 
   factory RecoveryMetric.missing(RecoveryMetricAccent accent) => RecoveryMetric(
-    emoji: switch (accent) {
-      RecoveryMetricAccent.sleep => '😴',
-      RecoveryMetricAccent.hrv => '💚',
-      RecoveryMetricAccent.energy => '⚡',
+    icon: switch (accent) {
+      RecoveryMetricAccent.sleep => AppIcons.sleep,
+      RecoveryMetricAccent.hrv => AppIcons.hrv,
+      RecoveryMetricAccent.energy => AppIcons.bolt,
     },
     label: switch (accent) {
       RecoveryMetricAccent.sleep => 'Sleep',
@@ -114,7 +118,7 @@ class RecoveryMetric {
     hasData: false,
   );
 
-  final String emoji;
+  final IconData icon;
   final String label;
   final String valueLabel;
   final int percent;
@@ -302,38 +306,15 @@ class TodayProgress {
       totalCount == 0 ? 0 : ((completedCount / totalCount) * 100).round();
 }
 
-class MuscleRecoveryData {
-  const MuscleRecoveryData({
-    required this.daysSinceLastWorkout,
-    required this.inRecoveryCount,
-    required this.readyMusclesCount,
-    required this.fatiguedMusclesCount,
-    required this.statuses,
-  });
-
-  static const empty = MuscleRecoveryData(
-    daysSinceLastWorkout: 0,
-    inRecoveryCount: 0,
-    readyMusclesCount: 0,
-    fatiguedMusclesCount: 0,
-    statuses: {},
-  );
-
-  final int daysSinceLastWorkout;
-  final int inRecoveryCount;
-  final int readyMusclesCount;
-  final int fatiguedMusclesCount;
-  final Map<MuscleGroup, MuscleRecoveryStatus> statuses;
-}
-
 class HomeSnapshot {
   const HomeSnapshot({
     required this.userName,
     required this.streakCount,
     required this.flowScorePercent,
     required this.displayFlowScorePercent,
-    required this.modeScore,
     this.modeReason = FlowModeReason.score,
+    this.floww = FlowwDay.empty,
+    this.startingPoint,
     required this.flowScoreBreakdown,
     required this.flowScoreBoosts,
     required this.recovery,
@@ -353,7 +334,6 @@ class HomeSnapshot {
     streakCount: 0,
     flowScorePercent: 0,
     displayFlowScorePercent: 0,
-    modeScore: 0,
     flowScoreBreakdown: FlowScoreBreakdown.empty,
     flowScoreBoosts: [],
     recovery: RecoveryDetail.empty,
@@ -378,8 +358,9 @@ class HomeSnapshot {
   final int streakCount;
   final int flowScorePercent;
   final int displayFlowScorePercent;
-  final int modeScore;
   final FlowModeReason modeReason;
+  final FlowwDay floww;
+  final int? startingPoint;
   final FlowScoreBreakdown flowScoreBreakdown;
   final List<FlowScoreBoost> flowScoreBoosts;
   final RecoveryDetail recovery;
@@ -392,4 +373,26 @@ class HomeSnapshot {
   final MuscleRecoveryData muscleRecovery;
   final String? waveInsight;
   final DailyFlowEntry? todayFlowEntry;
+
+  HomeSnapshot withHabits(List<HabitItem> habits) => HomeSnapshot(
+    userName: userName,
+    streakCount: streakCount,
+    flowScorePercent: flowScorePercent,
+    displayFlowScorePercent: displayFlowScorePercent,
+    modeReason: modeReason,
+    floww: floww,
+    startingPoint: startingPoint,
+    flowScoreBreakdown: flowScoreBreakdown,
+    flowScoreBoosts: flowScoreBoosts,
+    recovery: recovery,
+    flowMode: flowMode,
+    habits: habits,
+    workout: workout,
+    completedWorkout: completedWorkout,
+    nutrition: nutrition,
+    todayProgress: todayProgress,
+    muscleRecovery: muscleRecovery,
+    waveInsight: waveInsight,
+    todayFlowEntry: todayFlowEntry,
+  );
 }

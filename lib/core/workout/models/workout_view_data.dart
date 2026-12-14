@@ -231,10 +231,19 @@ class PersonalRecordItem {
 }
 
 class PerformanceItem {
-  const PerformanceItem({required this.stats, required this.records});
+  const PerformanceItem({
+    required this.stats,
+    required this.records,
+    required this.previewCount,
+    required this.showAllLabel,
+    required this.showLessLabel,
+  });
 
   final List<PerformanceStatItem> stats;
   final List<PersonalRecordItem> records;
+  final int previewCount;
+  final String showAllLabel;
+  final String showLessLabel;
 }
 
 class WorkoutMetricItem {
@@ -266,7 +275,7 @@ class WorkoutHistoryItem {
   final bool isHighlighted;
 }
 
-enum WorkoutDayMark { completed, partial, missed, rest, planned }
+enum WorkoutDayMark { completed, partial, missed, rest, planned, beforePlan }
 
 class WorkoutDayMarkItem {
   const WorkoutDayMarkItem({
@@ -431,7 +440,7 @@ class WorkoutExerciseItem {
 class WorkoutSectionItem {
   const WorkoutSectionItem({
     required this.id,
-    required this.glyph,
+    required this.icon,
     required this.title,
     required this.countLabel,
     required this.status,
@@ -440,7 +449,7 @@ class WorkoutSectionItem {
   });
 
   final String id;
-  final String glyph;
+  final IconData icon;
   final String title;
   final String countLabel;
   final WorkoutSectionStatus status;

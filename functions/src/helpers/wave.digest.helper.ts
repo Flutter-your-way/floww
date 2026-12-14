@@ -148,7 +148,10 @@ export const buildWaveProfile = (
       joined(health.dietaryRestrictions) &&
         `restrictions ${joined(health.dietaryRestrictions)}`,
     ]),
-    line("Allergies", [joined(health.foodAllergies) || "none reported"]),
+    line("Allergies (never suggest these foods)", [
+      joined(health.foodAllergies) || "none reported",
+      text(health.foodAllergiesOther),
+    ]),
     line("Health", [joined(health.healthConditions) || "none reported"]),
     line("Trains", [
       text(setup.trainingType),

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/theme/app_mode.dart';
+import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/calisthenics/view_models/calisthenics_moves_view_model.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
 import 'package:floww/core/calisthenics/view_models/calisthenics_hub_view_model.dart';
 import 'package:floww/core/calisthenics/views/cal_skill_detail_view.dart';
@@ -88,7 +90,7 @@ void main() {
     });
   }
 
-  testWidgets('library section and set rating card render', (tester) async {
+  Future<CalisthenicsMovesViewModel> pumpLibrary(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -97,43 +99,90 @@ void main() {
       CalisthenicsProfile.standard,
       date: DateTime(2026, 11, 16),
     );
+    final viewModel = CalisthenicsMovesViewModel(() => CalLevel.bg);
+    await tester.pumpWidget(
+      TestApp(
+        mode: AppThemeMode.flow,
+        home: ChangeNotifierProvider.value(
+          value: viewModel,
+          child: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                CalisthenicsLibrarySection(
+                  guides: CalisthenicsLibraryPresenter.guidesOf(
+                    overview,
+                    principlesTitle: 'Principles & safety',
+                    principlesSummary: '8 principles · 4 stop rules',
+                    showPrinciplesBadge: true,
+                  ),
+                  onOpenGuide: (_) {},
+                  onOpenMove: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    return viewModel;
+  }
+
+  testWidgets('exercises library renders guides, rail and moves', (
+    tester,
+  ) async {
+    await pumpLibrary(tester);
+    expect(tester.takeException(), isNull);
+    for (final title in ['GUIDES', 'Skills', 'Body check', 'Levels']) {
+      expect(find.text(title), findsWidgets);
+    }
+    for (final label in ['Your level', 'All', 'Push', 'Pull', 'Legs']) {
+      expect(find.text(label), findsWidgets);
+    }
+    expect(find.text('New'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'\b(UB|BG|BI|IA|AD)-0\d')),
+      findsNothing,
+    );
+    expect(find.textContaining(RegExp(r'\bSK-[A-Z0-9]+')), findsNothing);
+    expect(find.textContaining(RegExp(r'\bEX-\d+')), findsNothing);
+  });
+
+  testWidgets('exercises library drills into a category and searches', (
+    tester,
+  ) async {
+    final viewModel = await pumpLibrary(tester);
+    viewModel.selectFocus(
+      viewModel.focusItems.firstWhere((item) => item.label == 'Skills'),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Handstand'), findsWidgets);
+    expect(find.text('Front lever'), findsWidgets);
+    viewModel.search('zzzz');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(viewModel.emptyMessage), findsOneWidget);
+  });
+
+  testWidgets('set rating card renders', (tester) async {
     await tester.pumpWidget(
       TestApp(
         mode: AppThemeMode.flow,
         home: Scaffold(
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              CalisthenicsLibrarySection(
-                overview: overview,
-                principlesTitle: 'Principles & safety',
-                principlesSummary: '8 principles · 4 stop rules',
-                showPrinciplesBadge: true,
-                onOpenPrinciples: () {},
-                onOpenSection: (_) {},
-                onOpenMove: (_) {},
-              ),
-              CalSetRatingCard(
-                form: SetForm.clean,
-                pain: 4,
-                maxPain: 10,
-                onForm: (_) {},
-                onPain: (_) {},
-              ),
-            ],
+          body: CalSetRatingCard(
+            form: SetForm.clean,
+            pain: 4,
+            maxPain: 10,
+            onForm: (_) {},
+            onPain: (_) {},
           ),
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    expect(
-      find.textContaining(
-        RegExp('Unlock Your First Push-up', caseSensitive: false),
-      ),
-      findsWidgets,
-    );
-    expect(find.textContaining('UB-02'), findsNothing);
-    expect(find.textContaining(RegExp(r'\bSK-[A-Z0-9]+')), findsNothing);
   });
 }

@@ -14,6 +14,7 @@ import 'package:floww/core/workout/view_models/exercise_library_view_model.dart'
 import 'package:floww/core/workout/widgets/exercise_info_section_card.dart';
 import 'package:floww/core/workout/widgets/muscle_activation_card.dart';
 import 'package:floww/core/workout/widgets/workout_stat_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ExerciseDetailSheet extends StatelessWidget {
   const ExerciseDetailSheet({super.key});
@@ -53,7 +54,7 @@ class ExerciseDetailSheet extends StatelessWidget {
                   imageUrl: detail.imageUrl,
                   video: detail.video,
                   isLoading: detail.isVideoLoading,
-                  fallbackIcon: Icons.fitness_center,
+                  fallbackIcon: AppIcons.workouts,
                 ),
                 SizedBox(height: AppSpacing.lg),
                 _ExerciseStatsCard(detail: detail),
@@ -61,7 +62,7 @@ class ExerciseDetailSheet extends StatelessWidget {
                 TipCard.inline(
                   title: 'Suggested target',
                   message: detail.targetLabel,
-                  icon: Icons.track_changes,
+                  icon: AppIcons.target,
                 ),
                 if (detail.muscles.isNotEmpty) ...[
                   SizedBox(height: AppSpacing.lg),
@@ -84,9 +85,7 @@ class ExerciseDetailSheet extends StatelessWidget {
                   ? PillButtonVariant.outline
                   : PillButtonVariant.accent,
               label: viewModel.saveLabelOf(detail),
-              icon: detail.isSaved
-                  ? Icons.star_rounded
-                  : Icons.star_outline_rounded,
+              icon: detail.isSaved ? AppIcons.skillLevel : AppIcons.skillLevel,
               onPressed: () {
                 HapticManager.selection();
                 viewModel.toggleSaved(detail.id);

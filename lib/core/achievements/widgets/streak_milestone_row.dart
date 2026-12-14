@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/core/achievements/models/streak_milestone.dart';
 import 'package:floww/core/achievements/widgets/achievement_badge.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class StreakMilestoneRow extends StatelessWidget {
   const StreakMilestoneRow({super.key, required this.milestone});
@@ -20,7 +21,7 @@ class StreakMilestoneRow extends StatelessWidget {
         AchievementBadge(
           rarity: milestone.tier.rarity,
           isEarned: milestone.isReached,
-          icon: Icons.local_fire_department_rounded,
+          icon: AppIcons.streak,
           label: milestone.tier.daysLabel,
           size: AppSizes.s36,
         ),

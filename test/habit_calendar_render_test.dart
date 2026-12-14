@@ -14,6 +14,7 @@ import 'package:floww/core/habits/views/habit_calendar_view.dart';
 
 import 'fakes/fake_habit_service.dart';
 
+import 'support/settle.dart';
 import 'support/test_app.dart';
 
 Future<void> _loadFont(String family, String path) async {
@@ -36,7 +37,9 @@ void main() {
     );
   });
 
-  testWidgets('habit calendar renders and changes month', (tester) async {
+  testWidgets('habit calendar renders and moves between periods', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390 * 3, 1800 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -51,7 +54,7 @@ void main() {
           target: 10,
           metric: HabitMetric.minutes,
           icon: HabitIconKind.meditation,
-          createdAt: AppDateUtils.addDays(today, -20),
+          createdAt: AppDateUtils.addDays(today, -45),
           sortOrder: 0,
         ),
       ],
@@ -87,16 +90,29 @@ void main() {
     await tester.pump();
 
     expect(find.text('Habit Calendar'), findsOneWidget);
+    expect(find.text('Habit Progress'), findsOneWidget);
+    expect(find.text('Week'), findsOneWidget);
+    expect(find.text('Month'), findsOneWidget);
+    expect(find.text('Year'), findsOneWidget);
     expect(find.text(AppDateUtils.monthYear(now)), findsOneWidget);
     expect(find.text('Best Streak'), findsOneWidget);
     expect(find.text('Habit Streaks'), findsOneWidget);
+    expect(viewModel.canGoNext, isFalse);
 
-    viewModel.previousMonth();
-    await tester.pump();
+    viewModel.goPrevious();
+    await settle(tester);
 
     expect(
       find.text(AppDateUtils.monthYear(DateTime(now.year, now.month - 1))),
       findsOneWidget,
     );
+    expect(viewModel.canGoNext, isTrue);
+
+    await tester.tap(find.text('Year'));
+    await settle(tester);
+
+    expect(find.text('${now.year}'), findsOneWidget);
+    expect(viewModel.calendar.months.length, 12);
+    expect(tester.takeException(), isNull);
   });
 }

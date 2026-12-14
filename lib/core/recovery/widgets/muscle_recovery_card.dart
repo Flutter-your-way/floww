@@ -3,11 +3,10 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
-import 'package:floww/core/home/models/home_view_data.dart';
+import 'package:floww/core/recovery/models/muscle_recovery_data.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/recovery/models/anatomy_mesh.dart';
-import 'package:floww/core/recovery/models/muscle_body_side.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
 import 'package:floww/core/recovery/widgets/anatomy/anatomy_figure.dart';
@@ -40,24 +39,7 @@ class MuscleRecoveryCard extends StatelessWidget {
               onTap: onTap,
             ),
             SizedBox(height: AppSpacing.xl),
-            Row(
-              children: [
-                Expanded(
-                  child: _MuscleDiagram(
-                    side: MuscleBodySide.front,
-                    mesh: mesh,
-                    statuses: data.statuses,
-                  ),
-                ),
-                Expanded(
-                  child: _MuscleDiagram(
-                    side: MuscleBodySide.back,
-                    mesh: mesh,
-                    statuses: data.statuses,
-                  ),
-                ),
-              ],
-            ),
+            _MuscleDiagram(mesh: mesh, statuses: data.statuses),
             SizedBox(height: AppSpacing.xl),
             Container(height: 1, color: context.colors.borderSubtle),
             SizedBox(height: AppSpacing.xl),
@@ -94,13 +76,8 @@ class MuscleRecoveryCard extends StatelessWidget {
 }
 
 class _MuscleDiagram extends StatelessWidget {
-  const _MuscleDiagram({
-    required this.side,
-    required this.mesh,
-    required this.statuses,
-  });
+  const _MuscleDiagram({required this.mesh, required this.statuses});
 
-  final MuscleBodySide side;
   final AnatomyMesh? mesh;
   final Map<MuscleGroup, MuscleRecoveryStatus> statuses;
 
@@ -109,29 +86,19 @@ class _MuscleDiagram extends StatelessWidget {
     final colors = context.colors;
     final mesh = this.mesh;
 
-    return Column(
-      children: [
-        Text(
-          side.label.toUpperCase(),
-          style: context.textTheme.bodySmall?.copyWith(
-            color: colors.textSecondary,
-          ),
-        ),
-        SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: AppSizes.s128,
-          child: mesh == null
-              ? const SizedBox.shrink()
-              : AnatomyFigure(
-                  mesh: mesh,
-                  side: side,
-                  palette: {
-                    for (final entry in statuses.entries)
-                      entry.key: entry.value.mapColor(colors),
-                  },
-                ),
-        ),
-      ],
+    return SizedBox(
+      height: AppSizes.s200,
+      child: mesh == null
+          ? const SizedBox.shrink()
+          : AnatomyFigure(
+              mesh: mesh,
+              interaction: AnatomyInteraction.none,
+              spin: true,
+              palette: {
+                for (final entry in statuses.entries)
+                  entry.key: entry.value.mapColor(colors),
+              },
+            ),
     );
   }
 }

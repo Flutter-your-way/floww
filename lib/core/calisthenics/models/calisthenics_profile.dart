@@ -1,7 +1,10 @@
+import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/workout/models/start_dose.dart';
 import 'package:floww/core/calisthenics/models/cal_gear.dart';
 import 'package:floww/core/calisthenics/models/cal_user_state.dart';
+import 'package:floww/core/safety/models/health_screening.dart';
 
-enum CalAgeBand { teen, adult, older }
+enum CalAgeBand { adult, older }
 
 class CalisthenicsProfile {
   const CalisthenicsProfile({
@@ -12,11 +15,17 @@ class CalisthenicsProfile {
     this.ageBand = CalAgeBand.adult,
     this.healthFlags = const [],
     this.healthAnswered = false,
+    this.risksAnswered = false,
+    this.screening = HealthScreening.empty,
     this.painJoints = const {},
+    this.pastPainJoints = const {},
     this.painAnswered = false,
     this.primarySkill,
     this.secondarySkill,
     this.state = CalUserState.empty,
+    this.startDose = StartDose.none,
+    this.sessionMinutes,
+    this.provisionalLevel,
   });
 
   static const CalisthenicsProfile standard = CalisthenicsProfile();
@@ -31,7 +40,10 @@ class CalisthenicsProfile {
   final CalAgeBand ageBand;
   final List<String> healthFlags;
   final bool healthAnswered;
+  final bool risksAnswered;
+  final HealthScreening screening;
   final Set<String> painJoints;
+  final Set<String> pastPainJoints;
   final bool painAnswered;
   final String? primarySkill;
   final String? secondarySkill;
@@ -53,11 +65,16 @@ class CalisthenicsProfile {
 
   bool get usesAltGates => isHeavy || !hasPullUpBar;
 
-  bool get isHealthCleared => healthFlags.isEmpty;
+  bool get isHealthCleared => !screening.needsClearance;
 
-  bool get isPregnant => healthFlags.contains(pregnancyFlag);
+  bool get isPregnant =>
+      screening.pregnant || healthFlags.contains(pregnancyFlag);
 
-  bool get isTeen => ageBand == CalAgeBand.teen;
+  bool get hasInversionRisk => screening.inversionRisk;
+
+  bool get hasNeckRisk => screening.neckRisk;
+
+  bool get limitsEffort => screening.limitsEffort;
 
   bool get isOlder => ageBand == CalAgeBand.older;
 
@@ -71,9 +88,16 @@ class CalisthenicsProfile {
 
   Map<String, double> get latestResults => {...results, ...state.retest};
 
+  final StartDose startDose;
+  final int? sessionMinutes;
+  final CalLevel? provisionalLevel;
+
   CalisthenicsProfile copyWith({
     CalUserState? state,
     Map<String, double>? results,
+    StartDose? startDose,
+    int? sessionMinutes,
+    CalLevel? provisionalLevel,
   }) => CalisthenicsProfile(
     gear: gear,
     results: results ?? this.results,
@@ -82,10 +106,16 @@ class CalisthenicsProfile {
     ageBand: ageBand,
     healthFlags: healthFlags,
     healthAnswered: healthAnswered,
+    risksAnswered: risksAnswered,
+    screening: screening,
     painJoints: painJoints,
+    pastPainJoints: pastPainJoints,
     painAnswered: painAnswered,
     primarySkill: primarySkill,
     secondarySkill: secondarySkill,
     state: state ?? this.state,
+    startDose: startDose ?? this.startDose,
+    sessionMinutes: sessionMinutes ?? this.sessionMinutes,
+    provisionalLevel: provisionalLevel ?? this.provisionalLevel,
   );
 }

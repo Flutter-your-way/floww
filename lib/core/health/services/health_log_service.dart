@@ -6,6 +6,7 @@ import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/health_day_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/streams/day_bounded_stream.dart';
+import 'package:floww/core/flow_score/models/flow_check_in.dart';
 import 'package:floww/core/health/models/health_snapshot.dart';
 import 'package:floww/core/health/services/health_service.dart';
 
@@ -16,6 +17,7 @@ class HealthLogService {
   static const String _sourcesField = 'sources';
   static const String _sleepField = 'sleepMinutes';
   static const String _syncedAtField = 'syncedAt';
+  static const String _checkInField = 'checkIn';
   static const String manualSourceId = 'manual';
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
@@ -66,6 +68,8 @@ class HealthLogService {
       syncedAt: snapshot.syncedAt ?? DateTime.now(),
       restingHeartRate: snapshot.restingHeartRate,
       hrvMs: snapshot.hrvMs,
+      workoutMinutes: snapshot.workoutMinutes,
+      workoutTrimp: snapshot.workoutTrimp,
     );
 
     final json = log.toJson();
@@ -119,6 +123,20 @@ class HealthLogService {
             ? FieldValue.delete()
             : {_sleepField: manualMinutes, _syncedAtField: syncedAt},
       },
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> saveCheckIn(DateTime date, FlowCheckIn checkIn) async {
+    final uid = userId;
+    if (uid == null) throw StateError('Please sign in again.');
+    final day = AppDateUtils.dateOnly(date);
+    final doc = _logs(uid).doc(AppDateUtils.dateKey(day));
+    final existing = await doc.get();
+    await doc.set({
+      _dateField: AppDateUtils.dateKey(day),
+      if (!existing.exists || existing.data()?[_syncedAtField] == null)
+        _syncedAtField: AppDateUtils.isoKey(DateTime.now()),
+      _checkInField: checkIn.toJson(),
     }, SetOptions(merge: true));
   }
 

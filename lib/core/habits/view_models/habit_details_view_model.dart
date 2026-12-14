@@ -10,23 +10,37 @@ import 'package:floww/core/habits/models/habit_draft.dart';
 import 'package:floww/core/habits/models/habit_period.dart';
 import 'package:floww/core/habits/models/habit_schedule.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
+import 'package:floww/core/habits/services/habit_nudge_engine.dart';
+import 'package:floww/core/habits/services/habit_nudge_service.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/habits/services/habit_snapshot_builder.dart';
-import 'package:floww/core/habits/view_models/habit_heatmap_builder.dart';
 import 'package:floww/core/habits/view_models/habit_labels.dart';
+import 'package:floww/core/habits/view_models/habit_nudge_controller.dart';
+import 'package:floww/core/habits/view_models/habit_period_calendar.dart';
 
 class HabitDetailsViewModel extends ChangeNotifier {
-  HabitDetailsViewModel(this._service, this._habitId) {
+  HabitDetailsViewModel(
+    this._service,
+    this._habitId, {
+    HabitNudgeService? nudgeService,
+  }) {
+    _nudges = HabitNudgeController(
+      nudgeService ?? HabitNudgeService(),
+      notifyListeners,
+    );
+    _calendar = HabitPeriodCalendar(habitId: _habitId);
     start();
   }
 
+  static const int _maxRuns = 8;
+
   final HabitService _service;
   final String _habitId;
+  late final HabitNudgeController _nudges;
+  late final HabitPeriodCalendar _calendar;
 
   StreamSubscription<HabitRecords>? _subscription;
   HabitSnapshot _snapshot = HabitSnapshot.empty;
-  HabitHeatmapData? _heatmap;
-  HabitPeriod _period = HabitPeriod.thisMonth;
   bool _isLoading = true;
   String? _errorMessage;
   String? _actionMessage;
@@ -45,9 +59,10 @@ class HabitDetailsViewModel extends ChangeNotifier {
     _subscription = _service.watchRecords().listen(
       (records) {
         _snapshot = HabitSnapshot.of(records);
-        _heatmap = null;
+        _calendar.update(_snapshot);
         _isLoading = false;
         _errorMessage = null;
+        _nudges.update(HabitNudgeEngine.detect(_snapshot, habitId: _habitId));
         notifyListeners();
       },
       onError: (Object error) {
@@ -117,12 +132,95 @@ class HabitDetailsViewModel extends ChangeNotifier {
 
   Future<void> toggleSlip() => logProgress(slippedToday ? 0 : 1);
 
+  HabitNudgeItem? get nudge => _nudges.item;
+
+  String get dismissNudgeLabel => 'Dismiss';
+
+  Future<void> dismissNudge() => _nudges.dismiss();
+
+  String get recoveryTitle => 'Recovery';
+
+  String get recoveryRunsLabel => 'Clean runs over time';
+
+  bool get hasRecoveryHistory => (_quit?.slipCount ?? 0) > 0;
+
+  List<HabitStatItem> get recoveryStats {
+    final quit = _quit;
+    if (quit == null) return const [];
+    final recent = quit.slipsSince(
+      AppDateUtils.addDays(_today, -HabitNudgeEngine.relapseWindowDays + 1),
+    );
+    return [
+      HabitStatItem(
+        title: 'Clean Streak',
+        value: '${quit.currentCleanDays}',
+        unit: HabitLabels.quitUnit(quit.currentCleanDays),
+        icon: HabitIconKind.flame,
+      ),
+      HabitStatItem(
+        title: 'Best Streak',
+        value: '${quit.bestCleanDays}',
+        unit: HabitLabels.quitUnit(quit.bestCleanDays),
+        icon: HabitIconKind.trophy,
+      ),
+      HabitStatItem(
+        title: 'Slips (30 Days)',
+        value: '$recent',
+        unit: recent == 1 ? 'slip' : 'slips',
+        icon: HabitIconKind.trend,
+      ),
+      HabitStatItem(
+        title: 'Total Slips',
+        value: '${quit.slipCount}',
+        unit: quit.slipCount == 1 ? 'slip' : 'slips',
+        icon: HabitIconKind.target,
+      ),
+    ];
+  }
+
+  List<HabitRunItem> get recoveryRuns {
+    final quit = _quit;
+    if (quit == null) return const [];
+    final runs = [
+      for (final run in quit.cleanRuns) (days: run, isCurrent: false),
+      (days: quit.currentCleanDays, isCurrent: true),
+    ];
+    final shown = runs.length > _maxRuns
+        ? runs.sublist(runs.length - _maxRuns)
+        : runs;
+    final longest = shown.fold<int>(
+      1,
+      (best, run) => run.days > best ? run.days : best,
+    );
+    return [
+      for (final run in shown)
+        HabitRunItem(
+          days: run.days,
+          ratio: run.days / longest,
+          isCurrent: run.isCurrent,
+        ),
+    ];
+  }
+
+  String get recoveryMessage {
+    final quit = _quit;
+    if (quit == null || quit.slipCount == 0) return '';
+    final best = quit.bestCleanDays;
+    if (quit.currentCleanDays >= best && best > 0) {
+      return 'Your current run is your best yet.';
+    }
+    return 'Your best run was ${HabitLabels.days(best)}. Every run before '
+        'it still counts.';
+  }
+
   String get habitDescription {
     final detail = _detail;
     if (detail == null) return '';
     final quit = detail.quit;
     if (quit != null) {
-      final goal = 'Quit · ${HabitLabels.days(quit.targetDays)} goal';
+      final goal = _withDateRange(
+        'Quit · ${HabitLabels.days(quit.targetDays)} goal',
+      );
       if (detail.description.isEmpty) return goal;
       return '${detail.description}\n$goal';
     }
@@ -132,7 +230,7 @@ class HabitDetailsViewModel extends ChangeNotifier {
         : amount;
     final summary = '${HabitLabels.schedule(detail.schedule)} · $goal';
     final tag = HabitLabels.sourceTag(detail.source);
-    final rules = tag == null ? summary : '$summary · $tag';
+    final rules = _withDateRange(tag == null ? summary : '$summary · $tag');
     if (detail.description.isEmpty) return rules;
     return '${detail.description}\n$rules';
   }
@@ -147,21 +245,9 @@ class HabitDetailsViewModel extends ChangeNotifier {
 
   String get progressTitle => 'Habit Progress';
 
-  String get heatmapTitle => 'Consistency';
-
-  HabitHeatmapData get heatmap => _heatmap ??= HabitHeatmapBuilder.build(
-    _snapshot,
-    habitId: _habitId,
-    accountCreatedAt: _service.accountCreatedAt,
-  );
-
   String get aboutTitle => 'About This Habit';
 
   String get aboutMessage => _detail?.about ?? '';
-
-  String get periodSheetTitle => 'Habit Progress';
-
-  String get periodSheetSubtitle => 'Choose the range you want to review';
 
   String get logSheetTitle => 'Log Progress';
 
@@ -188,17 +274,37 @@ class HabitDetailsViewModel extends ChangeNotifier {
       .where((habit) => habit.id == _habitId)
       .firstOrNull;
 
-  HabitPeriod get period => _period;
+  List<HabitPeriod> get periods => _calendar.periods;
 
-  List<HabitPeriod> get periods => HabitPeriod.values;
+  HabitPeriod get period => _calendar.period;
 
-  String get periodLabel => labelOfPeriod(_period);
+  String periodLabelOf(HabitPeriod period) => _calendar.labelOf(period);
 
-  String labelOfPeriod(HabitPeriod period) => switch (period) {
-    HabitPeriod.thisWeek => 'This Week',
-    HabitPeriod.thisMonth => 'This Month',
-    HabitPeriod.lastMonth => 'Last Month',
-  };
+  void selectPeriod(HabitPeriod period) {
+    if (_calendar.select(period)) notifyListeners();
+  }
+
+  String get rangeTitle => _calendar.rangeTitle;
+
+  String get rangeCaption => _calendar.rangeCaption;
+
+  bool get movedBack => _calendar.movedBack;
+
+  bool get canGoPrevious => _calendar.canGoPrevious;
+
+  bool get canGoNext => _calendar.canGoNext;
+
+  void goPrevious() {
+    if (_calendar.previous()) notifyListeners();
+  }
+
+  void goNext() {
+    if (_calendar.next()) notifyListeners();
+  }
+
+  HabitDotCalendarData get calendar => _calendar.data;
+
+  List<HabitLegendItem> get legend => _calendar.legend;
 
   List<HabitStatItem> get stats {
     final detail = _detail;
@@ -228,68 +334,6 @@ class HabitDetailsViewModel extends ChangeNotifier {
         unit: 'days',
         icon: HabitIconKind.target,
       ),
-    ];
-  }
-
-  List<String> get weekdayLabels {
-    final start = AppDateUtils.startOfWeek(_today);
-    return [
-      for (var index = 0; index < DateTime.daysPerWeek; index++)
-        AppDateUtils.shortWeekday(
-          AppDateUtils.addDays(start, index),
-        ).substring(0, 1),
-    ];
-  }
-
-  List<HabitDay> get _days => switch (_period) {
-    HabitPeriod.thisWeek => _snapshot.weekFor(_today, habitId: _habitId),
-    HabitPeriod.thisMonth => _snapshot.monthFor(
-      DateTime(_today.year, _today.month),
-      habitId: _habitId,
-    ),
-    HabitPeriod.lastMonth => _snapshot.monthFor(
-      DateTime(_today.year, _today.month - 1),
-      habitId: _habitId,
-    ),
-  };
-
-  List<CalendarDayItem?> get days {
-    final days = _days;
-    final leadingBlanks = days.isEmpty ? 0 : days.first.date.weekday - 1;
-    return [
-      for (var index = 0; index < leadingBlanks; index++) null,
-      for (final day in days)
-        CalendarDayItem(
-          label: '${day.date.day}',
-          progress: day.completion,
-          status: day.status,
-          isToday: AppDateUtils.isSameDay(day.date, _today),
-        ),
-    ];
-  }
-
-  List<HabitLegendItem> get legend {
-    final days = _days;
-    int countOf(HabitDayStatus status) =>
-        days.where((day) => day.status == status).length;
-    return [
-      HabitLegendItem(
-        label: 'Completed (${countOf(HabitDayStatus.completed)})',
-        status: HabitDayStatus.completed,
-      ),
-      HabitLegendItem(
-        label: 'Partial (${countOf(HabitDayStatus.partial)})',
-        status: HabitDayStatus.partial,
-      ),
-      HabitLegendItem(
-        label: 'Missed (${countOf(HabitDayStatus.missed)})',
-        status: HabitDayStatus.missed,
-      ),
-      if (countOf(HabitDayStatus.rest) > 0)
-        HabitLegendItem(
-          label: 'Rest (${countOf(HabitDayStatus.rest)})',
-          status: HabitDayStatus.rest,
-        ),
     ];
   }
 
@@ -332,10 +376,29 @@ class HabitDetailsViewModel extends ChangeNotifier {
 
   int? get initialQuitDays => _detail?.quit?.targetDays;
 
-  void selectPeriod(HabitPeriod period) {
-    if (period == _period) return;
-    _period = period;
-    notifyListeners();
+  DateTime? get initialStartsOn => _detail?.startsOn;
+
+  DateTime? get initialStartDate => _detail?.startDate;
+
+  DateTime? get initialEndDate => _detail?.endDate;
+
+  String? get _dateRangeTag {
+    final detail = _detail;
+    if (detail == null) return null;
+    final today = _today;
+    final end = detail.endDate;
+    if (detail.startsOn.isAfter(today)) {
+      return 'Starts ${AppDateUtils.shortMonthDay(detail.startsOn)}';
+    }
+    if (end == null) return null;
+    return end.isBefore(today)
+        ? 'Ended ${AppDateUtils.shortMonthDay(end)}'
+        : 'Until ${AppDateUtils.shortMonthDay(end)}';
+  }
+
+  String _withDateRange(String rules) {
+    final tag = _dateRangeTag;
+    return tag == null ? rules : '$rules · $tag';
   }
 
   Future<void> saveHabit(HabitDraft draft) =>
@@ -372,6 +435,7 @@ class HabitDetailsViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _nudges.dispose();
     _subscription?.cancel();
     super.dispose();
   }

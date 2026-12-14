@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveMemoryRow extends StatelessWidget {
   const WaveMemoryRow({super.key, required this.text, required this.onDelete});
@@ -28,9 +29,9 @@ class WaveMemoryRow extends StatelessWidget {
         ),
         SizedBox(width: AppSpacing.md),
         CircularHeaderButton(
-          icon: Icons.delete_outline_rounded,
+          icon: AppIcons.trash,
           size: AppSizes.s32,
-          iconSize: AppSizes.s16,
+          iconSize: AppIconSizes.sm,
           iconColor: colors.textSubtle,
           backgroundColor: colors.backgroundElevated,
           onPressed: onDelete,

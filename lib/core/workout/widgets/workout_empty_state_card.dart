@@ -6,6 +6,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutEmptyStateCard extends StatelessWidget {
   const WorkoutEmptyStateCard({
@@ -43,7 +44,11 @@ class WorkoutEmptyStateCard extends StatelessWidget {
               ),
             )
           else
-            Icon(icon, color: context.colors.textMuted, size: AppSizes.s24),
+            AppGlyph(
+              icon,
+              color: context.colors.textMuted,
+              size: AppIconSizes.lg,
+            ),
           SizedBox(height: AppSpacing.lg),
           Text(
             title,

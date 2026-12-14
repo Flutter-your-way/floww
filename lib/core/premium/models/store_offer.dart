@@ -8,6 +8,7 @@ class StoreOffer {
     required this.priceLabel,
     required this.currencyCode,
     this.freeTrialLabel,
+    this.freeTrialDays,
   });
 
   final SubscriptionTerm term;
@@ -16,4 +17,5 @@ class StoreOffer {
   final String priceLabel;
   final String currencyCode;
   final String? freeTrialLabel;
+  final int? freeTrialDays;
 }

@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class FlowScoreComponentTile extends StatelessWidget {
   const FlowScoreComponentTile({super.key, required this.component});
@@ -21,7 +23,11 @@ class FlowScoreComponentTile extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(component.emoji, style: context.textTheme.bodyLarge),
+            AppGlyph(
+              component.icon,
+              size: AppIconSizes.md,
+              color: context.colors.primary,
+            ),
             SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(component.title, style: context.textTheme.titleLarge),
@@ -108,7 +114,7 @@ class _PointsPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.bolt, size: AppSizes.s14, color: foreground),
+          AppGlyph(AppIcons.bolt, size: AppIconSizes.sm, color: foreground),
           SizedBox(width: AppSpacing.xs),
           Text(
             '+ $points points available',

@@ -15,6 +15,8 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/effects/inner_glow.dart';
 import 'package:floww/config/widgets/effects/liquid_glass.dart';
 import 'package:floww/core/guide/models/guide_step.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 enum GuideCaret { none, up, down }
 
@@ -425,9 +427,9 @@ class _GuideNextButton extends StatelessWidget {
             style: AppTypography.bodySmallBoldTight.copyWith(color: color),
           ),
           SizedBox(width: AppSpacing.xs),
-          Icon(
-            isLast ? Icons.check_rounded : Icons.arrow_forward_rounded,
-            size: AppSizes.s16,
+          AppGlyph(
+            isLast ? AppIcons.check : AppIcons.arrowRight,
+            size: AppIconSizes.sm,
             color: color,
           ),
         ],

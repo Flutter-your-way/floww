@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -14,12 +15,16 @@ class WaveStreamingText extends StatefulWidget {
     this.style,
     this.animate = false,
     this.onRevealed,
+    this.textAlign = TextAlign.start,
+    this.revealPerWord = AppMotion.waveRevealPerWord,
   });
 
   final String text;
   final TextStyle? style;
   final bool animate;
   final VoidCallback? onRevealed;
+  final TextAlign textAlign;
+  final Duration revealPerWord;
 
   @override
   State<WaveStreamingText> createState() => _WaveStreamingTextState();
@@ -31,7 +36,10 @@ class _WaveStreamingTextState extends State<WaveStreamingText>
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: WaveReveal.durationFor(widget.text),
+    duration: WaveReveal.durationFor(
+      widget.text,
+      perWord: widget.revealPerWord,
+    ),
     value: widget.animate ? 0 : 1,
   )..addStatusListener(_onStatus);
 
@@ -47,11 +55,20 @@ class _WaveStreamingTextState extends State<WaveStreamingText>
     if (oldWidget.animate && !widget.animate) _controller.value = 1;
     if (oldWidget.text == widget.text) return;
     _tokens = WaveReveal.tokensOf(widget.text);
+    if (widget.animate && _controller.isAnimating) return;
     _controller.value = 1;
   }
 
   void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed) widget.onRevealed?.call();
+    if (status != AnimationStatus.completed) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      widget.onRevealed?.call();
+      return;
+    }
+    scheduler.addPostFrameCallback((_) {
+      if (mounted) widget.onRevealed?.call();
+    });
   }
 
   @override
@@ -97,6 +114,7 @@ class _WaveStreamingTextState extends State<WaveStreamingText>
           child: _RevealHeight(
             visibleLength: visibleLength,
             child: RichText(
+              textAlign: widget.textAlign,
               textScaler: textScaler,
               text: TextSpan(style: style, children: spans),
             ),

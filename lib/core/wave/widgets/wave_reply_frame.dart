@@ -10,6 +10,7 @@ class WaveReplyFrame extends StatelessWidget {
     required this.child,
     this.footer,
     this.fillWidth = false,
+    this.showAvatar = true,
   });
 
   static const double maxWidthFactor = 0.88;
@@ -19,6 +20,7 @@ class WaveReplyFrame extends StatelessWidget {
   final Widget child;
   final Widget? footer;
   final bool fillWidth;
+  final bool showAvatar;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +39,9 @@ class WaveReplyFrame extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.only(bottom: footer == null ? 0 : footerHeight),
-          child: const WaveAvatarBadge(size: avatarSize, contained: true),
+          child: showAvatar
+              ? const WaveAvatarBadge(size: avatarSize, contained: true)
+              : const SizedBox(width: avatarSize),
         ),
         SizedBox(width: AppSpacing.md),
         Expanded(

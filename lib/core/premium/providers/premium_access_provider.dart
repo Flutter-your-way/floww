@@ -123,6 +123,9 @@ class PremiumAccessProvider extends ChangeNotifier {
     _notify();
   }
 
+  String get routeAfterOnboarding =>
+      hasAccess ? AppRouter.home : AppRouter.onboardingPaywall;
+
   void openUpgrade() {
     HapticManager.medium();
     NavigationService.instance.push(AppRouter.premiumUpgrade);
@@ -174,8 +177,8 @@ enum PremiumCapability {
         'reviews your week and edits your plan for you.',
   ),
   aiFoodScan(
-    requiresPremium: true,
-    lockTitle: 'AI Food Scan is Premium',
+    requiresPremium: false,
+    lockTitle: 'AI Food Scan',
     lockMessage:
         'Snap a photo of your meal and WAVE detects the food, portions and '
         'macros for you in seconds.',

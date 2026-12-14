@@ -13,6 +13,7 @@ import 'package:floww/config/widgets/effects/inner_glow.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
+import 'package:floww/core/auth/view_models/auth_view_model.dart';
 import 'package:floww/core/auth/widgets/custom_mode_card.dart';
 import 'package:floww/core/auth/widgets/mode_detail_reveal.dart';
 import 'package:floww/config/widgets/animations/step_reveal_item.dart';
@@ -20,6 +21,9 @@ import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:provider/provider.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 const double _meetWaveOrbSize = AppSizes.s160 * 3;
 
@@ -323,9 +327,9 @@ class _GetStartedButton extends StatelessWidget {
                         color: colors.textPrimary,
                       ),
                     ),
-                    Icon(
-                      Icons.arrow_forward,
-                      size: AppSizes.s24,
+                    AppGlyph(
+                      AppIcons.arrowRight,
+                      size: AppIconSizes.lg,
                       color: colors.textPrimary,
                     ),
                   ],
@@ -404,6 +408,7 @@ class _StepTwoContentState extends State<_StepTwoContent> {
   @override
   void initState() {
     super.initState();
+    context.read<AuthViewModel>().markIntroSeen();
     if (_introTrigger.value >= 1.0) {
       _enterCarousel();
     } else {

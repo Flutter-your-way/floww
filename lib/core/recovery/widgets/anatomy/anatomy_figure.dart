@@ -34,6 +34,7 @@ class AnatomyFigure extends StatefulWidget {
     this.onSideChanged,
     this.glow = false,
     this.intro = false,
+    this.spin = false,
   });
 
   static const double aspectRatio = 0.5;
@@ -51,6 +52,7 @@ class AnatomyFigure extends StatefulWidget {
   final ValueChanged<MuscleBodySide>? onSideChanged;
   final bool glow;
   final bool intro;
+  final bool spin;
 
   @override
   State<AnatomyFigure> createState() => _AnatomyFigureState();
@@ -95,8 +97,21 @@ class _AnatomyFigureState extends State<AnatomyFigure>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncSpin();
+  }
+
+  void _syncSpin() {
+    final spinning = widget.spin && !MediaQuery.disableAnimationsOf(context);
+    _motion.spin = spinning ? AppMotion.anatomySpinSpeed : 0;
+    if (spinning) _wake();
+  }
+
+  @override
   void didUpdateWidget(AnatomyFigure oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.spin != widget.spin) _syncSpin();
     if (oldWidget.mesh != widget.mesh) {
       _renderer = AnatomyRenderer.of(widget.mesh);
     }

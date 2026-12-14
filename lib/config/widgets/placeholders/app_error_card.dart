@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AppErrorCard extends StatelessWidget {
   const AppErrorCard({
@@ -32,9 +34,9 @@ class AppErrorCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.error_outline_rounded,
-                size: AppSizes.s20,
+              AppGlyph(
+                AppIcons.warning,
+                size: AppIconSizes.md,
                 color: colors.destructive,
               ),
               SizedBox(width: AppSpacing.md),

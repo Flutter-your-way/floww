@@ -9,6 +9,8 @@ import 'package:floww/core/nutrition/models/micronutrient_progress.dart';
 import 'package:floww/core/nutrition/widgets/micronutrient_progress_list.dart';
 import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DetectedMealCard extends StatelessWidget {
   const DetectedMealCard({
@@ -219,9 +221,9 @@ class _ServingLabel extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(
-          Icons.scale_outlined,
-          size: AppSizes.s14,
+        AppGlyph(
+          AppIcons.bodyComposition,
+          size: AppIconSizes.sm,
           color: colors.textSecondary,
         ),
         SizedBox(width: AppSpacing.xs),

@@ -13,6 +13,8 @@ import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_exercise_row.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutExercisesCard extends StatelessWidget {
   const WorkoutExercisesCard({
@@ -70,7 +72,7 @@ class WorkoutExercisesCard extends StatelessWidget {
               ),
               child: BrightActionButton(
                 label: 'ADD EXERCISE',
-                icon: Icons.add_rounded,
+                icon: AppIcons.plus,
                 onPressed: onAddExercise,
               ),
             ),
@@ -115,13 +117,24 @@ class _ExerciseSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        '${section.glyph} ${section.title}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodyLargeSemiBoldTight.copyWith(
-                          color: context.colors.textPrimary,
-                        ),
+                      Row(
+                        children: [
+                          AppGlyph(
+                            section.icon,
+                            size: AppIconSizes.sm,
+                            color: context.colors.primary,
+                          ),
+                          SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              section.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyLargeSemiBoldTight
+                                  .copyWith(color: context.colors.textPrimary),
+                            ),
+                          ),
+                        ],
                       ),
                       SizedBox(height: AppSpacing.xxs),
                       Text(
@@ -140,9 +153,9 @@ class _ExerciseSection extends StatelessWidget {
                   turns: section.isExpanded ? AppMotion.quarterTurn : 0,
                   duration: AppMotion.expandSoft,
                   curve: AppMotion.expandCurve,
-                  child: Icon(
-                    Icons.chevron_right,
-                    size: AppSizes.s24,
+                  child: AppGlyph(
+                    AppIcons.chevronRight,
+                    size: AppIconSizes.lg,
                     color: context.colors.textSecondary,
                   ),
                 ),
@@ -197,7 +210,11 @@ class _SectionStatusDot extends StatelessWidget {
           color: colors.tint,
           border: Border.all(color: colors.primary, width: AppSizes.s2),
         ),
-        child: Icon(Icons.check, size: AppSizes.s14, color: colors.primary),
+        child: AppGlyph(
+          AppIcons.check,
+          size: AppIconSizes.sm,
+          color: colors.primary,
+        ),
       ),
       WorkoutSectionStatus.active => Container(
         width: _size,

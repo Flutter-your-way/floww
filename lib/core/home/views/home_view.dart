@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
-import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/theme/theme_controller.dart';
@@ -17,6 +16,8 @@ import 'package:floww/core/health/providers/health_provider.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_card.dart';
+import 'package:floww/core/flow_score/view_models/floww_labels.dart';
+import 'package:floww/core/flow_score/views/flow_check_in_sheet.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/core/guide/models/guide_step.dart';
 import 'package:floww/core/guide/widgets/guide_replay_button.dart';
@@ -38,12 +39,15 @@ import 'package:floww/core/home/widgets/flow_score_boost_card.dart';
 import 'package:floww/core/home/widgets/flow_score_card.dart';
 import 'package:floww/core/home/widgets/daily_quote_card.dart';
 import 'package:floww/core/home/widgets/home_header.dart';
-import 'package:floww/core/home/widgets/muscle_recovery_card.dart';
+import 'package:floww/core/recovery/widgets/muscle_recovery_card.dart';
 import 'package:floww/core/home/widgets/nutrition_summary_card.dart';
 import 'package:floww/core/home/widgets/today_habit_card.dart';
 import 'package:floww/core/home/widgets/today_progress_card.dart';
 import 'package:floww/core/home/widgets/today_workout_card.dart';
 import 'package:floww/core/home/widgets/wave_insight_banner.dart';
+import 'package:floww/core/safety/widgets/answers_catch_up_card.dart';
+import 'package:floww/core/safety/widgets/health_check_card.dart';
+import 'package:floww/core/safety/widgets/safety_lock_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/view_models/main_tab_controller.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
@@ -97,12 +101,39 @@ class HomeView extends StatelessWidget {
     HapticManager.light();
     final controller = context.read<MainTabController?>();
     if (controller == null) return;
+    if (boost.kind == FlowScoreBoostKind.checkIn) {
+      _openCheckIn(context, context.read<HomeProvider>());
+      return;
+    }
     controller.select(switch (boost.kind) {
       FlowScoreBoostKind.workout => MainTabController.workoutTab,
-      FlowScoreBoostKind.habits => MainTabController.habitsTab,
-      FlowScoreBoostKind.nutrition => MainTabController.nutritionTab,
+      FlowScoreBoostKind.habits ||
+      FlowScoreBoostKind.sleep => MainTabController.habitsTab,
+      FlowScoreBoostKind.nutrition ||
+      FlowScoreBoostKind.water ||
+      FlowScoreBoostKind.checkIn => MainTabController.nutritionTab,
     });
   }
+
+  void _openCheckIn(BuildContext context, HomeProvider home) {
+    HapticManager.light();
+    FlowCheckInSheet.show(
+      context,
+      hasWearable: home.hasWearableToday,
+      initial: home.todayCheckIn,
+      onSave: home.saveCheckIn,
+    );
+  }
+
+  VoidCallback? _captionActionOf(BuildContext context, HomeProvider home) =>
+      switch (home.flowCaptionAction) {
+        FlowCaptionAction.checkIn => () => _openCheckIn(context, home),
+        FlowCaptionAction.logMeals =>
+          () => context.read<MainTabController?>()?.select(
+            MainTabController.nutritionTab,
+          ),
+        FlowCaptionAction.none => null,
+      };
 
   void _toggleHabit(BuildContext context, HabitItem habit) {
     HapticManager.selection();
@@ -148,6 +179,10 @@ class HomeView extends StatelessWidget {
   void _openRecovery(BuildContext context, HomeProvider home) {
     HapticManager.light();
     RecoverySheet.show(context, detail: home.recoveryDetail);
+  }
+
+  void _openMuscleRecovery() {
+    NavigationService.instance.push(AppRouter.muscleRecovery);
   }
 
   void _openHealthPermissions() {
@@ -225,10 +260,8 @@ class HomeView extends StatelessWidget {
         );
         final activeMode = context.watch<ThemeModeController>().mode;
 
-        return AnimatedTheme(
+        return Theme(
           data: AppTheme.buildTheme(activeMode),
-          duration: AppMotion.modeShift,
-          curve: AppMotion.expandCurve,
           child: Builder(
             builder: (context) => Scaffold(
               body: AppBackground.list(
@@ -259,11 +292,20 @@ class HomeView extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: AppSpacing.xl2),
+                  const SafetyLockCard(bottomGap: AppSpacing.lg),
+                  const HealthCheckCard(bottomGap: AppSpacing.lg),
+                  const AnswersCatchUpCard(bottomGap: AppSpacing.lg),
                   GuideTarget(
                     id: GuideTargetId.homeFlowScore,
                     child: FlowModeDebugTrigger(
                       child: FlowScoreCard(
                         percent: home.displayFlowScorePercent,
+                        isEmpty: !home.hasFlowScore && !home.showsStartingPoint,
+                        caption: home.flowCaption,
+                        onCaptionTap: _captionActionOf(context, home),
+                        emptyMessage: FlowwLabels.checkInPrompt,
+                        emptyActionLabel: FlowwLabels.checkInAction,
+                        onEmptyAction: () => _openCheckIn(context, home),
                         recoveryLevel: home.recoveryLevel,
                         hasRecoveryData: home.hasRecoveryData,
                         recoveryMetrics: home.recoveryDetail.displayMetrics,
@@ -296,6 +338,15 @@ class HomeView extends StatelessWidget {
                   ),
                   SizedBox(height: AppSpacing.lg),
                   GuideTarget(
+                    id: GuideTargetId.homeRecovery,
+                    child: MuscleRecoveryCard(
+                      data: home.muscleRecovery,
+                      mesh: home.muscleMap,
+                      onTap: _openMuscleRecovery,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+                  GuideTarget(
                     id: GuideTargetId.homeHabits,
                     child: TodayHabitCard(
                       habits: home.habits,
@@ -313,7 +364,7 @@ class HomeView extends StatelessWidget {
                     ),
                   ),
                   AppCollapsibleSection(
-                    visible: !home.hasActivityToday,
+                    visible: home.flowScoreBoosts.isNotEmpty,
                     gap: AppSpacing.lg,
                     child: FlowScoreBoostCard(
                       boosts: home.flowScoreBoosts,
@@ -321,30 +372,24 @@ class HomeView extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: AppSpacing.lg),
-                  if (health.hasAllPermissions || metrics.hasData)
-                    DailyMetricsCard(
-                      data: metrics,
-                      onInfoTap: () => _openMetricsInfo(context, metrics),
-                      onCustomizeTap: () => _openMetricsPicker(context),
-                      onMetricTap: _openMetric,
-                      onBodyCompositionTap: () =>
-                          _openBodyComposition(context, health),
-                    )
-                  else
-                    DailyMetricsPromptCard(
-                      data: metrics,
-                      onAllow: _openHealthPermissions,
-                    ),
+                  GuideTarget(
+                    id: GuideTargetId.homeMetrics,
+                    child: health.hasAllPermissions || metrics.hasData
+                        ? DailyMetricsCard(
+                            data: metrics,
+                            onInfoTap: () => _openMetricsInfo(context, metrics),
+                            onCustomizeTap: () => _openMetricsPicker(context),
+                            onMetricTap: _openMetric,
+                            onBodyCompositionTap: () =>
+                                _openBodyComposition(context, health),
+                          )
+                        : DailyMetricsPromptCard(
+                            data: metrics,
+                            onAllow: _openHealthPermissions,
+                          ),
+                  ),
                   SizedBox(height: AppSpacing.lg),
                   TodayProgressCard(progress: home.todayProgress),
-                  SizedBox(height: AppSpacing.lg),
-                  MuscleRecoveryCard(
-                    data: home.muscleRecovery,
-                    mesh: home.muscleMap,
-                    onTap: () => NavigationService.instance.push(
-                      AppRouter.muscleRecovery,
-                    ),
-                  ),
                   if (home.waveInsight != null) ...[
                     SizedBox(height: AppSpacing.lg),
                     PremiumGate(

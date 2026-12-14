@@ -1,6 +1,8 @@
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class PasswordVisibilityButton extends StatelessWidget {
   const PasswordVisibilityButton({
@@ -16,10 +18,10 @@ class PasswordVisibilityButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onPressed,
-      icon: Icon(
-        obscured ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+      icon: AppGlyph(
+        obscured ? AppIcons.eyeOff : AppIcons.eye,
         color: context.colors.textSecondary,
-        size: AppSizes.s20,
+        size: AppIconSizes.md,
       ),
     );
   }

@@ -5,32 +5,42 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
-import 'package:floww/core/health/models/health_metric_reading.dart';
+import 'package:floww/config/widgets/cards/app_icon_tile.dart';
+import 'package:floww/config/widgets/chips/app_trend_pill.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/core/health/view_models/health_metric_detail_view_model.dart';
 
 class HealthMetricHeadline extends StatelessWidget {
   const HealthMetricHeadline({
     super.key,
+    required this.icon,
     required this.value,
     required this.unit,
     required this.dateLabel,
     required this.sourceLabel,
-    required this.trend,
+    required this.hasChange,
+    required this.changeIcon,
+    required this.changeLabel,
+    required this.changeCaption,
+    required this.insights,
     this.isImproving,
-    this.changeLabel,
   });
 
+  final IconData icon;
   final String value;
   final String unit;
   final String dateLabel;
   final String sourceLabel;
-  final HealthTrend trend;
+  final bool hasChange;
+  final IconData changeIcon;
+  final String changeLabel;
+  final String changeCaption;
+  final List<HealthMetricInsight> insights;
   final bool? isImproving;
-  final String? changeLabel;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final changeLabel = this.changeLabel;
     final changeColor = switch (isImproving) {
       true => colors.success,
       false => colors.destructive,
@@ -42,13 +52,25 @@ class HealthMetricHeadline extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            dateLabel,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: colors.textSecondary,
-            ),
+          Row(
+            children: [
+              AppIconTile(
+                icon: icon,
+                size: AppSizes.s40,
+                iconSize: AppIconSizes.sm,
+              ),
+              SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Text(
+                  dateLabel,
+                  style: AppTypography.bodySmallSemiBold.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
           ),
-          SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.xl),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -65,30 +87,40 @@ class HealthMetricHeadline extends StatelessWidget {
               ],
             ],
           ),
-          if (changeLabel != null) ...[
+          if (hasChange) ...[
             SizedBox(height: AppSpacing.md),
             Row(
               children: [
-                Icon(
-                  trend == HealthTrend.up
-                      ? Icons.north_east_rounded
-                      : Icons.south_east_rounded,
-                  size: AppSizes.s16,
-                  color: changeColor,
-                ),
-                SizedBox(width: AppSpacing.xs),
                 Flexible(
-                  child: Text(
-                    changeLabel,
-                    style: AppTypography.bodySmallSemiBold.copyWith(
-                      color: changeColor,
-                    ),
+                  child: AppTrendPill(
+                    icon: changeIcon,
+                    label: changeLabel,
+                    color: changeColor,
+                  ),
+                ),
+                SizedBox(width: AppSpacing.md),
+                Text(
+                  changeCaption,
+                  style: AppTypography.captionMedium.copyWith(
+                    color: colors.textSubtle,
                   ),
                 ),
               ],
             ),
           ],
-          SizedBox(height: AppSpacing.lg),
+          if (insights.isNotEmpty) ...[
+            SizedBox(height: AppSpacing.xl),
+            Divider(
+              height: AppSizes.s1,
+              thickness: AppSizes.s1,
+              color: colors.borderSubtle,
+            ),
+            for (final insight in insights) ...[
+              SizedBox(height: AppSpacing.lg),
+              HealthMetricInsightRow(insight: insight),
+            ],
+          ],
+          SizedBox(height: AppSpacing.xl),
           Text(
             sourceLabel,
             style: AppTypography.captionMediumSmall.copyWith(
@@ -97,6 +129,30 @@ class HealthMetricHeadline extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class HealthMetricInsightRow extends StatelessWidget {
+  const HealthMetricInsightRow({super.key, required this.insight});
+
+  final HealthMetricInsight insight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        AppGlyph(insight.icon, size: AppIconSizes.sm),
+        SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(
+            insight.label,
+            style: AppTypography.bodySmallMedium.copyWith(
+              color: context.colors.textSecondary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -12,6 +12,7 @@ import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/core/settings/view_models/wave_memory_view_model.dart';
 import 'package:floww/core/settings/widgets/wave_memory_row.dart';
 import 'package:floww/core/wave/models/wave_summary_item.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveMemorySummaryCard extends StatelessWidget {
   const WaveMemorySummaryCard({
@@ -45,13 +46,13 @@ class WaveMemorySummaryCard extends StatelessWidget {
         children: [
           CardHeader(
             title: title,
-            icon: Icons.history_edu_outlined,
+            icon: AppIcons.journal,
             iconColor: colors.primary,
             titleStyle: AppTypography.heading4,
             trailing: CircularHeaderButton(
-              icon: Icons.delete_outline_rounded,
+              icon: AppIcons.trash,
               size: AppSizes.s32,
-              iconSize: AppSizes.s16,
+              iconSize: AppIconSizes.sm,
               iconColor: colors.textSubtle,
               backgroundColor: colors.backgroundElevated,
               onPressed: onClear,

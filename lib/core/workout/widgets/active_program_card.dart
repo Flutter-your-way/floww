@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/hero_title_text.dart';
 import 'package:floww/core/workout/widgets/workout_photo_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ActiveProgramCard extends StatelessWidget {
   const ActiveProgramCard({super.key, required this.program, this.onTap});
@@ -35,7 +36,7 @@ class ActiveProgramCard extends StatelessWidget {
           borderColor: colors.primary,
           topTrailing: WorkoutPhotoBadge(
             label: program.isWave ? 'WAVE plan' : 'Your plan',
-            icon: Icons.person_rounded,
+            icon: AppIcons.profile,
             showsWave: program.isWave,
           ),
           child: Column(

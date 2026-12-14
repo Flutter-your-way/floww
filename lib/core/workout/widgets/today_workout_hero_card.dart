@@ -10,6 +10,8 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_hero_photo.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class TodayWorkoutHeroCard extends StatelessWidget {
   const TodayWorkoutHeroCard({super.key, required this.workout, this.onTap});
@@ -17,7 +19,7 @@ class TodayWorkoutHeroCard extends StatelessWidget {
   final WorkoutSuggestionItem workout;
   final VoidCallback? onTap;
 
-  static const Alignment _photoFocus = Alignment(0, -0.6);
+  static const Alignment _photoFocus = WorkoutHeroPhoto.subjectFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -112,9 +114,9 @@ class _HeroDetails extends StatelessWidget {
           SizedBox(height: AppSpacing.xs),
           Row(
             children: [
-              Icon(
-                Icons.flag_outlined,
-                size: AppSizes.s16,
+              AppGlyph(
+                AppIcons.goal,
+                size: AppIconSizes.sm,
                 color: colors.textMuted,
               ),
               SizedBox(width: AppSpacing.xs),
@@ -135,7 +137,7 @@ class _HeroDetails extends StatelessWidget {
           SizedBox(height: AppSpacing.xl),
           BrightActionButton(
             label: actionLabel,
-            icon: Icons.visibility_outlined,
+            icon: AppIcons.eye,
             onPressed: onTap,
           ),
         ],

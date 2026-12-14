@@ -8,6 +8,7 @@ import 'package:floww/core/nutrition/models/food_image_key.dart';
 import 'package:floww/core/nutrition/models/food_photo_catalog.dart';
 import 'package:floww/core/nutrition/models/food_photo_source.dart';
 import 'package:floww/core/nutrition/services/food_image_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodPhotoProvider extends ChangeNotifier {
   FoodPhotoProvider(this._service);
@@ -46,18 +47,18 @@ class FoodPhotoProvider extends ChangeNotifier {
 
   List<AppSheetOption<FoodPhotoAction>> optionsFor(String name) => [
     const AppSheetOption(
-      icon: Icons.photo_camera_outlined,
+      icon: AppIcons.camera,
       label: 'Take photo',
       value: FoodPhotoAction.takePhoto,
     ),
     const AppSheetOption(
-      icon: Icons.photo_library_outlined,
+      icon: AppIcons.photo,
       label: 'Choose from library',
       value: FoodPhotoAction.chooseFromLibrary,
     ),
     if (_overrides.containsKey(FoodImageKey.of(name)))
       const AppSheetOption(
-        icon: Icons.restart_alt_rounded,
+        icon: AppIcons.sync,
         label: 'Use default photo',
         value: FoodPhotoAction.useDefault,
         isDestructive: true,

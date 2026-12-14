@@ -18,6 +18,7 @@ extension WorkoutDayMarkLabel on WorkoutDayMark {
     WorkoutDayMark.missed => 'Missed',
     WorkoutDayMark.rest => 'Rest',
     WorkoutDayMark.planned => 'Planned',
+    WorkoutDayMark.beforePlan => 'Before plan',
   };
 }
 
@@ -63,7 +64,7 @@ class WorkoutDayMarker extends StatelessWidget {
         label == null ? colors.borderAccent : Colors.transparent,
         colors.primaryAlt,
       ),
-      WorkoutDayMark.rest => (
+      WorkoutDayMark.rest || WorkoutDayMark.beforePlan => (
         Colors.transparent,
         colors.borderSubtle,
         colors.textMuted,
@@ -103,6 +104,9 @@ class WorkoutDayMarker extends StatelessWidget {
             ),
     );
 
+    if (mark == WorkoutDayMark.beforePlan) {
+      return Opacity(opacity: AppOpacity.disabled, child: circle);
+    }
     if (!isPlanned) return circle;
     return DashedBorder(
       color: colors.borderAccent,
@@ -127,9 +131,10 @@ class _FireDayMarker extends StatefulWidget {
 
 class _FireDayMarkerState extends State<_FireDayMarker>
     with SingleTickerProviderStateMixin {
-  static const double _flameWidthRatio = 0.84;
-  static const double _flameHeightRatio = 1.0;
-  static const double _flameLift = 0.17;
+  static const double _flameWidthRatio = 1.45;
+  static const double _flameHeightRatio = 1.45;
+  static const double _flameLift = 0.145;
+  static const double _markerDrop = 0.18;
   static const double _todayDotRatio = 0.16;
 
   late final AnimationController _controller = AnimationController(
@@ -155,6 +160,7 @@ class _FireDayMarkerState extends State<_FireDayMarker>
     final flameWidth = size * _flameWidthRatio;
     final flameHeight = size * _flameHeightRatio;
     final dotSize = size * _todayDotRatio;
+    final drop = widget.label == null ? 0.0 : size * _markerDrop;
 
     return RepaintBoundary(
       child: SizedBox.square(
@@ -171,7 +177,7 @@ class _FireDayMarkerState extends State<_FireDayMarker>
               child: Transform.translate(
                 offset: Offset(
                   0,
-                  widget.label == null ? 0 : -flameHeight * _flameLift,
+                  widget.label == null ? 0 : drop - flameHeight * _flameLift,
                 ),
                 child: SizedBox(
                   width: flameWidth,
@@ -201,10 +207,13 @@ class _FireDayMarkerState extends State<_FireDayMarker>
               ),
             ),
             if (widget.label case final label?)
-              Text(
-                label,
-                style: AppTypography.captionSemiBold.copyWith(
-                  color: colors.backgroundPrimary,
+              Transform.translate(
+                offset: Offset(0, drop),
+                child: Text(
+                  label,
+                  style: AppTypography.captionSemiBold.copyWith(
+                    color: colors.backgroundPrimary,
+                  ),
                 ),
               ),
             if (widget.isToday)

@@ -12,6 +12,7 @@ import 'package:floww/core/nutrition/view_models/food_log_history_view_model.dar
 import 'package:floww/core/nutrition/views/log_food_sheet.dart';
 import 'package:floww/core/nutrition/widgets/food_log_history_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodLogHistoryView extends StatelessWidget {
   const FoodLogHistoryView({super.key});
@@ -57,7 +58,7 @@ class FoodLogHistoryView extends StatelessWidget {
               AppEmptyStateCard(
                 title: viewModel.emptyTitle,
                 message: viewModel.emptyMessage,
-                icon: Icons.history_rounded,
+                icon: AppIcons.history,
               ),
             for (final group in groups) ...[
               FoodLogHistoryCard(

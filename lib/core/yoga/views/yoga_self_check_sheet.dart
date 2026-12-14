@@ -11,7 +11,8 @@ import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/workout/view_models/workout_completion_view_model.dart';
 import 'package:floww/core/yoga/view_models/yoga_self_check_view_model.dart';
 import 'package:floww/config/widgets/cards/app_bullet_card.dart';
-import 'package:floww/core/yoga/widgets/yoga_rating_row.dart';
+import 'package:floww/config/widgets/inputs/app_rating_row.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class YogaSelfCheckSheet extends StatelessWidget {
   const YogaSelfCheckSheet({super.key});
@@ -81,7 +82,7 @@ class YogaSelfCheckSheet extends StatelessWidget {
                 ),
                 for (var i = 0; i < viewModel.statements.length; i++) ...[
                   SizedBox(height: AppSpacing.xl),
-                  YogaRatingRow(
+                  AppRatingRow(
                     statement: viewModel.statements[i],
                     scale: viewModel.scale,
                     selected: viewModel.ratingAt(i),
@@ -94,7 +95,7 @@ class YogaSelfCheckSheet extends StatelessWidget {
                 SizedBox(height: AppSpacing.xl2),
                 AppBulletCard(
                   title: 'Reflect',
-                  icon: Icons.self_improvement,
+                  icon: AppIcons.yoga,
                   items: viewModel.reflections,
                 ),
                 if (errorMessage != null) ...[
@@ -121,7 +122,7 @@ class YogaSelfCheckSheet extends StatelessWidget {
                 Expanded(
                   child: PillButton(
                     label: 'Save',
-                    icon: Icons.check_rounded,
+                    icon: AppIcons.check,
                     isLoading: viewModel.isSaving,
                     onPressed: viewModel.canSave
                         ? () => _save(context, viewModel)

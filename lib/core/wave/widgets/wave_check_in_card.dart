@@ -8,6 +8,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/widgets/wave_card.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveCheckInCard extends StatelessWidget {
   const WaveCheckInCard({
@@ -115,7 +116,11 @@ class _FeelingOption extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(feeling.emoji, style: AppTypography.bodyLargeMedium),
+            AppGlyph(
+              feeling.icon,
+              size: AppIconSizes.md,
+              color: isSelected ? colors.primary : colors.textSubtle,
+            ),
             SizedBox(height: AppSpacing.sm),
             Text(
               feeling.label,

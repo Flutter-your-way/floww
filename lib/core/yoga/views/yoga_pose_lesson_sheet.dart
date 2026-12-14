@@ -14,6 +14,7 @@ import 'package:floww/core/workout/widgets/exercise_info_section_card.dart';
 import 'package:floww/core/yoga/data/yoga_postures_data.dart';
 import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/view_models/yoga_lesson_view_model.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class YogaPoseLessonSheet extends StatelessWidget {
   const YogaPoseLessonSheet({super.key});
@@ -54,7 +55,7 @@ class YogaPoseLessonSheet extends StatelessWidget {
                 ExerciseMediaFrame(
                   imageUrl: viewModel.imageUrl,
                   video: viewModel.video,
-                  fallbackIcon: Icons.self_improvement,
+                  fallbackIcon: AppIcons.yoga,
                 ),
                 SizedBox(height: AppSpacing.lg),
                 Text(
@@ -68,7 +69,7 @@ class YogaPoseLessonSheet extends StatelessWidget {
                   TipCard.inline(
                     title: viewModel.cautionTitle,
                     message: viewModel.cautionMessage,
-                    icon: Icons.health_and_safety_outlined,
+                    icon: AppIcons.shield,
                   ),
                 ],
                 for (final section in viewModel.sections) ...[

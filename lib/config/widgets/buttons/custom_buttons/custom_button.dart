@@ -3,6 +3,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
 import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CustomButton extends StatefulWidget {
   const CustomButton({
@@ -106,7 +107,11 @@ class _CustomButtonState extends State<CustomButton> {
                           widget.leading!,
                           const SizedBox(width: 8),
                         ] else if (widget.icon != null) ...[
-                          Icon(widget.icon, color: foregroundColor, size: 20),
+                          AppGlyph(
+                            widget.icon,
+                            color: foregroundColor,
+                            size: AppIconSizes.md,
+                          ),
                           const SizedBox(width: 8),
                         ],
                         Text(
@@ -117,10 +122,10 @@ class _CustomButtonState extends State<CustomButton> {
                         ),
                         if (widget.trailingIcon != null) ...[
                           const SizedBox(width: AppSizes.s12),
-                          Icon(
+                          AppGlyph(
                             widget.trailingIcon,
                             color: foregroundColor,
-                            size: AppSizes.s24,
+                            size: AppIconSizes.lg,
                           ),
                         ],
                       ],

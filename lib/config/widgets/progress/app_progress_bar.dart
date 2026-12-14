@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_glass.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
@@ -18,6 +20,7 @@ class AppProgressBar extends StatelessWidget {
     this.gradient,
     this.animated = false,
     this.animationDelay = Duration.zero,
+    this.glow = true,
   });
 
   final double progress;
@@ -27,6 +30,17 @@ class AppProgressBar extends StatelessWidget {
   final LinearGradient? gradient;
   final bool animated;
   final Duration animationDelay;
+  final bool glow;
+
+  static List<BoxShadow> glowOf(Color color, double height) => [
+    BoxShadow(
+      color: color.withValues(alpha: AppOpacity.barGlow),
+      blurRadius: math.max(
+        AppGlass.barGlowBlur,
+        height * AppGlass.barGlowHeightRatio,
+      ),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -39,11 +53,13 @@ class AppProgressBar extends StatelessWidget {
         height: height,
         glowColor: glowColor,
         gradient: gradient,
+        glow: glow,
       );
     }
 
     final radius = BorderRadius.circular(AppRadius.full);
-    final fillGlowColor = glowColor;
+    final fill = gradient ?? context.gradients.progressFill;
+    final fraction = progress.clamp(0.0, 1.0);
 
     return Container(
       height: height,
@@ -54,22 +70,15 @@ class AppProgressBar extends StatelessWidget {
       ),
       child: RepaintBoundary(
         child: FractionallySizedBox(
-          widthFactor: progress.clamp(0.0, 1.0),
+          widthFactor: fraction,
           heightFactor: 1,
           child: DecoratedBox(
             decoration: AppShapes.decoration(
-              gradient: gradient ?? context.gradients.progressFill,
+              gradient: fill,
               borderRadius: radius,
-              shadows: fillGlowColor == null
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: fillGlowColor.withValues(
-                          alpha: AppOpacity.buttonGlowStrong,
-                        ),
-                        blurRadius: AppSizes.s8,
-                      ),
-                    ],
+              shadows: glow && fraction > 0
+                  ? glowOf(glowColor ?? fill.colors.last, height)
+                  : null,
             ),
           ),
         ),
@@ -87,6 +96,7 @@ class _AnimatedProgressBar extends StatefulWidget {
     this.trackColor,
     this.glowColor,
     this.gradient,
+    this.glow = true,
   });
 
   final double progress;
@@ -95,6 +105,7 @@ class _AnimatedProgressBar extends StatefulWidget {
   final Color? trackColor;
   final Color? glowColor;
   final LinearGradient? gradient;
+  final bool glow;
 
   @override
   State<_AnimatedProgressBar> createState() => _AnimatedProgressBarState();
@@ -155,6 +166,7 @@ class _AnimatedProgressBarState extends State<_AnimatedProgressBar>
         height: widget.height,
         glowColor: widget.glowColor,
         gradient: widget.gradient,
+        glow: widget.glow,
       ),
     );
   }

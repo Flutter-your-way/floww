@@ -4,10 +4,12 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutCourseCard extends StatelessWidget {
   const WorkoutCourseCard({
@@ -24,52 +26,67 @@ class WorkoutCourseCard extends StatelessWidget {
     final colors = context.colors;
     final badgeLabel = course.badgeLabel;
 
-    return AppCard(
-      variant: AppCardVariant.glow,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  course.eyebrow,
-                  style: AppTypography.labelSmallSemiBold.copyWith(
+    return PressScale(
+      onTap: onAction,
+      haptic: true,
+      child: AppCard(
+        variant: AppCardVariant.glow,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    course.eyebrow,
+                    style: AppTypography.labelSmallSemiBold.copyWith(
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
+                if (badgeLabel != null) AppStatusChip(label: badgeLabel),
+              ],
+            ),
+            SizedBox(height: AppSpacing.sm),
+            Text(
+              course.title,
+              style: AppTypography.heading4SemiBold.copyWith(
+                color: colors.textPrimary,
+              ),
+            ),
+            SizedBox(height: AppSpacing.sm),
+            Text(
+              course.subtitle,
+              style: AppTypography.bodySmallRegularTight.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            SizedBox(height: AppSpacing.lg),
+            _SegmentBar(segments: course.segments),
+            for (final fact in course.facts) ...[
+              SizedBox(height: AppSpacing.lg),
+              _FactRow(fact: fact),
+            ],
+            SizedBox(height: AppSpacing.xl),
+            Row(
+              children: [
+                Text(
+                  course.actionLabel,
+                  style: AppTypography.bodyMediumBold.copyWith(
                     color: colors.primary,
                   ),
                 ),
-              ),
-              if (badgeLabel != null) AppStatusChip(label: badgeLabel),
-            ],
-          ),
-          SizedBox(height: AppSpacing.sm),
-          Text(
-            course.title,
-            style: AppTypography.heading4SemiBold.copyWith(
-              color: colors.textPrimary,
+                SizedBox(width: AppSpacing.xs),
+                AppGlyph(
+                  AppIcons.arrowRight,
+                  size: AppIconSizes.sm,
+                  color: colors.primary,
+                ),
+              ],
             ),
-          ),
-          SizedBox(height: AppSpacing.sm),
-          Text(
-            course.subtitle,
-            style: AppTypography.bodySmallRegularTight.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-          SizedBox(height: AppSpacing.lg),
-          _SegmentBar(segments: course.segments),
-          for (final fact in course.facts) ...[
-            SizedBox(height: AppSpacing.lg),
-            _FactRow(fact: fact),
           ],
-          SizedBox(height: AppSpacing.xl),
-          PillButton(
-            variant: PillButtonVariant.outline,
-            label: course.actionLabel,
-            onPressed: onAction,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -119,7 +136,7 @@ class _FactRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(fact.icon, size: AppSizes.s18, color: colors.primary),
+        AppGlyph(fact.icon, size: AppIconSizes.md, color: colors.primary),
         SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(

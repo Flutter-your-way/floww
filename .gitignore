@@ -48,7 +48,9 @@ app.*.map.json
 *.md
 
 integration_test/
-
+floww_docs/
 floww-handover/
-
+docs/
+tool/
+test/
 

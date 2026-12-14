@@ -8,6 +8,8 @@ import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_butt
 import 'package:floww/config/widgets/buttons/custom_buttons/destructive_pill_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DeleteAccountSheet extends StatelessWidget {
   const DeleteAccountSheet({
@@ -55,7 +57,7 @@ class DeleteAccountSheet extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: CircularHeaderButton(
-                icon: Icons.close_rounded,
+                icon: AppIcons.close,
                 backgroundColor: colors.backgroundSurface,
                 onPressed: () => NavigationService.instance.pop(),
               ),
@@ -112,8 +114,8 @@ class _DeleteAccountWarningBadge extends StatelessWidget {
             width: AppSizes.s1,
           ),
         ),
-        child: Icon(
-          Icons.warning_rounded,
+        child: AppGlyph(
+          AppIcons.warning,
           size: AppSizes.s64,
           color: colors.warning,
         ),

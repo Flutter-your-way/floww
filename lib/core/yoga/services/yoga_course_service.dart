@@ -12,6 +12,7 @@ class YogaCourseService {
     : _answersService = answersService ?? OnboardingAnswersService();
 
   static const String _injuriesKey = 'yoga_injuries';
+  static const String _sharedInjuriesKey = 'injuries';
   static const String _experienceKey = 'yoga_experience';
   static const String _equipmentKey = 'yoga_equipment';
   static const String _safetyKey = 'yoga_safety_acknowledged';
@@ -28,7 +29,10 @@ class YogaCourseService {
   }
 
   static YogaProfile profileOf(Map<String, dynamic> answers) => YogaProfile(
-    cautions: YogaCaution.fromLabels(_listOf(answers[_injuriesKey])),
+    cautions: YogaCaution.fromLabels([
+      ..._listOf(answers[_injuriesKey]),
+      ..._listOf(answers[_sharedInjuriesKey]),
+    ]),
     ownedProps: _listOf(answers[_equipmentKey]).toSet(),
     startWeek: YogaModuleData.startWeekFor(
       answers[_experienceKey] as String? ?? '',

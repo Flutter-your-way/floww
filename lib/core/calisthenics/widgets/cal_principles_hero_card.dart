@@ -9,6 +9,8 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/config/widgets/painters/medal_painter.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CalPrinciplesHeroCard extends StatelessWidget {
   const CalPrinciplesHeroCard({
@@ -67,11 +69,11 @@ class CalPrinciplesHeroCard extends StatelessWidget {
                   ? const AppStatusChip(
                       key: ValueKey(_badgeLabel),
                       label: _badgeLabel,
-                      icon: Icons.auto_stories_outlined,
+                      icon: AppIcons.read,
                     )
-                  : Icon(
-                      Icons.chevron_right_rounded,
-                      size: AppSizes.s24,
+                  : AppGlyph(
+                      AppIcons.chevronRight,
+                      size: AppIconSizes.lg,
                       color: colors.textSecondary,
                     ),
             ),
@@ -86,7 +88,7 @@ class _PrinciplesEmblem extends StatelessWidget {
   const _PrinciplesEmblem();
 
   static const double _size = AppSizes.s56;
-  static const double _iconSize = AppSizes.s24;
+  static const double _iconSize = AppIconSizes.lg;
   static const double _faceScale = 0.78;
 
   @override
@@ -107,7 +109,7 @@ class _PrinciplesEmblem extends StatelessWidget {
           child: ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: context.gradients.badgeEmber.createShader,
-            child: const Icon(Icons.check_rounded, size: _iconSize),
+            child: AppGlyph(AppIcons.check, size: _iconSize),
           ),
         ),
       ),

@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/animations/app_card_pop.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/widgets/images/remote_image.dart';
 import 'package:floww/core/workout/widgets/active_metric_pill.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class YogaPoseHeroCard extends StatelessWidget {
   const YogaPoseHeroCard({
@@ -49,7 +50,7 @@ class YogaPoseHeroCard extends StatelessWidget {
             children: [
               RemoteImage(
                 url: imageUrl,
-                fallbackIcon: Icons.self_improvement,
+                fallbackIcon: AppIcons.yoga,
                 fallbackIconSize: AppSizes.s64,
               ),
               DecoratedBox(
@@ -64,7 +65,7 @@ class YogaPoseHeroCard extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ActiveMetricPill(
-                    icon: Icons.self_improvement,
+                    icon: AppIcons.yoga,
                     value: sectionLabel,
                     label: badgeLabel,
                   ),
@@ -74,7 +75,7 @@ class YogaPoseHeroCard extends StatelessWidget {
                 top: AppSpacing.xl,
                 right: AppSpacing.xl,
                 child: CircularHeaderButton(
-                  icon: Icons.menu_book_rounded,
+                  icon: AppIcons.read,
                   iconColor: colors.textPrimary,
                   backgroundColor: colors.surfaceTranslucent,
                   borderColor: colors.borderMedium,

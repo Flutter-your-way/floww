@@ -6,6 +6,15 @@ class AppMotion {
   AppMotion._();
 
   static const Duration press = Duration(milliseconds: 120);
+  static const Duration splashHold = Duration(milliseconds: 900);
+  static const Duration splashLogoIn = Duration(milliseconds: 520);
+  static const Curve splashLogoCurve = Curves.easeOutCubic;
+  static const double splashLogoStartScale = 0.92;
+  static const Duration splashExit = Duration(milliseconds: 420);
+  static const Curve splashExitCurve = Curves.easeOutCubic;
+  static const Duration premiumCrownPulse = Duration(milliseconds: 2400);
+  static const double premiumCrownScale = 1.1;
+  static const double premiumCrownTilt = 0.03;
   static const Duration scrubHold = Duration(milliseconds: 160);
   static const double tooltipStartScale = 0.94;
   static const Duration expand = Duration(milliseconds: 280);
@@ -31,6 +40,8 @@ class AppMotion {
   static const double analysisExitScale = 1.04;
 
   static const Duration permissionPromptDelay = Duration(milliseconds: 900);
+  static const Duration paywallCloseDelay = Duration(milliseconds: 1800);
+  static const Duration paywallSelect = Duration(milliseconds: 260);
 
   static const Duration blueprintScore = Duration(milliseconds: 1600);
   static const Duration blueprintScoreDelay = Duration(milliseconds: 420);
@@ -53,6 +64,7 @@ class AppMotion {
   static const Curve stepperCurve = Cubic(0.2, 1, 0.3, 1);
   static const Curve stepperExitCurve = Curves.easeIn;
   static const double stepperSlide = 0.6;
+  static const double periodContentSlide = 0.18;
   static const double stepperScale = 0.88;
   static const double stepperPressScale = 0.86;
   static const Duration stepperRepeat = Duration(milliseconds: 90);
@@ -91,6 +103,18 @@ class AppMotion {
   static const Duration waveRevealGrow = Duration(milliseconds: 260);
   static const Curve waveRevealGrowCurve = Curves.easeOutCubic;
   static const Duration waveChunkGap = Duration(milliseconds: 420);
+  static const Duration waveIntroHold = Duration(milliseconds: 3500);
+  static const Duration waveIntroExit = Duration(milliseconds: 720);
+  static const Curve waveIntroExitFade = Interval(
+    0.55,
+    1,
+    curve: Curves.easeOut,
+  );
+  static const Curve waveIntroExitCollapse = Interval(
+    0,
+    0.65,
+    curve: Curves.easeInOutCubic,
+  );
 
   static const Duration waveSheetOpen = Duration(milliseconds: 620);
   static const Duration waveSheetClose = Duration(milliseconds: 340);
@@ -249,6 +273,7 @@ class AppMotion {
   static const int guideScrollAttempts = 8;
   static const Duration guideLocatePoll = Duration(milliseconds: 120);
   static const int guideLocateAttempts = 10;
+  static const int guideTargetWaits = 50;
 
   static const Duration sheetFlip = Duration(milliseconds: 560);
   static const Curve sheetFlipCurve = Cubic(0.16, 1, 0.3, 1);
@@ -310,19 +335,49 @@ class AppMotion {
   static const Curve modeToastInCurve = Cubic(0.16, 1, 0.3, 1);
   static const Curve modeToastOutCurve = Curves.easeInCubic;
 
-  static const Duration onboardingReactTap = Duration(milliseconds: 380);
+  static const Duration onboardingReactTap = Duration(milliseconds: 150);
   static const Duration onboardingReactSettle = Duration(milliseconds: 900);
-  static const Duration onboardingReactHold = Duration(milliseconds: 3600);
+  static const Duration onboardingAiBudget = Duration(milliseconds: 2800);
+  static const Duration onboardingRevealPerWord = Duration(milliseconds: 70);
+  static const Duration onboardingReadPerWord = Duration(milliseconds: 80);
+  static const Duration onboardingReadMin = Duration(milliseconds: 500);
+  static const Duration onboardingReadMax = Duration(milliseconds: 1400);
+  static const Duration onboardingSubtitleType = Duration(milliseconds: 45);
+  static const Duration onboardingOptionsIn = Duration(milliseconds: 500);
+  static const Duration onboardingPageTurn = Duration(milliseconds: 480);
+  static const Curve onboardingPageTurnCurve = Curves.easeInOutCubic;
   static const Duration onboardingOrbBob = Duration(milliseconds: 2600);
   static const Curve onboardingOrbBobCurve = Curves.easeInOutSine;
   static const double onboardingOrbBobRise = AppSizes.s6;
-  static const Duration onboardingOrbPop = Duration(milliseconds: 560);
-  static const double onboardingOrbPopScale = 1.18;
+  static const Duration onboardingOrbGrow = Duration(milliseconds: 600);
+  static const Curve onboardingOrbGrowCurve = Curves.easeInOutCubic;
+  static const double onboardingOrbListenScale = 1.04;
+  static const double onboardingOrbSpeakScale = 1.1;
   static const Duration onboardingBubbleIn = Duration(milliseconds: 520);
   static const Duration onboardingBubbleOut = Duration(milliseconds: 280);
-  static const Curve onboardingBubbleInCurve = Cubic(0.16, 1.4, 0.3, 1);
+  static const Curve onboardingBubbleInCurve = Curves.easeOutQuart;
   static const Curve onboardingBubbleOutCurve = Curves.easeInCubic;
   static const double onboardingBubbleScale = 0.6;
+  static const Duration onboardingSettle = Duration(milliseconds: 620);
+  static const Curve onboardingSettleCurve = Curves.easeInOutCubic;
+  static const Duration onboardingTitleReturn = Duration(milliseconds: 720);
+  static const Curve onboardingTitleReturnCurve = Interval(
+    0.4,
+    1,
+    curve: Curves.easeOut,
+  );
+  static const Duration habitCheck = Duration(milliseconds: 340);
+  static const Duration habitCheckOut = Duration(milliseconds: 220);
+  static const Curve habitCheckPop = Cubic(0.16, 1.5, 0.3, 1);
+  static const Interval habitStrikeIn = Interval(
+    0.2,
+    0.85,
+    curve: Curves.easeOutCubic,
+  );
+  static const Interval habitFadeIn = Interval(0.1, 0.7, curve: Curves.easeOut);
+  static const double habitCheckStartScale = 0.6;
+  static const Duration sliderGlide = Duration(milliseconds: 380);
+  static const Curve sliderGlideCurve = Curves.easeOutCubic;
 
   static const Curve modeImmerse = Curves.easeOutCubic;
   static const Curve modeRelease = Curves.easeInOutCubic;
@@ -354,9 +409,19 @@ class AppMotion {
   static const Curve anatomyFocusCurve = Curves.easeInOutSine;
   static const Duration anatomyTether = Duration(milliseconds: 1800);
   static const double anatomyTurnPerPixel = 0.011;
+  static const double anatomySpinSpeed = 0.55;
   static const Duration anatomyCloseUp = Duration(milliseconds: 950);
   static const Curve anatomyCloseUpCurve = Curves.easeInOutCubic;
   static const Duration anatomyCardSwap = Duration(milliseconds: 320);
   static const double anatomyCardSwapScale = 0.92;
   static const Curve sideThumbCurve = Curves.easeInOutCubic;
+  static const Duration typeMenuOpen = Duration(milliseconds: 520);
+  static const Duration typeMenuClose = Duration(milliseconds: 200);
+  static const double typeMenuStartScale = 0.94;
+  static const double typeMenuRowStart = 0.18;
+  static const double typeMenuRowSpan = 0.5;
+  static const double typeMenuRowRise = 10.0;
+  static const Curve typeMenuCurve = Curves.easeOutCubic;
+  static const Curve typeMenuPopCurve = Curves.easeOutBack;
+  static const Curve typeMenuBlurCurve = Curves.easeInOutSine;
 }

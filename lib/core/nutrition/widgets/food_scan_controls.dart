@@ -4,6 +4,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodScanControls extends StatelessWidget {
   const FoodScanControls({
@@ -45,9 +46,9 @@ class FoodScanControls extends StatelessWidget {
                         ? Alignment.centerLeft
                         : Alignment.center,
                     child: CircularHeaderButton(
-                      icon: Icons.photo_library_outlined,
+                      icon: AppIcons.photo,
                       size: AppSizes.s48,
-                      iconSize: AppSizes.s24,
+                      iconSize: AppIconSizes.lg,
                       onPressed: onPickPhoto,
                     ),
                   ),

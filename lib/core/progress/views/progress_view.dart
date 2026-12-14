@@ -17,6 +17,7 @@ import 'package:floww/core/auth/view_models/auth_view_model.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_card.dart';
+import 'package:floww/core/progress/view_models/flow_score_report_view_model.dart';
 import 'package:floww/core/progress/view_models/progress_view_model.dart';
 import 'package:floww/core/progress/view_models/strength_level_view_model.dart';
 import 'package:floww/core/progress/views/log_weight_sheet.dart';
@@ -27,11 +28,13 @@ import 'package:floww/core/progress/widgets/habit_consistency_card.dart';
 import 'package:floww/core/progress/widgets/personal_records_card.dart';
 import 'package:floww/core/progress/widgets/progress_overview_row.dart';
 import 'package:floww/core/progress/widgets/strength_level_entry_card.dart';
+import 'package:floww/core/progress/widgets/wave_accuracy_card.dart';
 import 'package:floww/core/progress/widgets/wave_insights_card.dart';
 import 'package:floww/core/progress/widgets/weight_tracking_card.dart';
 import 'package:floww/core/progress/widgets/workout_volume_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProgressView extends StatelessWidget {
   const ProgressView({super.key});
@@ -49,6 +52,17 @@ class ProgressView extends StatelessWidget {
   void _openWorkoutVolume() {
     HapticManager.light();
     NavigationService.instance.push(AppRouter.workoutVolume);
+  }
+
+  void _openFlowReport(ProgressViewModel viewModel) {
+    HapticManager.light();
+    NavigationService.instance.push(
+      AppRouter.flowScoreReport,
+      arguments: FlowScoreReportArgs(
+        progress: viewModel,
+        period: viewModel.flowPeriod,
+      ),
+    );
   }
 
   void _openStreak(BuildContext context, ProgressViewModel viewModel) {
@@ -113,7 +127,7 @@ class ProgressView extends StatelessWidget {
                   TipCard(
                     title: viewModel.welcomeTitle,
                     message: viewModel.welcomeMessage,
-                    icon: Icons.waving_hand_rounded,
+                    icon: AppIcons.wave,
                   ),
                   SizedBox(height: AppSpacing.lg),
                 ],
@@ -121,11 +135,23 @@ class ProgressView extends StatelessWidget {
                   id: GuideTargetId.progressFlowScore,
                   child: FlowScoreSummaryCard(
                     title: viewModel.flowScoreTitle,
-                    rangeLabel: viewModel.weeklyRangeLabel,
-                    summary: viewModel.flowScore,
+                    rangeLabel: viewModel.flowRangeLabel,
+                    report: viewModel.flowReport,
+                    periods: viewModel.flowPeriods,
+                    selectedPeriod: viewModel.flowPeriod,
+                    periodLabelOf: viewModel.flowPeriodLabel,
+                    onPeriodSelected: viewModel.selectFlowPeriod,
                     scoreLabel: viewModel.flowScoreValueLabel,
                     deltaLabel: viewModel.flowScoreDeltaLabel,
                     isImproving: viewModel.isFlowScoreImproving,
+                    bestLabel: viewModel.flowBestLabel,
+                    worstLabel: viewModel.flowWorstLabel,
+                    averageLabel: viewModel.flowAverageLabel,
+                    averageCaption: viewModel.flowAverageCaption,
+                    reportLinkLabel: viewModel.flowReportLinkLabel,
+                    onOpenReport: viewModel.isNewUser
+                        ? null
+                        : () => _openFlowReport(viewModel),
                     emptyTitle: viewModel.flowScoreEmptyTitle,
                     emptyMessage: viewModel.flowScoreEmptyMessage,
                     emptyButtonLabel: viewModel.startWorkoutLabel,
@@ -133,11 +159,14 @@ class ProgressView extends StatelessWidget {
                 ),
                 SizedBox(height: AppSpacing.lg),
                 Consumer<StrengthLevelViewModel>(
-                  builder: (context, strength, child) => StrengthLevelEntryCard(
-                    title: strength.title,
-                    message: strength.assessmentMessage,
-                    axes: strength.radarAxes,
-                    onTap: _openStrengthLevel,
+                  builder: (context, strength, child) => GuideTarget(
+                    id: GuideTargetId.progressStrength,
+                    child: StrengthLevelEntryCard(
+                      title: strength.title,
+                      message: strength.assessmentMessage,
+                      axes: strength.radarAxes,
+                      onTap: _openStrengthLevel,
+                    ),
                   ),
                 ),
                 SizedBox(height: AppSpacing.lg),
@@ -174,6 +203,9 @@ class ProgressView extends StatelessWidget {
                           items: viewModel.habits,
                           strongestLabel: viewModel.strongestHabitLabel,
                           weakestLabel: viewModel.weakestHabitLabel,
+                          periodLabel: viewModel.habitsPeriodLabel,
+                          dayLabels: viewModel.habitDayLabels,
+                          daysLabelOf: viewModel.habitDaysLabel,
                           strongestHabit: viewModel.strongestHabit,
                           weakestHabit: viewModel.weakestHabit,
                         ),
@@ -213,11 +245,21 @@ class ProgressView extends StatelessWidget {
                   ),
                   SizedBox(height: AppSpacing.lg),
                 ],
+                if (viewModel.showAccuracy) ...[
+                  WaveAccuracyCard(
+                    title: viewModel.accuracyTitle,
+                    rangeLabel: viewModel.weeklyRangeLabel,
+                    valueLabel: viewModel.accuracyValueLabel,
+                    caption: viewModel.accuracyCaption,
+                    rows: viewModel.accuracyRows,
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+                ],
                 if (!viewModel.showRecords) ...[
                   TipCard(
                     title: viewModel.encouragementTitle,
                     message: viewModel.encouragementMessage,
-                    icon: Icons.local_fire_department_rounded,
+                    icon: AppIcons.streak,
                   ),
                   SizedBox(height: AppSpacing.lg),
                 ],

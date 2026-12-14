@@ -12,6 +12,8 @@ import 'package:floww/config/widgets/chips/app_status_chip.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class PremiumInvoicesCard extends StatelessWidget {
   const PremiumInvoicesCard({
@@ -25,7 +27,7 @@ class PremiumInvoicesCard extends StatelessWidget {
     this.isExporting = false,
   });
 
-  static const IconData invoiceIcon = Icons.receipt_long_rounded;
+  static const IconData invoiceIcon = AppIcons.journal;
 
   final String title;
   final List<PremiumInvoiceItem> invoices;
@@ -131,7 +133,7 @@ class _PremiumInvoiceRow extends StatelessWidget {
           variant: PillButtonVariant.outline,
           height: AppSizes.s40,
           padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          icon: Icons.description_outlined,
+          icon: AppIcons.journal,
           label: invoice.actionLabel,
           labelStyle: AppTypography.labelMediumSemiBold,
           isLoading: invoice.isDownloading,
@@ -171,9 +173,9 @@ class _PremiumExportAction extends StatelessWidget {
               color: colors.primary,
             )
           else
-            Icon(
-              Icons.download_rounded,
-              size: AppSizes.s20,
+            AppGlyph(
+              AppIcons.download,
+              size: AppIconSizes.md,
               color: colors.primary,
             ),
           SizedBox(width: AppSpacing.md),

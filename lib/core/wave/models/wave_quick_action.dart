@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum WaveQuickAction {
   todayPlan,
@@ -16,11 +17,11 @@ enum WaveQuickAction {
   };
 
   IconData get icon => switch (this) {
-    WaveQuickAction.todayPlan => Icons.bolt,
-    WaveQuickAction.shoulderPain => Icons.favorite_border_rounded,
-    WaveQuickAction.finishedWorkout => Icons.monitor_heart_outlined,
-    WaveQuickAction.logMeal => Icons.restaurant_outlined,
-    WaveQuickAction.scoreBreakdown => Icons.trending_up_rounded,
+    WaveQuickAction.todayPlan => AppIcons.bolt,
+    WaveQuickAction.shoulderPain => AppIcons.hrRecovery,
+    WaveQuickAction.finishedWorkout => AppIcons.heartRate,
+    WaveQuickAction.logMeal => AppIcons.meal,
+    WaveQuickAction.scoreBreakdown => AppIcons.trendUp,
   };
 
   List<String> get keywords => switch (this) {

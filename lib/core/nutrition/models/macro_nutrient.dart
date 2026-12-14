@@ -1,7 +1,10 @@
+import 'package:flutter/widgets.dart';
+import 'package:floww/config/constants/app_icons.dart';
+
 enum MacroNutrient {
   protein(
     label: 'Protein',
-    emoji: '🥚',
+    icon: AppIcons.protein,
     tabLabel: 'Protein',
     tagline: 'BUILD & REPAIR',
     kcalPerGram: 4,
@@ -19,7 +22,7 @@ enum MacroNutrient {
   ),
   carbs(
     label: 'Carbs',
-    emoji: '🌾',
+    icon: AppIcons.carbs,
     tabLabel: 'Carbohydrates',
     tagline: 'PRIMARY FUEL',
     kcalPerGram: 4,
@@ -37,7 +40,7 @@ enum MacroNutrient {
   ),
   fats(
     label: 'Fats',
-    emoji: '🥑',
+    icon: AppIcons.fat,
     tabLabel: 'Fats',
     tagline: 'HORMONES & ABSORPTION',
     kcalPerGram: 9,
@@ -57,7 +60,7 @@ enum MacroNutrient {
 
   const MacroNutrient({
     required this.label,
-    required this.emoji,
+    required this.icon,
     required this.tabLabel,
     required this.tagline,
     required this.kcalPerGram,
@@ -67,7 +70,7 @@ enum MacroNutrient {
   });
 
   final String label;
-  final String emoji;
+  final IconData icon;
   final String tabLabel;
   final String tagline;
   final int kcalPerGram;

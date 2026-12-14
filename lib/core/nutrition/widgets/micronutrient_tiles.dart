@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -10,6 +9,8 @@ import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MicronutrientTile extends StatelessWidget {
   const MicronutrientTile({
@@ -38,11 +39,7 @@ class MicronutrientTile extends StatelessWidget {
           children: [
             CardHeader(
               title: item.label,
-              trailing: SvgPicture.asset(
-                item.kind.iconAsset,
-                width: AppSizes.s20,
-                height: AppSizes.s20,
-              ),
+              trailing: AppGlyph(item.kind.icon, size: AppIconSizes.md),
             ),
             SizedBox(height: AppSpacing.lg),
             Row(
@@ -109,9 +106,9 @@ class MicronutrientTile extends StatelessWidget {
                   ),
                 ],
                 SizedBox(width: AppSpacing.md),
-                Icon(
-                  isLimit ? Icons.arrow_downward : Icons.arrow_upward,
-                  size: AppSizes.s18,
+                AppGlyph(
+                  isLimit ? AppIcons.arrowDown : AppIcons.arrowUp,
+                  size: AppIconSizes.md,
                   color: isLimit ? colors.accentOrange : colors.primary,
                 ),
               ],

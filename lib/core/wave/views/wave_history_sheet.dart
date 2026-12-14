@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/wave/models/wave_chat_day.dart';
 import 'package:floww/core/wave/widgets/wave_day_row.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveHistorySheet extends StatelessWidget {
   const WaveHistorySheet({
@@ -42,12 +43,12 @@ class WaveHistorySheet extends StatelessWidget {
       child: AppSheetPanel(
         title: 'Chat History',
         closeButtonSize: AppSizes.s32,
-        closeIconSize: AppSizes.s16,
+        closeIconSize: AppIconSizes.sm,
         onClose: () => NavigationService.instance.pop(),
         leading: AppIconTile(
-          icon: Icons.history_rounded,
+          icon: AppIcons.history,
           size: AppSizes.s44,
-          iconSize: AppSizes.s24,
+          iconSize: AppIconSizes.lg,
           radius: AppRadius.md,
           backgroundColor: context.colors.tint,
           borderColor: context.colors.borderGlow,

@@ -6,6 +6,7 @@ import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/nutrition/models/micronutrient_progress.dart';
 import 'package:floww/core/nutrition/widgets/detected_meal_card.dart';
 import 'package:floww/core/nutrition/widgets/food_sheet_actions.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodScanReviewPanel extends StatelessWidget {
   const FoodScanReviewPanel({
@@ -82,10 +83,10 @@ class FoodScanReviewPanel extends StatelessWidget {
       ),
       footer: FoodSheetActions(
         secondaryLabel: 'Edit Meal',
-        secondaryIcon: Icons.edit_outlined,
+        secondaryIcon: AppIcons.edit,
         onSecondary: onEdit,
         primaryLabel: 'Add to Log',
-        primaryIcon: Icons.check_rounded,
+        primaryIcon: AppIcons.check,
         onPrimary: onSave,
         isLoading: isSaving,
         errorMessage: errorMessage,

@@ -8,6 +8,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/widgets/premium_lock_icon.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumLockedPanel extends StatelessWidget {
   const PremiumLockedPanel({super.key, required this.capability});
@@ -30,7 +31,10 @@ class PremiumLockedPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Center(
-            child: PremiumLockIcon(size: AppSizes.s72, iconSize: AppSizes.s32),
+            child: PremiumLockIcon(
+              size: AppSizes.s72,
+              iconSize: AppIconSizes.xl2,
+            ),
           ),
           SizedBox(height: AppSpacing.xl3),
           Text(
@@ -51,7 +55,7 @@ class PremiumLockedPanel extends StatelessWidget {
           SizedBox(height: AppSpacing.xl4),
           PillButton(
             variant: PillButtonVariant.primary,
-            icon: Icons.workspace_premium_rounded,
+            icon: AppIcons.premium,
             label: ctaLabel,
             onPressed: context.read<PremiumAccessProvider>().openUpgrade,
           ),

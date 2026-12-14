@@ -7,6 +7,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/images/app_photo_tile.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class MealTypeBadge extends StatelessWidget {
   const MealTypeBadge({
@@ -45,7 +46,7 @@ class MealTypeBadge extends StatelessWidget {
         color: context.colors.backgroundElevated,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Icon(meal.icon, color: meal.colorOf(context), size: size / 2),
+      child: AppGlyph(meal.icon, color: meal.colorOf(context), size: size / 2),
     );
   }
 }
@@ -72,7 +73,7 @@ class _MealTimeChip extends StatelessWidget {
           ),
         ),
       ),
-      child: Icon(
+      child: AppGlyph(
         meal.icon,
         color: meal.colorOf(context),
         size: size * _iconRatio,

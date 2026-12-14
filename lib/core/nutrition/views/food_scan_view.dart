@@ -11,6 +11,7 @@ import 'package:floww/core/nutrition/view_models/food_scan_view_model.dart';
 import 'package:floww/core/nutrition/widgets/food_scan_camera_preview.dart';
 import 'package:floww/core/nutrition/widgets/food_scan_controls.dart';
 import 'package:floww/core/nutrition/widgets/food_scan_overlay.dart';
+import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 class FoodScanView extends StatelessWidget {
@@ -18,15 +19,23 @@ class FoodScanView extends StatelessWidget {
 
   static const String pageTitle = 'AI Food Scan';
 
+  void _offerUpgrade(BuildContext context, FoodScanViewModel viewModel) {
+    final access = context.read<PremiumAccessProvider>();
+    if (viewModel.isQuotaReached && !access.hasAccess) access.openUpgrade();
+  }
+
   Future<void> _capture(
     BuildContext context,
     FoodScanViewModel viewModel,
   ) async {
     HapticManager.medium();
     final scanned = await viewModel.captureAndScan();
-    if (scanned != null && context.mounted) {
+    if (!context.mounted) return;
+    if (scanned != null) {
       NavigationService.instance.pop(scanned);
+      return;
     }
+    _offerUpgrade(context, viewModel);
   }
 
   Future<void> _pickPhoto(
@@ -35,9 +44,12 @@ class FoodScanView extends StatelessWidget {
   ) async {
     HapticManager.light();
     final scanned = await viewModel.pickPhotoAndScan();
-    if (scanned != null && context.mounted) {
+    if (!context.mounted) return;
+    if (scanned != null) {
       NavigationService.instance.pop(scanned);
+      return;
     }
+    _offerUpgrade(context, viewModel);
   }
 
   @override

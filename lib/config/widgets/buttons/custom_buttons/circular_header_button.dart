@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CircularHeaderButton extends StatefulWidget {
   const CircularHeaderButton({
@@ -11,7 +12,7 @@ class CircularHeaderButton extends StatefulWidget {
     this.backgroundColor,
     this.borderColor,
     this.size = AppSizes.s40,
-    this.iconSize = AppSizes.s20,
+    this.iconSize = AppIconSizes.md,
   });
 
   final IconData icon;
@@ -68,7 +69,7 @@ class _CircularHeaderButtonState extends State<CircularHeaderButton> {
                   : Border.all(color: widget.borderColor!, width: AppSizes.s1),
             ),
             child: Center(
-              child: Icon(
+              child: AppGlyph(
                 widget.icon,
                 color: widget.iconColor ?? context.colors.textPrimary,
                 size: widget.iconSize,

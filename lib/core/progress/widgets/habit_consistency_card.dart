@@ -8,7 +8,6 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
-import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 
 class HabitConsistencyCard extends StatelessWidget {
@@ -18,6 +17,9 @@ class HabitConsistencyCard extends StatelessWidget {
     required this.items,
     required this.strongestLabel,
     required this.weakestLabel,
+    required this.periodLabel,
+    required this.dayLabels,
+    required this.daysLabelOf,
     this.strongestHabit,
     this.weakestHabit,
   });
@@ -26,6 +28,9 @@ class HabitConsistencyCard extends StatelessWidget {
   final List<HabitConsistencyItem> items;
   final String strongestLabel;
   final String weakestLabel;
+  final String periodLabel;
+  final List<String> dayLabels;
+  final String Function(int done, int total) daysLabelOf;
   final String? strongestHabit;
   final String? weakestHabit;
 
@@ -39,10 +44,21 @@ class HabitConsistencyCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CardHeader(title: title, titleStyle: AppTypography.heading4SemiBold),
+          CardHeader(
+            title: title,
+            titleStyle: AppTypography.heading4SemiBold,
+            trailing: Text(
+              periodLabel,
+              style: AppTypography.bodySmallMedium.copyWith(
+                color: colors.textSubtle,
+              ),
+            ),
+          ),
           if (strongestHabit != null && weakestHabit != null) ...[
             SizedBox(height: AppSpacing.lg),
-            Row(
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
               children: [
                 HabitToneChip(
                   label: strongestLabel,
@@ -51,7 +67,6 @@ class HabitConsistencyCard extends StatelessWidget {
                   valueColor: colors.primaryAlt,
                   borderColor: colors.borderGlow,
                 ),
-                SizedBox(width: AppSpacing.md),
                 HabitToneChip(
                   label: weakestLabel,
                   value: weakestHabit,
@@ -63,9 +78,17 @@ class HabitConsistencyCard extends StatelessWidget {
             ),
           ],
           SizedBox(height: AppSpacing.xl),
-          for (final item in items) ...[
-            _HabitConsistencyRow(item: item),
-            if (item != items.last) SizedBox(height: AppSpacing.lg),
+          _HabitDayHeader(labels: dayLabels),
+          SizedBox(height: AppSpacing.md),
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) SizedBox(height: AppSpacing.xl),
+            _HabitConsistencyRow(
+              item: items[i],
+              daysLabel: daysLabelOf(
+                items[i].completedDays,
+                items[i].targetDays,
+              ),
+            ),
           ],
         ],
       ),
@@ -123,53 +146,126 @@ class HabitToneChip extends StatelessWidget {
   }
 }
 
-class _HabitConsistencyRow extends StatelessWidget {
-  const _HabitConsistencyRow({required this.item});
+class _HabitDayHeader extends StatelessWidget {
+  const _HabitDayHeader({required this.labels});
 
-  static const double _labelWidth = AppSizes.s64;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0) SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              labels[i],
+              textAlign: TextAlign.center,
+              style: AppTypography.captionMediumMicro.copyWith(
+                color: context.colors.textSubtle,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _HabitConsistencyRow extends StatelessWidget {
+  const _HabitConsistencyRow({required this.item, required this.daysLabel});
 
   final HabitConsistencyItem item;
+  final String daysLabel;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final perfect = item.completedDays >= item.targetDays;
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: _labelWidth,
-          child: Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelMediumSemiBold.copyWith(
-              color: colors.textPrimary,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                item.label,
+                style: AppTypography.labelMediumSemiBold.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
             ),
-          ),
+            SizedBox(width: AppSpacing.md),
+            Text(
+              daysLabel,
+              style: AppTypography.bodySmallMediumTight.copyWith(
+                color: item.completedDays > 0
+                    ? colors.primary
+                    : colors.textSubtle,
+              ),
+            ),
+          ],
         ),
-        SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: AppProgressBar(
-            animated: true,
-            progress: item.progress,
-            height: AppSizes.s8,
-            trackColor: colors.borderSubtle,
-          ),
-        ),
-        SizedBox(width: AppSpacing.lg),
-        Text(
-          '${item.completedDays}',
-          style: AppTypography.bodySmallMediumTight.copyWith(
-            color: colors.textPrimary,
-          ),
-        ),
-        Text(
-          '/${item.targetDays}',
-          style: AppTypography.bodySmallMediumTight.copyWith(
-            color: colors.textSecondary,
-          ),
+        SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            for (var i = 0; i < item.days.length; i++) ...[
+              if (i > 0) SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: _HabitDaySegment(mark: item.days[i], glow: perfect),
+              ),
+            ],
+          ],
         ),
       ],
+    );
+  }
+}
+
+class _HabitDaySegment extends StatelessWidget {
+  const _HabitDaySegment({required this.mark, required this.glow});
+
+  static const double _height = AppSizes.s8;
+
+  final HabitDayMark mark;
+  final bool glow;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final radius = BorderRadius.circular(AppRadius.full);
+
+    return Container(
+      height: _height,
+      decoration: switch (mark) {
+        HabitDayMark.done => BoxDecoration(
+          color: colors.primary,
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: colors.primary.withValues(
+                alpha: glow ? AppOpacity.barGlow : AppOpacity.softGlow,
+              ),
+              blurRadius: AppSizes.s8,
+            ),
+          ],
+        ),
+        HabitDayMark.missed => BoxDecoration(
+          color: colors.borderMedium,
+          borderRadius: radius,
+        ),
+        HabitDayMark.rest => BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: colors.borderMedium, width: AppSizes.s1),
+        ),
+        HabitDayMark.upcoming => BoxDecoration(
+          color: colors.borderSubtle,
+          borderRadius: radius,
+        ),
+      },
     );
   }
 }

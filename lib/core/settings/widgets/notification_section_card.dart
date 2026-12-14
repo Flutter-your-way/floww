@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/settings/models/settings_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class NotificationSectionCard extends StatelessWidget {
   const NotificationSectionCard({
@@ -69,7 +70,7 @@ class _NotificationToggleRow extends StatelessWidget {
 
     return Row(
       children: [
-        const AppIconTile(icon: Icons.notifications_none_rounded),
+        const AppIconTile(icon: AppIcons.bell),
         SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Column(

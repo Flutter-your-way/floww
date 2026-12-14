@@ -6,6 +6,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitChevronButton extends StatelessWidget {
   const HabitChevronButton({
@@ -39,9 +41,9 @@ class HabitChevronButton extends StatelessWidget {
           children: [
             Text(label, style: AppTypography.bodyMediumMedium),
             SizedBox(width: AppSpacing.xs),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: AppSizes.s16,
+            AppGlyph(
+              AppIcons.chevronDown,
+              size: AppIconSizes.sm,
               color: colors.textSecondary,
             ),
           ],

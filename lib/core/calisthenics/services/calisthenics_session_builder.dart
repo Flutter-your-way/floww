@@ -6,6 +6,7 @@ import 'package:floww/core/calisthenics/models/cal_session_row.dart';
 import 'package:floww/core/calisthenics/models/cal_taxonomy.dart';
 import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_skill_slots.dart';
@@ -73,6 +74,60 @@ class CalisthenicsSessionBuilder {
     return days[index % days.length];
   }
 
+  static DateTime _today() => DateTime.now();
+
+  static const double _boostFloor = 1.1;
+
+  static const int heavyRestBonus = 30;
+
+  static int? restFor(
+    int rest, {
+    required bool older,
+    required bool heavyMainLift,
+  }) {
+    var value = rest;
+    if (older && value < olderRest) value = olderRest;
+    if (heavyMainLift) value += heavyRestBonus;
+    return value == rest ? null : value;
+  }
+
+  static int scaledSets(
+    int sets,
+    double multiplier, {
+    required bool isPrehab,
+    required bool isMainLift,
+  }) {
+    if (multiplier < 1) {
+      if (isPrehab) return sets;
+      final scaled = (sets * multiplier).round();
+      return scaled < 1 ? 1 : scaled;
+    }
+    if (multiplier >= _boostFloor && isMainLift) return sets + 1;
+    return sets;
+  }
+
+  static CalPeriodWeek _dosed(
+    CalPeriodWeek period,
+    int week,
+    CalisthenicsProfile profile,
+  ) {
+    final multiplier = profile.startDose.multiplierFor(
+      week,
+      _today(),
+      period.multiplier,
+    );
+    if (multiplier == period.multiplier) return period;
+    return CalPeriodWeek(
+      programId: period.programId,
+      week: period.week,
+      phase: period.phase,
+      multiplier: multiplier,
+      effectiveSets: period.effectiveSets,
+      effort: period.effort,
+      note: period.note,
+    );
+  }
+
   static CalPlannedSession build({
     required CalProgram program,
     required CalProgramDay day,
@@ -80,9 +135,16 @@ class CalisthenicsSessionBuilder {
     required CalisthenicsProfile profile,
     CalProgram? addOn,
   }) {
-    final period = CalisthenicsLibrary.periodWeekOf(program.id, week);
+    final period = _dosed(
+      CalisthenicsLibrary.periodWeekOf(program.id, week),
+      week,
+      profile,
+    );
     final restricted = CalisthenicsScreening.isRestricted(profile);
-    final notes = <String>[];
+    final notes = <String>[
+      if (period.multiplier < 1 && profile.startDose.appliesTo(week, _today()))
+        'Week $week runs at ${period.percent}% while WAVE learns you.',
+    ];
     final swaps = <String>[];
     final locks = <String>{};
     final mains = restricted
@@ -131,7 +193,20 @@ class CalisthenicsSessionBuilder {
         addOnDay: addOnDay,
       ),
     );
-    final fitted = budget == null ? items : _fitBudget(items, budget);
+    final userBudget = budgetFor(profile, week, calendarBudget: budget);
+    final fitted = userBudget == null ? items : fitBudget(items, userBudget);
+    final over = userBudget != null && minutesOf(fitted) > userBudget;
+    if (userBudget != null && minutesOf(items) > userBudget) {
+      notes.add(
+        over
+            ? 'This day needs about ${minutesOf(fitted)} min even after trimming '
+                  'accessories, core, the raise and the cooldown. On busy days, '
+                  'start the 15-min version instead.'
+            : 'Trimmed to fit your $userBudget min: accessory and core sets go '
+                  'first, then a shorter raise and cooldown. Skill and main '
+                  'lifts stay.',
+      );
+    }
     notes.insertAll(0, _weekNotes(program, period, fitted, restricted));
     if (swaps.isNotEmpty) notes.add(swaps.join('\n'));
     notes.addAll(locks);
@@ -151,7 +226,7 @@ class CalisthenicsSessionBuilder {
       items: fitted,
       notes: notes,
       minutes: minutesOf(fitted),
-      budgetMinutes: budget ?? program.maxMinutes,
+      budgetMinutes: userBudget ?? budget ?? program.maxMinutes,
       addOn: addOnDay == null ? null : addOn,
       isRestricted: restricted,
     );
@@ -199,14 +274,15 @@ class CalisthenicsSessionBuilder {
       if (profile.isOlder)
         'Age 50+: 5 extra minutes of easy movement, 2 min rest on hard sets, '
             'step-ups instead of jumps.',
-      if (profile.isTeen)
-        'Age 13–17: supervised, technique-first; no weighted work or maximal '
-            'single reps.',
+      if (profile.limitsEffort)
+        'Blood pressure: every set at or below 8/10 effort, breathe through '
+            'every rep, no max tests.',
       if (profile.isHeavy || profile.hasKneePain)
         'Jumps and landing drills are swapped for step-ups and tempo squats.',
       if (profile.isPregnant)
         'Pregnancy / postpartum: follow your clinician; RPE 6–7 at most, no '
             'inversion, hollow or dragon-flag work.',
+      ...profile.screening.sessionNotes,
       if (CalisthenicsScreening.isHypermobile(profile))
         'Hypermobile track: shorter holds, no end-range positions, extra '
             'stability work.',
@@ -309,10 +385,6 @@ class CalisthenicsSessionBuilder {
     return needsSwap(current) ? null : current;
   }
 
-  static bool _isWeighted(CalExercise exercise) =>
-      exercise.name.toLowerCase().contains('weighted') ||
-      exercise.name.contains('% BW');
-
   static bool _isJump(CalExercise exercise) =>
       exercise.subPattern == 'Power / plyometric' &&
       exercise.category == CalCategory.legs;
@@ -327,6 +399,10 @@ class CalisthenicsSessionBuilder {
     Set<String> locks,
   ) {
     final rows = CalisthenicsLibrary.rowsOf(program.id, day.index, week);
+    final mainLifts = {
+      for (var index = 0; index < rows.length; index++)
+        if (CalisthenicsLibrary.isMainLift(rows[index])) index,
+    };
     final choices = CalisthenicsSkillSlots.planWeek(program, week, profile);
     final items = <CalPlannedItem>[];
     final used = <String>{};
@@ -349,12 +425,22 @@ class CalisthenicsSessionBuilder {
       String? reason = choice?.isSwap == true ? 'Skill slot' : null;
       final original = exercise;
 
-      if (profile.isTeen && _isWeighted(exercise)) {
-        exercise = _resolve(exercise, _isWeighted) ?? exercise;
-      }
-      if ((profile.isOlder || profile.isHeavy || profile.hasKneePain) &&
+      if ((profile.isOlder ||
+              profile.isHeavy ||
+              profile.hasKneePain ||
+              CalisthenicsScreening.failsLanding(profile) ||
+              profile.screening.hasOsteoporosis) &&
           _isJump(exercise)) {
         exercise = CalisthenicsLibrary.exercise(stepUpId) ?? exercise;
+      }
+      if (CalisthenicsScreening.needsBoneSwap(exercise, profile)) {
+        final safe = CalisthenicsLibrary.exercise(
+          CalisthenicsScreening.osteoporosisSwapId,
+        );
+        if (safe != null) {
+          locks.add('${exercise.name} → ${safe.name} (bone density).');
+          exercise = safe;
+        }
       }
       final blocked = CalisthenicsScreening.exerciseBlockOf(exercise, profile);
       if (blocked != null) {
@@ -398,10 +484,13 @@ class CalisthenicsSessionBuilder {
       final baseSets = ((choice?.sets ?? row.sets) * (choice?.volumeShare ?? 1))
           .round()
           .clamp(1, 99);
-      final scaled =
-          program.isTemplate &&
-              (row.pattern.isHardSet || row.block == CalBlock.skill)
-          ? period.setsFor(baseSets)
+      final scaled = program.isTemplate
+          ? scaledSets(
+              baseSets,
+              period.multiplier,
+              isPrehab: row.block == CalBlock.prehab,
+              isMainLift: mainLifts.contains(index),
+            )
           : baseSets;
       final minValue = choice?.min ?? row.minValue;
       final hard =
@@ -421,9 +510,15 @@ class CalisthenicsSessionBuilder {
               : null,
           swapReason: exercise.id == row.exerciseId ? null : reason,
           equipmentNeeded: equipmentNeeded,
-          rest: profile.isOlder && hard && row.rest < olderRest
-              ? olderRest
-              : null,
+          rest: restFor(
+            row.rest,
+            older: profile.isOlder && hard,
+            heavyMainLift:
+                mainLifts.contains(index) &&
+                CalisthenicsPlanMapper.heavyPhases.any(
+                  period.phase.toLowerCase().contains,
+                ),
+          ),
           max: hypermobile && row.block == CalBlock.skill && row.unit.isTimed
               ? minValue
               : null,
@@ -530,7 +625,34 @@ class CalisthenicsSessionBuilder {
     return [...merged, ...breath.take(1)];
   }
 
-  static List<CalPlannedItem> _fitBudget(
+  static const int foundationBudget = 45;
+  static const double raiseFloorMinutes = 2;
+  static const double coolDownFloorMinutes = 1.5;
+
+  static int? budgetFor(
+    CalisthenicsProfile profile,
+    int week, {
+    int? calendarBudget,
+  }) {
+    final own = profile.sessionMinutes;
+    final dose = profile.startDose;
+    if (dose.foundationBlock && dose.appliesTo(week, _today())) {
+      return own == null
+          ? foundationBudget
+          : (own < foundationBudget ? own : foundationBudget);
+    }
+    return own ?? calendarBudget;
+  }
+
+  static bool isRaise(CalPlannedItem item) =>
+      item.kind == CalItemKind.warmUp &&
+      item.effort == CalRoutinePhase.raise.label;
+
+  static bool isJointPrep(CalPlannedItem item) =>
+      item.kind == CalItemKind.warmUp &&
+      item.effort == CalRoutinePhase.jointPrep.label;
+
+  static List<CalPlannedItem> fitBudget(
     List<CalPlannedItem> items,
     int budget,
   ) {
@@ -552,7 +674,34 @@ class CalisthenicsSessionBuilder {
         minutes = minutesOf(fitted);
       }
     }
+    if (minutes > budget) {
+      fitted = _shrink(fitted, isRaise, raiseFloorMinutes);
+      minutes = minutesOf(fitted);
+    }
+    if (minutes > budget) {
+      fitted = _shrink(
+        fitted,
+        (item) => item.kind == CalItemKind.coolDown,
+        coolDownFloorMinutes,
+      );
+    }
     return fitted;
+  }
+
+  static List<CalPlannedItem> _shrink(
+    List<CalPlannedItem> items,
+    bool Function(CalPlannedItem item) matches,
+    double floorMinutes,
+  ) {
+    final first = items.indexWhere(matches);
+    if (first < 0) return items;
+    return [
+      for (var index = 0; index < items.length; index++)
+        if (!matches(items[index]))
+          items[index]
+        else if (index == first)
+          items[index].copyWith(minutes: floorMinutes),
+    ];
   }
 
   static ({int push, int pull}) weeklyBalance(

@@ -8,6 +8,7 @@ import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/formatters/currency_formatter.dart';
 import 'package:floww/config/utils/share/share_service.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
+import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/services/invoice_pdf_service.dart';
 import 'package:floww/core/premium/services/premium_service.dart';
 
@@ -16,7 +17,9 @@ class PremiumViewModel extends ChangeNotifier {
     this._service, [
     this._pdfService = const InvoicePdfService(),
     this._shareService = const ShareService(),
+    this._access,
   ]) {
+    _access?.addListener(_notify);
     _subscription = _service.watchSnapshot().listen(
       (snapshot) {
         _snapshot = snapshot;
@@ -39,6 +42,7 @@ class PremiumViewModel extends ChangeNotifier {
   late final AppLifecycleListener _lifecycle;
   final InvoicePdfService _pdfService;
   final ShareService _shareService;
+  final PremiumAccessProvider? _access;
 
   PremiumSnapshot _snapshot = PremiumService.catalog;
   StreamSubscription<PremiumSnapshot>? _subscription;
@@ -57,7 +61,7 @@ class PremiumViewModel extends ChangeNotifier {
 
   String get title => 'Floww Premium';
 
-  bool get isLoading => _isLoading;
+  bool get isLoading => _isLoading && _confirmedSubscription == null;
 
   bool get isCancelling => _isCancelling;
 
@@ -76,7 +80,17 @@ class PremiumViewModel extends ChangeNotifier {
 
   bool get isPlanTab => _tab == PremiumTab.plan;
 
-  SubscriptionEntity? get subscription => _snapshot.subscription;
+  SubscriptionEntity? get subscription {
+    final stored = _snapshot.subscription;
+    if (stored?.hasAccess(DateTime.now()) ?? false) return stored;
+    return _confirmedSubscription ?? stored;
+  }
+
+  SubscriptionEntity? get _confirmedSubscription {
+    final confirmed = _access?.subscription;
+    if (confirmed == null || !confirmed.hasAccess(DateTime.now())) return null;
+    return confirmed;
+  }
 
   bool get isActive {
     final plan = subscription;
@@ -216,7 +230,9 @@ class PremiumViewModel extends ChangeNotifier {
         subtitle:
             '${invoice.planLabel} · '
             '${AppDateUtils.monthDayYear(invoice.paidAt)}',
-        statusLabel: invoice.isSimulated
+        statusLabel: invoice.isRefunded
+            ? 'Refunded'
+            : invoice.isSimulated
             ? 'Sandbox'
             : (invoice.isPaid ? 'Paid' : 'Due'),
         actionLabel: 'PDF',
@@ -419,6 +435,7 @@ class PremiumViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _access?.removeListener(_notify);
     _savedNoticeTimer?.cancel();
     _subscription?.cancel();
     _lifecycle.dispose();

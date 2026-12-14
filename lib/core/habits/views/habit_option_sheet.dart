@@ -9,6 +9,8 @@ import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitOptionSheet extends StatelessWidget {
   const HabitOptionSheet({
@@ -123,9 +125,9 @@ class HabitOptionRow extends StatelessWidget {
             ),
             if (isSelected) ...[
               SizedBox(width: AppSpacing.md),
-              Icon(
-                Icons.check_rounded,
-                size: AppSizes.s20,
+              AppGlyph(
+                AppIcons.check,
+                size: AppIconSizes.md,
                 color: colors.primaryAlt,
               ),
             ],

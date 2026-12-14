@@ -16,6 +16,7 @@ import 'package:floww/core/settings/view_models/onboarding_answers_view_model.da
 import 'package:floww/core/settings/widgets/onboarding_answers_card.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class OnboardingAnswersView extends StatelessWidget {
   const OnboardingAnswersView({super.key});
@@ -42,7 +43,7 @@ class OnboardingAnswersView extends StatelessWidget {
       message: viewModel.rebuildPrompt,
       confirmLabel: viewModel.rebuildConfirmLabel,
       alternateLabel: viewModel.rebuildLaterLabel,
-      icon: Icons.warning_amber_rounded,
+      icon: AppIcons.warning,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
@@ -69,8 +70,8 @@ class OnboardingAnswersView extends StatelessWidget {
                 TipCard.note(
                   title: message,
                   icon: viewModel.isRebuilding
-                      ? Icons.hourglass_top_rounded
-                      : Icons.auto_awesome_rounded,
+                      ? AppIcons.timer
+                      : AppIcons.insight,
                 ),
                 SizedBox(height: AppSpacing.xl),
               ],

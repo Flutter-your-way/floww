@@ -1,31 +1,64 @@
-import 'package:flutter/material.dart';
+import 'package:floww/core/calisthenics/models/cal_skill.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
-import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_skill_slots.dart';
+import 'package:floww/core/safety/models/health_screening.dart';
+import 'package:flutter/foundation.dart';
+
 import '../models/onboarding_models.dart';
+import 'wearable_guides.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class OnboardingData {
+  static const List<String> chapterTitles = [
+    'Meet WAVE',
+    'Your body',
+    'Your days',
+    'Your training',
+    'Fuel & health',
+    'How you tick',
+  ];
+
+  static const int meetChapter = 0;
+  static const int bodyChapter = 1;
+  static const int daysChapter = 2;
+  static const int trainingChapter = 3;
+  static const int fuelChapter = 4;
+  static const int tickChapter = 5;
+
+  static const Set<String> trainingPhaseIds = {
+    trainingPhaseId,
+    'gym_phase',
+    'calisthenics_phase',
+    'yoga_phase',
+    schedulePhaseId,
+  };
+
   static List<OnboardingPhase> activePhasesFor(Map<String, dynamic> answers) {
+    final primary = primaryTypeOf(answers);
     return [
-      ...corePhases,
-      for (final type in trainingTypesOf(answers))
-        switch (type) {
-          gymType => gymPhase,
-          calisthenicsType => calisthenicsPhaseFor(answers),
-          _ => yogaPhase,
-        },
-      ...finalPhases,
+      ...corePhasesFor(answers),
+      if (primary == gymType) gymPhaseFor(answers),
+      if (primary == calisthenicsType) calisthenicsPhaseFor(answers),
+      if (primary == yogaType) yogaPhase,
+      schedulePhaseFor(answers),
+      healthPhaseFor(answers),
+      ...finalPhasesFor(answers),
     ];
   }
 
+  static bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
+
   static const String trainingTypeId = 'training_type';
+  static const String secondaryTypeId = 'secondary_type';
   static const String gymPlanLengthId = 'gym_plan_length';
   static const String gymType = 'Gym';
   static const String calisthenicsType = 'Calisthenics';
   static const String yogaType = 'Yoga';
+  static const String coachLedType = 'My own program';
+  static const String noSecondary = 'None';
   static const String oneMonthPlan = '1 month';
   static const String threeMonthPlan = '3 months';
   static const List<String> trainingTypes = [
@@ -34,13 +67,39 @@ class OnboardingData {
     yogaType,
   ];
 
+  static String? primaryTypeOf(Map<String, dynamic> answers) {
+    final value = answers[trainingTypeId];
+    final first = switch (value) {
+      List(isNotEmpty: true) => value.first.toString(),
+      String() => value,
+      _ => null,
+    };
+    if (first == null) return null;
+    if (first == coachLedType) return coachLedType;
+    for (final type in trainingTypes) {
+      if (type.toLowerCase() == first.trim().toLowerCase()) return type;
+    }
+    return null;
+  }
+
+  static bool isCoachLed(Map<String, dynamic> answers) =>
+      primaryTypeOf(answers) == coachLedType;
+
+  static bool hasLibrary(Map<String, dynamic> answers) {
+    final primary = primaryTypeOf(answers);
+    return primary == gymType || primary == calisthenicsType;
+  }
+
   static List<String> trainingTypesOf(Map<String, dynamic> answers) {
     final value = answers[trainingTypeId];
-    final chosen = switch (value) {
-      List() => [for (final item in value) item.toString()],
-      String() => [value],
-      _ => const <String>[],
-    };
+    final chosen = <String>[
+      ...switch (value) {
+        List() => [for (final item in value) item.toString()],
+        String() => [value],
+        _ => const <String>[],
+      },
+      if (answers[secondaryTypeId] case final String secondary) secondary,
+    ];
     final types = <String>[];
     for (final item in chosen) {
       for (final type in trainingTypes) {
@@ -53,705 +112,950 @@ class OnboardingData {
     return types;
   }
 
-  static const List<OnboardingPhase> corePhases = [
-    // Phase 1
-    OnboardingPhase(
-      id: 'phase_1',
-      title: 'Basic Profile',
-      questions: [
-        OnboardingQuestion(
-          id: 'name',
-          title: 'What should we call you?',
-          subtitle: 'WAVE will use this throughout the app.',
-          inputType: InputType.text,
-        ),
-        OnboardingQuestion(
-          id: 'dob',
-          title: 'When were you born?',
-          subtitle:
-              'This helps us calculate your metabolic rate and age-specific metrics.',
-          inputType: InputType.datePicker,
-        ),
-        OnboardingQuestion(
-          id: 'biological_sex',
-          title: 'Biological Sex',
-          subtitle: 'Used to calculate precise physiological baselines.',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Male',
-              description: 'Assigned male at birth',
-            ),
-            QuestionOption(
-              title: 'Female',
-              description: 'Assigned female at birth',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'unit_system',
-          title: 'Preferred Unit System',
-          subtitle: 'Choose how you want to see weight and measurements.',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Metric',
-              description: 'Kilograms & Centimeters',
-            ),
-            QuestionOption(title: 'Imperial', description: 'Pounds & Inches'),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'height',
-          title: 'How tall are you?',
-          subtitle:
-              'Essential for calculating your BMI and daily caloric needs.',
-          inputType: InputType.numberSlider,
-          min: 100.0,
-          max: 250.0,
-          suffixText: 'cm',
-        ),
-        OnboardingQuestion(
-          id: 'weight',
-          title: 'Current weight',
-          subtitle: 'Where are we starting from?',
-          inputType: InputType.numberSlider,
-          min: 40.0,
-          max: 200.0,
-          suffixText: 'kg',
-        ),
-      ],
-    ),
-    // Phase 2
-    OnboardingPhase(
-      id: 'phase_2',
-      title: 'Goals & Activity',
-      questions: [
-        OnboardingQuestion(
-          id: 'primary_goal',
-          title: 'What is your primary goal?',
-          subtitle: 'This shapes your entire plan direction.',
-          inputType: InputType.cardSelect,
-          options: [
-            QuestionOption(
-              title: 'Lose Fat',
-              description: 'Reduce body fat while preserving muscle',
-              icon: Icons.local_fire_department_outlined,
-            ),
-            QuestionOption(
-              title: 'Gain Muscle',
-              description: 'Build strength and size progressively',
-              icon: Icons.fitness_center,
-            ),
-            QuestionOption(
-              title: 'Recomposition',
-              description: 'Lose fat and gain muscle simultaneously',
-              icon: Icons.sync,
-            ),
-            QuestionOption(
-              title: 'Lifestyle',
-              description: 'Improve overall health and wellbeing',
-              icon: Icons.self_improvement,
-            ),
-            QuestionOption(
-              title: 'Maintain',
-              description: 'Sustain current body composition',
-              icon: Icons.balance,
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'target_weight_group',
-          title: 'What is your target weight?',
-          subtitle: 'Where are you headed?',
-          inputType: InputType.multiQuestion,
-          subQuestions: [
-            OnboardingQuestion(
-              id: 'target_weight',
-              title: 'What is your target weight?',
-              inputType: InputType.numberSlider,
-              min: 40.0,
-              max: 200.0,
-              suffixText: 'kg',
-            ),
-            OnboardingQuestion(
-              id: 'weighing_scale',
-              title: 'Do you have a weighing scale?',
-              inputType: InputType.yesNo,
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'activity_level',
-          title: 'Typical Daily Activity',
-          subtitle: 'How much do you move outside of workouts?',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Sedentary',
-              description: 'Office job, mostly sitting down',
-            ),
-            QuestionOption(
-              title: 'Lightly Active',
-              description: 'Standing job, light movement',
-            ),
-            QuestionOption(
-              title: 'Active',
-              description: 'Physical job, constantly moving',
-            ),
-            QuestionOption(
-              title: 'Very Active',
-              description: 'Heavy physical labor or daily endurance',
-            ),
-          ],
-        ),
+  static List<OnboardingPhase> get corePhases => corePhasesFor(const {});
 
-        OnboardingQuestion(
-          id: 'sleep_schedule',
-          title: 'Sleep Schedule',
-          subtitle: 'We use this to optimize your circadian rhythm.',
-          inputType: InputType.multiQuestion,
-          subQuestions: [
-            OnboardingQuestion(
-              id: 'sleep_time',
-              title: 'Usual Sleep Time',
-              inputType: InputType.timePicker,
-            ),
-            OnboardingQuestion(
-              id: 'wake_time',
-              title: 'Usual Wake-up Time',
-              inputType: InputType.timePicker,
-            ),
-          ],
-        ),
-      ],
-    ),
-    // Phase 3
-    OnboardingPhase(
-      id: 'phase_3',
-      title: 'Health & Diet',
-      questions: [
-        OnboardingQuestion(
-          id: 'health_conditions',
-          title: 'Any health conditions?',
-          subtitle: 'Select all that apply to keep your training safe.',
-          inputType: InputType.multiSelect,
-          options: [
-            QuestionOption(title: 'None'),
-            QuestionOption(title: 'Diabetes', description: 'Type 1 or Type 2'),
-            QuestionOption(title: 'High Blood Pressure'),
-            QuestionOption(
-              title: 'Thyroid',
-              description: 'Hypo or Hyperthyroidism',
-            ),
-            QuestionOption(title: 'PCOS'),
-            QuestionOption(title: 'Asthma'),
-            QuestionOption(title: 'Other'),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'preferred_diet',
-          title: 'Preferred Diet',
-          subtitle: 'How do you prefer to eat?',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Flexible',
-              description: 'No specific restrictions',
-            ),
-            QuestionOption(title: 'Vegetarian', description: 'No meat or fish'),
-            QuestionOption(title: 'Vegan', description: 'No animal products'),
-            QuestionOption(
-              title: 'Eggetarian',
-              description: 'Vegetarian but includes eggs',
-            ),
-            QuestionOption(
-              title: 'Non-Vegetarian',
-              description: 'Eats all types of meat',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'food_allergies',
-          title: 'Food Allergies',
-          subtitle: 'Let us know if you have any severe allergies.',
-          inputType: InputType.multiSelectPill,
-          options: [
-            QuestionOption(title: 'None'),
-            QuestionOption(title: 'Nuts'),
-            QuestionOption(title: 'Dairy'),
-            QuestionOption(title: 'Gluten'),
-            QuestionOption(title: 'Eggs'),
-            QuestionOption(title: 'Seafood'),
-            QuestionOption(title: 'Soy'),
-            QuestionOption(title: 'Other'),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'dietary_restrictions',
-          title: 'Dietary Restrictions',
-          subtitle: 'Any other religious or personal restrictions?',
-          inputType: InputType.multiSelectPill,
-          options: [
-            QuestionOption(title: 'None'),
-            QuestionOption(title: 'Halal'),
-            QuestionOption(title: 'Kosher'),
-            QuestionOption(title: 'Jain'),
-            QuestionOption(title: 'Lactose Free'),
-            QuestionOption(title: 'Gluten Free'),
-            QuestionOption(title: 'Other'),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'motivation',
-          title: 'What drives you most?',
-          subtitle: 'Understanding your "why" keeps you consistent.',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Looking Better',
-              description: 'Aesthetics and confidence',
-            ),
-            QuestionOption(
-              title: 'Building Strength',
-              description: 'Lifting heavier and feeling powerful',
-            ),
-            QuestionOption(
-              title: 'Better Health',
-              description: 'Longevity and vital stats',
-            ),
-            QuestionOption(
-              title: 'Sports Performance',
-              description: 'Agility, speed, and endurance',
-            ),
-            QuestionOption(
-              title: 'Mental Wellbeing',
-              description: 'Stress relief and mental clarity',
-            ),
-          ],
-        ),
-      ],
-    ),
-    // Phase 4
-    OnboardingPhase(
-      id: 'phase_4',
-      title: 'Training Setup',
-      questions: [
-        OnboardingQuestion(
-          id: 'create_plan',
-          title: 'Create personalized training plan?',
-          subtitle:
-              'We can generate your custom plan now or you can do it later.',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Yes',
-              description: 'Build my custom program now',
-            ),
-            QuestionOption(
-              title: "I'll do it later",
-              description: 'Skip for now',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: trainingTypeId,
-          title: 'Training Type',
-          subtitle:
-              'Pick one or more. The first one you pick becomes your main '
-              'plan; the others stay open to add sessions from.',
-          inputType: InputType.multiSelect,
-          options: [
-            QuestionOption(
-              title: 'Gym',
-              description: 'Traditional weightlifting and machines',
-            ),
-            QuestionOption(
-              title: 'Calisthenics',
-              description: 'Bodyweight mastery and skills',
-            ),
-            QuestionOption(
-              title: 'Yoga',
-              description: 'Flexibility, balance, and mindfulness',
-            ),
-          ],
-        ),
-      ],
-    ),
+  static List<OnboardingPhase> corePhasesFor(Map<String, dynamic> answers) => [
+    _meetPhase,
+    bodyPhaseFor(answers),
+    daysPhaseFor(answers),
+    trainingPhaseFor(answers),
   ];
 
-  static const OnboardingPhase gymPhase = OnboardingPhase(
-    id: 'gym_phase',
-    title: 'Gym',
-    questions: [
-      OnboardingQuestion(
-        id: 'gym_experience',
-        title: 'Experience Level',
-        subtitle: 'How comfortable are you in the gym?',
-        inputType: InputType.singleSelect,
-        options: [
-          QuestionOption(
-            title: 'Beginner',
-            description: 'Just starting out or returning after a long break',
-          ),
-          QuestionOption(
-            title: 'Intermediate',
-            description: 'Consistent training for 6+ months',
-          ),
-          QuestionOption(
-            title: 'Advanced',
-            description: 'Years of consistent, structured training',
-          ),
-        ],
-      ),
-      OnboardingQuestion(
-        id: 'gym_goals',
-        title: 'Gym Goals',
-        subtitle: 'What are you trying to achieve with weights?',
-        inputType: InputType.multiSelect,
-        options: [
-          QuestionOption(
-            title: 'Strength',
-            description: 'Lift heavier weights',
-          ),
-          QuestionOption(
-            title: 'Muscle Growth',
-            description: 'Hypertrophy and size',
-          ),
-          QuestionOption(
-            title: 'Fat Loss',
-            description: 'Burn calories and tone up',
-          ),
-          QuestionOption(
-            title: 'Endurance',
-            description: 'Higher reps and stamina',
-          ),
-        ],
-      ),
-      OnboardingQuestion(
-        id: 'gym_days',
-        title: 'Training Days',
-        subtitle: 'Which days can you commit to the gym?',
-        inputType: InputType.multiSelect,
-        options: [
-          QuestionOption(title: 'Monday'),
-          QuestionOption(title: 'Tuesday'),
-          QuestionOption(title: 'Wednesday'),
-          QuestionOption(title: 'Thursday'),
-          QuestionOption(title: 'Friday'),
-          QuestionOption(title: 'Saturday'),
-          QuestionOption(title: 'Sunday'),
-        ],
-      ),
-      OnboardingQuestion(
-        id: 'gym_duration',
-        title: 'Workout Duration',
-        subtitle: 'How much time can you realistically commit per session?',
-        inputType: InputType.singleSelect,
-        options: [
-          QuestionOption(title: '30 min', description: 'Quick and intense'),
-          QuestionOption(
-            title: '45 min',
-            description: 'Efficient standard workout',
-          ),
-          QuestionOption(title: '60 min', description: 'Standard full session'),
-          QuestionOption(
-            title: '90 min',
-            description: 'Longer rest periods and volume',
-          ),
-          QuestionOption(title: '120 min', description: 'Elite level volume'),
-        ],
-      ),
-      OnboardingQuestion(
-        id: 'gym_equipment',
-        title: 'Available Equipment',
-        subtitle: 'What do you have access to?',
-        inputType: InputType.singleSelect,
-        options: [
-          QuestionOption(
-            title: 'Full Gym',
-            description: 'Commercial gym with all machines',
-          ),
-          QuestionOption(
-            title: 'Basic Gym',
-            description: 'Dumbbells, benches, basic cables',
-          ),
-          QuestionOption(
-            title: 'Home Gym',
-            description: 'Limited weights and space',
-          ),
-        ],
-      ),
-      OnboardingQuestion(
-        id: 'gym_split',
-        title: 'Preferred Split',
-        subtitle: 'How do you want to organize your workouts?',
-        inputType: InputType.singleSelect,
-        options: [
-          QuestionOption(
-            title: 'Recommended',
-            description: 'Let WAVE choose the optimal split for you',
-          ),
-          QuestionOption(
-            title: 'Push Pull Legs',
-            description: 'Classic 3-6 day cycle',
-          ),
-          QuestionOption(
-            title: 'Upper Lower',
-            description: 'Balanced 4 day cycle',
-          ),
-          QuestionOption(
-            title: 'Full Body',
-            description: 'Hit everything every session',
-          ),
-          QuestionOption(
-            title: 'Bro Split',
-            description: 'One muscle group per day',
-          ),
-        ],
-      ),
-      OnboardingQuestion(
-        id: 'gym_muscle_groups',
-        title: 'Target Muscle Groups',
-        subtitle: 'Any areas you want to prioritize?',
-        inputType: InputType.multiSelectPill,
-        options: [
-          QuestionOption(title: 'Chest'),
-          QuestionOption(title: 'Back'),
-          QuestionOption(title: 'Shoulders'),
-          QuestionOption(title: 'Arms'),
-          QuestionOption(title: 'Legs'),
-          QuestionOption(title: 'Glutes'),
-          QuestionOption(title: 'Core'),
-        ],
-      ),
-      OnboardingQuestion(
-        id: gymPlanLengthId,
-        title: 'Plan Length',
-        subtitle: 'How long should your gym plan run?',
-        inputType: InputType.singleSelect,
-        options: [
-          QuestionOption(
-            title: oneMonthPlan,
-            description: 'A focused 30-day block to build the habit',
-          ),
-          QuestionOption(
-            title: threeMonthPlan,
-            description: 'A 90-day plan with repeating build and peak weeks',
-          ),
-        ],
-      ),
-    ],
-  );
+  static const String healthPhaseId = 'phase_3';
+  static const String healthCheckGroupId = 'health_check_a';
+  static const String healthCheckGroupTwoId = 'health_check_b';
+  static const String foodAllergiesId = 'food_allergies';
+  static const String allergyOtherId = 'food_allergies_other';
+  static const String eatingNowId = 'eating_now';
+  static const String skipMealsOption = 'I often skip meals or eat very little';
+  static const String otherOption = 'Other';
 
-  static OnboardingPhase calisthenicsPhaseFor(Map<String, dynamic> answers) {
-    final profile = CalisthenicsProfileBuilder.profileOf(answers);
-    final results = profile.results;
-    final program = CalisthenicsPlacement.programOfProfile(profile);
+  static OnboardingPhase healthPhaseFor(Map<String, dynamic> answers) {
+    final allergies = answers[foodAllergiesId];
+    final hasOtherAllergy =
+        allergies is List && allergies.contains(otherOption);
     return OnboardingPhase(
-      id: 'calisthenics_phase',
-      title: 'Calisthenics',
+      id: healthPhaseId,
+      title: _healthPhaseTitle,
+      chapter: fuelChapter,
       questions: [
-        _calHealth,
-        _calInjuries,
-        _calBodyweight,
-        _calEquipment,
-        for (final tier in CalisthenicsPlacement.tierLevels)
-          if (CalisthenicsPlacement.showsTier(tier, results))
-            ..._calTestScreensOf(tier),
-        if (profile.usesAltGates &&
-            CalisthenicsPlacement.showsAltTests(results))
-          _calAltTests,
-        _calSkills,
-        _calPrimarySkill,
-        _calSecondarySkill,
-        _calDaysFor(program),
-        _calWorkoutTime,
+        ..._dietQuestions,
+        if (hasOtherAllergy) allergyOtherQuestion,
+        eatingNowQuestion,
+        healthCheckOne,
+        healthCheckTwo,
+        if (HealthScreening.asksHeartType(answers)) heartTypeQuestion,
+        if (HealthScreening.asksBloodPressure(answers)) bloodPressureQuestion,
+        if (HealthScreening.asksConditions(answers)) conditionsQuestion,
+        if (primaryTypeOf(answers) == calisthenicsType) _calHealth,
       ],
     );
   }
 
-  static const int _calTestsPerScreen = 3;
+  static const OnboardingQuestion eatingNowQuestion = OnboardingQuestion(
+    id: eatingNowId,
+    title: 'How is your eating right now?',
+    subtitle: 'Honest is best. This sets where Fuel starts.',
+    inputType: InputType.singleSelect,
+    options: [
+      QuestionOption(title: 'On track', description: 'Regular, balanced meals'),
+      QuestionOption(
+        title: 'Mostly okay',
+        description: 'A few gaps here and there',
+      ),
+      QuestionOption(
+        title: 'All over the place',
+        description: 'No real pattern yet',
+      ),
+      QuestionOption(
+        title: skipMealsOption,
+        description: 'WAVE keeps you at maintenance for 2 weeks first',
+      ),
+    ],
+  );
 
-  static const Map<CalLevel, String> _calTierTitles = {
-    CalLevel.bg: 'Beginner Test',
-    CalLevel.bi: 'Beginner → Intermediate Test',
-    CalLevel.ia: 'Intermediate → Advanced Test',
-    CalLevel.ad: 'Advanced Test',
+  static const String _healthPhaseTitle = 'Health & Diet';
+
+  static const String consentLine =
+      'I use your health answers, and any sleep and wearable data you '
+      'connect, only to keep your plan safe. Details are in the Privacy '
+      'Policy in Settings.';
+
+  static const OnboardingQuestion healthCheckOne = OnboardingQuestion(
+    id: healthCheckGroupId,
+    title: 'Quick health check',
+    subtitle: consentLine,
+    inputType: InputType.multiQuestion,
+    subQuestions: [
+      OnboardingQuestion(
+        id: HealthScreening.heartId,
+        title:
+            'Has a doctor ever said you have a heart condition or high '
+            'blood pressure?',
+        inputType: InputType.yesNo,
+      ),
+      OnboardingQuestion(
+        id: HealthScreening.chestPainId,
+        title: 'Do you get chest pain at rest, in daily life or when active?',
+        inputType: InputType.yesNo,
+      ),
+      OnboardingQuestion(
+        id: HealthScreening.dizzyId,
+        title:
+            'Have you had dizziness, lost your balance or fainted in the '
+            'last 12 months?',
+        inputType: InputType.yesNo,
+      ),
+      OnboardingQuestion(
+        id: HealthScreening.chronicId,
+        title:
+            'Do you have another long-term condition, or take medicine '
+            'for one?',
+        inputType: InputType.yesNo,
+      ),
+    ],
+  );
+
+  static const OnboardingQuestion healthCheckTwo = OnboardingQuestion(
+    id: healthCheckGroupTwoId,
+    title: 'Four more',
+    subtitle: 'Then WAVE knows how hard it can safely push you.',
+    inputType: InputType.multiQuestion,
+    subQuestions: [
+      OnboardingQuestion(
+        id: HealthScreening.jointId,
+        title:
+            'Do you have a bone, joint or muscle problem that activity '
+            'makes worse?',
+        inputType: InputType.yesNo,
+      ),
+      OnboardingQuestion(
+        id: HealthScreening.supervisedId,
+        title:
+            'Has a doctor said you should only exercise under '
+            'supervision?',
+        inputType: InputType.yesNo,
+      ),
+      OnboardingQuestion(
+        id: HealthScreening.surgeryId,
+        title: 'Have you had surgery in the last 6 months?',
+        inputType: InputType.yesNo,
+      ),
+      OnboardingQuestion(
+        id: HealthScreening.pregnantId,
+        title: 'Are you pregnant, or did you give birth in the last 6 months?',
+        inputType: InputType.yesNo,
+      ),
+    ],
+  );
+
+  static final OnboardingQuestion heartTypeQuestion = OnboardingQuestion(
+    id: HealthScreening.heartTypeId,
+    title: 'Which one was it?',
+    subtitle: 'This decides whether you need a doctor\'s go-ahead first.',
+    inputType: InputType.singleSelect,
+    options: [
+      for (final option in HealthScreening.heartTypeOptions)
+        QuestionOption(title: option),
+    ],
+  );
+
+  static const OnboardingQuestion bloodPressureQuestion = OnboardingQuestion(
+    id: HealthScreening.bloodPressureId,
+    title: 'Is your blood pressure controlled?',
+    subtitle: 'Controlled means readings usually under 160/90.',
+    inputType: InputType.singleSelect,
+    options: [
+      QuestionOption(
+        title: HealthScreening.controlledOption,
+        description: 'Readings are usually under 160/90',
+      ),
+      QuestionOption(
+        title: HealthScreening.uncontrolledOption,
+        description: 'Readings are often higher',
+      ),
+      QuestionOption(
+        title: HealthScreening.unsureOption,
+        description: "I haven't checked recently",
+      ),
+    ],
+  );
+
+  static final OnboardingQuestion conditionsQuestion = OnboardingQuestion(
+    id: HealthScreening.conditionsId,
+    title: 'Which conditions?',
+    subtitle: 'Optional. Pick any that apply so WAVE can adjust your plan.',
+    inputType: InputType.multiSelect,
+    minSelections: 0,
+    options: [
+      for (final option in HealthScreening.conditionOptions)
+        QuestionOption(title: option),
+    ],
+  );
+
+  static const OnboardingQuestion allergyOtherQuestion = OnboardingQuestion(
+    id: allergyOtherId,
+    title: 'Which other foods?',
+    subtitle: 'WAVE never suggests these. Separate them with commas.',
+    inputType: InputType.text,
+  );
+
+  static const String whyId = 'why_start';
+  static const String healthAccessId = 'health_access';
+  static const String allowHealth = 'Allow';
+  static const String skipHealth = 'Not now';
+  static const String targetWeightId = 'target_weight';
+  static const String recentTrainingId = 'recent_training';
+  static const String sportId = 'sport';
+  static const String sportDaysId = 'sport_days';
+  static const String noSport = 'No';
+  static const String trainingHistoryId = 'training_history';
+  static const String gymPushupsId = 'gym_pushups';
+  static const String gymLiftsGroupId = 'gym_lifts';
+  static const String liftRepsId = 'lift_reps';
+  static const String trainingDaysId = 'training_days';
+  static const String sessionLengthId = 'session_length';
+  static const String injuriesId = 'injuries';
+  static const String painPrefix = 'pain_';
+  static const String injuryOtherJoint = 'Other';
+  static const String injuryOtherAreasId = '${painPrefix}other_areas';
+  static const String sleepQualityId = 'sleep_quality';
+  static const String sleepNightsId = 'health_sleep_nights';
+  static const int sleepHistoryNights = 14;
+  static const String loseFat = 'Lose Fat';
+  static const String gainMuscle = 'Gain Muscle';
+
+  static const List<String> weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  static const List<String> historyBands = [
+    'Not yet',
+    'Under 2 months',
+    '2–6 months',
+    '6–18 months',
+    '18–36 months',
+    '3+ years',
+  ];
+
+  static const List<String> recentTrainingBands = [
+    '0 days',
+    '1–4 days',
+    '5–12 days',
+    '13+ days',
+  ];
+
+  static const List<String> sports = [
+    'Football',
+    'Padel',
+    'Tennis',
+    'Badminton',
+    'Basketball',
+    'Running',
+    'Cycling',
+    'Swimming',
+    'Other',
+  ];
+
+  static const List<String> injuryJoints = [
+    'Knee',
+    'Back',
+    'Shoulder',
+    'Elbow',
+    'Wrist',
+    'Neck',
+    injuryOtherJoint,
+  ];
+
+  static const Map<String, String> liftIds = {
+    'lift_squat': 'Squat',
+    'lift_bench': 'Bench press',
+    'lift_deadlift': 'Deadlift',
+    'lift_ohp': 'Overhead press',
   };
 
-  static const Map<CalLevel, String> _calTierSubtitles = {
-    CalLevel.bg:
-        'Log your best CLEAN result: strict form, full range, no kipping. '
-        'Leave it at 0 if you cannot do it yet.',
-    CalLevel.bi:
-        'You cleared the Beginner gates. Test fresh and stop if a joint '
-        'hurts: that one is "not yet".',
-    CalLevel.ia:
-        'You cleared the Beginner → Intermediate gates. Skill holds count '
-        'only with clean form.',
-    CalLevel.ad:
-        'You cleared the Intermediate → Advanced gates. These decide '
-        'Advanced.',
-  };
+  static const List<int> sessionLengths = [30, 45, 60, 75, 90, 105];
 
-  static List<OnboardingQuestion> _calTestScreensOf(CalLevel tier) {
-    final tests = CalisthenicsPlacement.testsOfTier(tier);
-    final screens = (tests.length / _calTestsPerScreen).ceil();
+  static String sessionLengthLabel(int minutes) =>
+      minutes == sessionLengths.last ? '$minutes+ min' : '$minutes min';
+
+  static int? sessionMinutesOf(Object? value) {
+    if (value is! String) return null;
+    return int.tryParse(value.split(' ').first.replaceAll('+', ''));
+  }
+
+  static String painIdOf(String joint) => '$painPrefix${joint.toLowerCase()}';
+
+  static Map<String, double> injuryOtherAreasOf(Map<String, dynamic> answers) {
+    final value = answers[injuryOtherAreasId];
+    if (value is! Map) return const {};
+    return {
+      for (final entry in value.entries)
+        if (entry.value is num && '${entry.key}'.trim().isNotEmpty)
+          '${entry.key}'.trim(): (entry.value as num).toDouble(),
+    };
+  }
+
+  static List<String> injuredJointsOf(Map<String, dynamic> answers) {
+    final value = answers[injuriesId];
+    if (value is! List) return const [];
     return [
-      for (var screen = 0; screen < screens; screen++)
-        OnboardingQuestion(
-          id: 'cal_test_${tier.code.toLowerCase()}_$screen',
-          title: screens > 1
-              ? '${_calTierTitles[tier]} (${screen + 1}/$screens)'
-              : _calTierTitles[tier]!,
-          subtitle: screen == 0
-              ? _calTierSubtitles[tier]
-              : 'Test fresh. Single-sided tests: log your weaker side.',
-          inputType: InputType.multiQuestion,
-          subQuestions: [
-            for (final test
-                in tests
-                    .skip(screen * _calTestsPerScreen)
-                    .take(_calTestsPerScreen))
-              OnboardingQuestion(
-                id: test.id,
-                title: test.shortName,
-                inputType: InputType.inlineSlider,
-                min: 0,
-                max: test.max,
-                suffixText: test.unit == '% BW' ? '%' : test.unit,
-              ),
-          ],
-        ),
+      for (final item in value)
+        if (injuryJoints.contains(item)) item.toString(),
     ];
   }
 
-  static final OnboardingQuestion _calAltTests = OnboardingQuestion(
-    id: 'cal_test_alt',
-    title: 'Alternative Tests',
+  static bool hasSleepHistory(Map<String, dynamic> answers) {
+    final nights = answers[sleepNightsId];
+    return nights is num && nights >= sleepHistoryNights;
+  }
+
+  static bool asksTargetWeight(Map<String, dynamic> answers) {
+    final goal = answers['primary_goal'];
+    return goal == loseFat || goal == gainMuscle;
+  }
+
+  static int historyMonthsOf(Object? band) => switch (band) {
+    'Under 2 months' => 1,
+    '2–6 months' => 2,
+    '6–18 months' => 6,
+    '18–36 months' => 18,
+    '3+ years' => 36,
+    _ => 0,
+  };
+
+  static const OnboardingPhase _meetPhase = OnboardingPhase(
+    id: 'phase_1',
+    title: 'Meet WAVE',
+    chapter: meetChapter,
+    questions: [
+      OnboardingQuestion(
+        id: 'name',
+        title: 'What should I call you?',
+        subtitle: 'About 4 minutes, then your plan is ready.',
+        inputType: InputType.text,
+      ),
+      OnboardingQuestion(
+        id: 'primary_goal',
+        title: 'What is your main goal?',
+        subtitle: 'This shapes your whole plan.',
+        inputType: InputType.cardSelect,
+        options: [
+          QuestionOption(
+            title: loseFat,
+            description: 'Reduce body fat while keeping muscle',
+            icon: AppIcons.streak,
+          ),
+          QuestionOption(
+            title: gainMuscle,
+            description: 'Build strength and size step by step',
+            icon: AppIcons.workouts,
+          ),
+          QuestionOption(
+            title: 'Recomposition',
+            description: 'Lose fat and gain muscle',
+            icon: AppIcons.sync,
+          ),
+          QuestionOption(
+            title: 'Lifestyle',
+            description: 'Improve how you live and feel',
+            icon: AppIcons.yoga,
+          ),
+          QuestionOption(
+            title: 'Maintain',
+            description: 'Keep your current weight',
+            icon: AppIcons.steady,
+          ),
+        ],
+      ),
+      OnboardingQuestion(
+        id: whyId,
+        title: 'What made you start today?',
+        subtitle: 'Optional. I will remind you of it on the hard days.',
+        inputType: InputType.text,
+        isOptional: true,
+        isLongText: true,
+      ),
+    ],
+  );
+
+  static OnboardingQuestion get healthAccessQuestion => OnboardingQuestion(
+    id: healthAccessId,
+    title: 'Can I read ${WearableGuides.sourceNameOf(ios: _isIos)}?',
     subtitle:
-        'Push-ups and pull-ups are relative-strength tests. With a higher '
-        'bodyweight or no pull-up bar these count toward the Beginner gates.',
+        'I fill in what I can, like weight, sleep and steps, so you just '
+        'confirm. With 2 weeks of history I know your recovery from day 1.',
+    inputType: InputType.permission,
+    options: const [
+      QuestionOption(title: allowHealth),
+      QuestionOption(title: skipHealth),
+    ],
+  );
+
+  static OnboardingPhase bodyPhaseFor(Map<String, dynamic> answers) =>
+      OnboardingPhase(
+        id: 'phase_2',
+        title: 'Your body',
+        chapter: bodyChapter,
+        questions: [
+          healthAccessQuestion,
+          const OnboardingQuestion(
+            id: 'dob',
+            title: 'When were you born?',
+            subtitle: 'Age sets your calories and heart-rate zones.',
+            inputType: InputType.datePicker,
+          ),
+          const OnboardingQuestion(
+            id: 'biological_sex',
+            title: 'Biological sex',
+            subtitle: 'Used for calories and strength standards only.',
+            inputType: InputType.singleSelect,
+            options: [
+              QuestionOption(title: 'Male'),
+              QuestionOption(title: 'Female'),
+            ],
+          ),
+          const OnboardingQuestion(
+            id: 'height',
+            title: 'How tall are you?',
+            subtitle: 'Switch between cm and ft here.',
+            inputType: InputType.numberSlider,
+            min: 100.0,
+            max: 250.0,
+            suffixText: 'cm',
+            initialValue: 170.0,
+            allowsFeet: true,
+          ),
+          const OnboardingQuestion(
+            id: 'weight',
+            title: 'Current weight',
+            subtitle: 'Where we start from.',
+            inputType: InputType.numberSlider,
+            min: 25.0,
+            max: 300.0,
+            initialValue: 70.0,
+            suffixText: 'kg',
+          ),
+          if (asksTargetWeight(answers))
+            const OnboardingQuestion(
+              id: targetWeightId,
+              title: 'Target weight',
+              subtitle: 'Where are you headed?',
+              inputType: InputType.numberSlider,
+              min: 30.0,
+              max: 250.0,
+              initialValue: 70.0,
+              suffixText: 'kg',
+            ),
+        ],
+      );
+
+  static OnboardingPhase daysPhaseFor(Map<String, dynamic> answers) =>
+      OnboardingPhase(
+        id: 'phase_days',
+        title: 'Your days',
+        chapter: daysChapter,
+        questions: [
+          const OnboardingQuestion(
+            id: 'sleep_time',
+            title: 'When do you usually fall asleep?',
+            inputType: InputType.timePicker,
+          ),
+          const OnboardingQuestion(
+            id: 'wake_time',
+            title: 'When do you usually wake up?',
+            inputType: InputType.timePicker,
+          ),
+          const OnboardingQuestion(
+            id: 'activity_level',
+            title: 'How active is a normal day?',
+            subtitle: 'Outside of workouts.',
+            inputType: InputType.singleSelect,
+            options: [
+              QuestionOption(
+                title: 'Sedentary',
+                description: 'Mostly sitting, under 5k steps',
+              ),
+              QuestionOption(
+                title: 'Lightly Active',
+                description: 'Some walking, 5–7.5k steps',
+              ),
+              QuestionOption(
+                title: 'Active',
+                description: 'On your feet a lot, 7.5–10k steps',
+              ),
+              QuestionOption(
+                title: 'Very Active',
+                description: 'Physical job or 10k+ steps',
+              ),
+            ],
+          ),
+          OnboardingQuestion(
+            id: recentTrainingId,
+            title: 'Days trained in the last 4 weeks?',
+            subtitle: 'Any workout counts. This sets how hard week 1 is.',
+            inputType: InputType.singleSelect,
+            options: [
+              for (final band in recentTrainingBands)
+                QuestionOption(title: band),
+            ],
+          ),
+          OnboardingQuestion(
+            id: sportId,
+            title: 'Play any sport regularly?',
+            subtitle: 'Match days become conditioning days in your plan.',
+            inputType: InputType.singleSelect,
+            options: [
+              const QuestionOption(title: noSport),
+              for (final sport in sports) QuestionOption(title: sport),
+            ],
+          ),
+          if (answers[sportId] is String && answers[sportId] != noSport)
+            OnboardingQuestion(
+              id: sportDaysId,
+              title: 'Which days do you play?',
+              inputType: InputType.multiSelect,
+              options: [for (final day in weekdays) QuestionOption(title: day)],
+            ),
+        ],
+      );
+
+  static const String trainingPhaseId = 'phase_4';
+
+  static OnboardingPhase trainingPhaseFor(Map<String, dynamic> answers) {
+    final primary = primaryTypeOf(answers);
+    return OnboardingPhase(
+      id: trainingPhaseId,
+      title: 'Your training',
+      chapter: trainingChapter,
+      questions: [
+        const OnboardingQuestion(
+          id: trainingTypeId,
+          title: 'How do you want to train?',
+          subtitle: 'Your main training. You can add a second one next.',
+          inputType: InputType.singleSelect,
+          options: [
+            QuestionOption(title: gymType, description: 'Weights and machines'),
+            QuestionOption(
+              title: calisthenicsType,
+              description: 'Bodyweight strength and skills',
+            ),
+            QuestionOption(
+              title: yogaType,
+              description: 'Flexibility, balance and calm',
+            ),
+            QuestionOption(
+              title: coachLedType,
+              description: 'I have a coach or my own plan. Just log it',
+            ),
+          ],
+        ),
+        if (primary != null && primary != coachLedType)
+          OnboardingQuestion(
+            id: secondaryTypeId,
+            title: 'Add a second type?',
+            subtitle: 'Optional. One 20–30 min technique session a week.',
+            inputType: InputType.singleSelect,
+            options: [
+              const QuestionOption(title: noSecondary),
+              for (final type in trainingTypes)
+                if (type != primary) QuestionOption(title: type),
+            ],
+          ),
+        if (hasLibrary(answers))
+          OnboardingQuestion(
+            id: trainingHistoryId,
+            title: 'How long have you trained consistently?',
+            subtitle: 'Two or more days a week, without long breaks.',
+            inputType: InputType.singleSelect,
+            options: [
+              for (final band in historyBands) QuestionOption(title: band),
+            ],
+          ),
+      ],
+    );
+  }
+
+  static OnboardingPhase gymPhaseFor(Map<String, dynamic> answers) =>
+      OnboardingPhase(
+        id: 'gym_phase',
+        title: 'Gym',
+        chapter: trainingChapter,
+        questions: [
+          const OnboardingQuestion(
+            id: gymPushupsId,
+            title: 'Max strict push-ups?',
+            subtitle: 'Chest to the floor, no sagging. One set.',
+            inputType: InputType.numberSlider,
+            min: 0,
+            max: 80,
+            initialValue: 10,
+            suffixText: 'reps',
+            allowsUnsure: true,
+          ),
+          if (historyMonthsOf(answers[trainingHistoryId]) >= 6)
+            OnboardingQuestion(
+              id: gymLiftsGroupId,
+              title: 'Recent lifts?',
+              subtitle:
+                  'Optional. A set of 3–8 reps you did lately. These only '
+                  'set your day-1 warm-ups, never your level.',
+              inputType: InputType.multiQuestion,
+              isOptional: true,
+              subQuestions: [
+                for (final entry in liftIds.entries)
+                  OnboardingQuestion(
+                    id: entry.key,
+                    title: entry.value,
+                    inputType: InputType.inlineSlider,
+                    min: 0,
+                    max: 300,
+                    suffixText: 'kg',
+                    step: 2.5,
+                  ),
+                const OnboardingQuestion(
+                  id: liftRepsId,
+                  title: 'Reps in those sets',
+                  inputType: InputType.inlineSlider,
+                  min: 3,
+                  max: 8,
+                  suffixText: 'reps',
+                ),
+              ],
+            ),
+          const OnboardingQuestion(
+            id: gymPlanLengthId,
+            title: 'Plan length',
+            subtitle: 'How long should your gym plan run?',
+            inputType: InputType.singleSelect,
+            options: [
+              QuestionOption(
+                title: oneMonthPlan,
+                description: 'A focused 30-day block to build the habit',
+              ),
+              QuestionOption(
+                title: threeMonthPlan,
+                description: 'A 90-day plan with build and peak weeks',
+              ),
+            ],
+          ),
+        ],
+      );
+
+  static const String schedulePhaseId = 'phase_schedule';
+
+  static OnboardingPhase schedulePhaseFor(Map<String, dynamic> answers) {
+    final primary = primaryTypeOf(answers);
+    final joints = injuredJointsOf(answers);
+    return OnboardingPhase(
+      id: schedulePhaseId,
+      title: 'Your training',
+      chapter: trainingChapter,
+      questions: [
+        _trainingDaysFor(answers),
+        OnboardingQuestion(
+          id: sessionLengthId,
+          title: 'How long per session?',
+          subtitle: 'Warm-up included.',
+          inputType: InputType.singleSelect,
+          options: [
+            for (final minutes in sessionLengths)
+              QuestionOption(title: sessionLengthLabel(minutes)),
+          ],
+        ),
+        if (primary == gymType) _gymEquipment,
+        if (primary == calisthenicsType) _calEquipment,
+        OnboardingQuestion(
+          id: injuriesId,
+          title: 'Any injuries or pain?',
+          subtitle: 'I protect that area and train the rest.',
+          inputType: InputType.multiSelectPill,
+          options: [
+            for (final joint in injuryJoints) QuestionOption(title: joint),
+            const QuestionOption(title: 'None'),
+          ],
+        ),
+        if (joints.isNotEmpty)
+          OnboardingQuestion(
+            id: 'injury_pain',
+            title: 'Bothering you now?',
+            subtitle: '0 is nothing, 10 is the worst pain you can imagine.',
+            inputType: InputType.multiQuestion,
+            subQuestions: [
+              for (final joint in joints)
+                if (joint != injuryOtherJoint)
+                  OnboardingQuestion(
+                    id: painIdOf(joint),
+                    title: joint,
+                    inputType: InputType.inlineSlider,
+                    min: 0,
+                    max: 10,
+                    suffixText: '/10',
+                  ),
+              if (joints.contains(injuryOtherJoint))
+                const OnboardingQuestion(
+                  id: injuryOtherAreasId,
+                  title: 'Where else does it hurt?',
+                  inputType: InputType.painAreas,
+                  min: 0,
+                  max: 10,
+                  suffixText: '/10',
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  static OnboardingQuestion _trainingDaysFor(Map<String, dynamic> answers) {
+    if (primaryTypeOf(answers) != calisthenicsType) {
+      return OnboardingQuestion(
+        id: trainingDaysId,
+        title: 'Which days can you train?',
+        subtitle: 'Pick every day that could work.',
+        inputType: InputType.multiSelect,
+        options: [for (final day in weekdays) QuestionOption(title: day)],
+      );
+    }
+    final program = CalisthenicsPlacement.programOfProfile(
+      CalisthenicsProfileBuilder.profileOf(answers),
+    );
+    return OnboardingQuestion(
+      id: trainingDaysId,
+      title: 'Which days can you train?',
+      subtitle:
+          '${program.name} runs ${program.sessionsPerWeek} sessions a week, '
+          'so pick at least ${program.sessionsPerWeek}, ideally not '
+          'back-to-back.',
+      inputType: InputType.multiSelect,
+      minSelections: program.sessionsPerWeek,
+      options: [for (final day in weekdays) QuestionOption(title: day)],
+    );
+  }
+
+  static const OnboardingQuestion _gymEquipment = OnboardingQuestion(
+    id: 'gym_equipment',
+    title: 'Where do you train?',
+    subtitle: 'I swap exercises to match what you have.',
+    inputType: InputType.singleSelect,
+    options: [
+      QuestionOption(
+        title: 'Full Gym',
+        description: 'Barbells, racks, cables and machines',
+      ),
+      QuestionOption(
+        title: 'Basic Gym',
+        description: 'Dumbbells, a bench, a few machines',
+      ),
+      QuestionOption(
+        title: 'Home Gym',
+        description: 'Dumbbells or bands at home',
+      ),
+    ],
+  );
+
+  static const List<OnboardingQuestion> _dietQuestions = [
+    OnboardingQuestion(
+      id: 'preferred_diet',
+      title: 'How do you eat?',
+      subtitle: 'Meal ideas follow this.',
+      inputType: InputType.singleSelect,
+      options: [
+        QuestionOption(title: 'Vegetarian', description: 'No meat or fish'),
+        QuestionOption(title: 'Vegan', description: 'No animal products'),
+        QuestionOption(
+          title: 'Eggetarian',
+          description: 'Vegetarian, plus eggs',
+        ),
+        QuestionOption(
+          title: 'Non-Vegetarian',
+          description: 'Meat, fish and eggs',
+        ),
+        QuestionOption(title: 'Flexible', description: 'A bit of everything'),
+      ],
+    ),
+    OnboardingQuestion(
+      id: foodAllergiesId,
+      title: 'Any food allergies?',
+      subtitle: 'I never suggest these. Not once.',
+      inputType: InputType.multiSelectPill,
+      options: [
+        QuestionOption(title: 'None'),
+        QuestionOption(title: 'Nuts'),
+        QuestionOption(title: 'Dairy'),
+        QuestionOption(title: 'Gluten'),
+        QuestionOption(title: 'Eggs'),
+        QuestionOption(title: 'Seafood'),
+        QuestionOption(title: 'Soy'),
+        QuestionOption(title: otherOption),
+      ],
+    ),
+    OnboardingQuestion(
+      id: 'dietary_restrictions',
+      title: 'Anything else you avoid?',
+      subtitle: 'Religious or personal choices. I lean away from these.',
+      inputType: InputType.multiSelectPill,
+      options: [
+        QuestionOption(title: 'None'),
+        QuestionOption(title: 'Halal'),
+        QuestionOption(title: 'Kosher'),
+        QuestionOption(title: 'Jain'),
+        QuestionOption(title: 'Lactose Free'),
+        QuestionOption(title: 'Gluten Free'),
+        QuestionOption(title: otherOption),
+      ],
+    ),
+  ];
+
+  static const List<String> holdBands = [
+    "Can't",
+    'Under 10 s',
+    '10–20 s',
+    '20 s+',
+  ];
+
+  static const Map<String, String> calHolds = {
+    'cal_hold_lsit': 'L-sit',
+    'cal_hold_handstand': 'Wall handstand',
+    'cal_hold_tuck_lever': 'Tuck front lever',
+    'cal_hold_planche_lean': 'Planche lean',
+  };
+
+  static OnboardingPhase calisthenicsPhaseFor(Map<String, dynamic> answers) =>
+      OnboardingPhase(
+        id: 'calisthenics_phase',
+        title: 'Calisthenics',
+        chapter: trainingChapter,
+        questions: [
+          _calCounts,
+          _calHoldsQuestion,
+          _calPrimarySkill(answers),
+          _calSecondarySkill(answers),
+        ],
+      );
+
+  static final OnboardingQuestion _calCounts = OnboardingQuestion(
+    id: 'cal_counts',
+    title: 'Your max, strict reps',
+    subtitle:
+        'One clean set each, full range, no kipping. "Not sure" is fine: '
+        'your day-1 session tests it.',
     inputType: InputType.multiQuestion,
     subQuestions: [
-      for (final alt in CalisthenicsPlacement.altGates)
+      for (final id in [
+        CalisthenicsPlacement.pushUps,
+        CalisthenicsPlacement.pullUps,
+        CalisthenicsPlacement.dips,
+      ])
+        if (CalisthenicsPlacement.gateById(id) case final gate?)
+          OnboardingQuestion(
+            id: gate.id,
+            title: gate.shortName,
+            inputType: InputType.inlineSlider,
+            min: 0,
+            max: gate.max,
+            suffixText: gate.unit,
+            allowsUnsure: true,
+          ),
+    ],
+  );
+
+  static final OnboardingQuestion _calHoldsQuestion = OnboardingQuestion(
+    id: 'cal_holds',
+    title: 'How long can you hold these?',
+    subtitle:
+        'This only picks which tests day 1 shows. It never sets your level.',
+    inputType: InputType.multiQuestion,
+    subQuestions: [
+      for (final entry in calHolds.entries)
         OnboardingQuestion(
-          id: alt.id,
-          title: alt.shortName,
-          inputType: InputType.inlineSlider,
-          min: 0,
-          max: alt.max,
-          suffixText: alt.unit,
+          id: entry.key,
+          title: entry.value,
+          inputType: InputType.singleSelect,
+          options: [for (final band in holdBands) QuestionOption(title: band)],
         ),
     ],
   );
 
-  static OnboardingQuestion _calDaysFor(CalProgram program) =>
-      OnboardingQuestion(
-        id: 'cal_days',
-        title: 'Training Days',
-        subtitle:
-            'Your level test placed you at ${program.level.title}. '
-            '${program.name} runs ${program.sessionsPerWeek} sessions a week, '
-            '${program.sessionLength}, so pick at least '
-            '${program.sessionsPerWeek} days, ideally not back-to-back.',
-        inputType: InputType.multiSelect,
-        minSelections: program.sessionsPerWeek,
-        options: const [
-          QuestionOption(title: 'Monday'),
-          QuestionOption(title: 'Tuesday'),
-          QuestionOption(title: 'Wednesday'),
-          QuestionOption(title: 'Thursday'),
-          QuestionOption(title: 'Friday'),
-          QuestionOption(title: 'Saturday'),
-          QuestionOption(title: 'Sunday'),
-        ],
-      );
-
-  static const OnboardingQuestion _calHealth = OnboardingQuestion(
-    id: 'cal_health',
-    title: 'Health Readiness',
+  static final OnboardingQuestion _calHealth = OnboardingQuestion(
+    id: HealthScreening.calisthenicsRisksId,
+    title: 'Any of these?',
     subtitle:
-        'Screen S0. Do any of these apply? If so, WAVE keeps you to walking, '
-        'mobility and gentle work until a doctor clears you.',
+        'Some calisthenics skills put you upside down or load your neck. '
+        'WAVE locks those tracks if one of these applies.',
     inputType: InputType.multiSelect,
     options: [
-      QuestionOption(title: 'None', description: 'None of these apply'),
-      QuestionOption(title: 'Chest pain or pressure with activity'),
-      QuestionOption(title: 'Fainting or dizziness'),
-      QuestionOption(title: 'Heart or blood-pressure condition'),
-      QuestionOption(title: 'Recent surgery'),
-      QuestionOption(title: 'Pregnant or postpartum'),
-      QuestionOption(title: 'A doctor advised against exercise'),
+      for (final option in HealthScreening.calisthenicsRiskOptions)
+        QuestionOption(title: option),
     ],
   );
 
-  static const OnboardingQuestion _calBodyweight = OnboardingQuestion(
-    id: 'cal_bodyweight',
-    title: 'Current Bodyweight',
-    subtitle: 'Bodyweight is the core resistance in calisthenics.',
-    inputType: InputType.numberSlider,
-    min: 40.0,
-    max: 200.0,
-    suffixText: 'kg',
-  );
+  static CalLevel? skillUnlockOf(String skillId) {
+    final stages = CalisthenicsLibrary.stagesOf(skillId);
+    if (stages.isEmpty) return null;
+    return stages
+        .map((stage) => stage.level)
+        .reduce((a, b) => a.order <= b.order ? a : b);
+  }
 
-  static const OnboardingQuestion _calSkills = OnboardingQuestion(
-    id: 'cal_skills',
-    title: 'Current Skills',
-    subtitle: 'Which skills can you currently hold for 3+ seconds?',
-    inputType: InputType.multiSelect,
-    options: [
-      QuestionOption(
-        title: 'None',
-        description: 'Just starting out, no skills yet',
-      ),
-      QuestionOption(title: 'L-Sit'),
-      QuestionOption(title: 'Handstand'),
-      QuestionOption(title: 'Muscle-Up'),
-      QuestionOption(title: 'Front Lever'),
-      QuestionOption(title: 'Planche'),
-      QuestionOption(title: 'Human Flag'),
-    ],
-  );
+  static String skillDescriptionOf(
+    CalSkill skill,
+    Map<String, dynamic> answers,
+  ) {
+    final base = 'Tier ${skill.tier}/10 · ${skill.levelsCovered}';
+    final unlock = skillUnlockOf(skill.id);
+    if (unlock == null) return base;
+    final level = CalisthenicsPlacement.provisionalLevelOf(answers);
+    if (level.isAtLeast(unlock)) return base;
+    return 'Locked · unlocks at ${unlock.title}';
+  }
 
-  static final List<QuestionOption> _calSkillOptions = [
+  static List<QuestionOption> _calSkillOptionsFor(
+    Map<String, dynamic> answers,
+  ) => [
     for (final skill in CalisthenicsLibrary.skills)
       if (CalisthenicsSkillSlots.isSlotEligible(skill.id))
         QuestionOption(
           title: skill.name,
-          description: 'Tier ${skill.tier}/10 · ${skill.levelsCovered}',
+          description: skillDescriptionOf(skill, answers),
         ),
   ];
 
-  static final OnboardingQuestion _calPrimarySkill = OnboardingQuestion(
-    id: 'cal_primary_skill',
-    title: 'Primary Skill',
-    subtitle:
-        'Pick ONE skill to prioritise: it gets two skill slots a week. '
-        'Locked or not-yet-ready skills wait on the safe default.',
-    inputType: InputType.singleSelect,
-    options: _calSkillOptions,
-  );
+  static OnboardingQuestion _calPrimarySkill(Map<String, dynamic> answers) =>
+      OnboardingQuestion(
+        id: 'cal_primary_skill',
+        title: 'Primary Skill',
+        subtitle:
+            'Pick ONE skill to prioritise: it gets two skill slots a week. '
+            'Locked or not-yet-ready skills wait on the safe default.',
+        inputType: InputType.singleSelect,
+        options: _calSkillOptionsFor(answers),
+      );
 
-  static final OnboardingQuestion _calSecondarySkill = OnboardingQuestion(
-    id: 'cal_secondary_skill',
-    title: 'Secondary Skill',
-    subtitle: 'Optional: one more skill for one slot a week.',
-    inputType: InputType.singleSelect,
-    options: [
-      const QuestionOption(title: 'None', description: 'Primary only'),
-      ..._calSkillOptions,
-    ],
-  );
+  static OnboardingQuestion _calSecondarySkill(Map<String, dynamic> answers) =>
+      OnboardingQuestion(
+        id: 'cal_secondary_skill',
+        title: 'Secondary Skill',
+        subtitle: 'Optional: one more skill for one slot a week.',
+        inputType: InputType.singleSelect,
+        options: [
+          const QuestionOption(title: 'None', description: 'Primary only'),
+          ..._calSkillOptionsFor(answers),
+        ],
+      );
 
   static const OnboardingQuestion _calEquipment = OnboardingQuestion(
     id: 'cal_equipment',
-    title: 'Equipment',
+    title: 'Where do you train?',
     subtitle:
-        'What calisthenics equipment do you have access to? A wall, floor, '
-        'mat and a sturdy bench or table are assumed.',
+        'Pick what you can use. A wall, floor, mat and a sturdy bench are '
+        'assumed. Park bars count as a pull-up bar and dip bars.',
     inputType: InputType.multiSelectPill,
     options: [
       QuestionOption(title: 'Pull-up Bar'),
@@ -764,44 +1068,10 @@ class OnboardingData {
     ],
   );
 
-  static const OnboardingQuestion _calWorkoutTime = OnboardingQuestion(
-    id: 'cal_workout_time',
-    title: 'Preferred Workout Time',
-    subtitle: 'When do you feel most energetic?',
-    inputType: InputType.singleSelect,
-    options: [
-      QuestionOption(title: 'Morning'),
-      QuestionOption(title: 'Afternoon'),
-      QuestionOption(title: 'Evening'),
-      QuestionOption(title: 'Flexible'),
-    ],
-  );
-
-  static const OnboardingQuestion _calInjuries = OnboardingQuestion(
-    id: 'cal_injuries',
-    title: 'Pain & Injury',
-    subtitle:
-        'Screen S7. Any joint pain of 3/10 or more in the last 6 months, '
-        'current tendon pain or a diagnosed injury? WAVE regresses the skills '
-        'that load that joint.',
-    inputType: InputType.multiSelectPill,
-    options: [
-      QuestionOption(title: 'None'),
-      QuestionOption(title: 'Wrist'),
-      QuestionOption(title: 'Elbow'),
-      QuestionOption(title: 'Shoulder'),
-      QuestionOption(title: 'Neck'),
-      QuestionOption(title: 'Back'),
-      QuestionOption(title: 'Hip'),
-      QuestionOption(title: 'Knee'),
-      QuestionOption(title: 'Ankle'),
-      QuestionOption(title: 'Other'),
-    ],
-  );
-
   static const OnboardingPhase yogaPhase = OnboardingPhase(
     id: 'yoga_phase',
     title: 'Yoga',
+    chapter: trainingChapter,
     questions: [
       OnboardingQuestion(
         id: 'yoga_experience',
@@ -894,36 +1164,6 @@ class OnboardingData {
         ],
       ),
       OnboardingQuestion(
-        id: 'yoga_duration',
-        title: 'Practice Duration',
-        subtitle: 'How long do you want to flow?',
-        inputType: InputType.singleSelect,
-        options: [
-          QuestionOption(title: '15 min', description: 'Quick morning stretch'),
-          QuestionOption(title: '30 min', description: 'Standard daily flow'),
-          QuestionOption(title: '45 min', description: 'Deep session'),
-          QuestionOption(
-            title: '60 min',
-            description: 'Full studio-length practice',
-          ),
-        ],
-      ),
-      OnboardingQuestion(
-        id: 'yoga_days',
-        title: 'Practice Days',
-        subtitle: 'Which days will you unroll your mat?',
-        inputType: InputType.multiSelect,
-        options: [
-          QuestionOption(title: 'Monday'),
-          QuestionOption(title: 'Tuesday'),
-          QuestionOption(title: 'Wednesday'),
-          QuestionOption(title: 'Thursday'),
-          QuestionOption(title: 'Friday'),
-          QuestionOption(title: 'Saturday'),
-          QuestionOption(title: 'Sunday'),
-        ],
-      ),
-      OnboardingQuestion(
         id: 'yoga_workout_time',
         title: 'Preferred Practice Time',
         subtitle: 'When is your ideal time to practice?',
@@ -947,285 +1187,155 @@ class OnboardingData {
           QuestionOption(title: 'Bolster'),
         ],
       ),
-      OnboardingQuestion(
-        id: 'yoga_injuries',
-        title: 'Injuries / Limitations',
-        subtitle: 'Any areas we should be gentle with?',
-        inputType: InputType.multiSelectPill,
-        options: [
-          QuestionOption(title: 'None'),
-          QuestionOption(title: 'Back'),
-          QuestionOption(title: 'Knee'),
-          QuestionOption(title: 'Shoulder'),
-          QuestionOption(title: 'Neck'),
-          QuestionOption(title: 'Wrist'),
-          QuestionOption(title: 'Other'),
-        ],
-      ),
     ],
   );
 
-  static const List<OnboardingPhase> finalPhases = [
-    // Phase 5
-    OnboardingPhase(
-      id: 'phase_5',
-      title: 'Targets & Permissions',
-      questions: [
-        OnboardingQuestion(
-          id: 'daily_targets',
-          title: 'Your daily targets',
-          subtitle: 'Set your baseline goals.',
-          inputType: InputType.multiQuestion,
-          subQuestions: [
-            OnboardingQuestion(
-              id: 'steps_target',
-              title: 'Daily Steps',
-              inputType: InputType.inlineSlider,
-              min: 1000.0,
-              max: 20000.0,
-              suffixText: 'steps',
-            ),
-            OnboardingQuestion(
-              id: 'sleep_target',
-              title: 'Sleep Goal',
-              inputType: InputType.inlineSlider,
-              min: 4.0,
-              max: 12.0,
-              suffixText: 'hrs/night',
-            ),
-            OnboardingQuestion(
-              id: 'water_target',
-              title: 'Water Intake',
-              inputType: InputType.inlineSlider,
-              min: 1.0,
-              max: 8.0,
-              suffixText: 'liters',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'referral',
-          title: 'Referral Source',
-          subtitle: 'How did you hear about FLOWW?',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(title: 'Instagram'),
-            QuestionOption(title: 'TikTok'),
-            QuestionOption(title: 'YouTube'),
-            QuestionOption(title: 'Friend'),
-            QuestionOption(title: 'App Store'),
-            QuestionOption(title: 'Google'),
-            QuestionOption(title: 'Other'),
-          ],
-        ),
-      ],
-    ),
-    // Phase 6
+  static const String voiceStyleId = 'wave_communication';
+  static const String pushPreferenceId = 'push_intensity';
+
+  static List<OnboardingPhase> get finalPhases => finalPhasesFor(const {});
+
+  static List<OnboardingPhase> finalPhasesFor(Map<String, dynamic> answers) => [
     OnboardingPhase(
       id: 'phase_6',
-      title: 'FloState Calibration',
+      title: 'How you tick',
+      chapter: tickChapter,
       questions: [
-        OnboardingQuestion(
+        const OnboardingQuestion(
           id: 'morning_energy',
-          title: 'Morning Energy',
-          subtitle: 'How do you typically feel waking up?',
+          title: 'How is your energy most mornings?',
           inputType: InputType.singleSelect,
           options: [
-            QuestionOption(
-              title: 'Very Low',
-              description: 'Struggle to get out of bed',
-            ),
-            QuestionOption(title: 'Low', description: 'Groggy and slow'),
-            QuestionOption(
-              title: 'Average',
-              description: 'Normal, takes a bit to wake up',
-            ),
-            QuestionOption(title: 'High', description: 'Ready to go'),
-            QuestionOption(
-              title: 'Very High',
-              description: 'Bursting with energy',
-            ),
+            QuestionOption(title: 'Very Low'),
+            QuestionOption(title: 'Low'),
+            QuestionOption(title: 'Average'),
+            QuestionOption(title: 'High'),
+            QuestionOption(title: 'Very High'),
           ],
         ),
-        OnboardingQuestion(
-          id: 'recovery_speed',
-          title: 'Recovery Speed',
-          subtitle: 'How fast do you bounce back from sore muscles?',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(title: 'Very Slow', description: 'Sore for 4+ days'),
-            QuestionOption(title: 'Slow', description: 'Sore for 3 days'),
-            QuestionOption(title: 'Average', description: 'Sore for 1-2 days'),
-            QuestionOption(title: 'Fast', description: 'Rarely sore for long'),
-            QuestionOption(
-              title: 'Very Fast',
-              description: 'Ready to train the next day',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
+        const OnboardingQuestion(
           id: 'stress_level',
-          title: 'Stress Level',
-          subtitle: 'High stress impacts recovery and performance.',
+          title: 'Stress on most days?',
           inputType: InputType.singleSelect,
           options: [
-            QuestionOption(
-              title: 'Very Low',
-              description: 'Completely relaxed lifestyle',
-            ),
-            QuestionOption(title: 'Low', description: 'Minimal stress'),
-            QuestionOption(
-              title: 'Moderate',
-              description: 'Standard daily pressures',
-            ),
-            QuestionOption(
-              title: 'High',
-              description: 'Demanding job or lifestyle',
-            ),
-            QuestionOption(
-              title: 'Very High',
-              description: 'Constantly overwhelmed',
-            ),
+            QuestionOption(title: 'Very Low'),
+            QuestionOption(title: 'Low'),
+            QuestionOption(title: 'Moderate'),
+            QuestionOption(title: 'High'),
+            QuestionOption(title: 'Very High'),
           ],
         ),
-        OnboardingQuestion(
-          id: 'sleep_quality',
-          title: 'Sleep Quality',
-          subtitle: 'Do you wake up feeling rested?',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(title: 'Poor', description: 'Wake up constantly'),
-            QuestionOption(title: 'Fair', description: 'Restless sleep'),
-            QuestionOption(
-              title: 'Good',
-              description: 'Solid, uninterrupted sleep',
-            ),
-            QuestionOption(
-              title: 'Excellent',
-              description: 'Deep, rejuvenating sleep',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
+        if (!hasSleepHistory(answers))
+          const OnboardingQuestion(
+            id: sleepQualityId,
+            title: 'How well do you sleep?',
+            inputType: InputType.singleSelect,
+            options: [
+              QuestionOption(title: 'Poor', description: 'Wake up a lot'),
+              QuestionOption(title: 'Fair', description: 'Restless'),
+              QuestionOption(title: 'Good', description: 'Mostly solid'),
+              QuestionOption(title: 'Excellent', description: 'Wake up rested'),
+            ],
+          ),
+        const OnboardingQuestion(
           id: 'miss_workouts',
-          title: 'Why do you miss workouts?',
-          subtitle: 'Identifying barriers helps us build resilience.',
+          title: 'What makes you miss workouts?',
+          subtitle: 'I build a backup plan for each one.',
           inputType: InputType.multiSelect,
           options: [
             QuestionOption(
               title: 'Busy',
-              description: 'Too many meetings or commitments',
-            ),
-            QuestionOption(
-              title: 'Low Motivation',
-              description: 'Just don\'t feel like it',
+              description: 'You get a 15-min version on those days',
             ),
             QuestionOption(
               title: 'Work',
-              description: 'Unexpected work delays',
+              description: 'You get a 15-min version on those days',
             ),
             QuestionOption(
               title: 'Family',
-              description: 'Prioritizing family time',
+              description: 'Missed days roll forward, nothing is lost',
             ),
             QuestionOption(
               title: 'Travel',
-              description: 'Frequent trips disrupt routine',
+              description: 'No-equipment sessions on the road',
             ),
             QuestionOption(
               title: 'Poor Sleep',
-              description: 'Too tired to train safely',
+              description: 'Sleep habit first',
+            ),
+            QuestionOption(
+              title: 'Low Motivation',
+              description: 'Streaks, check-ins and a weekly review',
             ),
           ],
         ),
-        OnboardingQuestion(
-          id: 'training_behaviour',
-          title: 'Training Behaviour',
-          subtitle: 'What do you do on bad days?',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Push Through',
-              description: 'I force myself to do it anyway',
-            ),
-            QuestionOption(
-              title: 'Reduce Intensity',
-              description: 'I show up but take it easy',
-            ),
-            QuestionOption(
-              title: 'Skip Workout',
-              description: 'I take a rest day instead',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'wave_communication',
-          title: 'WAVE Communication Style',
-          subtitle: 'How do you want your AI coach to talk to you?',
-          inputType: InputType.singleSelect,
-          options: [
-            QuestionOption(
-              title: 'Motivating',
-              description: 'Hype me up and keep me going',
-            ),
-            QuestionOption(
-              title: 'Data Driven',
-              description: 'Just give me the facts and numbers',
-            ),
-            QuestionOption(
-              title: 'Supportive',
-              description: 'Gentle, understanding check-ins',
-            ),
-            QuestionOption(
-              title: 'Minimal',
-              description: 'Only speak when necessary',
-            ),
-          ],
-        ),
-        OnboardingQuestion(
-          id: 'push_intensity',
-          title: 'Push Intensity Preference',
-          subtitle: 'How hard should WAVE push you?',
+        const OnboardingQuestion(
+          id: pushPreferenceId,
+          title: 'How hard should I push you?',
+          subtitle: 'Safety rules always win, whatever you pick.',
           inputType: InputType.singleSelect,
           options: [
             QuestionOption(
               title: 'Gentle',
-              description: 'Focus on habit building, not intensity',
+              description: 'No extra top sets or PR attempts',
             ),
             QuestionOption(
               title: 'Balanced',
-              description: 'Push me, but respect my limits',
+              description: 'Top sets in heavy weeks, as planned',
             ),
             QuestionOption(
               title: 'Push Me',
-              description: 'Hold me strictly accountable',
+              description: 'One extra top set when it is safe',
+            ),
+          ],
+        ),
+        const OnboardingQuestion(
+          id: voiceStyleId,
+          title: 'How should I talk to you?',
+          subtitle: 'Pick the line that sounds like the coach you want.',
+          inputType: InputType.singleSelect,
+          options: [
+            QuestionOption(
+              title: 'Motivating',
+              description: '"Green light today. Let\'s go get that PR."',
+            ),
+            QuestionOption(
+              title: 'Data Driven',
+              description: '"HRV +6% vs your norm. Full volume today."',
+            ),
+            QuestionOption(
+              title: 'Supportive',
+              description: '"You slept well. Today is a good day to train."',
+            ),
+            QuestionOption(
+              title: 'Minimal',
+              description: '"FLOW. Push Day. 55 min."',
             ),
           ],
         ),
       ],
     ),
-    // Final
-    OnboardingPhase(
+    const OnboardingPhase(
       id: 'final',
       title: 'Final',
+      chapter: tickChapter,
       questions: [
         OnboardingQuestion(
           id: 'loading_screen',
-          title: 'WAVE is analyzing…',
-          subtitle: 'WAVE is calculating your optimal starting point.',
+          title: 'WAVE is thinking…',
+          subtitle: 'Building your starting point.',
           inputType: InputType.loading,
           options: [
-            QuestionOption(title: 'Analyzing recovery profile'),
-            QuestionOption(title: 'Learning energy patterns'),
-            QuestionOption(title: 'Building nutrition model'),
-            QuestionOption(title: 'Designing workout system'),
+            QuestionOption(title: 'Reading your body answers'),
+            QuestionOption(title: 'Setting your fuel targets'),
+            QuestionOption(title: 'Matching your level'),
+            QuestionOption(title: 'Planning your first week'),
           ],
         ),
         OnboardingQuestion(
           id: 'summary_screen',
-          title: 'Your FLOWW Blueprint is Ready',
-          subtitle:
-              'We have crafted a plan designed uniquely for your goals and lifestyle.',
+          title: 'Your FLOWW Blueprint is ready',
+          subtitle: 'Built from your answers.',
           inputType: InputType.summary,
         ),
       ],

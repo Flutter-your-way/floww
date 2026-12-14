@@ -1,3 +1,5 @@
+import 'package:floww/core/safety/models/health_screening.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_calendar_data.dart';
@@ -25,6 +27,8 @@ import 'package:floww/core/calisthenics/services/calisthenics_progression.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_screening.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_skill_slots.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_weeks.dart';
+import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/services/workout_readiness_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,7 +148,7 @@ void main() {
       expect(CalRoutinesData.steps.length, 543);
       expect(CalProgramsData.all.length, 8);
       expect(CalGatesData.all.length, 15);
-      expect(CalScreeningData.screens.length, 11);
+      expect(CalScreeningData.screens.length, 13);
       expect(CalScreeningData.locks.length, 21);
     });
 
@@ -273,7 +277,7 @@ void main() {
       expect(CalisthenicsPlacement.levelOfProfile(heavy), CalLevel.bg);
     });
 
-    test('manual override allows one level down only', () {
+    test('CB3: manual override allows one level down only', () {
       expect(CalisthenicsPlacement.allowedStarts(CalLevel.bi), [
         CalLevel.bi,
         CalLevel.bg,
@@ -366,7 +370,7 @@ void main() {
   });
 
   group('CAL-13 screening lock map', () {
-    test('failed S3 keeps back lever at stage 1 and hides the flag', () {
+    test('CB5: failed S3 keeps back lever at stage 1 and hides the flag', () {
       final profile = _profile(state: _screened(overrides: {'S3': false}));
       expect(CalisthenicsScreening.accessOf('SK-BL', profile).maxStage, 1);
       expect(CalisthenicsScreening.accessOf('SK-HF', profile).hidden, isTrue);
@@ -400,11 +404,34 @@ void main() {
       );
     });
 
-    test('teens stop at advanced tuck and never do flags or one-arm work', () {
-      final teen = _profile(results: _strong, age: CalAgeBand.teen);
-      expect(CalisthenicsScreening.accessOf('SK-FL', teen).maxStage, 5);
-      expect(CalisthenicsScreening.accessOf('SK-HF', teen).hidden, isTrue);
-      expect(CalisthenicsScreening.accessOf('SK-OC', teen).hidden, isTrue);
+    test('health check part B fails S8 and S9 from the answers', () {
+      final answers = {
+        for (final id in HealthScreening.partAIds) id: HealthScreening.no,
+        HealthScreening.calisthenicsRisksId: [HealthScreening.neckIssue],
+      };
+      final profile = CalisthenicsProfileBuilder.profileOf(answers);
+      expect(
+        CalisthenicsScreening.statusOf(CalisthenicsScreening.neck, profile),
+        CalScreenStatus.failed,
+      );
+      expect(
+        CalisthenicsScreening.statusOf(
+          CalisthenicsScreening.inversion,
+          profile,
+        ),
+        CalScreenStatus.passed,
+      );
+      expect(CalisthenicsScreening.isRestricted(profile), isFalse);
+    });
+
+    test('a heart condition in part A restricts calisthenics', () {
+      final profile = CalisthenicsProfileBuilder.profileOf({
+        for (final id in HealthScreening.partAIds) id: HealthScreening.no,
+        HealthScreening.heartId: HealthScreening.yes,
+        HealthScreening.heartTypeId: HealthScreening.heartConditionOption,
+        HealthScreening.calisthenicsRisksId: [HealthScreening.noneOption],
+      });
+      expect(CalisthenicsScreening.isRestricted(profile), isTrue);
     });
 
     test('failed hinge screen removes Nordic curls', () {
@@ -618,24 +645,35 @@ void main() {
       }
     });
 
-    test('older adults get the extra raise and step-ups instead of jumps', () {
-      final session = CalisthenicsSessionBuilder.build(
-        program: _program('BI-01'),
-        day: CalisthenicsLibrary.trainingDaysOf('BI-01')[3],
-        week: 1,
-        profile: _profile(results: _strong, age: CalAgeBand.older),
-      );
-      expect(
-        session.items.first.exerciseId,
-        CalisthenicsSessionBuilder.olderRaise.id,
-      );
-      expect(
-        session.mainItems.any(
-          (item) => item.name.toLowerCase().contains('box jump'),
-        ),
-        isFalse,
-      );
-    });
+    test(
+      'CB15: older adults get the extra raise and step-ups instead of jumps',
+      () {
+        final session = CalisthenicsSessionBuilder.build(
+          program: _program('BI-01'),
+          day: CalisthenicsLibrary.trainingDaysOf('BI-01')[3],
+          week: 1,
+          profile: _profile(results: _strong, age: CalAgeBand.older),
+        );
+        expect(
+          session.items.first.exerciseId,
+          CalisthenicsSessionBuilder.olderRaise.id,
+        );
+        expect(
+          CalisthenicsSessionBuilder.restFor(
+            90,
+            older: true,
+            heavyMainLift: false,
+          ),
+          CalisthenicsSessionBuilder.olderRest,
+        );
+        expect(
+          session.mainItems.any(
+            (item) => item.name.toLowerCase().contains('box jump'),
+          ),
+          isFalse,
+        );
+      },
+    );
   });
 
   group('CAL-16 progression rules', () {
@@ -662,7 +700,7 @@ void main() {
           readiness: WorkoutReadiness.normal,
         ).exercises.firstWhere((entry) => entry.id.startsWith(key.prefix));
 
-    test('rule 1: top of range twice with clean form advances', () {
+    test('CB8 rule 1: top of range twice with clean form advances', () {
       final history = [
         _session(_now.subtract(const Duration(days: 2)), [
           _logged(pushUp, range.max, form: SetForm.clean),
@@ -689,41 +727,60 @@ void main() {
     test('rule 3: form broke before the minimum twice regresses', () {
       final history = [
         _session(_now.subtract(const Duration(days: 2)), [
-          _logged(pushUp, range.min - 2),
+          _logged(pushUp, range.min - 2, form: SetForm.broke),
         ]),
         _session(_now.subtract(const Duration(days: 4)), [
-          _logged(pushUp, range.min - 2),
+          _logged(pushUp, range.min - 2, form: SetForm.broke),
         ]),
       ];
       final next = adapted(history);
       expect(next.exerciseId, CalisthenicsLibrary.regressionOf('EX-0015')!.id);
     });
 
-    test('rule 4/21: pain 3–4 regresses, pain ≥5 stops the exercise', () {
-      final sore = adapted([
-        _session(_now.subtract(const Duration(days: 2)), [
-          _logged(pushUp, range.max, pain: 3),
-        ]),
-      ]);
-      expect(sore.exerciseId, CalisthenicsLibrary.regressionOf('EX-0015')!.id);
-      final stopped = CalisthenicsProgression.adapt(
-        plan,
-        history: [
+    test(
+      'CB9 rule 38: clean fatigue misses drop a set, the third regresses',
+      () {
+        WorkoutEntryEntity after(int misses) => adapted([
+          for (var index = 0; index < misses; index++)
+            _session(_now.subtract(Duration(days: 2 + index * 2)), [
+              _logged(pushUp, range.min - 1, form: SetForm.clean),
+            ]),
+        ]);
+        final twice = after(2);
+        expect(twice.exerciseId, 'EX-0015');
+        expect(twice.targetSets, pushUp.targetSets - 1);
+        final thrice = after(3);
+        expect(
+          thrice.exerciseId,
+          CalisthenicsLibrary.regressionOf('EX-0015')!.id,
+        );
+      },
+    );
+
+    test(
+      'CB10 CB11 rule 4: pain 3–4 regresses one stage, pain ≥5 two stages',
+      () {
+        final sore = adapted([
+          _session(_now.subtract(const Duration(days: 2)), [
+            _logged(pushUp, range.max, pain: 3),
+          ]),
+        ]);
+        expect(
+          sore.exerciseId,
+          CalisthenicsLibrary.regressionOf('EX-0015')!.id,
+        );
+        final hurt = adapted([
           _session(_now.subtract(const Duration(days: 2)), [
             _logged(pushUp, range.max, pain: 6),
           ]),
-        ],
-        catalog: const {},
-        profile: profile,
-        readiness: WorkoutReadiness.normal,
-      );
-      expect(
-        stopped.exercises.any((entry) => entry.id.startsWith(key.prefix)),
-        isFalse,
-      );
-    });
+        ]);
+        final one = CalisthenicsLibrary.regressionOf('EX-0015')!.id;
+        final two = CalisthenicsLibrary.regressionOf(one)?.id ?? one;
+        expect(hurt.exerciseId, two);
+      },
+    );
 
-    test('rule 5: 10+ days off steps back with 70% volume', () {
+    test('CB14 rule 5: 10+ days off steps back with 70% volume', () {
       final next = adapted([
         _session(_now.subtract(const Duration(days: 12)), [
           _logged(pushUp, pushUp.targetReps),
@@ -731,6 +788,18 @@ void main() {
       ]);
       expect(next.exerciseId, CalisthenicsLibrary.regressionOf('EX-0015')!.id);
       expect(next.targetSets <= (pushUp.targetSets * 0.7).round(), isTrue);
+    });
+
+    test('CB30: 30 days off steps back 2 stages at 60% volume', () {
+      final next = adapted([
+        _session(_now.subtract(const Duration(days: 30)), [
+          _logged(pushUp, pushUp.targetReps),
+        ]),
+      ]);
+      final one = CalisthenicsLibrary.regressionOf('EX-0015')!.id;
+      final two = CalisthenicsLibrary.regressionOf(one)?.id ?? one;
+      expect(next.exerciseId, two);
+      expect(next.targetSets <= (pushUp.targetSets * 0.6).round(), isTrue);
     });
 
     test('rule 18: first Nordic exposure starts with at most 2 sets', () {
@@ -774,6 +843,113 @@ void main() {
         (entry) => entry.name.toLowerCase().startsWith('weighted pull'),
       );
       expect(weighted.targetWeightKg, 8);
+    });
+  });
+
+  group('beta cases CB4 CB12 CB26 CB28', () {
+    test('CB4: a UB user picking Planche gets no planche work', () {
+      final profile = _profile(
+        results: const {'cal_max_pushups': 5},
+        primary: 'SK-PL',
+      );
+      final readiness = CalisthenicsSkillSlots.readinessOf(
+        'SK-PL',
+        profile.latestResults,
+      );
+      expect(readiness.ready, isFalse);
+      expect(readiness.missing, isNotEmpty);
+      for (final week in [1, 4, 8]) {
+        final slots = CalisthenicsSkillSlots.planWeek(
+          _program('UB-01'),
+          week,
+          profile,
+        );
+        expect(
+          slots.values.where((choice) => choice.skillId == 'SK-PL'),
+          isEmpty,
+        );
+      }
+    });
+
+    test('CB12: a missed UB-02 standard repeats the week', () {
+      final program = _program('UB-02');
+      final days = CalisthenicsLibrary.trainingDaysOf('UB-02');
+      final row = CalisthenicsLibrary.rowsOf('UB-02', days.first.index, 3)[0];
+      expect(row.block, CalBlock.strength);
+      WorkoutEntryEntity entry(int day) => WorkoutEntryEntity(
+        id: CalEntryKey(
+          programCode: program.code,
+          day: day,
+          week: 3,
+          kind: CalItemKind.main,
+          seq: 0,
+        ).idFor(row.exerciseId),
+        exerciseId: row.exerciseId,
+        name: row.name,
+        section: WorkoutSectionKind.main,
+        targetSets: 2,
+        targetReps: 10,
+        restSeconds: 90,
+        repsInReserve: 2,
+        met: 4,
+        muscleShares: const {},
+      );
+      final start = DateTime(2026, 11, 1);
+      List<WorkoutSessionEntity> pass(int reps) => [
+        for (var index = 0; index < days.length; index++)
+          _session(start.add(Duration(days: index * 2)), [
+            _logged(entry(days[index].index), reps),
+          ]),
+      ];
+      expect(CalisthenicsWeeks.weekOf(program, pass(6), since: start), 1);
+      expect(CalisthenicsWeeks.weekOf(program, pass(10), since: start), 2);
+    });
+
+    test('CB26: wrist pain 5 flags S7 and moves wrist skills to fists', () {
+      final profile = CalisthenicsProfileBuilder.profileOf({
+        CalisthenicsProfileBuilder.sharedPainKey: ['Wrist'],
+        'pain_wrist': 5,
+      });
+      expect(profile.painJoints, {'Wrist'});
+      expect(
+        CalisthenicsScreening.statusOf(CalisthenicsScreening.pain, profile),
+        CalScreenStatus.failed,
+      );
+      expect(
+        CalisthenicsScreening.accessOf('SK-FS', profile).note,
+        contains('fists or parallettes'),
+      );
+      expect(
+        CalisthenicsScreening.pendingOf(profile).map((screen) => screen.id),
+        contains(CalisthenicsScreening.wrist),
+      );
+    });
+
+    test('CB28: without a vest no session asks for weighted work', () {
+      final gear = CalGear.values.toSet()..remove(CalGear.weightVest);
+      final profile = _profile(results: _strong, gear: gear);
+      for (final program in CalisthenicsLibrary.programs) {
+        if (program.isAddOn) continue;
+        for (var week = 1; week <= program.weeks; week++) {
+          for (final day in CalisthenicsLibrary.trainingDaysOf(program.id)) {
+            final session = CalisthenicsSessionBuilder.build(
+              program: program,
+              day: day,
+              week: week,
+              profile: profile,
+            );
+            for (final item in session.mainItems) {
+              final exercise = CalisthenicsLibrary.exercise(item.exerciseId);
+              if (exercise == null || item.equipmentNeeded) continue;
+              expect(
+                exercise.fitsGear(gear),
+                isTrue,
+                reason: '${program.id} w$week ${item.name}',
+              );
+            }
+          }
+        }
+      }
     });
   });
 }

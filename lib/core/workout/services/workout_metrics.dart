@@ -213,7 +213,9 @@ class WorkoutMetrics {
     final records = <PersonalRecordEntry>[];
     for (final exercise in exercises) {
       if (exercise.workingSetCount == 0) continue;
-      final best = previousBests[exercise.exerciseId] ?? ExerciseBest.none;
+      if (exercise.section != WorkoutSectionKind.main) continue;
+      final best = previousBests[exercise.exerciseId];
+      if (best == null) continue;
       final weight = exercise.bestSetWeightKg;
 
       if (exercise.isTimed) {

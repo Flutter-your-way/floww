@@ -6,6 +6,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class RecoveryMetricRow extends StatelessWidget {
   const RecoveryMetricRow({super.key, required this.metric, this.onInfoTap});
@@ -21,7 +23,11 @@ class RecoveryMetricRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(metric.emoji, style: context.textTheme.bodyLarge),
+            AppGlyph(
+              metric.icon,
+              size: AppIconSizes.md,
+              color: context.colors.primary,
+            ),
             SizedBox(width: AppSpacing.md),
             Expanded(
               child: _MetricLabel(label: metric.label, onInfoTap: onInfoTap),
@@ -76,9 +82,9 @@ class _MetricLabel extends StatelessWidget {
           children: [
             text,
             SizedBox(width: AppSpacing.sm),
-            Icon(
-              Icons.info_outline_rounded,
-              size: AppSizes.s16,
+            AppGlyph(
+              AppIcons.info,
+              size: AppIconSizes.sm,
               color: context.colors.textSecondary,
             ),
           ],

@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutPhotoBadge extends StatelessWidget {
   const WorkoutPhotoBadge({
@@ -45,9 +46,9 @@ class WorkoutPhotoBadge extends StatelessWidget {
                 color: colors.primary,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: AppGlyph(
                 icon,
-                size: AppSizes.s12,
+                size: AppIconSizes.xs,
                 color: colors.backgroundPrimary,
               ),
             )

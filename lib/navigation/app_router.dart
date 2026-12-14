@@ -7,6 +7,7 @@ class AppRouter {
   static const String meetWaves = '/meet_waves';
   static const String accountSetup = '/account_setup';
   static const String emailSignIn = '/email_sign_in';
+  static const String forgotPassword = '/forgot_password';
   static const String onboardingQuestion = '/onboardingQuestion';
   static const String connectWearables = '/connect_wearables';
   static const String notificationPermission = '/notification_permission';
@@ -26,10 +27,12 @@ class AppRouter {
   static const String muscleRecovery = '/muscle_recovery';
   static const String strengthLevel = '/strength_level';
   static const String workoutVolume = '/workout_volume';
+  static const String flowScoreReport = '/flow_score_report';
   static const String healthMetricDetail = '/health_metric_detail';
   static const String yogaCourse = '/yoga_course';
   static const String calisthenicsHub = '/calisthenics_hub';
   static const String calisthenicsSkill = '/calisthenics_skill';
+  static const String gymPlacement = '/gym_placement';
   static const String achievements = '/achievements';
   static const String profile = '/profile';
   static const String editPersonalInfo = '/edit_personal_info';
@@ -38,6 +41,7 @@ class AppRouter {
   static const String profilePhoto = '/profile_photo';
   static const String premium = '/premium';
   static const String premiumUpgrade = '/premium_upgrade';
+  static const String onboardingPaywall = '/onboarding_paywall';
   static const String connectedApps = '/connected_apps';
   static const String notificationSettings = '/notification_settings';
   static const String units = '/units';

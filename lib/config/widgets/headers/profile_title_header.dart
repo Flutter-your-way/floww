@@ -9,6 +9,8 @@ import 'package:floww/config/widgets/effects/liquid_glass.dart';
 import 'package:floww/config/widgets/headers/screen_title.dart';
 import 'package:floww/config/widgets/images/cached_avatar_image.dart';
 import 'package:floww/config/widgets/placeholders/app_pulse_placeholder.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProfileTitleHeader extends StatelessWidget {
   const ProfileTitleHeader({
@@ -87,10 +89,10 @@ class _StreakBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.local_fire_department,
+              AppGlyph(
+                AppIcons.streak,
                 color: context.colors.accentOrange,
-                size: AppSizes.s20,
+                size: AppIconSizes.md,
               ),
               SizedBox(width: AppSpacing.xs),
               Text(
@@ -160,10 +162,10 @@ class _AvatarFallback extends StatelessWidget {
     final initial = this.initial;
 
     if (initial == null || initial.isEmpty) {
-      return Icon(
-        Icons.person,
+      return AppGlyph(
+        AppIcons.profile,
         color: context.colors.textPrimary,
-        size: AppSizes.s24,
+        size: AppIconSizes.lg,
       );
     }
 

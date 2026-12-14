@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/program_logo_tile.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProgramRowCard extends StatelessWidget {
   const ProgramRowCard({
@@ -74,7 +75,7 @@ class ProgramRowCard extends StatelessWidget {
                           SizedBox(width: AppSpacing.md),
                           const WorkoutChip(
                             label: premiumLabel,
-                            icon: Icons.lock_rounded,
+                            icon: AppIcons.lock,
                             tone: WorkoutChipTone.accent,
                           ),
                         ],

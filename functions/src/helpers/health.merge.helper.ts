@@ -7,13 +7,20 @@ export interface MergedHealthDay {
   activeCaloriesKcal: number;
   sleepMinutes: number;
   workoutCount: number;
+  workoutMinutes: number;
   restingHeartRate: number | null;
   hrvMs: number | null;
+  workoutTrimp: number | null;
   syncedAt: string | null;
 }
 
-const MAX_FIELDS = ["steps", "activeCaloriesKcal", "workoutCount"] as const;
-const HEART_FIELDS = ["restingHeartRate", "hrvMs"] as const;
+const MAX_FIELDS = [
+  "steps",
+  "activeCaloriesKcal",
+  "workoutCount",
+  "workoutMinutes",
+] as const;
+const HEART_FIELDS = ["restingHeartRate", "hrvMs", "workoutTrimp"] as const;
 
 const rankOf = (source: string): number => {
   const index = SOURCE_PRIORITY.indexOf(source);
@@ -32,8 +39,10 @@ export const mergeHealthSources = (
     activeCaloriesKcal: 0,
     sleepMinutes: 0,
     workoutCount: 0,
+    workoutMinutes: 0,
     restingHeartRate: null,
     hrvMs: null,
+    workoutTrimp: null,
     syncedAt: null,
   };
 

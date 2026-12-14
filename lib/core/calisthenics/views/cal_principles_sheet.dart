@@ -5,6 +5,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/calisthenics/widgets/cal_principles_body.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CalPrinciplesSheet extends StatelessWidget {
   const CalPrinciplesSheet({
@@ -32,13 +33,13 @@ class CalPrinciplesSheet extends StatelessWidget {
       child: AppSheetPanel(
         title: title,
         subtitle: subtitle,
-        icon: Icons.health_and_safety_outlined,
+        icon: AppIcons.shield,
         onClose: () => Navigator.of(context).maybePop(),
         body: const CalPrinciplesBody(),
         footer: PillButton(
           variant: PillButtonVariant.primary,
           label: 'Got it',
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           onPressed: () {
             HapticManager.success();
             Navigator.of(context).maybePop();

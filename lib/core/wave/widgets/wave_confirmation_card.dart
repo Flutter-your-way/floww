@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -11,6 +9,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/app_card_pop.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveConfirmationCard extends StatelessWidget {
   const WaveConfirmationCard({
@@ -58,7 +58,7 @@ class WaveConfirmationCard extends StatelessWidget {
         ? null
         : _WaveConfirmationButton(
             label: undoLabel,
-            icon: Icons.undo_rounded,
+            icon: AppIcons.sync,
             accent: accent,
             onPressed: onUndo,
           );
@@ -168,7 +168,7 @@ class _WaveConfirmationBadge extends StatelessWidget {
   final Color accent;
 
   static const double _size = AppSizes.s32;
-  static const double _iconSize = AppSizes.s18;
+  static const double _iconSize = AppIconSizes.md;
 
   @override
   Widget build(BuildContext context) {
@@ -190,29 +190,27 @@ class _WaveConfirmationBadge extends StatelessWidget {
         ],
       ),
       child: switch (tone) {
-        WaveConfirmationTone.water => SvgPicture.asset(
-          AppImages.waterGlassIcon,
-          width: _iconSize,
-          height: _iconSize,
-          theme: SvgTheme(currentColor: foreground),
+        WaveConfirmationTone.water => AppGlyph(
+          AppIcons.hydrate,
+          size: _iconSize,
         ),
-        WaveConfirmationTone.success => Icon(
-          Icons.check_rounded,
+        WaveConfirmationTone.success => AppGlyph(
+          AppIcons.check,
           color: foreground,
           size: _iconSize,
         ),
-        WaveConfirmationTone.memory => Icon(
-          Icons.psychology_rounded,
+        WaveConfirmationTone.memory => AppGlyph(
+          AppIcons.insight,
           color: foreground,
           size: _iconSize,
         ),
-        WaveConfirmationTone.warning => Icon(
-          Icons.priority_high_rounded,
+        WaveConfirmationTone.warning => AppGlyph(
+          AppIcons.warning,
           color: foreground,
           size: _iconSize,
         ),
-        WaveConfirmationTone.premium => Icon(
-          Icons.auto_awesome_rounded,
+        WaveConfirmationTone.premium => AppGlyph(
+          AppIcons.insight,
           color: foreground,
           size: _iconSize,
         ),

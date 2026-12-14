@@ -10,6 +10,7 @@ import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_definition.dart';
+import 'package:floww/core/habits/models/habit_period.dart';
 import 'package:floww/core/habits/view_models/habit_details_view_model.dart';
 import 'package:floww/core/habits/views/habit_details_view.dart';
 
@@ -110,7 +111,13 @@ void main() {
     expect(find.text('Weekly Average'), findsOneWidget);
     expect(find.text('Total Completions'), findsOneWidget);
     expect(find.text('Habit Progress'), findsOneWidget);
-    expect(find.text('This Month'), findsOneWidget);
+    expect(find.text('Consistency'), findsNothing);
+    expect(find.text('This Month'), findsNothing);
+    expect(find.text('Week'), findsOneWidget);
+    expect(find.text('Month'), findsOneWidget);
+    expect(find.text('Year'), findsOneWidget);
+    expect(find.text(AppDateUtils.monthYear(today)), findsOneWidget);
+    expect(find.text('Completed 3'), findsOneWidget);
     expect(find.text('About This Habit'), findsOneWidget);
 
     expect(viewModel.stats.length, 4);
@@ -121,18 +128,39 @@ void main() {
   testWidgets('habit details switches the progress period', (tester) async {
     final viewModel = await pumpDetails(tester);
 
-    final monthDays = viewModel.days.length;
+    expect(viewModel.period, HabitPeriod.month);
 
-    await tester.tap(find.text('This Month'));
+    await tester.tap(find.text('Week'));
     await settle(tester);
 
-    expect(find.text('This Week'), findsOneWidget);
+    expect(viewModel.period, HabitPeriod.week);
+    expect(viewModel.calendar.days.length, DateTime.daysPerWeek);
+    expect(viewModel.calendar.months, isEmpty);
 
-    await tester.tap(find.text('This Week'));
+    await tester.tap(find.text('Year'));
     await settle(tester);
 
-    expect(viewModel.days.length, lessThan(monthDays));
-    expect(find.text('This Week'), findsOneWidget);
+    expect(viewModel.period, HabitPeriod.year);
+    expect(viewModel.calendar.months.length, 12);
+    expect(find.text('${today.year}'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a dot shows that day', (tester) async {
+    final viewModel = await pumpDetails(tester);
+
+    await tester.tap(find.text('Week'));
+    await settle(tester);
+
+    final todayDot = find.text('${today.day}').last;
+    await tester.ensureVisible(todayDot);
+    await tester.pump();
+    await tester.tap(todayDot);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.textContaining('TODAY'), findsOneWidget);
+    expect(find.text('45 / 45 min'), findsOneWidget);
+    expect(viewModel.period, HabitPeriod.week);
   });
 
   testWidgets('edit habit sheet saves the updated habit', (tester) async {

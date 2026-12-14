@@ -8,6 +8,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/effects/inner_glow.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 enum WorkoutChipTone { muted, accent, filled, alert }
 
@@ -75,7 +76,7 @@ class WorkoutChip extends StatelessWidget {
               ),
               if (icon != null) ...[
                 SizedBox(width: AppSpacing.xxs),
-                Icon(icon, size: AppSizes.s12, color: foreground),
+                AppGlyph(icon, size: AppIconSizes.xs, color: foreground),
               ],
             ],
           ),

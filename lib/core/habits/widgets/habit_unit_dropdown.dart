@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/core/habits/models/habit.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class HabitUnitDropdown extends StatelessWidget {
   const HabitUnitDropdown({
@@ -67,9 +69,9 @@ class HabitUnitDropdown extends StatelessWidget {
           children: [
             Text(labelOf(metric), style: AppTypography.bodyMediumMedium),
             SizedBox(width: AppSpacing.xs),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: AppSizes.s16,
+            AppGlyph(
+              AppIcons.chevronDown,
+              size: AppIconSizes.sm,
               color: colors.textSecondary,
             ),
           ],

@@ -6,6 +6,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/home/services/daily_quote_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DailyQuoteCard extends StatelessWidget {
   const DailyQuoteCard({super.key, required this.quote});
@@ -24,9 +26,9 @@ class DailyQuoteCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.lg,
         children: [
-          Icon(
-            Icons.format_quote_rounded,
-            size: AppSizes.s24,
+          AppGlyph(
+            AppIcons.journal,
+            size: AppIconSizes.lg,
             color: colors.primary,
           ),
           Expanded(

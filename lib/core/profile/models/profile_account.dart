@@ -1,5 +1,7 @@
 import 'package:floww/config/entities/measurement_system.dart';
 import 'package:floww/config/entities/subscription_entity.dart';
+import 'package:floww/core/nutrition/models/nutrition_adapt.dart';
+import 'package:floww/core/safety/models/health_screening.dart';
 
 class ProfileAccount {
   const ProfileAccount({
@@ -24,7 +26,23 @@ class ProfileAccount {
     this.flowBaseline,
     this.memberSince,
     this.subscription,
+    this.healthScreening = HealthScreening.empty,
+    this.sessionMinutes,
+    this.provisionalLevel,
+    this.eatingNow,
+    this.onboardedAt,
+    this.calorieFactor,
+    this.proteinPerKg,
+    this.nutritionAdapt = NutritionAdapt.none,
   });
+
+  final int? sessionMinutes;
+  final String? provisionalLevel;
+  final String? eatingNow;
+  final DateTime? onboardedAt;
+  final double? calorieFactor;
+  final double? proteinPerKg;
+  final NutritionAdapt nutritionAdapt;
 
   static const empty = ProfileAccount();
 
@@ -49,6 +67,7 @@ class ProfileAccount {
   final int? flowBaseline;
   final DateTime? memberSince;
   final SubscriptionEntity? subscription;
+  final HealthScreening healthScreening;
 
   bool get isPremium => subscription?.hasAccess(DateTime.now()) ?? false;
 
@@ -86,5 +105,13 @@ class ProfileAccount {
     flowBaseline: flowBaseline,
     memberSince: memberSince,
     subscription: subscription ?? this.subscription,
+    healthScreening: healthScreening,
+    sessionMinutes: sessionMinutes,
+    provisionalLevel: provisionalLevel,
+    eatingNow: eatingNow,
+    onboardedAt: onboardedAt,
+    calorieFactor: calorieFactor,
+    proteinPerKg: proteinPerKg,
+    nutritionAdapt: nutritionAdapt,
   );
 }

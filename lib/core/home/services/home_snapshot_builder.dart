@@ -1,41 +1,39 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:floww/config/entities/daily_flow_entity.dart';
 import 'package:floww/config/entities/health_day_entity.dart';
-import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/core/achievements/services/achievements_service.dart';
 import 'package:floww/core/flow_mode/models/flow_mode_change.dart';
+import 'package:floww/core/flow_score/models/floww_day.dart';
+import 'package:floww/core/flow_score/services/floww_entry_mapper.dart';
+import 'package:floww/core/flow_score/services/floww_inputs_builder.dart';
+import 'package:floww/core/flow_score/services/floww_score_engine.dart';
+import 'package:floww/core/flow_score/view_models/floww_labels.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/services/habit_snapshot_builder.dart';
 import 'package:floww/core/habits/view_models/habit_labels.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
-import 'package:floww/core/progress/services/flow_score_handover.dart';
 import 'package:floww/core/home/services/home_service.dart';
 import 'package:floww/core/home/services/recovery_calculator.dart';
 import 'package:floww/core/nutrition/models/nutrition_day.dart';
 import 'package:floww/core/nutrition/models/nutrition_goal.dart';
 import 'package:floww/core/nutrition/services/nutrition_goal_calculator.dart';
 import 'package:floww/core/nutrition/view_models/nutrition_labels.dart';
-import 'package:floww/core/progress/services/flow_score_calculator.dart';
-import 'package:floww/core/progress/services/flow_readiness_calculator.dart';
-import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
 import 'package:floww/core/recovery/services/muscle_recovery_service.dart';
 import 'package:floww/core/workout/models/program_artwork.dart';
-import 'package:floww/core/workout/models/workout_discipline.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class HomeSnapshotBuilder {
   HomeSnapshotBuilder({MuscleRecoveryService? muscleRecoveryService})
     : _muscleRecoveryService = muscleRecoveryService ?? MuscleRecoveryService();
 
   static const int weeklyWindowDays = 7;
-  static const int mealsPerDay = FlowScoreCalculator.targetMealsPerDay;
-
-  static const int _workoutPoints = FlowScoreCalculator.workoutPoints;
-  static const int _habitPoints = FlowScoreCalculator.habitPoints;
-  static const int _nutritionPoints = FlowScoreCalculator.nutritionPoints;
-  static const int _recoveryPoints = FlowScoreCalculator.recoveryPoints;
+  static const int mealsPerDay = 3;
+  static const int startingPointDays = 3;
 
   static const int _secondsPerMinute = 60;
 
@@ -43,41 +41,31 @@ class HomeSnapshotBuilder {
   static const String _autoStatus = 'Active today · Set by WAVE AI';
   static const String _overrideStatus = 'Active today · Set by you with WAVE';
   static const String _overrideReason = 'You asked WAVE for this mode today';
-  static const String _morningModeReason =
-      'Set from your recovery and recent days until you log today';
   static const int _moderateIntensitySets = 12;
-
-  static const int _highRecoveryFloor = 75;
-  static const double _defaultSleepHours = 8;
-  static const double _shortSleepShare = 0.85;
-  static const int _lowRecoveryFloor = 50;
 
   static const Map<AppThemeMode, List<String>> _modeTips = {
     AppThemeMode.flow: [
-      'Heavy compound lifts',
-      'High intensity sets',
-      'Full pre-workout nutrition',
+      'Train as written, top sets allowed',
+      'Carb-rich meal 2–3 h before',
+      'Hit your protein target',
       'Chase progressive overload',
     ],
     AppThemeMode.steady: [
-      'Moderate working weights',
-      'Keep two reps in reserve',
+      'Every set 1 rep earlier',
+      'No max attempts or PRs today',
+      'Normal nutrition targets',
       'Steady pace between sets',
-      'Hit your protein target',
     ],
     AppThemeMode.restore: [
-      'Light technique work',
-      'Mobility and stretching',
-      'Extra hydration today',
-      'Protect tonight’s sleep',
+      '20–30 min Zone-2 or a walk',
+      'Mobility and prehab, nothing heavy',
+      'Water +500 ml today',
+      'Sleep target +30 min tonight',
     ],
   };
 
-  static const FlowScoreCalculator _calculator = FlowScoreCalculator();
-  static const FlowReadinessCalculator _readinessCalculator =
-      FlowReadinessCalculator();
+  static const FlowwScoreEngine _engine = FlowwScoreEngine();
   static const RecoveryCalculator _recoveryCalculator = RecoveryCalculator();
-  static const FlowScoreHandover _handover = FlowScoreHandover();
   static const NutritionGoalCalculator _goalCalculator =
       NutritionGoalCalculator();
 
@@ -93,10 +81,10 @@ class HomeSnapshotBuilder {
     final nutritionDay = _nutritionDayOf(records, today, goal);
 
     final completedToday = _completedSessionsOn(records.sessions, today);
-    final workout =
-        WorkoutCredit.ofSessions(completedToday) +
-        (records.isRestDay ? WorkoutCredit.restDay : WorkoutCredit.none);
-    final workoutSets = workout.loggedSets;
+    final workoutSets = completedToday.fold<int>(
+      0,
+      (total, session) => total + session.totalSets,
+    );
 
     final mealCount = records.nutrition.foods
         .where((log) => AppDateUtils.isSameDay(log.loggedAt, today))
@@ -105,26 +93,33 @@ class HomeSnapshotBuilder {
         .where((log) => AppDateUtils.isSameDay(log.loggedAt, today))
         .fold<double>(0, (total, log) => total + log.amountMl);
 
-    final habitCompletion = habitSnapshot.completionFor(today);
-
-    final todayEntry = _calculator.scoreOf(
-      FlowScoreInputs(
-        date: today,
-        readinessScore: _readinessOf(records, today),
-        workout: workout,
-        habitCompletion: habitCompletion,
-        habitEngaged: habitSnapshot.engagedOn(today),
-        mealCount: mealCount,
-        waterMl: waterMl,
+    final floww = _engine.resolve(
+      FlowwInputsBuilder.of(
+        date: date,
+        account: account,
+        goal: goal,
+        health: records.healthDays,
+        foods: records.nutrition.foods,
+        waters: records.nutrition.waters,
+        sessions: records.sessions,
+        flowHistory: records.flowHistory,
+        plan: records.plan,
+        isRestDay: records.isRestDay,
       ),
     );
 
-    final recovery = _recoveryCalculator.build(
-      history: records.healthDays,
+    final todayEntry = FlowwEntryMapper.entryOf(
+      floww,
       date: today,
-      sleepTargetHours: account.sleepTargetHours,
-      stepsTarget: account.stepsTarget,
+      isActive:
+          completedToday.isNotEmpty ||
+          mealCount > 0 ||
+          habitSnapshot.engagedOn(today),
+      isRestDay: records.isRestDay,
+      stored: _entryOn(records.flowHistory, today),
     );
+
+    final recovery = _recoveryOf(records, today, floww);
 
     final muscleSnapshot = _muscleRecoveryService.snapshotOf(
       records.sessions,
@@ -137,18 +132,9 @@ class HomeSnapshotBuilder {
       todayEntry,
     ];
 
-    final displayScore = _handover.displayOf(
-      entry: todayEntry,
-      baseline: account.flowBaseline,
-      memberSince: account.memberSince,
-      today: today,
-    );
-    final modeScore = _modeScoreOf(
-      entry: todayEntry,
-      displayScore: displayScore,
-      records: records,
-      today: today,
-    );
+    final startingPoint = _startingPointOf(records, today, floww);
+    final displayScore = floww.score ?? startingPoint ?? 0;
+    final todayLog = _logOn(records.healthDays, today);
 
     return HomeSnapshot(
       userName: (account.name ?? '').trim(),
@@ -156,46 +142,31 @@ class HomeSnapshotBuilder {
         AchievementsService.flowByDay(flowHistory),
         today,
       ),
-      flowScorePercent: todayEntry.score,
+      flowScorePercent: floww.score ?? 0,
       displayFlowScorePercent: displayScore,
-      modeScore: modeScore,
-      modeReason: _modeReasonOf(
-        entry: todayEntry,
-        records: records,
-        today: today,
-      ),
+      modeReason: _modeReasonOf(floww),
+      floww: floww,
+      startingPoint: floww.hasScore ? null : startingPoint,
       flowScoreBreakdown: FlowScoreBreakdown(
         weeklyAveragePercent: _weeklyAverageOf(flowHistory, today),
+        todayPercent: floww.score ?? 0,
+        strainDebit: floww.strain.debit,
         components: _componentsOf(
-          entry: todayEntry,
-          workout: workout,
-          discipline: _disciplineOf(completedToday, records.plan),
-          habits: habits,
+          floww: floww,
           mealCount: mealCount,
           waterMl: waterMl,
-          hasRecoveryData: _hasRecoveryInputs(records, today),
-          sleepTargetHours: account.sleepTargetHours,
+          todayLog: todayLog,
         ),
       ),
-      flowScoreBoosts: _boostsOf(todayEntry),
+      flowScoreBoosts: _boostsOf(floww),
       recovery: recovery,
       flowMode: _flowModeOf(
-        score: displayScore,
-        modeScore: modeScore,
-        readiness: todayEntry.readinessScore,
-        recovery: recovery,
+        floww: floww,
         records: records,
         today: today,
+        todayLog: todayLog,
       ),
-      habits: [
-        for (final habit in habits)
-          HabitItem(
-            id: habit.id,
-            title: habit.title,
-            valueLabel: HabitLabels.progress(habit),
-            completed: habit.isCompleted,
-          ),
-      ],
+      habits: [for (final habit in habits) habitItemOf(habit)],
       workout: _workoutOf(records: records, recovery: recovery, today: today),
       completedWorkout: _completedWorkoutOf(completedToday),
       nutrition: NutritionSummary(
@@ -215,36 +186,57 @@ class HomeSnapshotBuilder {
         mealCount: mealCount,
         recovery: recovery,
       ),
-      muscleRecovery: _muscleDataOf(muscleSnapshot, today),
+      muscleRecovery: MuscleRecoveryService.dataOf(muscleSnapshot, today),
       waveInsight: _insightOf(
-        recovery: recovery,
+        floww: floww,
         records: records,
-        today: today,
         workoutSets: workoutSets,
-        habits: habits,
       ),
       todayFlowEntry: todayEntry,
     );
   }
 
-  bool _hasRecoveryInputs(HomeRecords records, DateTime today) =>
-      records.healthDays.any(
-        (day) =>
-            AppDateUtils.isSameDay(day.date, today) &&
-            (day.sleepMinutes > 0 || (day.hrvMs ?? 0) > 0),
-      );
-
-  int _readinessOf(HomeRecords records, DateTime today) {
-    HealthDayLog? log;
-    for (final day in records.healthDays) {
-      if (AppDateUtils.isSameDay(day.date, today)) log = day;
-    }
-    return _readinessCalculator.readinessOf(
-      baseline: records.account.flowBaseline,
-      sleepMinutes: log?.sleepMinutes ?? 0,
-      hrvMs: log?.hrvMs,
+  RecoveryDetail _recoveryOf(
+    HomeRecords records,
+    DateTime today,
+    FlowwDay floww,
+  ) {
+    final detail = _recoveryCalculator.build(
+      history: records.healthDays,
+      date: today,
       sleepTargetHours: records.account.sleepTargetHours,
+      stepsTarget: records.account.stepsTarget,
     );
+    final body = floww.body.score;
+    if (body == null) return detail;
+    return RecoveryDetail(
+      percent: body,
+      levelLabel: FlowwLabels.recoveryOf(floww.recoveryBand),
+      metrics: detail.metrics,
+    );
+  }
+
+  int? _startingPointOf(HomeRecords records, DateTime today, FlowwDay floww) {
+    final baseline = records.account.flowBaseline;
+    final since = records.account.memberSince;
+    if (baseline == null || baseline <= 0 || since == null) return null;
+    final day = AppDateUtils.daysBetween(since.toLocal(), today);
+    if (day < 0 || day >= startingPointDays) return null;
+    return baseline.clamp(0, 100);
+  }
+
+  static DailyFlowEntry? _entryOn(List<DailyFlowEntry> history, DateTime day) {
+    for (final entry in history) {
+      if (AppDateUtils.isSameDay(entry.date, day)) return entry;
+    }
+    return null;
+  }
+
+  static HealthDayLog? _logOn(List<HealthDayLog> logs, DateTime day) {
+    for (final log in logs) {
+      if (AppDateUtils.isSameDay(log.date, day)) return log;
+    }
+    return null;
   }
 
   NutritionGoal _goalOf(HomeRecords records) =>
@@ -282,98 +274,83 @@ class HomeSnapshotBuilder {
     for (final entry in history) {
       final day = AppDateUtils.dateOnly(entry.date);
       if (day.isBefore(from) || day.isAfter(today)) continue;
-      if (!entry.hasActivity) continue;
+      final counted = entry.isPillarScore ? entry.hasScore : entry.hasActivity;
+      if (!counted) continue;
       total += entry.score;
       days++;
     }
     return days == 0 ? 0 : (total / days).round();
   }
 
-  static WorkoutDiscipline _disciplineOf(
-    List<WorkoutSessionEntity> sessions,
-    WorkoutPlanEntity? plan,
-  ) {
-    if (sessions.isNotEmpty) {
-      return WorkoutDiscipline.ofEntries(sessions.last.exercises);
-    }
-    return plan == null
-        ? WorkoutDiscipline.gym
-        : WorkoutDiscipline.ofPlan(plan);
-  }
-
   List<FlowScoreComponent> _componentsOf({
-    required DailyFlowEntry entry,
-    required WorkoutCredit workout,
-    required WorkoutDiscipline discipline,
-    required List<Habit> habits,
+    required FlowwDay floww,
     required int mealCount,
     required double waterMl,
-    required bool hasRecoveryData,
-    double? sleepTargetHours,
+    required HealthDayLog? todayLog,
   }) {
-    final units = discipline.unitsNoun;
-    final habitsDone = habits.where((habit) => habit.isCompleted).length;
+    final body = floww.body;
+    final fuel = floww.fuel;
+    final balance = floww.balance;
     final waterLiters = NutritionLabels.liters(waterMl);
-    final sleepTarget = sleepTargetHours ?? 0;
-    final sleepHours = NumberFormatter.trimmed(
-      sleepTarget > 0
-          ? sleepTarget
-          : FlowReadinessCalculator.defaultSleepTargetHours,
-    );
+    final ratio = balance.ratio;
 
     return [
       _componentOf(
-        emoji: '💪',
-        title: discipline.titleNoun,
-        detail: workout.isRestDay && workout.loggedSets == 0
-            ? 'Rest day · full credit'
-            : '${NumberFormatter.trimmed(workout.done)} / ${workout.target} $units done',
-        score: entry.workoutScore,
-        maxPoints: _workoutPoints,
-        hint: workout.loggedSets == 0
-            ? "Complete today's ${discipline.sessionNoun}"
-            : 'Finish the remaining $units',
+        icon: AppIcons.sleep,
+        title: 'Body',
+        weight: FlowwRules.bodyWeight,
+        value: body.score,
+        detail: switch (body.source) {
+          BodySource.wearable =>
+            'HRV, sleep & resting HR · ${FlowwLabels.recoveryOf(floww.recoveryBand)}',
+          BodySource.checkIn => 'From your morning check-in',
+          BodySource.performance =>
+            'From your last sessions · WAVE is guessing',
+          null => 'No recovery data yet · do the check-in',
+        },
+        hint: body.score == null
+            ? 'Do the 10-second check-in'
+            : FlowwLabels.suggestionOf(FlowDriverKind.sleep),
       ),
       _componentOf(
-        emoji: '🥗',
-        title: 'Nutrition',
-        detail: '$mealCount / $mealsPerDay meals · ${waterLiters}L water',
-        score: entry.nutritionScore,
-        maxPoints: _nutritionPoints,
-        hint: 'Log a meal and hit your water goal',
+        icon: AppIcons.nutrition,
+        title: 'Fuel',
+        weight: FlowwRules.fuelWeight,
+        value: fuel.score,
+        detail: fuel.logged
+            ? '$mealCount meals · ${waterLiters}L water'
+            : 'Log meals covering half your calories',
+        hint: fuel.logged
+            ? 'Hit protein and water targets'
+            : FlowwLabels.foodUnlock,
       ),
       _componentOf(
-        emoji: '✅',
-        title: 'Habit Completion',
-        detail: '$habitsDone/${habits.length} habits done today',
-        score: entry.habitScore,
-        maxPoints: _habitPoints,
-        hint: "Complete today's habits",
-      ),
-      _componentOf(
-        emoji: '🌙',
-        title: 'Recovery Readiness',
-        detail: hasRecoveryData
-            ? 'Based on sleep & HRV'
-            : 'From your profile · connect a wearable',
-        score: entry.readinessScore,
-        maxPoints: _recoveryPoints,
-        hint: 'Log $sleepHours hrs of sleep tonight',
+        icon: AppIcons.workouts,
+        title: 'Balance',
+        weight: FlowwRules.balanceWeight,
+        value: balance.score,
+        detail: ratio == null
+            ? 'Training load & steps over 7 days'
+            : 'Load ratio ${NumberFormatter.trimmed(ratio)} · steps this week',
+        hint: balance.spike
+            ? 'Take an extra rest day'
+            : 'Keep training load steady',
       ),
     ];
   }
 
   FlowScoreComponent _componentOf({
-    required String emoji,
+    required IconData icon,
     required String title,
+    required double weight,
+    required int? value,
     required String detail,
-    required int score,
-    required int maxPoints,
     required String hint,
   }) {
-    final points = FlowScoreCalculator.pointsOf(maxPoints, score);
+    final maxPoints = (weight * 100).round();
+    final points = value == null ? 0 : (value * weight).round();
     return FlowScoreComponent(
-      emoji: emoji,
+      icon: icon,
       title: title,
       detail: detail,
       points: points,
@@ -383,87 +360,97 @@ class HomeSnapshotBuilder {
     );
   }
 
-  List<FlowScoreBoost> _boostsOf(DailyFlowEntry entry) => [
-    FlowScoreBoost(
-      kind: FlowScoreBoostKind.workout,
-      label: 'Workout',
-      points: _workoutPoints,
-      completed: entry.workoutScore >= 100,
-    ),
-    FlowScoreBoost(
-      kind: FlowScoreBoostKind.habits,
-      label: 'Habits',
-      points: _habitPoints,
-      completed: entry.habitScore >= 100,
-    ),
-    FlowScoreBoost(
-      kind: FlowScoreBoostKind.nutrition,
-      label: 'Nutrition',
-      points: _nutritionPoints,
-      completed: entry.nutritionScore >= 100,
-    ),
-  ];
+  List<FlowScoreBoost> _boostsOf(FlowwDay floww) {
+    final kinds = <FlowScoreBoostKind>[];
+    void add(FlowScoreBoostKind kind) {
+      if (!kinds.contains(kind)) kinds.add(kind);
+    }
 
-  FlowModeReason _modeReasonOf({
-    required DailyFlowEntry entry,
-    required HomeRecords records,
-    required DateTime today,
-  }) {
-    if (entry.hasActivity || !_hasRecoveryInputs(records, today)) {
-      return FlowModeReason.score;
+    if (!floww.body.hasData) add(FlowScoreBoostKind.checkIn);
+    for (final driver in floww.drivers) {
+      final kind = switch (driver.kind) {
+        FlowDriverKind.missingBody => FlowScoreBoostKind.checkIn,
+        FlowDriverKind.missingFood ||
+        FlowDriverKind.protein ||
+        FlowDriverKind.calories ||
+        FlowDriverKind.mealQuality => FlowScoreBoostKind.nutrition,
+        FlowDriverKind.water => FlowScoreBoostKind.water,
+        FlowDriverKind.sleep => FlowScoreBoostKind.sleep,
+        FlowDriverKind.habits => FlowScoreBoostKind.habits,
+        _ => null,
+      };
+      if (kind != null) add(kind);
+      if (kinds.length >= FlowwRules.reasonsShown) break;
     }
-    final target = records.account.sleepTargetHours ?? _defaultSleepHours;
-    var slept = 0;
-    for (final day in records.healthDays) {
-      if (AppDateUtils.isSameDay(day.date, today)) slept = day.sleepMinutes;
-    }
-    final short =
-        slept > 0 &&
-        slept < target * Duration.minutesPerHour * _shortSleepShare;
-    return short ? FlowModeReason.shortSleep : FlowModeReason.score;
+
+    return [
+      for (final kind in kinds)
+        FlowScoreBoost(
+          kind: kind,
+          label: _boostLabelOf(kind),
+          points: _boostPointsOf(kind, floww),
+          completed: false,
+        ),
+    ];
   }
 
-  int _modeScoreOf({
-    required DailyFlowEntry entry,
-    required int displayScore,
-    required HomeRecords records,
-    required DateTime today,
-  }) {
-    if (entry.hasActivity) return displayScore;
-    if (_hasRecoveryInputs(records, today)) return entry.readinessScore;
-    final recent = _weeklyAverageOf(records.flowHistory, today);
-    if (recent > 0) return recent;
-    return displayScore > entry.readinessScore
-        ? displayScore
-        : entry.readinessScore;
+  static String _boostLabelOf(FlowScoreBoostKind kind) => switch (kind) {
+    FlowScoreBoostKind.checkIn => 'Morning check-in',
+    FlowScoreBoostKind.nutrition => "Log today's meals",
+    FlowScoreBoostKind.water => 'Drink water',
+    FlowScoreBoostKind.sleep => 'Bedtime 30 min earlier',
+    FlowScoreBoostKind.habits => 'Hit your steps',
+    FlowScoreBoostKind.workout => 'Train today',
+  };
+
+  static int _boostPointsOf(FlowScoreBoostKind kind, FlowwDay floww) {
+    for (final driver in floww.drivers) {
+      final matches = switch (kind) {
+        FlowScoreBoostKind.checkIn => driver.kind == FlowDriverKind.missingBody,
+        FlowScoreBoostKind.nutrition =>
+          driver.kind == FlowDriverKind.protein ||
+              driver.kind == FlowDriverKind.calories,
+        FlowScoreBoostKind.water => driver.kind == FlowDriverKind.water,
+        FlowScoreBoostKind.sleep => driver.kind == FlowDriverKind.sleep,
+        FlowScoreBoostKind.habits => driver.kind == FlowDriverKind.habits,
+        FlowScoreBoostKind.workout => false,
+      };
+      if (matches && driver.cost < FlowwRules.bandTop) {
+        return driver.cost.round().clamp(1, 100);
+      }
+    }
+    return switch (kind) {
+      FlowScoreBoostKind.checkIn => (FlowwRules.bodyWeight * 100).round(),
+      FlowScoreBoostKind.nutrition => (FlowwRules.fuelWeight * 100).round(),
+      _ => FlowwRules.strainLightDebit,
+    };
+  }
+
+  FlowModeReason _modeReasonOf(FlowwDay floww) {
+    final top = floww.drivers.isEmpty ? null : floww.drivers.first.kind;
+    return top == FlowDriverKind.sleep
+        ? FlowModeReason.shortSleep
+        : FlowModeReason.score;
   }
 
   FlowModeDetail _flowModeOf({
-    required int score,
-    required int modeScore,
-    required int readiness,
-    required RecoveryDetail recovery,
+    required FlowwDay floww,
     required HomeRecords records,
     required DateTime today,
+    required HealthDayLog? todayLog,
   }) {
     final override = records.flowModeOverride;
-    final mode = override ?? AppThemeMode.fromFlowScore(modeScore);
+    final mode = override ?? floww.state;
+    final score = floww.score;
     final reasons = <String>[
       if (override != null) _overrideReason,
-      'FLOWW Score is $score%',
-      if (override == null && modeScore != score) _morningModeReason,
-      if (readiness > 0) 'Recovery readiness is $readiness%',
+      if (score != null) 'FLOWW Score is $score' else FlowwLabels.checkInPrompt,
+      'Recovery is ${FlowwLabels.recoveryOf(floww.recoveryBand)}',
+      for (final driver in floww.topDrivers)
+        FlowwLabels.reasonOf(driver.kind, floww, todayLog),
     ];
-
-    if (recovery.hasData) {
-      reasons.add('Recovery is ${recovery.levelLabel}');
-    }
-
-    for (final metric in recovery.metrics) {
-      if (metric.label == 'Sleep') {
-        reasons.add('Slept ${metric.valueLabel} last night');
-      }
-    }
+    final note = FlowwLabels.noteOf(floww);
+    if (note != null) reasons.add(note);
 
     final lastWorkout = _lastCompletedSession(records.sessions, today);
     if (lastWorkout != null) {
@@ -697,68 +684,60 @@ class HomeSnapshotBuilder {
     );
   }
 
-  MuscleRecoveryData _muscleDataOf(
-    MuscleRecoverySnapshot snapshot,
-    DateTime today,
-  ) {
-    final lastWorkoutAt = snapshot.lastWorkoutAt;
-    return MuscleRecoveryData(
-      daysSinceLastWorkout: lastWorkoutAt == null
-          ? 0
-          : AppDateUtils.daysBetween(
-              AppDateUtils.dateOnly(lastWorkoutAt),
-              today,
-            ),
-      inRecoveryCount: _countOf(snapshot, MuscleRecoveryStatus.recovering),
-      readyMusclesCount: _countOf(snapshot, MuscleRecoveryStatus.ready),
-      fatiguedMusclesCount: _countOf(snapshot, MuscleRecoveryStatus.fatigued),
-      statuses: {for (final item in snapshot.items) item.group: item.status},
-    );
-  }
-
-  static int _countOf(
-    MuscleRecoverySnapshot snapshot,
-    MuscleRecoveryStatus status,
-  ) => snapshot.items.where((item) => item.status == status).length;
-
   String? _insightOf({
-    required RecoveryDetail recovery,
+    required FlowwDay floww,
     required HomeRecords records,
-    required DateTime today,
     required int workoutSets,
-    required List<Habit> habits,
   }) {
     final plan = records.plan;
-
-    if (recovery.hasData && recovery.percent >= _highRecoveryFloor) {
-      if (workoutSets == 0 && plan != null) {
-        return 'Recovery is ${recovery.levelLabel.toLowerCase()} — a prime '
-            'window to push on ${plan.name}.';
-      }
-      return 'Recovery is ${recovery.levelLabel.toLowerCase()}. Keep the '
-          'momentum and stay on top of your habits today.';
+    if (floww.drivers.isNotEmpty) {
+      return FlowwLabels.suggestionOf(floww.drivers.first.kind);
     }
-
-    if (recovery.hasData && recovery.percent < _lowRecoveryFloor) {
-      return 'Recovery is ${recovery.levelLabel.toLowerCase()} — keep today '
-          'light and protect tonight’s sleep.';
-    }
-
-    if (habits.isEmpty && plan == null) return null;
-
     if (workoutSets == 0 && plan != null) {
-      return '${plan.name} is queued for today. Logging it is worth up to '
-          '$_workoutPoints FLOWW points.';
+      return '${plan.name} is queued for today. ${FlowwLabels.tone(floww.state)}';
     }
-
-    final pending = habits.where((habit) => !habit.isCompleted).length;
-    if (pending > 0) {
-      return '$pending habit${pending == 1 ? '' : 's'} left today — worth up '
-          'to $_habitPoints FLOWW points.';
-    }
-
     return null;
   }
+
+  static const double _mlPerLiter = 1000;
+
+  static double recordedValueOf(
+    HomeRecords records,
+    Habit habit,
+    DateTime day,
+  ) {
+    if (habit.isLimit) return 0;
+    final health = _logOn(records.healthDays, day);
+    final sessions = _completedSessionsOn(records.sessions, day);
+    final workoutSeconds = sessions.fold<int>(
+      0,
+      (total, session) => total + session.durationSeconds,
+    );
+    return switch (habit.source) {
+      HabitSource.manual => 0,
+      HabitSource.steps => (health?.steps ?? 0).toDouble(),
+      HabitSource.sleep =>
+        (health?.sleepMinutes ?? 0) /
+            (habit.metric == HabitMetric.minutes ? 1 : Duration.minutesPerHour),
+      HabitSource.water =>
+        records.nutrition.waters
+                .where((log) => AppDateUtils.isSameDay(log.loggedAt, day))
+                .fold<double>(0, (total, log) => total + log.amountMl) /
+            _mlPerLiter,
+      HabitSource.workout => switch (habit.metric) {
+        HabitMetric.sessions => sessions.length.toDouble(),
+        HabitMetric.hours => workoutSeconds / Duration.secondsPerHour,
+        _ => workoutSeconds / Duration.secondsPerMinute,
+      },
+    };
+  }
+
+  static HabitItem habitItemOf(Habit habit) => HabitItem(
+    id: habit.id,
+    title: habit.title,
+    valueLabel: HabitLabels.progress(habit),
+    completed: habit.isCompleted,
+  );
 
   static WorkoutSessionEntity? activeSessionOn(
     List<WorkoutSessionEntity> sessions,

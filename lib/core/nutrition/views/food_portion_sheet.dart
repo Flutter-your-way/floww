@@ -17,6 +17,7 @@ import 'package:floww/core/nutrition/widgets/food_sheet_actions.dart';
 import 'package:floww/core/nutrition/widgets/portion_nutrition_summary.dart';
 import 'package:floww/core/nutrition/widgets/portion_picker.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodPortionSheet extends StatelessWidget {
   const FoodPortionSheet({super.key});
@@ -81,9 +82,9 @@ class FoodPortionSheet extends StatelessWidget {
             footer: viewModel.isEditing
                 ? FoodSheetActions(
                     secondaryLabel: 'Remove',
-                    secondaryIcon: Icons.delete_outline_rounded,
+                    secondaryIcon: AppIcons.trash,
                     primaryLabel: viewModel.primaryLabel,
-                    primaryIcon: Icons.check_rounded,
+                    primaryIcon: AppIcons.check,
                     onSecondary: () => NavigationService.instance.pop(
                       const FoodPortionResult.remove(),
                     ),
@@ -91,7 +92,7 @@ class FoodPortionSheet extends StatelessWidget {
                   )
                 : PillButton(
                     label: viewModel.primaryLabel,
-                    icon: Icons.add_rounded,
+                    icon: AppIcons.plus,
                     height: AppSizes.s48,
                     onPressed: onSave,
                   ),

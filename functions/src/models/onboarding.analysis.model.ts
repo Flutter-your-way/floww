@@ -5,26 +5,13 @@ export const onboardingInsightSchema = z.object({
   body: z.string(),
 });
 
-export const proposedBlueprintSchema = z.object({
-  flowScore: z.number(),
-  flowScoreReason: z.string(),
-  workoutSplit: z.string(),
-  calories: z.number(),
-  proteinG: z.number(),
-  waterMl: z.number(),
-  sleepHours: z.number(),
-});
-
 export const onboardingAnalysisOutputSchema = z.object({
   headline: z.string(),
   summary: z.string(),
   insights: z.array(onboardingInsightSchema),
-  blueprint: proposedBlueprintSchema,
 });
 
-export const onboardingAnalysisSchema = onboardingAnalysisOutputSchema.omit({
-  blueprint: true,
-});
+export const onboardingAnalysisSchema = onboardingAnalysisOutputSchema;
 
 export type OnboardingInsight = z.infer<typeof onboardingInsightSchema>;
 export type OnboardingAnalysis = z.infer<typeof onboardingAnalysisSchema>;

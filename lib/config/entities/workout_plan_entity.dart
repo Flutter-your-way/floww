@@ -13,6 +13,7 @@ class LoggedSetEntry {
     this.durationSeconds,
     this.form,
     this.painScore,
+    this.restUsedSeconds,
   });
 
   factory LoggedSetEntry.fromJson(Map<String, dynamic> json) => LoggedSetEntry(
@@ -24,6 +25,7 @@ class LoggedSetEntry {
     durationSeconds: (json['durationSeconds'] as num?)?.toInt(),
     form: SetForm.fromId(json['form'] as String?),
     painScore: (json['painScore'] as num?)?.toInt(),
+    restUsedSeconds: (json['restUsed'] as num?)?.toInt(),
   );
 
   static const int secondsPerEffortRep = 3;
@@ -36,6 +38,7 @@ class LoggedSetEntry {
   final int? durationSeconds;
   final SetForm? form;
   final int? painScore;
+  final int? restUsedSeconds;
 
   bool get isWorking => type.countsTowardVolume;
 
@@ -59,6 +62,7 @@ class LoggedSetEntry {
     int? durationSeconds,
     SetForm? form,
     int? painScore,
+    int? restUsedSeconds,
   }) => LoggedSetEntry(
     reps: reps ?? this.reps,
     loggedAt: loggedAt,
@@ -68,6 +72,7 @@ class LoggedSetEntry {
     durationSeconds: durationSeconds ?? this.durationSeconds,
     form: form ?? this.form,
     painScore: painScore ?? this.painScore,
+    restUsedSeconds: restUsedSeconds ?? this.restUsedSeconds,
   );
 
   Map<String, dynamic> toJson() => {
@@ -79,6 +84,7 @@ class LoggedSetEntry {
     if (durationSeconds != null) 'durationSeconds': durationSeconds,
     if (form != null) 'form': form!.id,
     if (painScore != null) 'painScore': painScore,
+    if (restUsedSeconds != null) 'restUsed': restUsedSeconds,
   };
 }
 
@@ -394,6 +400,7 @@ class WorkoutPlanEntity {
     this.isAdapted = false,
     this.isDeload = false,
     this.rescheduledTo,
+    this.carriedFrom,
   });
 
   factory WorkoutPlanEntity.fromJson(Map<String, dynamic> json) =>
@@ -414,9 +421,13 @@ class WorkoutPlanEntity {
         rescheduledTo: json['rescheduledTo'] is String
             ? DateTime.tryParse(json['rescheduledTo'] as String)
             : null,
+        carriedFrom: json[carriedFromField] is String
+            ? DateTime.tryParse(json[carriedFromField] as String)
+            : null,
       );
 
   static const String rescheduledToField = 'rescheduledTo';
+  static const String carriedFromField = 'carriedFrom';
 
   final String id;
   final DateTime date;
@@ -432,6 +443,9 @@ class WorkoutPlanEntity {
   final bool isAdapted;
   final bool isDeload;
   final DateTime? rescheduledTo;
+  final DateTime? carriedFrom;
+
+  bool get isCarriedKey => carriedFrom != null;
 
   bool isScheduledFor(DateTime day) {
     final target = rescheduledTo;
@@ -456,14 +470,17 @@ class WorkoutPlanEntity {
     bool? isAdapted,
     DateTime? rescheduledTo,
     bool clearRescheduled = false,
+    int? durationMinutes,
+    String? name,
+    DateTime? carriedFrom,
   }) => WorkoutPlanEntity(
     id: id,
     date: date ?? this.date,
-    name: name,
+    name: name ?? this.name,
     focus: focus,
     goal: goal,
     insight: insight ?? this.insight,
-    durationMinutes: durationMinutes,
+    durationMinutes: durationMinutes ?? this.durationMinutes,
     exercises: exercises ?? this.exercises,
     programId: programId,
     programLabel: programLabel,
@@ -473,6 +490,7 @@ class WorkoutPlanEntity {
     rescheduledTo: clearRescheduled
         ? null
         : rescheduledTo ?? this.rescheduledTo,
+    carriedFrom: carriedFrom ?? this.carriedFrom,
   );
 
   Map<String, dynamic> toJson() => {
@@ -491,6 +509,8 @@ class WorkoutPlanEntity {
     'isDeload': isDeload,
     if (rescheduledTo != null)
       rescheduledToField: AppDateUtils.dateKey(rescheduledTo!),
+    if (carriedFrom != null)
+      carriedFromField: AppDateUtils.dateKey(carriedFrom!),
   };
 
   static double creditedSetsOf(List<WorkoutEntryEntity> entries) {

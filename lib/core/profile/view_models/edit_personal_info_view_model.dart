@@ -9,6 +9,7 @@ import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/core/profile/models/profile_photo_args.dart';
 import 'package:floww/core/profile/services/profile_avatar_service.dart';
 import 'package:floww/core/profile/services/profile_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class EditPersonalInfoViewModel extends ChangeNotifier {
   EditPersonalInfoViewModel(this._service, this._avatarService) {
@@ -105,23 +106,23 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
 
   List<ProfileAvatarOption> get avatarOptions => [
     const ProfileAvatarOption(
-      icon: Icons.photo_camera_outlined,
+      icon: AppIcons.camera,
       label: 'Take a photo',
       action: ProfileAvatarAction.takePhoto,
     ),
     const ProfileAvatarOption(
-      icon: Icons.photo_library_outlined,
+      icon: AppIcons.photo,
       label: 'Choose from library',
       action: ProfileAvatarAction.chooseFromLibrary,
     ),
     if (hasAvatar) ...[
       const ProfileAvatarOption(
-        icon: Icons.fullscreen_rounded,
+        icon: AppIcons.expand,
         label: 'View full screen',
         action: ProfileAvatarAction.viewPhoto,
       ),
       const ProfileAvatarOption(
-        icon: Icons.delete_outline_rounded,
+        icon: AppIcons.trash,
         label: 'Remove photo',
         action: ProfileAvatarAction.remove,
       ),
@@ -349,7 +350,10 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
     );
 
     _goalId = _matching(_service.goals(), account.goal);
-    _dietId = _matching(_service.diets(), account.diet);
+    _dietId = _matching(
+      _service.diets(),
+      account.diet?.split(',').first.trim(),
+    );
     _experienceId = _matching(_service.experiences(), account.experience);
   }
 

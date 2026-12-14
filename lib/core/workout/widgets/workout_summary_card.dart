@@ -13,6 +13,8 @@ import 'package:floww/config/widgets/images/app_photo_tile.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/core/workout/widgets/workout_stat_tile.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutSummaryCard extends StatelessWidget {
   const WorkoutSummaryCard({
@@ -67,14 +69,14 @@ class WorkoutSummaryCard extends StatelessWidget {
                   CardHeader(
                     title: 'Workout Summary',
                     onTap: onInfo,
-                    icon: Icons.bolt,
+                    icon: AppIcons.bolt,
                     iconColor: colors.textPrimary,
                     titleStyle: AppTypography.heading4SemiBold.copyWith(
                       color: colors.textPrimary,
                     ),
-                    titleTrailing: Icon(
-                      Icons.info_outline,
-                      size: AppSizes.s16,
+                    titleTrailing: AppGlyph(
+                      AppIcons.info,
+                      size: AppIconSizes.sm,
                       color: colors.textSecondary,
                     ),
                   ),
@@ -113,7 +115,7 @@ class _WorkoutIdentityRow extends StatelessWidget {
     return Row(
       children: [
         if (imageUrl != null)
-          AppPhotoTile(url: imageUrl, fallbackIcon: Icons.fitness_center)
+          AppPhotoTile(url: imageUrl, fallbackIcon: AppIcons.workouts)
         else
           Container(
             width: AppSizes.s48,
@@ -123,9 +125,9 @@ class _WorkoutIdentityRow extends StatelessWidget {
               color: colors.bgTinted,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            child: Icon(
-              Icons.fitness_center,
-              size: AppSizes.s24,
+            child: AppGlyph(
+              AppIcons.workouts,
+              size: AppIconSizes.lg,
               color: colors.primaryAlt,
             ),
           ),
@@ -175,9 +177,9 @@ class _WorkoutIdentityRow extends StatelessWidget {
               SizedBox(height: AppSpacing.xs),
               Row(
                 children: [
-                  Icon(
-                    Icons.bolt,
-                    size: AppSizes.s12,
+                  AppGlyph(
+                    AppIcons.bolt,
+                    size: AppIconSizes.xs,
                     color: colors.primaryAlt,
                   ),
                   Flexible(
@@ -198,7 +200,7 @@ class _WorkoutIdentityRow extends StatelessWidget {
         SizedBox(width: AppSpacing.lg),
         WorkoutChip(
           label: summary.statusLabel,
-          icon: summary.isCompleted ? Icons.check : null,
+          icon: summary.isCompleted ? AppIcons.check : null,
         ),
       ],
     );

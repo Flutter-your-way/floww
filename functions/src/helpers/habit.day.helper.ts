@@ -32,6 +32,8 @@ export interface HabitDefinition {
   schedule: HabitSchedule;
   createdDay: string;
   archivedDay: string | null;
+  startDay: string | null;
+  endDay: string | null;
 }
 
 export interface HabitEntry {
@@ -98,6 +100,8 @@ export const definitionOf = (
     schedule: scheduleOf(json.schedule),
     createdDay,
     archivedDay: dayKeyOfIso(json.archivedAt, offsetMinutes),
+    startDay: dayKeyOfIso(json.startDate, offsetMinutes),
+    endDay: dayKeyOfIso(json.endDate, offsetMinutes),
   };
 };
 
@@ -151,8 +155,17 @@ const findEntry = (
 const notArchivedOn = (definition: HabitDefinition, day: string): boolean =>
   definition.archivedDay === null || day < definition.archivedDay;
 
+const endedBefore = (definition: HabitDefinition, day: string): boolean =>
+  definition.endDay !== null && day > definition.endDay;
+
+const loggedWithin = (definition: HabitDefinition, day: string): boolean =>
+  (definition.startDay === null || definition.startDay <= day) &&
+  !endedBefore(definition, day);
+
 const activeOn = (definition: HabitDefinition, day: string): boolean =>
-  definition.createdDay <= day && notArchivedOn(definition, day);
+  (definition.startDay ?? definition.createdDay) <= day &&
+  !endedBefore(definition, day) &&
+  notArchivedOn(definition, day);
 
 const isDueOn = (
   definition: HabitDefinition,
@@ -208,7 +221,7 @@ export const habitsForDay = (
 
   if (day >= today) {
     return definitions
-      .filter((definition) => notArchivedOn(definition, day))
+      .filter((definition) => activeOn(definition, day))
       .map((definition) => entryFromDefinition(
         definition,
         day,
@@ -217,7 +230,12 @@ export const habitsForDay = (
       ));
   }
 
-  if (log && log.length > 0) return log;
+  if (log && log.length > 0) {
+    return log.filter((entry) => {
+      const definition = definitions.find((item) => item.id === entry.id);
+      return definition === undefined || loggedWithin(definition, day);
+    });
+  }
 
   return definitions
     .filter((definition) => activeOn(definition, day))

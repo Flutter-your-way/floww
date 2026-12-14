@@ -91,15 +91,14 @@ void main() {
   test('calisthenics days need the placed program session count', () {
     final days = [
       for (final phase in OnboardingData.activePhasesFor({
-        'create_plan': 'Yes',
-        'training_type': ['Calisthenics'],
+        'training_type': 'Calisthenics',
       }))
         ...phase.questions,
-    ].firstWhere((question) => question.id == 'cal_days');
+    ].firstWhere((question) => question.id == 'training_days');
     expect(days.minSelections, greaterThanOrEqualTo(3));
     final provider = OnboardingProvider(
       initialAnswers: {
-        'cal_days': ['Monday'],
+        'training_days': ['Monday'],
       },
     );
     expect(provider.isAnswered(days), isFalse);

@@ -17,6 +17,7 @@ import 'package:floww/core/yoga/views/yoga_pose_lesson_sheet.dart';
 import 'package:floww/core/yoga/widgets/yoga_hold_card.dart';
 import 'package:floww/core/yoga/widgets/yoga_pose_hero_card.dart';
 import 'package:floww/core/yoga/widgets/yoga_section_timeline.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class YogaClassView extends StatelessWidget {
   const YogaClassView({
@@ -24,11 +25,13 @@ class YogaClassView extends StatelessWidget {
     required this.onExit,
     required this.onCancel,
     required this.onFinishEarly,
+    required this.onUnwell,
   });
 
   final VoidCallback onExit;
   final VoidCallback onCancel;
   final VoidCallback onFinishEarly;
+  final VoidCallback onUnwell;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +48,7 @@ class YogaClassView extends StatelessWidget {
             alertEvents: workout.restEnded,
             onExit: onExit,
             onClose: onCancel,
+            onUnwell: onUnwell,
             progress: item?.progress ?? 1,
             exerciseLabel: item?.poseCounterLabel ?? '',
             setLabel: item?.sectionLabel ?? '',
@@ -149,24 +153,24 @@ class _YogaClassContent extends StatelessWidget {
           TipCard.inline(
             title: 'Cue',
             message: item.cue,
-            icon: Icons.accessibility_new_rounded,
+            icon: AppIcons.stretch,
           ),
           if (modificationNote != null) ...[
             SizedBox(height: AppSpacing.lg),
             TipCard.inline(
               title: 'Your modification',
               message: modificationNote,
-              icon: Icons.health_and_safety_outlined,
+              icon: AppIcons.shield,
             ),
           ],
           SizedBox(height: AppSpacing.lg),
-          TipCard.note(title: item.nextUpLabel, icon: Icons.east_rounded),
+          TipCard.note(title: item.nextUpLabel, icon: AppIcons.arrowRight),
         ],
         SizedBox(height: AppSpacing.xl),
         PillButton(
           variant: PillButtonVariant.outline,
           label: 'Lesson & modifications',
-          icon: Icons.menu_book_rounded,
+          icon: AppIcons.read,
           onPressed: onOpenLesson,
         ),
         if (onFinishEarly != null) ...[
@@ -174,7 +178,7 @@ class _YogaClassContent extends StatelessWidget {
           PillButton(
             variant: PillButtonVariant.neutral,
             label: 'End class early',
-            icon: Icons.flag_outlined,
+            icon: AppIcons.goal,
             onPressed: onFinishEarly,
           ),
         ],

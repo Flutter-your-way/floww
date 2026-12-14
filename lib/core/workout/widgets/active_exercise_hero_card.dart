@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_butt
 import 'package:floww/config/widgets/images/exercise_video_surface.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/widgets/active_metric_pill.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ActiveExerciseHeroCard extends StatelessWidget {
   const ActiveExerciseHeroCard({
@@ -44,7 +45,7 @@ class ActiveExerciseHeroCard extends StatelessWidget {
                 imageUrl: exercise.imageUrl,
                 video: exercise.video,
                 isLoading: exercise.isVideoLoading,
-                fallbackIcon: Icons.fitness_center,
+                fallbackIcon: AppIcons.workouts,
                 fallbackIconSize: AppSizes.s64,
               ),
               DecoratedBox(
@@ -56,7 +57,7 @@ class ActiveExerciseHeroCard extends StatelessWidget {
                 top: AppSpacing.xl,
                 right: AppSpacing.xl,
                 child: CircularHeaderButton(
-                  icon: Icons.more_horiz_rounded,
+                  icon: AppIcons.more,
                   iconColor: colors.textPrimary,
                   backgroundColor: colors.surfaceTranslucent,
                   borderColor: colors.borderMedium,
@@ -71,7 +72,7 @@ class ActiveExerciseHeroCard extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: ActiveMetricPill(
-                      icon: Icons.link_rounded,
+                      icon: AppIcons.healthSync,
                       value: 'Superset',
                       label: supersetLabel,
                     ),

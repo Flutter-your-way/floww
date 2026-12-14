@@ -8,6 +8,8 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/core/settings/models/settings_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class PrivacyLinksCard extends StatelessWidget {
   const PrivacyLinksCard({super.key, required this.links, this.onLinkTap});
@@ -82,9 +84,9 @@ class _PrivacyLinkRow extends StatelessWidget {
             ),
           ),
           SizedBox(width: AppSpacing.md),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: AppSizes.s20,
+          AppGlyph(
+            AppIcons.chevronRight,
+            size: AppIconSizes.md,
             color: colors.textMuted,
           ),
         ],

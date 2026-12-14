@@ -5,6 +5,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum _TipLayout { glow, inline, stacked, note }
 
@@ -13,7 +15,7 @@ class TipCard extends StatelessWidget {
     super.key,
     required this.title,
     this.message,
-    this.icon = Icons.lightbulb,
+    this.icon = AppIcons.insight,
   }) : _layout = _TipLayout.glow;
 
   const TipCard.wave({super.key, required this.title, this.message})
@@ -24,14 +26,14 @@ class TipCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.message,
-    this.icon = Icons.lightbulb,
+    this.icon = AppIcons.insight,
   }) : _layout = _TipLayout.inline;
 
   const TipCard.stacked({
     super.key,
     required this.title,
     required this.message,
-    this.icon = Icons.lightbulb,
+    this.icon = AppIcons.insight,
   }) : _layout = _TipLayout.stacked;
 
   const TipCard.note({super.key, required this.title, this.icon})
@@ -56,7 +58,11 @@ class TipCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: AppSizes.s16, color: context.colors.primary),
+                AppGlyph(
+                  icon,
+                  size: AppIconSizes.sm,
+                  color: context.colors.primary,
+                ),
                 SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
@@ -118,9 +124,9 @@ class TipCard extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-              child: Icon(
+              child: AppGlyph(
                 icon,
-                size: AppSizes.s16,
+                size: AppIconSizes.sm,
                 color: context.colors.primary,
               ),
             ),
@@ -206,10 +212,10 @@ class _TipIconBadge extends StatelessWidget {
           width: AppSizes.hairline,
         ),
       ),
-      child: Icon(
+      child: AppGlyph(
         icon,
         color: context.colors.backgroundSecondary,
-        size: AppSizes.s20,
+        size: AppIconSizes.md,
       ),
     );
   }

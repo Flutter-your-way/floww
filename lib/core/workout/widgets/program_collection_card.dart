@@ -7,6 +7,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProgramCollectionCard extends StatelessWidget {
   const ProgramCollectionCard({
@@ -50,9 +52,9 @@ class ProgramCollectionCard extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.lg),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: AppSizes.s28,
+            AppGlyph(
+              AppIcons.chevronRight,
+              size: AppIconSizes.xl,
               color: colors.textSecondary,
             ),
           ],

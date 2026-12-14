@@ -20,6 +20,7 @@ import 'package:floww/core/nutrition/services/meal_schedule_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_goal_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/nutrition_labels.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum NutritionDayStatus { past, today, future }
 
@@ -36,7 +37,7 @@ class NutritionViewModel extends ChangeNotifier {
     loadDietPlan();
   }
 
-  static const int _selectableRangeDays = 365;
+  static const int _selectableRangeDays = 5 * 365;
   static const int _weekdayReferenceDays = 6;
   static const int _excellentPoints = 20;
   static const int _greatPoints = 12;
@@ -67,6 +68,15 @@ class NutritionViewModel extends ChangeNotifier {
   DateChangeDirection get dateDirection => _dateDirection;
 
   DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
+
+  int? _firstRecordYear;
+
+  Future<int> firstRecordYear() async {
+    final cached = _firstRecordYear;
+    if (cached != null) return cached;
+    final first = await _logService.fetchFirstLogDate();
+    return _firstRecordYear = (first ?? _today).year;
+  }
 
   DateTime get firstSelectableDate =>
       AppDateUtils.addDays(_today, -_selectableRangeDays);
@@ -200,7 +210,7 @@ class NutritionViewModel extends ChangeNotifier {
           MacroNutrient.fats => NutrientTone.fats,
         },
         label: macro.label,
-        emoji: macro.emoji,
+        icon: macro.icon,
         amountLabel: NutritionLabels.number(_day.macroSplit.gramsOf(macro)),
         goalLabel: '/${_day.goalGramsOf(macro)}g',
         percentLabel: NutritionLabels.percent(_macroProgress(macro)),
@@ -209,7 +219,7 @@ class NutritionViewModel extends ChangeNotifier {
     MacroProgressItem(
       tone: NutrientTone.fiber,
       label: 'Fiber',
-      emoji: '🥦',
+      icon: AppIcons.fiber,
       amountLabel: NutritionLabels.number(_day.fiberG),
       goalLabel: '/${goal.fiberG}g',
       percentLabel: NutritionLabels.percent(_day.fiberG / goal.fiberG),
@@ -218,7 +228,7 @@ class NutritionViewModel extends ChangeNotifier {
     MacroProgressItem(
       tone: NutrientTone.sugar,
       label: 'Sugar',
-      emoji: '🍬',
+      icon: AppIcons.sugars,
       amountLabel: NutritionLabels.number(_day.sugarG),
       goalLabel: '/${goal.sugarG}g max',
       percentLabel: NutritionLabels.percent(_day.sugarG / goal.sugarG),

@@ -12,6 +12,7 @@ import 'package:floww/config/widgets/sheets/app_sheet_header.dart';
 import 'package:floww/core/habits/view_models/habit_details_view_model.dart';
 import 'package:floww/core/habits/widgets/habit_metric_selector.dart';
 import 'package:floww/core/habits/widgets/habit_text_field.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class LogHabitSheet extends StatefulWidget {
   const LogHabitSheet({super.key});
@@ -100,7 +101,7 @@ class _LogHabitSheetState extends State<LogHabitSheet> {
               PillButton(
                 label: _viewModel.logSubmitLabel,
                 height: AppSizes.s44,
-                icon: Icons.check_rounded,
+                icon: AppIcons.check,
                 onPressed: _canSubmit ? _submit : null,
               ),
             ],

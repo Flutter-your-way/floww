@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class NutritionActionButtons extends StatelessWidget {
   const NutritionActionButtons({super.key, this.onScanFood, this.onLogFood});
@@ -24,12 +24,7 @@ class NutritionActionButtons extends StatelessWidget {
           onPressed: onScanFood,
           width: AppSizes.s46,
           height: AppSizes.s46,
-          child: SvgPicture.asset(
-            AppImages.foodScanIcon,
-            width: AppSizes.s20,
-            height: AppSizes.s20,
-            colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
-          ),
+          child: AppGlyph(AppIcons.foodScan, size: AppIconSizes.md),
         ),
         SizedBox(width: AppSpacing.md),
         PillButton(
@@ -42,7 +37,7 @@ class NutritionActionButtons extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, color: accent, size: AppSizes.s20),
+              AppGlyph(AppIcons.plus, color: accent, size: AppIconSizes.md),
               SizedBox(width: AppSpacing.xs),
               Text(
                 'Log Food',

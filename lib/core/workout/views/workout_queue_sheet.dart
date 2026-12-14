@@ -9,6 +9,8 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/workout/view_models/active_workout_view_model.dart';
 import 'package:floww/core/workout/widgets/workout_queue_row.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WorkoutQueueSheet extends StatelessWidget {
   const WorkoutQueueSheet({super.key});
@@ -56,9 +58,9 @@ class WorkoutQueueSheet extends StatelessWidget {
                     item: queue[index],
                     dragHandle: ReorderableDragStartListener(
                       index: index,
-                      child: Icon(
-                        Icons.drag_handle_rounded,
-                        size: AppSizes.s20,
+                      child: AppGlyph(
+                        AppIcons.menu,
+                        size: AppIconSizes.md,
                         color: context.colors.textSecondary,
                       ),
                     ),

@@ -8,6 +8,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/widgets/wave_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveInjurySwapCard extends StatelessWidget {
   const WaveInjurySwapCard({
@@ -29,7 +31,11 @@ class WaveInjurySwapCard extends StatelessWidget {
       headerColor: context.colors.destructiveTint,
       header: Row(
         children: [
-          Text('🚨', style: AppTypography.bodyLargeMedium),
+          AppGlyph(
+            AppIcons.warning,
+            size: AppIconSizes.md,
+            color: context.colors.destructiveBorder,
+          ),
           SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
@@ -124,9 +130,9 @@ class _SwapPreview extends StatelessWidget {
             ),
           ),
           SizedBox(width: AppSpacing.md),
-          Icon(
-            Icons.arrow_downward_rounded,
-            size: AppSizes.s18,
+          AppGlyph(
+            AppIcons.arrowDown,
+            size: AppIconSizes.md,
             color: context.colors.primary,
           ),
           SizedBox(width: AppSpacing.md),

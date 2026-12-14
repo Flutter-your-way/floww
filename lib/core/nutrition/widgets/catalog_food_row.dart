@@ -5,6 +5,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
 import 'package:floww/core/nutrition/widgets/food_photo.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CatalogFoodRow extends StatelessWidget {
   const CatalogFoodRow({
@@ -74,10 +76,10 @@ class CatalogFoodRow extends StatelessWidget {
               dimension: AppSizes.s24,
               child: isSaving
                   ? AppSpinner(color: colors.primary)
-                  : Icon(
-                      isAdded ? Icons.check_circle_rounded : Icons.add_rounded,
+                  : AppGlyph(
+                      isAdded ? AppIcons.habits : AppIcons.plus,
                       color: colors.primary,
-                      size: AppSizes.s24,
+                      size: AppIconSizes.lg,
                     ),
             ),
           ],

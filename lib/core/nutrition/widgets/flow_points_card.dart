@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class FlowPointsCard extends StatelessWidget {
   const FlowPointsCard({
@@ -34,10 +36,10 @@ class FlowPointsCard extends StatelessWidget {
           CardHeader(
             title: 'Nutrition',
             onTap: onInfo,
-            trailing: Icon(
-              Icons.info_outline_rounded,
+            trailing: AppGlyph(
+              AppIcons.info,
               color: colors.textSecondary,
-              size: AppSizes.s20,
+              size: AppIconSizes.md,
             ),
           ),
           SizedBox(height: AppSpacing.lg),

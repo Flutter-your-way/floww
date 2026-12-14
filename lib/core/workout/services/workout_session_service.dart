@@ -14,7 +14,7 @@ import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/streams/day_bounded_stream.dart';
 import 'package:floww/config/utils/streams/shared_replay_stream.dart';
 import 'package:floww/core/health/services/health_service.dart';
-import 'package:floww/core/progress/services/flow_score_calculator.dart';
+import 'package:floww/core/workout/models/session_rating.dart';
 import 'package:floww/core/workout/models/workout_completion.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
@@ -24,11 +24,13 @@ class WorkoutCompletionResult {
     required this.session,
     required this.flowScoreBefore,
     required this.flowScoreAfter,
+    this.hasFlowScore = true,
   });
 
   final WorkoutSessionEntity session;
   final int flowScoreBefore;
   final int flowScoreAfter;
+  final bool hasFlowScore;
 }
 
 class WorkoutSessionService extends WorkoutFirestore {
@@ -122,6 +124,21 @@ class WorkoutSessionService extends WorkoutFirestore {
         });
   }
 
+  Future<DateTime?> fetchFirstSessionDate() async {
+    final uid = userId;
+    if (uid == null) return null;
+    try {
+      final snapshot = await _sessions(
+        uid,
+      ).orderBy(_startedAtField).limit(1).get();
+      final first = snapshot.docs.firstOrNull?.data()[_startedAtField];
+      return DateTime.tryParse('$first')?.toLocal();
+    } catch (e) {
+      debugPrint('fetchFirstSessionDate failed: $e');
+      return null;
+    }
+  }
+
   Future<List<WorkoutSessionEntity>> loadRecentSessions() async {
     final uid = userId;
     if (uid == null) return const [];
@@ -166,6 +183,7 @@ class WorkoutSessionService extends WorkoutFirestore {
     WorkoutPlanEntity plan, {
     DateTime? on,
     bool lookupExisting = true,
+    String? state,
   }) async {
     final uid = requireUserId;
     final date = AppDateUtils.dateOnly(on ?? plan.date);
@@ -192,6 +210,7 @@ class WorkoutSessionService extends WorkoutFirestore {
       programId: plan.programId,
       programLabel: plan.programLabel,
       planDate: AppDateUtils.isSameDay(date, plan.date) ? null : plan.date,
+      state: state,
     );
 
     unawaited(
@@ -336,6 +355,7 @@ class WorkoutSessionService extends WorkoutFirestore {
         ),
         flowScoreBefore: (data['flowScoreBefore'] as num? ?? 0).toInt(),
         flowScoreAfter: (data['flowScoreAfter'] as num? ?? 0).toInt(),
+        hasFlowScore: data['flowHasScore'] as bool? ?? true,
       );
     } on AppApiException catch (e) {
       if (!e.isRetryableOffline && e.code != _notFoundCode) {
@@ -378,12 +398,10 @@ class WorkoutSessionService extends WorkoutFirestore {
       exercises: session.exercises,
       previousBests: WorkoutMetrics.bestsOf(previous),
     );
-    final flow = await _estimateFlowScore(
-      uid,
-      date: session.date,
-      workout: WorkoutCredit.ofSessions([session]),
-      previousSessions: previous,
-    ).timeout(_localReadTimeout, onTimeout: () => const _FlowScoreChange(0, 0));
+    final flow = await _storedFlowScore(uid, date: session.date).timeout(
+      _localReadTimeout,
+      onTimeout: () => const _FlowScoreChange.none(),
+    );
 
     final payload = <String, dynamic>{
       'status': WorkoutSessionStatus.completed.name,
@@ -432,6 +450,7 @@ class WorkoutSessionService extends WorkoutFirestore {
       session: WorkoutSessionEntity.fromJson(document),
       flowScoreBefore: flow.before,
       flowScoreAfter: flow.after,
+      hasFlowScore: flow.hasScore,
     );
   }
 
@@ -480,6 +499,26 @@ class WorkoutSessionService extends WorkoutFirestore {
       () => _sessions(
         uid,
       ).doc(id).set({'recoveryMood': mood.name}, SetOptions(merge: true)),
+    );
+  }
+
+  Future<void> saveSessionFeedback(
+    String id, {
+    RecoveryMood? mood,
+    int? rpe,
+    SessionRating? rating,
+  }) async {
+    final uid = requireUserId;
+    final data = <String, Object>{
+      if (mood != null) 'recoveryMood': mood.name,
+      'rpe': ?rpe,
+      if (rating != null) 'rating': rating.name,
+    };
+    if (data.isEmpty) return;
+    await guard(
+      'saveSessionFeedback',
+      _saveFailure,
+      () => _sessions(uid).doc(id).set(data, SetOptions(merge: true)),
     );
   }
 
@@ -601,33 +640,20 @@ class WorkoutSessionService extends WorkoutFirestore {
     ];
   }
 
-  Future<_FlowScoreChange> _estimateFlowScore(
+  Future<_FlowScoreChange> _storedFlowScore(
     String uid, {
     required DateTime date,
-    required WorkoutCredit workout,
-    required List<WorkoutSessionEntity> previousSessions,
   }) async {
-    const calculator = FlowScoreCalculator();
-
     try {
       final stored = await _dailyFlow(
         uid,
       ).doc(AppDateUtils.dateKey(date)).get();
       final data = stored.data();
-      final entry = data == null
-          ? DailyFlowEntry.empty(date)
-          : DailyFlowEntry.fromJson(data);
-
-      final prior = WorkoutCredit.ofSessions([
-        for (final session in previousSessions)
-          if (AppDateUtils.isSameDay(session.date, date)) session,
-      ]);
-
-      final before = calculator.withWorkout(entry, prior);
-      final after = calculator.withWorkout(entry, prior + workout);
-      return _FlowScoreChange(before.score, after.score);
+      if (data == null) return const _FlowScoreChange.none();
+      final entry = DailyFlowEntry.fromJson(data);
+      return _FlowScoreChange(entry.score, entry.score, entry.hasScore);
     } catch (_) {
-      return const _FlowScoreChange(0, 0);
+      return const _FlowScoreChange.none();
     }
   }
 }
@@ -656,8 +682,11 @@ class _HeartRateSummary {
 }
 
 class _FlowScoreChange {
-  const _FlowScoreChange(this.before, this.after);
+  const _FlowScoreChange(this.before, this.after, this.hasScore);
+
+  const _FlowScoreChange.none() : before = 0, after = 0, hasScore = false;
 
   final int before;
   final int after;
+  final bool hasScore;
 }

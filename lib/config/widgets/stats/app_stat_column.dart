@@ -5,6 +5,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AppStatColumn extends StatelessWidget {
   const AppStatColumn({
@@ -78,9 +80,9 @@ class AppStatLabel extends StatelessWidget {
         ),
         if (showInfoIcon) ...[
           SizedBox(width: AppSpacing.xs),
-          Icon(
-            Icons.info_outline,
-            size: AppSizes.s12,
+          AppGlyph(
+            AppIcons.info,
+            size: AppIconSizes.xs,
             color: context.colors.textSecondary,
           ),
         ],
@@ -120,9 +122,9 @@ class AppStatValue extends StatelessWidget {
           SizedBox(width: AppSpacing.xs),
         ],
         if (leadingIcon != null) ...[
-          Icon(
+          AppGlyph(
             leadingIcon,
-            size: AppSizes.s18,
+            size: AppIconSizes.md,
             color: valueColor ?? context.colors.textPrimary,
           ),
           SizedBox(width: AppSpacing.xs),

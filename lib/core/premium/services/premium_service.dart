@@ -12,6 +12,7 @@ import 'package:floww/config/utils/streams/switch_map.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/models/store_offer.dart';
 import 'package:floww/core/premium/services/store_purchase_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumException implements Exception {
   PremiumException(
@@ -43,37 +44,37 @@ class PremiumService {
 
   static const List<PremiumFeature> features = [
     PremiumFeature(
-      icon: Icons.waves_rounded,
+      icon: AppIcons.flow,
       title: 'WAVE AI Coaching',
       description: 'Memory, weekly reviews, plan edits, 60 messages a day',
       tone: PremiumFeatureTone.primary,
     ),
     PremiumFeature(
-      icon: Icons.bolt_rounded,
+      icon: AppIcons.bolt,
       title: 'Adaptive Engine',
       description: 'Workouts that adjust to your sleep and recovery',
       tone: PremiumFeatureTone.primary,
     ),
     PremiumFeature(
-      icon: Icons.photo_camera_rounded,
+      icon: AppIcons.camera,
       title: 'AI Food Scan',
       description: 'Log meals from a photo in seconds',
       tone: PremiumFeatureTone.success,
     ),
     PremiumFeature(
-      icon: Icons.auto_awesome_rounded,
+      icon: AppIcons.insight,
       title: 'Personalized Recommendations',
       description: 'Suggested workouts, habits, insights and diet plans',
       tone: PremiumFeatureTone.success,
     ),
     PremiumFeature(
-      icon: Icons.insights_rounded,
+      icon: AppIcons.insight,
       title: 'Advanced Analytics',
       description: 'FLOWW Score breakdown, trends, records and reports',
       tone: PremiumFeatureTone.violet,
     ),
     PremiumFeature(
-      icon: Icons.fitness_center_rounded,
+      icon: AppIcons.workouts,
       title: 'Multi-mode Workouts',
       description: 'Fat Loss, Cardio, Home and Mobility programs',
       tone: PremiumFeatureTone.violet,

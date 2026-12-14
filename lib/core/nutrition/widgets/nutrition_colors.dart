@@ -5,7 +5,9 @@ import 'package:floww/core/nutrition/models/macro_nutrient.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/models/nutrition_day.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
+import 'package:floww/core/nutrition/models/nutrient_input.dart';
 import 'package:floww/core/nutrition/models/weekly_metric.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 extension MacroNutrientStyle on MacroNutrient {
   Color colorOf(BuildContext context) => switch (this) {
@@ -31,24 +33,29 @@ extension NutrientToneStyle on NutrientTone {
   };
 }
 
+extension FoodNutrientStyle on FoodNutrient {
+  LinearGradient fillOf(BuildContext context) => switch (this) {
+    FoodNutrient.calories => context.gradients.caloriesFill,
+    FoodNutrient.protein => context.gradients.proteinFill,
+    FoodNutrient.carbs => context.gradients.carbsFill,
+    FoodNutrient.fat => context.gradients.fatsFill,
+    FoodNutrient.fiber => context.gradients.fiberFill,
+    FoodNutrient.sugar => context.gradients.sugarFill,
+    FoodNutrient.sodium => context.gradients.violetFill,
+    FoodNutrient.water => context.gradients.hydrationFill,
+  };
+}
+
 LinearGradient nutrientLimitFill(BuildContext context) =>
     context.gradients.destructiveFill;
 
 extension MealTypeStyle on MealType {
   IconData get icon => switch (this) {
-    MealType.breakfast => Icons.wb_twilight_rounded,
-    MealType.morningSnack => Icons.coffee_rounded,
-    MealType.lunch => Icons.wb_sunny_rounded,
-    MealType.dinner => Icons.nightlight_round,
-    MealType.snacks => Icons.cookie_outlined,
-  };
-
-  String get iconAsset => switch (this) {
-    MealType.breakfast => AppImages.breakfastIcon,
-    MealType.morningSnack => AppImages.snacksIcon,
-    MealType.lunch => AppImages.lunchIcon,
-    MealType.dinner => AppImages.dinnerIcon,
-    MealType.snacks => AppImages.snacksIcon,
+    MealType.breakfast => AppIcons.wakeEarly,
+    MealType.morningSnack => AppIcons.coffee,
+    MealType.lunch => AppIcons.sunlight,
+    MealType.dinner => AppIcons.sleep,
+    MealType.snacks => AppIcons.cookie,
   };
 
   String get photo => switch (this) {
@@ -105,10 +112,10 @@ extension DayLogStatusStyle on DayLogStatus {
 
 extension MicronutrientKindStyle on MicronutrientKind {
   IconData get icon => switch (this) {
-    MicronutrientKind.water => Icons.water_drop_rounded,
-    MicronutrientKind.fiber => Icons.eco_rounded,
-    MicronutrientKind.sugar => Icons.icecream_outlined,
-    MicronutrientKind.sodium => Icons.grain_rounded,
+    MicronutrientKind.water => AppIcons.water,
+    MicronutrientKind.fiber => AppIcons.fiber,
+    MicronutrientKind.sugar => AppIcons.sugars,
+    MicronutrientKind.sodium => AppIcons.sodium,
   };
 
   bool get isLimit =>
@@ -119,12 +126,5 @@ extension MicronutrientKindStyle on MicronutrientKind {
     MicronutrientKind.fiber => context.gradients.fiberFill,
     MicronutrientKind.sugar => context.gradients.sugarFill,
     MicronutrientKind.sodium => context.gradients.violetFill,
-  };
-
-  String get iconAsset => switch (this) {
-    MicronutrientKind.water => AppImages.waterIcon,
-    MicronutrientKind.fiber => AppImages.fiberIcon,
-    MicronutrientKind.sugar => AppImages.sugarIcon,
-    MicronutrientKind.sodium => AppImages.sodiumIcon,
   };
 }

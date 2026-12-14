@@ -8,6 +8,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/core/workout/models/add_exercise_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ValueStepper extends StatefulWidget {
   const ValueStepper({super.key, required this.target, this.onAdjust});
@@ -58,7 +60,7 @@ class _ValueStepperState extends State<ValueStepper> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _StepperButton(
-                icon: Icons.remove,
+                icon: AppIcons.minus,
                 isEnabled: onAdjust != null && target.canDecrease,
                 onTap: () => _adjust(-1),
               ),
@@ -78,7 +80,7 @@ class _ValueStepperState extends State<ValueStepper> {
                 ),
               ),
               _StepperButton(
-                icon: Icons.add,
+                icon: AppIcons.plus,
                 isEnabled: onAdjust != null && target.canIncrease,
                 onTap: () => _adjust(1),
               ),
@@ -197,9 +199,9 @@ class _StepperButtonState extends State<_StepperButton> {
                 : colors.bgTinted,
             shape: BoxShape.circle,
           ),
-          child: Icon(
+          child: AppGlyph(
             widget.icon,
-            size: AppSizes.s16,
+            size: AppIconSizes.sm,
             color: isEnabled ? colors.primaryAlt : colors.textFaint,
           ),
         ),

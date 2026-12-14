@@ -2,6 +2,7 @@ import 'package:floww/core/nutrition/models/food_log.dart';
 import 'package:floww/core/nutrition/models/macro_nutrient.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/models/nutrition_day.dart';
+import 'package:flutter/widgets.dart';
 
 enum MicronutrientKind { water, fiber, sugar, sodium }
 
@@ -25,7 +26,7 @@ class MacroProgressItem {
   const MacroProgressItem({
     required this.tone,
     required this.label,
-    required this.emoji,
+    required this.icon,
     required this.amountLabel,
     required this.goalLabel,
     required this.percentLabel,
@@ -35,7 +36,7 @@ class MacroProgressItem {
 
   final NutrientTone tone;
   final String label;
-  final String emoji;
+  final IconData icon;
   final String amountLabel;
   final String goalLabel;
   final String percentLabel;
@@ -230,15 +231,6 @@ class MealTimelineEntry {
   final MealType meal;
   final String caloriesLabel;
   final bool isSelected;
-}
-
-class WaterQuickAmount {
-  const WaterQuickAmount({required this.label, required this.amountMl});
-
-  final String label;
-  final int amountMl;
-
-  String get amountLabel => '$amountMl ml';
 }
 
 class WaterLogItem {

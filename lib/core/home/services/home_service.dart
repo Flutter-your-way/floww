@@ -10,6 +10,8 @@ import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/streams/combine_latest.dart';
+import 'package:floww/core/flow_score/models/flow_check_in.dart';
+import 'package:floww/core/flow_score/models/floww_day.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/health/services/health_log_service.dart';
@@ -72,7 +74,8 @@ class HomeService {
   }) : _settingsService = settingsService ?? SettingsService(),
        _programService = programService ?? WorkoutProgramService();
 
-  static const int healthHistoryDays = 30;
+  static const int healthHistoryDays = FlowwRules.hrvBaselineDays;
+  static const int foodHistoryDays = FlowwRules.foodWindowDays - 1;
   static const int flowHistoryDays = 90;
 
   final ProfileService _profileService;
@@ -92,7 +95,10 @@ class HomeService {
       _guarded(_profileService.watchAccount(), ProfileAccount.empty, 'profile'),
       _guarded(_habitService.watchRecords(), HabitRecords.empty, 'habits'),
       _guarded(
-        _nutritionLogService.watchLogs(day, AppDateUtils.addDays(day, 1)),
+        _nutritionLogService.watchLogs(
+          AppDateUtils.addDays(day, -foodHistoryDays),
+          AppDateUtils.addDays(day, 1),
+        ),
         NutritionLogs.empty,
         'nutrition',
       ),
@@ -166,6 +172,9 @@ class HomeService {
       return null;
     });
   }
+
+  Future<void> saveCheckIn(DateTime date, FlowCheckIn checkIn) =>
+      _healthLogService.saveCheckIn(date, checkIn);
 
   Future<void> saveHabitDay(
     DateTime date,

@@ -10,6 +10,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 import 'package:floww/core/progress/widgets/progress_tone_color.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProgressOverviewRow extends StatelessWidget {
   const ProgressOverviewRow({super.key, required this.stats});
@@ -33,7 +34,7 @@ class ProgressOverviewCard extends StatelessWidget {
   const ProgressOverviewCard({super.key, required this.stat});
 
   static const double _height = AppSizes.s80;
-  static const double _iconSize = AppSizes.s14;
+  static const double _iconSize = AppIconSizes.sm;
 
   final ProgressOverviewStat stat;
 
@@ -71,7 +72,7 @@ class ProgressOverviewCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
+                      AppGlyph(
                         stat.icon,
                         size: _iconSize,
                         color: stat.tone.resolve(context),

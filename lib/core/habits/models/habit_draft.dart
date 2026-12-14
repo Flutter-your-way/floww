@@ -13,6 +13,8 @@ class HabitDraft {
     this.reminder = const HabitReminderSetting.auto(),
     this.description,
     this.quitDays,
+    this.startDate,
+    this.endDate,
   });
 
   final String title;
@@ -24,4 +26,6 @@ class HabitDraft {
   final HabitReminderSetting reminder;
   final String? description;
   final int? quitDays;
+  final DateTime? startDate;
+  final DateTime? endDate;
 }

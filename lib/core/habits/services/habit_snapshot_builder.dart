@@ -10,12 +10,13 @@ import 'package:floww/core/habits/services/habit_service.dart';
 enum _DayOutcome { hit, miss, skip }
 
 class HabitSnapshot {
-  HabitSnapshot._(this.definitions, this._byDay);
+  HabitSnapshot._(this.definitions, this._byDay, [DateTime? today])
+    : _todayOverride = today == null ? null : AppDateUtils.dateOnly(today);
 
-  factory HabitSnapshot.of(HabitRecords records) => HabitSnapshot._(
-    records.habits,
-    {for (final day in records.days) AppDateUtils.dateKey(day.date): day},
-  );
+  factory HabitSnapshot.of(HabitRecords records, {DateTime? today}) =>
+      HabitSnapshot._(records.habits, {
+        for (final day in records.days) AppDateUtils.dateKey(day.date): day,
+      }, today);
 
   static final empty = HabitSnapshot._(const [], const {});
 
@@ -23,11 +24,15 @@ class HabitSnapshot {
 
   final List<HabitDefinition> definitions;
   final Map<String, HabitDayLog> _byDay;
+  final DateTime? _todayOverride;
 
   final Map<String, HabitDetail?> _details = {};
   final Map<String, List<Habit>> _habitsByDay = {};
 
-  late final DateTime _today = AppDateUtils.dateOnly(DateTime.now());
+  late final DateTime _today =
+      _todayOverride ?? AppDateUtils.dateOnly(DateTime.now());
+
+  DateTime get today => _today;
 
   late final HabitStats stats = HabitStats(
     currentStreakDays: currentStreak(),
@@ -56,7 +61,7 @@ class HabitSnapshot {
     if (!day.isBefore(_today)) {
       return [
         for (final definition in definitions)
-          if (_notArchivedOn(definition, day))
+          if (definition.activeOn(day))
             _habitOf(definition, day, log?.entryOf(definition.id)?.value ?? 0),
       ];
     }
@@ -64,18 +69,21 @@ class HabitSnapshot {
     if (log != null && log.entries.isNotEmpty) {
       return [
         for (final entry in log.entries)
-          Habit(
-            id: entry.id,
-            title: HabitDefinition.titleOf(entry.title),
-            value: entry.value,
-            target: entry.target,
-            metric: HabitDefinition.metricOf(entry.metric),
-            goalType: entry.isLimit ? HabitGoalType.limit : HabitGoalType.build,
-            source: definitionOf(entry.id)?.source ?? HabitSource.manual,
-            isDue: entry.due,
-            description: definitionOf(entry.id)?.description,
-            quitDays: definitionOf(entry.id)?.quitDays,
-          ),
+          if (definitionOf(entry.id)?.loggedWithin(day) ?? true)
+            Habit(
+              id: entry.id,
+              title: HabitDefinition.titleOf(entry.title),
+              value: entry.value,
+              target: entry.target,
+              metric: HabitDefinition.metricOf(entry.metric),
+              goalType: entry.isLimit
+                  ? HabitGoalType.limit
+                  : HabitGoalType.build,
+              source: definitionOf(entry.id)?.source ?? HabitSource.manual,
+              isDue: entry.due,
+              description: definitionOf(entry.id)?.description,
+              quitDays: definitionOf(entry.id)?.quitDays,
+            ),
       ];
     }
 
@@ -83,11 +91,6 @@ class HabitSnapshot {
       for (final definition in definitions)
         if (definition.activeOn(day)) _habitOf(definition, day, 0),
     ];
-  }
-
-  bool _notArchivedOn(HabitDefinition definition, DateTime day) {
-    final archivedAt = definition.archivedAt;
-    return archivedAt == null || day.isBefore(archivedAt);
   }
 
   Habit _habitOf(HabitDefinition definition, DateTime day, double value) {
@@ -193,11 +196,16 @@ class HabitSnapshot {
         : _DayOutcome.miss;
   }
 
-  int currentStreak({String? habitId}) {
-    final first = _firstTrackedDay(habitId);
-    var cursor = _outcomeOf(_today, habitId) == _DayOutcome.hit
+  int currentStreak({String? habitId}) => _streakEndingOn(
+    _outcomeOf(_today, habitId) == _DayOutcome.hit
         ? _today
-        : AppDateUtils.addDays(_today, -1);
+        : AppDateUtils.addDays(_today, -1),
+    habitId,
+  );
+
+  int _streakEndingOn(DateTime day, String? habitId) {
+    final first = _firstTrackedDay(habitId);
+    var cursor = day;
     var streak = 0;
     while (!cursor.isBefore(first)) {
       switch (_outcomeOf(cursor, habitId)) {
@@ -211,6 +219,29 @@ class HabitSnapshot {
       cursor = AppDateUtils.addDays(cursor, -1);
     }
     return streak;
+  }
+
+  HabitStreakState streakStateOf(String habitId) {
+    final first = _firstTrackedDay(habitId);
+    final yesterday = AppDateUtils.addDays(_today, -1);
+    final todayHabit = _habitOn(_today, habitId);
+    var missed = 0;
+    var cursor = yesterday;
+    while (!cursor.isBefore(first)) {
+      final outcome = _outcomeOf(cursor, habitId);
+      if (outcome == _DayOutcome.hit) break;
+      if (outcome == _DayOutcome.miss) missed++;
+      cursor = AppDateUtils.addDays(cursor, -1);
+    }
+    final daysBeforeToday = _streakEndingOn(yesterday, habitId);
+    return HabitStreakState(
+      currentDays: currentStreak(habitId: habitId),
+      daysBeforeToday: daysBeforeToday,
+      isDoneToday: todayHabit?.isCompleted ?? false,
+      isDueToday: todayHabit?.isDue ?? false,
+      missedDays: missed,
+      lostStreakDays: missed == 0 ? 0 : _streakEndingOn(cursor, habitId),
+    );
   }
 
   int longestStreak({String? habitId}) {
@@ -268,13 +299,16 @@ class HabitSnapshot {
     final definition = definitionOf(id);
     final targetDays = definition?.quitDays;
     if (definition == null || targetDays == null) return null;
+    var end = _today;
     final archived = definition.archivedAt;
-    final end = archived != null && archived.isBefore(_today)
-        ? archived
-        : _today;
-    final start = definition.createdAt;
+    if (archived != null && archived.isBefore(end)) end = archived;
+    final ended = definition.endDate;
+    if (ended != null && ended.isBefore(end)) end = ended;
+    final start = definition.startsOn;
     final slips = <DateTime>[];
+    final runs = <int>[];
     var dayCount = 0;
+    var run = 0;
     for (
       var day = start;
       !day.isAfter(end);
@@ -282,12 +316,20 @@ class HabitSnapshot {
     ) {
       dayCount++;
       final habit = _habitOn(day, id);
-      if (habit != null && habit.value > 0) slips.add(day);
+      if (habit != null && habit.value > 0) {
+        slips.add(day);
+        runs.add(run);
+        run = 0;
+      } else {
+        run++;
+      }
     }
     return HabitQuitProgress(
       dayCount: dayCount,
       targetDays: targetDays,
       slipDates: slips,
+      cleanRuns: runs,
+      currentCleanDays: run,
     );
   }
 
@@ -313,6 +355,9 @@ class HabitSnapshot {
       longestStreakDays: longestStreak(habitId: id),
       weeklyAveragePercent: weeklyAveragePercent(habitId: id),
       totalCompletions: totalCompletions(habitId: id),
+      startsOn: definition.startsOn,
+      startDate: definition.startDate,
+      endDate: definition.endDate,
       quit: quitProgressOf(id),
     );
   }
@@ -339,15 +384,16 @@ class HabitSnapshot {
   DateTime _firstTrackedDay(String? habitId) {
     final today = _today;
     final definition = habitId == null ? null : definitionOf(habitId);
-    var first = definition?.createdAt ?? today;
+    var first = definition?.startsOn ?? today;
     if (habitId == null) {
       for (final candidate in definitions) {
-        if (candidate.createdAt.isBefore(first)) first = candidate.createdAt;
+        if (candidate.startsOn.isBefore(first)) first = candidate.startsOn;
       }
     }
     for (final log in _byDay.values) {
       if (habitId != null && log.entryOf(habitId) == null) continue;
       final day = AppDateUtils.dateOnly(log.date);
+      if (definition != null && !definition.loggedWithin(day)) continue;
       if (day.isBefore(first)) first = day;
     }
     return first;

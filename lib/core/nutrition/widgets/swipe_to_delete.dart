@@ -3,6 +3,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class SwipeToDelete extends StatelessWidget {
   const SwipeToDelete({
@@ -32,10 +34,10 @@ class SwipeToDelete extends StatelessWidget {
           color: context.colors.destructive,
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        child: Icon(
-          Icons.delete_outline_rounded,
+        child: AppGlyph(
+          AppIcons.trash,
           color: context.colors.textPrimary,
-          size: AppSizes.s20,
+          size: AppIconSizes.md,
         ),
       ),
       child: child,

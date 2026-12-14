@@ -13,6 +13,7 @@ import 'package:floww/core/progress/models/strength_view_data.dart';
 import 'package:floww/config/widgets/charts/app_line_chart.dart';
 import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/widgets/muscle_thumbnail.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class StrengthMuscleCard extends StatelessWidget {
   const StrengthMuscleCard({
@@ -44,7 +45,7 @@ class StrengthMuscleCard extends StatelessWidget {
           children: [
             CardHeader(
               title: muscle.title,
-              icon: Icons.fitness_center_rounded,
+              icon: AppIcons.workouts,
               leading: muscleMap == null
                   ? null
                   : MuscleThumbnail(

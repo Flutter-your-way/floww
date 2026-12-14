@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CalScreenCard extends StatelessWidget {
   const CalScreenCard({super.key, required this.screen, required this.onSet});
@@ -66,8 +67,9 @@ class CalScreenCard extends StatelessWidget {
                   variant: passed == true
                       ? PillButtonVariant.primary
                       : PillButtonVariant.neutral,
+                  large: false,
                   label: 'Pass',
-                  icon: Icons.check_rounded,
+                  icon: AppIcons.check,
                   onPressed: () => onSet(true),
                 ),
               ),
@@ -77,8 +79,9 @@ class CalScreenCard extends StatelessWidget {
                   variant: passed == false
                       ? PillButtonVariant.primary
                       : PillButtonVariant.neutral,
+                  large: false,
                   label: 'Not yet',
-                  icon: Icons.close_rounded,
+                  icon: AppIcons.close,
                   onPressed: () => onSet(false),
                 ),
               ),

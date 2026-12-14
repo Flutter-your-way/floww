@@ -19,6 +19,9 @@ export const onboardingReplyValidator = z.object({
   answer: replyText.min(1),
   name: replyText.optional(),
   context: z.array(replyText).max(8).optional(),
+  draft: replyText.optional(),
+  read: replyText.optional(),
+  recent: z.array(replyText).max(4).optional(),
 });
 
 export type OnboardingReplyInput = z.infer<typeof onboardingReplyValidator>;

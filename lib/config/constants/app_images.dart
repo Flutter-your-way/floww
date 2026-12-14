@@ -1,5 +1,7 @@
 class AppImages {
   static const String _iconsBase = 'assets/icons';
+  static const String flowwIconsBase = '$_iconsBase/floww';
+  static const String _flowwOrbsBase = '$_iconsBase/floww-pro/orbs';
   static const String _imagesBase = 'assets/images';
   static const String _modelsBase = 'assets/models';
 
@@ -7,9 +9,20 @@ class AppImages {
   static const String restoreOrb = '$_iconsBase/restore_orb.png';
   static const String appIcon = '$_iconsBase/app_icon.png';
   static const String appIconSvg = '$_iconsBase/app_icon_svg.svg';
-  static const String waveIcon = '$_iconsBase/wave_icon.svg';
-  static const String sparkel = '$_iconsBase/sparkel_icon.svg';
-  static const String crownIcon = '$_iconsBase/crown_icon.svg';
+
+  static const String orbDone = '$_flowwOrbsBase/done.svg';
+  static const String orbFlow = '$_flowwOrbsBase/flow.svg';
+  static const String orbHeart = '$_flowwOrbsBase/heart.svg';
+  static const String orbMeditate = '$_flowwOrbsBase/meditate.svg';
+  static const String orbNutrition = '$_flowwOrbsBase/nutrition.svg';
+  static const String orbPerfectDay = '$_flowwOrbsBase/perfect-day.svg';
+  static const String orbRest = '$_flowwOrbsBase/rest.svg';
+  static const String orbRestore = '$_flowwOrbsBase/restore.svg';
+  static const String orbSteady = '$_flowwOrbsBase/steady.svg';
+  static const String orbStreak = '$_flowwOrbsBase/streak.svg';
+  static const String orbVitamins = '$_flowwOrbsBase/vitamins.svg';
+  static const String orbWave = '$_flowwOrbsBase/wave.svg';
+  static const String orbWorkout = '$_flowwOrbsBase/workout.svg';
 
   static const String welcome1 = '$_iconsBase/welcome_1.svg';
   static const String welcome2 = '$_iconsBase/welcome_2.svg';
@@ -22,43 +35,17 @@ class AppImages {
   static const String fitbitIcon = '$_iconsBase/fitbit_icon.svg';
   static const String healthConnectIcon = '$_iconsBase/health_connect_icon.svg';
   static const String googleIcon = '$_iconsBase/google_icon.svg';
-  static const String foodScanIcon = '$_iconsBase/food_scan_icon.svg';
-  static const String clipboardIcon = '$_iconsBase/clipboard.svg';
-  static const String runIcon = '$_iconsBase/run.svg';
-
-  static const String waterIcon = '$_iconsBase/water.svg';
-  static const String waterGlassIcon = '$_iconsBase/water_glass.svg';
-  static const String fiberIcon = '$_iconsBase/fiber.svg';
-  static const String sugarIcon = '$_iconsBase/sugar.svg';
-  static const String sodiumIcon = '$_iconsBase/sodium.svg';
-
-  static const String breakfastIcon = '$_iconsBase/breakfast.png';
-  static const String lunchIcon = '$_iconsBase/lunch.png';
-  static const String dinnerIcon = '$_iconsBase/dinner.png';
-  static const String snacksIcon = '$_iconsBase/snacks.png';
 
   static const String instagramIcon = '$_iconsBase/instagram_icon.svg';
   static const String stravaIcon = '$_iconsBase/strava_icon.svg';
 
-  // Tab Bar
   static const String tab_1 = '$_iconsBase/tab_1.svg';
   static const String tab_2 = '$_iconsBase/tab_2.svg';
   static const String tab_3 = '$_iconsBase/tab_3.svg';
   static const String tab_4 = '$_iconsBase/tab_4.svg';
   static const String tab_5 = '$_iconsBase/tab_5.svg';
 
-  // Program Logos
-  static const String _programsBase = '$_iconsBase/programs';
-  static const String programBarbell = '$_programsBase/barbell.svg';
-  static const String programFlame = '$_programsBase/flame.svg';
-  static const String programBicep = '$_programsBase/bicep.svg';
-  static const String programHeart = '$_programsBase/heart.svg';
-  static const String programDumbbell = '$_programsBase/dumbbell.svg';
-  static const String programSplit = '$_programsBase/split.svg';
-  static const String programHome = '$_programsBase/home.svg';
-  static const String programKettlebell = '$_programsBase/kettlebell.svg';
-  static const String programStopwatch = '$_programsBase/stopwatch.svg';
-  static const String programLotus = '$_programsBase/lotus.svg';
+  // Tab Bar
 
   // Mode Backgrounds
   static const String flowMain = '$_imagesBase/floww_main.png';
@@ -70,6 +57,7 @@ class AppImages {
 
   // Anatomy Model
   static const String anatomyModel = '$_modelsBase/anatomy.bin';
+  static const String anatomyFemaleModel = '$_modelsBase/anatomy_female.bin';
   static const String anatomyAttribution = '$_modelsBase/ATTRIBUTION.txt';
 
   // Exercise Photos
@@ -156,7 +144,7 @@ class AppImages {
   static const String dumbbellShoulderPress =
       '${_photoBase}1704223523449-ca3925f89dcc$_photoQuery';
   static const String bandPullApart =
-      '${_photoBase}1634788700761-b7272cd770e8$_photoQuery';
+      '${_photoBase}1634788700761-b7272cd770e8?auto=format&fit=crop&w=900&h=1200&crop=top&q=70';
   static const String sunSalutation =
       '${_photoBase}1734873475908-d7f4a20f56d7$_photoQuery';
   static const String downwardDog =
@@ -234,6 +222,12 @@ class AppImages {
       '${_photoBase}1601422407692-ec4eeec1d9b3$_photoQuery';
   static const String programMobilityPhoto =
       '${_photoBase}1651786039465-d0580bb22ab7$_photoQuery';
+
+  static const String _workoutTypesBase = '$_imagesBase/workout_types';
+  static const String workoutTypeGymPhoto = '$_workoutTypesBase/gym.jpg';
+  static const String workoutTypeCalisthenicsPhoto =
+      '$_workoutTypesBase/calisthenics.jpg';
+  static const String workoutTypeYogaPhoto = '$_workoutTypesBase/yoga.jpg';
 
   static const String chestGroupPhoto =
       '${_photoBase}1597452485669-2c7bb5fef90d$_photoQuery';

@@ -7,13 +7,32 @@ import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:floww/core/calisthenics/models/cal_week_progress.dart';
 import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_course_service.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_progression.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_weeks.dart';
+import 'package:floww/core/gym/models/gym_taxonomy.dart';
+import 'package:floww/core/gym/services/gym_screening.dart';
+import 'package:floww/core/gym/models/gym_profile.dart';
+import 'package:floww/core/gym/services/gym_plan_mapper.dart';
+import 'package:floww/core/gym/services/gym_profile_service.dart';
+import 'package:floww/core/gym/services/gym_progression.dart';
+import 'package:floww/core/gym/services/gym_weeks.dart';
 import 'package:floww/core/workout/models/program_phase.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
+import 'package:floww/core/calisthenics/models/cal_entry_key.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_key_days.dart';
+import 'package:floww/core/workout/models/key_slot.dart';
+import 'package:floww/core/onboarding/data/onboarding_data.dart';
+import 'package:floww/core/workout/services/secondary_session_builder.dart';
+import 'package:floww/core/workout/services/key_session_planner.dart';
+import 'package:floww/core/workout/services/training_rules.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
+import 'package:floww/core/settings/services/onboarding_answers_service.dart';
+import 'package:floww/core/workout/models/start_dose.dart';
+import 'package:floww/core/workout/services/session_dose.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_progression.dart';
 import 'package:floww/core/workout/services/workout_readiness_service.dart';
@@ -28,9 +47,29 @@ class WorkoutPlanService extends WorkoutFirestore {
     this._catalogService, {
     YogaCourseService? yogaService,
     CalisthenicsCourseService? calisthenicsService,
+    GymProfileService? gymService,
+    Future<StartDose> Function()? startDoseLoader,
   }) : _yogaService = yogaService ?? YogaCourseService(),
        _calisthenicsService =
-           calisthenicsService ?? CalisthenicsCourseService();
+           calisthenicsService ?? CalisthenicsCourseService(),
+       _gymService = gymService ?? GymProfileService(),
+       _startDoseLoader = startDoseLoader ?? _loadStartDose;
+
+  final Future<StartDose> Function() _startDoseLoader;
+  Future<StartDose>? _startDose;
+
+  static Future<StartDose> _loadStartDose() async {
+    try {
+      return StartDose.fromAnswers(
+        await OnboardingAnswersService().loadAnswers(),
+      );
+    } catch (error) {
+      debugPrint('loadStartDose failed: $error');
+      return StartDose.none;
+    }
+  }
+
+  Future<StartDose> _doseOf() => _startDose ??= _startDoseLoader();
 
   static const String _loadFailure = 'Could not load your planned workout.';
   static const String _saveFailure =
@@ -41,7 +80,6 @@ class WorkoutPlanService extends WorkoutFirestore {
   static const String _movedToField = 'movedTo';
   static const String _sessionField = 'sessionId';
   static const String _skippedField = 'isSkipped';
-  static const int _minAdaptedSets = 1;
   static const int _maxInsightReasons = 3;
   static const int _maxAlternatives = 8;
   static const double _sameGroupBonus = 0.5;
@@ -51,6 +89,7 @@ class WorkoutPlanService extends WorkoutFirestore {
   final WorkoutCatalogService _catalogService;
   final YogaCourseService _yogaService;
   final CalisthenicsCourseService _calisthenicsService;
+  final GymProfileService _gymService;
 
   CollectionReference<Map<String, dynamic>> _plans(String uid) =>
       collectionOf(uid, AppCollection.workoutPlans);
@@ -166,6 +205,8 @@ class WorkoutPlanService extends WorkoutFirestore {
         : AppDateUtils.dateOnly(activeProgram.startedAt);
     final yoga = await _yogaProfileOf(program);
     final calisthenics = await _calisthenicsProfileOf(program);
+    final gym = await _gymProfileOf(program);
+    final dose = await _doseOf();
 
     final plans = <WorkoutPlanEntity>[];
     for (
@@ -194,6 +235,8 @@ class WorkoutPlanService extends WorkoutFirestore {
         catalog: catalog,
         yoga: yoga,
         calisthenics: calisthenics,
+        gym: gym,
+        dose: dose,
       );
       if (plan != null) plans.add(plan);
     }
@@ -266,6 +309,37 @@ class WorkoutPlanService extends WorkoutFirestore {
     return plan;
   }
 
+  Future<WorkoutPlanEntity?> secondaryPlanFor(
+    DateTime date, {
+    required Map<String, dynamic> answers,
+  }) async {
+    final type = SecondarySessionBuilder.typeOf(answers);
+    final primary = OnboardingData.primaryTypeOf(answers);
+    if (type == null || primary == null) return null;
+    return SecondarySessionBuilder.planOf(
+      type: type,
+      primary: primary,
+      date: date,
+      catalog: await _catalogMap(),
+    );
+  }
+
+  Future<void> rebuildPlanFor(
+    DateTime date, {
+    required ActiveProgramEntry activeProgram,
+  }) async {
+    final stored = await loadPlan(date);
+    if (stored == null || stored.sessionId != null) return;
+    final program = await _catalogService.programById(activeProgram.id);
+    if (program == null) return;
+    final plan = await buildPlan(
+      date: date,
+      program: program,
+      activeProgram: activeProgram,
+    );
+    if (plan != null) await savePlan(plan);
+  }
+
   static final RegExp _legacyCalisthenicsEntry = RegExp(r'^cal\d-');
 
   bool _isLegacyCalisthenics(WorkoutPlanEntity plan) => plan.exercises.any(
@@ -312,6 +386,8 @@ class WorkoutPlanService extends WorkoutFirestore {
     };
     final yoga = await _yogaProfileOf(program);
     final calisthenics = await _calisthenicsProfileOf(program);
+    final gym = await _gymProfileOf(program);
+    final dose = await _doseOf();
     final scheduledIds = <String>{...program.exerciseIds};
     for (var offset = 0; offset < aheadDays; offset++) {
       final date = AppDateUtils.addDays(start, offset);
@@ -324,6 +400,8 @@ class WorkoutPlanService extends WorkoutFirestore {
         catalog: catalog,
         yoga: yoga,
         calisthenics: calisthenics,
+        gym: gym,
+        dose: dose,
       );
       final document = _plans(uid).doc(key);
       if (plan == null) {
@@ -509,7 +587,14 @@ class WorkoutPlanService extends WorkoutFirestore {
     catalog: await _catalogMap(),
     yoga: await _yogaProfileOf(program),
     calisthenics: await _calisthenicsProfileOf(program),
+    gym: await _gymProfileOf(program),
+    dose: await _doseOf(),
   );
+
+  Future<GymProfile?> _gymProfileOf(WorkoutProgramEntity? program) async =>
+      GymPlanMapper.isCourse(program?.course)
+      ? _gymService.loadProfile()
+      : null;
 
   Future<YogaProfile?> _yogaProfileOf(WorkoutProgramEntity? program) async =>
       YogaPlanMapper.isCourse(program?.course)
@@ -538,15 +623,94 @@ class WorkoutPlanService extends WorkoutFirestore {
         plan.programId == null) {
       return plan;
     }
+    final context = await readiness();
+    final catalog = await _catalogMap();
     if (CalisthenicsPlanMapper.isPlan(plan)) {
-      final result = CalisthenicsProgression.adaptWithStages(
+      final profile = await _calisthenicsService.loadProfile();
+      final base = await _passWeekPlan(
         plan,
+        activeProgram: activeProgram,
         history: history,
-        catalog: await _catalogMap(),
-        profile: await _calisthenicsService.loadProfile(),
-        readiness: await readiness(),
+        profile: profile,
+        catalog: catalog,
       );
-      await savePlan(result.plan);
+      final result = CalisthenicsProgression.adaptWithStages(
+        base,
+        history: history,
+        catalog: catalog,
+        profile: profile,
+        readiness: context,
+        weekProgress: await _calWeekProgressOf(
+          activeProgram,
+          history: history,
+          profile: profile,
+        ),
+      );
+      final program = activeProgram == null
+          ? null
+          : await _catalogService.programById(activeProgram.id);
+      final week = program == null || activeProgram == null
+          ? null
+          : CalisthenicsPlanMapper.sessionWeekOfPlan(
+              plan,
+              program,
+              activeProgram,
+              profile,
+            );
+      final calProgram = program == null
+          ? null
+          : CalisthenicsPlanMapper.programOf(program);
+      final keys = calProgram == null || activeProgram == null
+          ? null
+          : _CalendarKeys(
+              slotOf: (date, entries) {
+                final calWeek = CalisthenicsPlanMapper.weekOf(
+                  calProgram,
+                  activeProgram,
+                  profile,
+                  date,
+                );
+                final keyDays = CalisthenicsKeyDays.of(
+                  calProgram,
+                  profile,
+                  calWeek,
+                );
+                final day = [
+                  for (final entry in entries)
+                    if (CalEntryKey.parse(entry.id) case final key?) key.day,
+                ].firstOrNull;
+                return CalisthenicsPlanMapper.keySlotOf(
+                  date,
+                  entries,
+                  isKey: day != null && keyDays.contains(day),
+                );
+              },
+              isEntries: CalisthenicsPlanMapper.isEntries,
+            );
+      final dosed = await _withKeySessions(
+        dosedPlan(
+          result.plan,
+          context: context,
+          catalog: catalog,
+          rows: CalisthenicsPlanMapper.doseRowsOf(result.plan),
+          week: week ?? SessionWeek(isDeload: plan.isDeload),
+        ),
+        base: base,
+        context: context,
+        keys: keys,
+        activeProgram: activeProgram,
+        history: history,
+      );
+      if (!dosed.isAdapted) {
+        return preparePlanFor(
+          date,
+          activeProgram: activeProgram,
+          history: history,
+          readiness: readiness,
+          adaptive: adaptive,
+        );
+      }
+      await savePlan(dosed);
       if (result.stages.isNotEmpty) {
         try {
           await _calisthenicsService.stateService.recordStages(result.stages);
@@ -554,16 +718,376 @@ class WorkoutPlanService extends WorkoutFirestore {
           debugPrint('recordCalisthenicsStages failed: $error');
         }
       }
-      return result.plan;
+      return dosed;
+    }
+    if (GymPlanMapper.isPlan(plan)) {
+      final stored = await _gymService.loadProfile();
+      final repeatPain = GymScreening.repeatPainOf(history, DateTime.now())
+        ..removeAll(stored.painJoints);
+      final profile = repeatPain.isEmpty
+          ? stored
+          : stored.copyWith(painJoints: {...stored.painJoints, ...repeatPain});
+      final passed = await _gymPassWeekPlan(
+        plan,
+        activeProgram: activeProgram,
+        history: history,
+        profile: profile,
+        catalog: catalog,
+      );
+      final base = repeatPain.isEmpty || activeProgram == null
+          ? passed
+          : await _repeatPainPlan(
+              passed,
+              joints: repeatPain,
+              activeProgram: activeProgram,
+              profile: profile,
+              catalog: catalog,
+            );
+      final adapted = GymProgression.adapt(
+        base,
+        history: history,
+        profile: profile,
+        calibrationDrop: TrainingRules.missedCalibration([
+          for (final session in history)
+            if (GymProgression.isCountable(session) &&
+                GymPlanMapper.isEntries(session.exercises) &&
+                (activeProgram == null ||
+                    !session.startedAt.isBefore(activeProgram.startedAt)))
+              session,
+        ]),
+      );
+      final dosed = await _withKeySessions(
+        dosedPlan(
+          adapted,
+          context: context,
+          catalog: catalog,
+          rows: GymPlanMapper.doseRowsOf(adapted),
+          week:
+              GymPlanMapper.sessionWeekOfPlan(adapted) ??
+              SessionWeek(isDeload: plan.isDeload),
+        ),
+        base: base,
+        context: context,
+        keys: const _CalendarKeys(
+          slotOf: GymPlanMapper.keySlotOf,
+          isEntries: GymPlanMapper.isEntries,
+        ),
+        activeProgram: activeProgram,
+        history: history,
+      );
+      if (!dosed.isAdapted) {
+        return preparePlanFor(
+          date,
+          activeProgram: activeProgram,
+          history: history,
+          readiness: readiness,
+          adaptive: adaptive,
+        );
+      }
+      await savePlan(dosed);
+      return dosed;
     }
     final adapted = adaptPlan(
       plan,
       history: history,
-      catalog: await _catalogMap(),
-      readiness: await readiness(),
+      catalog: catalog,
+      readiness: context,
     );
-    await savePlan(adapted);
-    return adapted;
+    final dosed = YogaPlanMapper.isClassPlan(plan)
+        ? adapted
+        : dosedPlan(
+            adapted,
+            context: context,
+            catalog: catalog,
+            rows: gymDoseRowsOf(adapted),
+            week: SessionWeek(isDeload: plan.isDeload),
+          );
+    await savePlan(dosed);
+    return dosed;
+  }
+
+  Future<WorkoutPlanEntity> _withKeySessions(
+    WorkoutPlanEntity dosed, {
+    required WorkoutPlanEntity base,
+    required WorkoutReadiness context,
+    required _CalendarKeys? keys,
+    required ActiveProgramEntry? activeProgram,
+    required List<WorkoutSessionEntity> history,
+  }) async {
+    if (keys == null || activeProgram == null) return dosed;
+    try {
+      final date = AppDateUtils.dateOnly(dosed.date);
+      final weekPlans = await loadScheduleBetween(
+        AppDateUtils.startOfWeek(date),
+        AppDateUtils.addDays(AppDateUtils.endOfWeek(date), 1),
+        activeProgram: activeProgram,
+      );
+      bool doneOn(DateTime day) => history.any(
+        (session) => session.fulfillsPlanOn(day) && session.isCompleted,
+      );
+      final slots = [
+        for (final plan in weekPlans)
+          if (keys.isPlan(plan)) (plan, keys.slotOf(plan.date, plan.exercises)),
+      ];
+      final missed = keys.slotOf(date, base.exercises);
+      if (missed.isKey && (context.isRestore || context.trainingDone)) {
+        final move = KeySessionPlanner.moveOf(
+          missed: missed,
+          upcoming: [
+            for (final (plan, slot) in slots)
+              if (plan.date.isAfter(date)) slot,
+          ],
+          done: [
+            for (final session in history)
+              if (session.isCompleted && keys.isEntries(session.exercises))
+                keys.slotOf(session.date, session.exercises),
+          ],
+          carriedThisWeek: weekPlans.where((plan) => plan.isCarriedKey).length,
+        );
+        if (move == null) return dosed;
+        await savePlan(
+          base.copyWith(date: move.to, isAdapted: false, carriedFrom: date),
+        );
+        return dosed.copyWith(
+          insight: '${dosed.insight}${KeySessionPlanner.moveNoteOf(move)}',
+        );
+      }
+      final keyDone = [
+        for (final (plan, slot) in slots)
+          if (slot.isKey && plan.date.isBefore(date) && doneOn(plan.date)) plan,
+      ].length;
+      if (missed.isKey ||
+          dosed.isCarriedKey ||
+          !KeySessionPlanner.fridayBecomesKey(
+            today: AppDateUtils.addDays(date, -1),
+            keyDone: keyDone,
+          )) {
+        return dosed;
+      }
+      final owed = [
+        for (final (plan, slot) in slots)
+          if (slot.isKey && plan.date.isBefore(date) && !doneOn(plan.date))
+            plan,
+      ].firstOrNull;
+      if (owed == null) return dosed;
+      final program = await _catalogService.programById(activeProgram.id);
+      final rebuilt = program == null
+          ? null
+          : await buildPlan(
+              date: owed.date,
+              program: program,
+              activeProgram: activeProgram,
+            );
+      if (rebuilt == null) return dosed;
+      final guarded = rebuilt.copyWith(
+        date: date,
+        isAdapted: false,
+        carriedFrom: owed.date,
+        insight:
+            '${rebuilt.insight}\n\nOnly $keyDone of '
+            '${KeySessionPlanner.weeklyKeyMinimum} key sessions were done by '
+            'Thursday, so today is your key session, at the dose your State '
+            'allows.',
+      );
+      await savePlan(guarded);
+      return guarded;
+    } on WorkoutException catch (error) {
+      debugPrint('key session planning failed: $error');
+      return dosed;
+    }
+  }
+
+  Future<WorkoutPlanEntity> _repeatPainPlan(
+    WorkoutPlanEntity plan, {
+    required Set<GymJoint> joints,
+    required ActiveProgramEntry activeProgram,
+    required GymProfile profile,
+    required Map<String, ExerciseCatalogEntry> catalog,
+  }) async {
+    final program = await _catalogService.programById(activeProgram.id);
+    final rebuilt = program == null
+        ? null
+        : _planOf(
+            date: plan.date,
+            program: program,
+            activeProgram: activeProgram,
+            catalog: catalog,
+            gym: profile,
+            dose: await _doseOf(),
+            calisthenicsWeek: GymWeeks.weekOfPlan(plan),
+          );
+    final source = rebuilt ?? plan;
+    return source.copyWith(
+      insight: [
+        source.insight,
+        for (final joint in joints)
+          TrainingRules.repeatPainNoteOf(joint.answer),
+      ].join('\n\n'),
+    );
+  }
+
+  Future<CalWeekProgress> _calWeekProgressOf(
+    ActiveProgramEntry? activeProgram, {
+    required List<WorkoutSessionEntity> history,
+    required CalisthenicsProfile profile,
+  }) async {
+    if (activeProgram == null) return CalWeekProgress.start;
+    final program = await _catalogService.programById(activeProgram.id);
+    final calProgram = program == null
+        ? null
+        : CalisthenicsPlanMapper.programOf(program);
+    if (calProgram == null) return CalWeekProgress.start;
+    final since = profile.state.programId == calProgram.id
+        ? profile.state.startedOn
+        : activeProgram.startedAt;
+    final progress = CalisthenicsWeeks.isGated(calProgram)
+        ? CalisthenicsWeeks.progressOf(calProgram, history, since: since)
+        : CalWeekProgress.start;
+    final sessions = CalisthenicsWeeks.sessionsOf(
+      calProgram,
+      history,
+      since: since,
+    );
+    if (!TrainingRules.missedCalibration(sessions)) return progress;
+    return CalWeekProgress(
+      week: progress.week,
+      repeats: progress.repeats,
+      testFails: progress.testFails,
+      regressSteps: progress.regressSteps + 1,
+      note: TrainingRules.calibrationNote,
+    );
+  }
+
+  Future<WorkoutPlanEntity> _passWeekPlan(
+    WorkoutPlanEntity plan, {
+    required ActiveProgramEntry? activeProgram,
+    required List<WorkoutSessionEntity> history,
+    required CalisthenicsProfile profile,
+    required Map<String, ExerciseCatalogEntry> catalog,
+  }) async {
+    if (activeProgram == null) return plan;
+    final program = await _catalogService.programById(activeProgram.id);
+    if (program == null) return plan;
+    final calProgram = CalisthenicsPlanMapper.programOf(program);
+    if (calProgram == null) return plan;
+    final calendarWeek = CalisthenicsPlanMapper.weekOf(
+      calProgram,
+      activeProgram,
+      profile,
+      plan.date,
+    );
+    final passWeek = CalisthenicsWeeks.weekOf(
+      calProgram,
+      history,
+      since: profile.state.programId == calProgram.id
+          ? profile.state.startedOn
+          : activeProgram.startedAt,
+    );
+    if (passWeek >= calendarWeek) return plan;
+    final rebuilt = _planOf(
+      date: plan.date,
+      program: program,
+      activeProgram: activeProgram,
+      catalog: catalog,
+      calisthenics: profile,
+      dose: await _doseOf(),
+      calisthenicsWeek: passWeek,
+    );
+    if (rebuilt == null) return plan;
+    return rebuilt.copyWith(
+      insight:
+          '${rebuilt.insight}\n\nProgram week $passWeek: weeks move on after '
+          'a full pass through your training days, so missed days never skip '
+          'ahead.',
+    );
+  }
+
+  Future<WorkoutPlanEntity> _gymPassWeekPlan(
+    WorkoutPlanEntity plan, {
+    required ActiveProgramEntry? activeProgram,
+    required List<WorkoutSessionEntity> history,
+    required GymProfile profile,
+    required Map<String, ExerciseCatalogEntry> catalog,
+  }) async {
+    if (activeProgram == null) return plan;
+    final program = await _catalogService.programById(activeProgram.id);
+    if (program == null) return plan;
+    final gymProgram = GymPlanMapper.programOf(program);
+    final week = GymPlanMapper.sessionWeekOfPlan(plan);
+    if (gymProgram == null || week == null) return plan;
+    final current = GymWeeks.weekOfPlan(plan);
+    final passWeek = GymWeeks.weekOf(
+      gymProgram,
+      history,
+      since: activeProgram.startedAt,
+    );
+    if (current == null || passWeek >= current) return plan;
+    final rebuilt = _planOf(
+      date: plan.date,
+      program: program,
+      activeProgram: activeProgram,
+      catalog: catalog,
+      gym: profile,
+      dose: await _doseOf(),
+      calisthenicsWeek: passWeek,
+    );
+    if (rebuilt == null) return plan;
+    return rebuilt.copyWith(
+      insight:
+          '${rebuilt.insight}\n\nProgram week $passWeek: weeks move on after '
+          'a full pass through your training days, so missed days never skip '
+          'ahead.',
+    );
+  }
+
+  static const Set<String> _legMuscles = {
+    'Quadriceps',
+    'Hamstrings',
+    'Glutes',
+    'Calves',
+  };
+  static const double _legShare = 0.5;
+  static const int _genericMainLifts = 2;
+
+  static Map<String, DoseRow> gymDoseRowsOf(WorkoutPlanEntity plan) {
+    final rows = <String, DoseRow>{};
+    var mainIndex = 0;
+    for (final entry in plan.exercises) {
+      if (entry.section != WorkoutSectionKind.main) continue;
+      final legs = entry.muscleShares.entries.any(
+        (share) => _legMuscles.contains(share.key) && share.value >= _legShare,
+      );
+      rows[entry.id] = DoseRow(
+        isMainLift: mainIndex < _genericMainLifts,
+        areas: {if (legs) ProtectedArea.legs},
+      );
+      mainIndex++;
+    }
+    return rows;
+  }
+
+  static WorkoutPlanEntity dosedPlan(
+    WorkoutPlanEntity plan, {
+    required WorkoutReadiness context,
+    required Map<String, ExerciseCatalogEntry> catalog,
+    required Map<String, DoseRow> rows,
+    required SessionWeek week,
+  }) {
+    final result = SessionDose.apply(
+      plan,
+      context: context,
+      rows: rows,
+      week: week,
+      zoneTwo: CalisthenicsPlanMapper.exerciseOf(
+        CalisthenicsPlanMapper.zoneTwoId,
+        catalog,
+      ),
+    );
+    if (result.notes.isEmpty) return result.plan;
+    return result.plan.copyWith(
+      isAdapted: true,
+      insight: '${result.plan.insight}\n\n${result.notes.join('\n')}',
+    );
   }
 
   WorkoutPlanEntity adaptPlan(
@@ -575,6 +1099,13 @@ class WorkoutPlanService extends WorkoutFirestore {
   }) {
     if (YogaPlanMapper.isClassPlan(plan)) {
       return _adaptYogaPlan(plan, readiness);
+    }
+    if (GymPlanMapper.isPlan(plan)) {
+      return GymProgression.adapt(
+        plan,
+        history: history,
+        profile: GymProfile.standard,
+      );
     }
     if (CalisthenicsPlanMapper.isPlan(plan)) {
       return CalisthenicsProgression.adapt(
@@ -599,12 +1130,7 @@ class WorkoutPlanService extends WorkoutFirestore {
       if (reason != null && entry.section == WorkoutSectionKind.main) {
         reasons.add(reason);
       }
-      var sets = suggestion.sets;
-      if (readiness.isLow &&
-          entry.section == WorkoutSectionKind.main &&
-          sets > _minAdaptedSets) {
-        sets--;
-      }
+      final sets = suggestion.sets;
       exercises.add(
         entry.copyWith(
           targetSets: sets,
@@ -614,15 +1140,7 @@ class WorkoutPlanService extends WorkoutFirestore {
       );
     }
 
-    final notes = <String>[
-      if (readiness.isLow)
-        'Readiness is low (${readiness.reasons.join(', ')}), so WAVE trimmed '
-            'one set from each main lift.',
-      if (readiness.isHigh)
-        'Readiness is high (${readiness.reasons.join(', ')}) — a good day to '
-            'push the top set.',
-      ...reasons.take(_maxInsightReasons),
-    ];
+    final notes = <String>[...reasons.take(_maxInsightReasons)];
     return plan.copyWith(
       exercises: exercises,
       isAdapted: true,
@@ -708,6 +1226,9 @@ class WorkoutPlanService extends WorkoutFirestore {
     required Map<String, ExerciseCatalogEntry> catalog,
     YogaProfile? yoga,
     CalisthenicsProfile? calisthenics,
+    GymProfile? gym,
+    StartDose dose = StartDose.none,
+    int? calisthenicsWeek,
   }) {
     if (!activeProgram.isActiveOn(date)) return null;
     final day = program.dayOn(
@@ -723,6 +1244,18 @@ class WorkoutPlanService extends WorkoutFirestore {
         activeProgram: activeProgram,
         catalog: catalog,
         profile: calisthenics,
+        week: calisthenicsWeek,
+      );
+    }
+    if (gym != null) {
+      return GymPlanMapper.planOf(
+        date: date,
+        day: day,
+        program: program,
+        activeProgram: activeProgram,
+        catalog: catalog,
+        profile: gym,
+        week: calisthenicsWeek,
       );
     }
     if (yoga != null) {
@@ -761,6 +1294,8 @@ class WorkoutPlanService extends WorkoutFirestore {
           section: planned.section,
           sets: isDeload
               ? WorkoutProgression.deloadSetsOf(baseSets)
+              : planned.section == WorkoutSectionKind.main
+              ? dose.setsFor(baseSets + setBoost, week, date)
               : baseSets + setBoost,
           reps: planned.reps,
           restSeconds: planned.restSeconds,
@@ -876,4 +1411,14 @@ class WorkoutPlanService extends WorkoutFirestore {
     restSeconds: restSeconds,
     weightKg: weightKg,
   );
+}
+
+class _CalendarKeys {
+  const _CalendarKeys({required this.slotOf, required this.isEntries});
+
+  final KeySlot Function(DateTime date, List<WorkoutEntryEntity> entries)
+  slotOf;
+  final bool Function(List<WorkoutEntryEntity> entries) isEntries;
+
+  bool isPlan(WorkoutPlanEntity plan) => isEntries(plan.exercises);
 }

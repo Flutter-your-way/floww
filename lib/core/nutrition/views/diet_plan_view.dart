@@ -11,6 +11,8 @@ import 'package:floww/core/nutrition/widgets/diet_plan_widgets.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/config/widgets/cards/app_empty_state_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DietPlanView extends StatelessWidget {
   const DietPlanView({super.key});
@@ -35,10 +37,10 @@ class DietPlanView extends StatelessWidget {
             else ...[
               Row(
                 children: [
-                  Icon(
-                    Icons.calendar_today_rounded,
+                  AppGlyph(
+                    AppIcons.calendar,
                     color: context.colors.textSecondary,
-                    size: AppSizes.s16,
+                    size: AppIconSizes.sm,
                   ),
                   SizedBox(width: AppSpacing.sm),
                   Expanded(
@@ -56,7 +58,7 @@ class DietPlanView extends StatelessWidget {
                 AppEmptyStateCard(
                   title: viewModel.finishedTitle,
                   message: viewModel.finishedMessage,
-                  icon: Icons.emoji_events_rounded,
+                  icon: AppIcons.trophy,
                 ),
                 SizedBox(height: AppSpacing.md),
                 CustomButton(

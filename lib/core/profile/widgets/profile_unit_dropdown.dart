@@ -6,6 +6,8 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProfileUnitDropdown<T> extends StatelessWidget {
   const ProfileUnitDropdown({
@@ -73,9 +75,9 @@ class ProfileUnitDropdown<T> extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: AppSizes.s20,
+            AppGlyph(
+              AppIcons.chevronDown,
+              size: AppIconSizes.md,
               color: colors.textSubtle,
             ),
           ],

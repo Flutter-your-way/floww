@@ -6,6 +6,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WaveComposer extends StatefulWidget {
   const WaveComposer({
@@ -128,14 +130,14 @@ class _WaveComposerState extends State<WaveComposer> {
               ),
               child: showSend
                   ? _WaveComposerAction(
-                      key: const ValueKey(Icons.arrow_upward_rounded),
-                      icon: Icons.arrow_upward_rounded,
+                      key: const ValueKey(AppIcons.arrowUp),
+                      icon: AppIcons.arrowUp,
                       filled: widget.canSend,
                       onTap: widget.canSend ? widget.onSubmit : null,
                     )
                   : _WaveComposerAction(
-                      key: const ValueKey(Icons.mic_rounded),
-                      icon: Icons.mic_rounded,
+                      key: const ValueKey(AppIcons.mic),
+                      icon: AppIcons.mic,
                       filled: false,
                       onTap: widget.onVoiceInput,
                     ),
@@ -176,9 +178,9 @@ class _WaveComposerAction extends StatelessWidget {
           gradient: filled ? context.gradients.primary : null,
           color: filled ? null : colors.tint,
         ),
-        child: Icon(
+        child: AppGlyph(
           icon,
-          size: AppSizes.s20,
+          size: AppIconSizes.md,
           color: filled
               ? context.scheme.onPrimary
               : enabled

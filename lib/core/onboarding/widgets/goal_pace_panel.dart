@@ -13,6 +13,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import '../models/goal_pace.dart';
 import 'custom_progress_widget.dart';
 import 'goal_projection_chart.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class GoalPacePanel extends StatelessWidget {
   const GoalPacePanel({
@@ -60,7 +61,11 @@ class GoalPaceRateCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(config.icon, size: AppSizes.s20, color: colors.primary),
+              AppGlyph(
+                config.icon,
+                size: AppIconSizes.md,
+                color: colors.primary,
+              ),
               SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(

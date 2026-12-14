@@ -67,6 +67,24 @@ class CalisthenicsPathways {
   static String? addOnFor(String programId) =>
       programId == push || programId == pull ? addOn : null;
 
+  static CalPathwayDecision placementOf(
+    Map<String, double> results, {
+    bool useAlt = false,
+  }) {
+    final level = CalisthenicsPlacement.levelFor(results, useAlt: useAlt);
+    final program = CalisthenicsPlacement.programFor(level);
+    return CalPathwayDecision(
+      step: level.code,
+      programId: program.id,
+      addOnId: addOnFor(program.id),
+      title: 'Placed at ${level.title}',
+      message:
+          'Your day-1 tests placed you at ${level.title}. '
+          '${program.name} starts now. If the first two sessions feel much '
+          'harder than planned, WAVE drops you one level.',
+    );
+  }
+
   static CalPathwayDecision afterRetest(
     String programId,
     Map<String, double> results, {

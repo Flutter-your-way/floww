@@ -20,6 +20,8 @@ import 'package:floww/core/nutrition/providers/food_photo_provider.dart';
 import 'package:floww/core/nutrition/services/custom_food_service.dart';
 import 'package:floww/core/nutrition/services/food_image_service.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CreateFoodSheet extends StatefulWidget {
   const CreateFoodSheet({super.key});
@@ -63,15 +65,15 @@ class _CreateFoodSheetState extends State<CreateFoodSheet> {
     final source = await AppOptionSheet.show<FoodPhotoSource>(
       context,
       title: 'Food photo',
-      icon: Icons.photo_outlined,
+      icon: AppIcons.photo,
       options: const [
         AppSheetOption(
-          icon: Icons.photo_camera_outlined,
+          icon: AppIcons.camera,
           label: 'Take photo',
           value: FoodPhotoSource.camera,
         ),
         AppSheetOption(
-          icon: Icons.photo_library_outlined,
+          icon: AppIcons.photo,
           label: 'Choose from library',
           value: FoodPhotoSource.library,
         ),
@@ -299,9 +301,9 @@ class _PhotoSlot extends StatelessWidget {
               side: BorderSide(color: colors.borderSubtle, width: AppSizes.s1),
             ),
             child: photo == null
-                ? Icon(
-                    Icons.add_a_photo_outlined,
-                    size: AppSizes.s24,
+                ? AppGlyph(
+                    AppIcons.camera,
+                    size: AppIconSizes.lg,
                     color: colors.textSecondary,
                   )
                 : Image.memory(photo, fit: BoxFit.cover),

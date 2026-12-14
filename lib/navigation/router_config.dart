@@ -1,5 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
+import 'package:floww/core/safety/widgets/safety_gate.dart';
+import 'package:floww/core/gym/view_models/gym_placement_view_model.dart';
+import 'package:floww/core/gym/views/gym_placement_view.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
 import 'package:floww/core/calisthenics/view_models/calisthenics_hub_view_model.dart';
 import 'package:floww/core/calisthenics/views/cal_skill_detail_view.dart';
@@ -51,10 +55,13 @@ import 'package:floww/core/profile/view_models/edit_personal_info_view_model.dar
 import 'package:floww/core/profile/views/edit_daily_targets_view.dart';
 import 'package:floww/core/profile/views/edit_personal_info_view.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
+import 'package:floww/core/premium/services/invoice_pdf_service.dart';
+import 'package:floww/config/utils/share/share_service.dart';
 import 'package:floww/core/premium/services/premium_service.dart';
 import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
 import 'package:floww/core/premium/view_models/premium_view_model.dart';
 import 'package:floww/core/premium/views/premium_upgrade_view.dart';
+import 'package:floww/core/premium/view_models/onboarding_paywall_view_model.dart';
 import 'package:floww/core/premium/views/premium_view.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_page.dart';
@@ -80,6 +87,8 @@ import 'package:floww/core/settings/services/settings_service.dart';
 import 'package:floww/core/progress/services/strength_service.dart';
 import 'package:floww/core/progress/view_models/strength_level_view_model.dart';
 import 'package:floww/core/progress/views/strength_level_view.dart';
+import 'package:floww/core/progress/view_models/flow_score_report_view_model.dart';
+import 'package:floww/core/progress/views/flow_score_report_view.dart';
 import 'package:floww/core/progress/view_models/workout_volume_view_model.dart';
 import 'package:floww/core/progress/views/workout_volume_view.dart';
 import 'package:floww/core/settings/services/wearable_service.dart';
@@ -122,6 +131,7 @@ import 'package:provider/provider.dart';
 
 import '../core/auth/views/auth_view.dart';
 import '../core/auth/views/email_sign_in_view.dart';
+import '../core/auth/views/forgot_password_view.dart';
 import '../core/auth/views/meet_waves_view.dart';
 import 'app_router.dart';
 import 'views/main_tab_view.dart';
@@ -133,6 +143,7 @@ class AppRouterConfig {
     switch (settings.name) {
       case AppRouter.splash:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => const ForcedThemeMode(
             mode: AppThemeMode.flow,
             child: SplashView(),
@@ -140,6 +151,7 @@ class AppRouterConfig {
         );
       case AppRouter.meetWaves:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => const ForcedThemeMode(
             mode: AppThemeMode.flow,
             child: MeetWavesView(),
@@ -149,18 +161,29 @@ class AppRouterConfig {
         final mode =
             settings.arguments as EmailAuthMode? ?? EmailAuthMode.signIn;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ForcedThemeMode(
             mode: AppThemeMode.flow,
             child: EmailSignInView(initialMode: mode),
           ),
         );
+      case AppRouter.forgotPassword:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const ForcedThemeMode(
+            mode: AppThemeMode.flow,
+            child: ForgotPasswordView(),
+          ),
+        );
       case AppRouter.accountSetup:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) =>
               const ForcedThemeMode(mode: AppThemeMode.flow, child: AuthView()),
         );
       case AppRouter.onboardingQuestion:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ForcedThemeMode(
             mode: AppThemeMode.flow,
             child: OnboardingQuestionView(),
@@ -169,6 +192,7 @@ class AppRouterConfig {
       case AppRouter.connectWearables:
         final fromApp = settings.arguments == true;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => fromApp
               ? const ConnectWearablesView(fromApp: true)
               : const ForcedThemeMode(
@@ -178,6 +202,7 @@ class AppRouterConfig {
         );
       case AppRouter.notificationPermission:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ForcedThemeMode(
             mode: AppThemeMode.flow,
             child: ChangeNotifierProvider(
@@ -189,28 +214,23 @@ class AppRouterConfig {
           ),
         );
       case AppRouter.home:
-        return MaterialPageRoute(builder: (_) => const MainTabView());
+        return MaterialPageRoute(settings: settings, builder: (_) => const MainTabView());
       case AppRouter.foodScan:
         return MaterialPageRoute(
-          builder: (_) => PremiumGate(
-            capability: PremiumCapability.aiFoodScan,
-            locked: const PremiumLockedPage(
-              title: FoodScanView.pageTitle,
-              capability: PremiumCapability.aiFoodScan,
-            ),
-            child: ChangeNotifierProvider(
-              create: (_) => FoodScanViewModel(
-                FoodCameraService(),
-                PhotoLibraryService(),
-                FoodScanService(),
-              )..startCamera(),
-              child: const FoodScanView(),
-            ),
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => FoodScanViewModel(
+              FoodCameraService(),
+              PhotoLibraryService(),
+              FoodScanService(),
+            )..startCamera(),
+            child: const FoodScanView(),
           ),
         );
       case AppRouter.mealDetails:
         final args = settings.arguments! as MealDetailsArgs;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => MealDetailsViewModel(
               NutritionLogService(),
@@ -224,6 +244,7 @@ class AppRouterConfig {
       case AppRouter.weeklyNutritionReport:
         final date = settings.arguments as DateTime? ?? DateTime.now();
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => PremiumGate(
             capability: PremiumCapability.advancedAnalytics,
             locked: const PremiumLockedPage(
@@ -242,6 +263,7 @@ class AppRouterConfig {
         );
       case AppRouter.foodLogHistory:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => FoodLogHistoryViewModel(NutritionLogService()),
             child: const FoodLogHistoryView(),
@@ -249,6 +271,7 @@ class AppRouterConfig {
         );
       case AppRouter.dietPlan:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => PremiumGate(
             capability: PremiumCapability.personalizedRecommendations,
             locked: const PremiumLockedPage(
@@ -267,6 +290,7 @@ class AppRouterConfig {
       case AppRouter.habitCalendar:
         final date = settings.arguments as DateTime? ?? DateTime.now();
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => HabitCalendarViewModel(HabitService(), date),
             child: const HabitCalendarView(),
@@ -275,6 +299,7 @@ class AppRouterConfig {
       case AppRouter.habitDetails:
         final habitId = settings.arguments! as String;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => HabitDetailsViewModel(HabitService(), habitId),
             child: const HabitDetailsView(),
@@ -286,6 +311,7 @@ class AppRouterConfig {
             ? arguments
             : TodaysWorkoutArgs(date: arguments as DateTime? ?? DateTime.now());
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (context) => TodaysWorkoutViewModel(
               WorkoutPlanService(WorkoutCatalogService()),
@@ -305,6 +331,7 @@ class AppRouterConfig {
             ? arguments
             : ActiveWorkoutArgs(date: arguments as DateTime? ?? DateTime.now());
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (context) => ActiveWorkoutViewModel(
               WorkoutSessionService(),
@@ -315,18 +342,20 @@ class AppRouterConfig {
               WorkoutAlertService(),
               context.read<PremiumAccessProvider>(),
               launch,
+              modeController: context.read<FlowModeController>(),
             )..load(),
             child: ChangeNotifierProvider(
               create: (context) => YogaClassViewModel(
                 context.read<ActiveWorkoutViewModel>(),
                 YogaCourseService(),
               ),
-              child: const ActiveWorkoutView(),
+              child: const SafetyGate(child: ActiveWorkoutView()),
             ),
           ),
         );
       case AppRouter.yogaCourse:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => YogaCourseViewModel(
               WorkoutProgramService(),
@@ -341,14 +370,24 @@ class AppRouterConfig {
             ? settings.arguments as CalHubArgs
             : const CalHubArgs();
         return MaterialPageRoute<CalPathwayDecision>(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => CalisthenicsHubViewModel(hubArgs),
             child: const CalisthenicsHubView(),
           ),
         );
+      case AppRouter.gymPlacement:
+        return MaterialPageRoute<GymPlacementOutcome>(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => GymPlacementViewModel()..load(),
+            child: const GymPlacementView(),
+          ),
+        );
       case AppRouter.calisthenicsSkill:
         final skillArgs = settings.arguments as CalSkillArgs;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => MultiProvider(
             providers: [
               ChangeNotifierProvider(
@@ -371,6 +410,7 @@ class AppRouterConfig {
             settings.arguments as ProgramEditorArgs? ??
             const ProgramEditorArgs();
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => ProgramEditorViewModel(
               WorkoutCatalogService(),
@@ -383,9 +423,10 @@ class AppRouterConfig {
         );
       case AppRouter.programList:
         final args = settings.arguments as ProgramListArgs;
-        return MaterialPageRoute(builder: (_) => ProgramListView(args: args));
+        return MaterialPageRoute(settings: settings, builder: (_) => ProgramListView(args: args));
       case AppRouter.muscleRecovery:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => MuscleRecoveryViewModel(
               MuscleRecoveryService(),
@@ -396,6 +437,7 @@ class AppRouterConfig {
         );
       case AppRouter.strengthLevel:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => StrengthLevelViewModel(StrengthService()),
             child: const StrengthLevelView(),
@@ -404,6 +446,7 @@ class AppRouterConfig {
       case AppRouter.healthMetricDetail:
         final kind = settings.arguments! as HealthMetricKind;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) =>
               ChangeNotifierProxyProvider<
                 HealthProvider,
@@ -424,13 +467,25 @@ class AppRouterConfig {
         );
       case AppRouter.workoutVolume:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => WorkoutVolumeViewModel(WorkoutSessionService()),
             child: const WorkoutVolumeView(),
           ),
         );
+      case AppRouter.flowScoreReport:
+        final args = settings.arguments! as FlowScoreReportArgs;
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) =>
+                FlowScoreReportViewModel(args.progress, period: args.period),
+            child: const FlowScoreReportView(),
+          ),
+        );
       case AppRouter.achievements:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => AchievementsViewModel(AchievementsService()),
             child: const AchievementsView(),
@@ -438,6 +493,7 @@ class AppRouterConfig {
         );
       case AppRouter.profile:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (context) => ProfileViewModel(
               ProfileService(),
@@ -449,6 +505,7 @@ class AppRouterConfig {
         );
       case AppRouter.editPersonalInfo:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => EditPersonalInfoViewModel(
               ProfileService(),
@@ -460,6 +517,7 @@ class AppRouterConfig {
       case AppRouter.profilePhotoCrop:
         final bytes = settings.arguments! as Uint8List;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => ProfilePhotoCropViewModel(bytes),
             child: ProfilePhotoCropView(),
@@ -467,9 +525,10 @@ class AppRouterConfig {
         );
       case AppRouter.profilePhoto:
         final args = settings.arguments! as ProfilePhotoArgs;
-        return MaterialPageRoute(builder: (_) => ProfilePhotoView(args: args));
+        return MaterialPageRoute(settings: settings, builder: (_) => ProfilePhotoView(args: args));
       case AppRouter.editDailyTargets:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => EditDailyTargetsViewModel(ProfileService()),
             child: const EditDailyTargetsView(),
@@ -477,6 +536,7 @@ class AppRouterConfig {
         );
       case AppRouter.connectedApps:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (context) => ConnectedAppsViewModel(
               SettingsService(),
@@ -488,6 +548,7 @@ class AppRouterConfig {
         );
       case AppRouter.notificationSettings:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => NotificationSettingsViewModel(SettingsService()),
             child: const NotificationSettingsView(),
@@ -495,6 +556,7 @@ class AppRouterConfig {
         );
       case AppRouter.units:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => UnitsViewModel(SettingsService(), ProfileService()),
             child: const UnitsView(),
@@ -502,6 +564,7 @@ class AppRouterConfig {
         );
       case AppRouter.onboardingAnswers:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) => OnboardingAnswersViewModel(
               OnboardingAnswersService(),
@@ -515,6 +578,7 @@ class AppRouterConfig {
       case AppRouter.editOnboardingAnswer:
         final args = settings.arguments! as OnboardingAnswerEditArgs;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) =>
                 OnboardingAnswerEditViewModel(OnboardingAnswersService(), args),
@@ -523,6 +587,7 @@ class AppRouterConfig {
         );
       case AppRouter.privacyData:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) =>
                 PrivacyDataViewModel(SettingsService(), AuthService()),
@@ -531,6 +596,7 @@ class AppRouterConfig {
         );
       case AppRouter.waveMemory:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => PremiumGate(
             capability: PremiumCapability.waveMemory,
             locked: const PremiumLockedPage(
@@ -546,13 +612,20 @@ class AppRouterConfig {
         );
       case AppRouter.premium:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
-            create: (_) => PremiumViewModel(PremiumService()),
+            create: (context) => PremiumViewModel(
+              PremiumService(),
+              const InvoicePdfService(),
+              const ShareService(),
+              context.read<PremiumAccessProvider>(),
+            ),
             child: const PremiumView(),
           ),
         );
       case AppRouter.premiumUpgrade:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (context) => PremiumUpgradeViewModel(
               PremiumService(),
@@ -561,9 +634,24 @@ class AppRouterConfig {
             child: const PremiumUpgradeView(),
           ),
         );
+      case AppRouter.onboardingPaywall:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ForcedThemeMode(
+            mode: AppThemeMode.flow,
+            child: ChangeNotifierProvider<PremiumUpgradeViewModel>(
+              create: (context) => OnboardingPaywallViewModel(
+                PremiumService(),
+                context.read<PremiumAccessProvider>(),
+              ),
+              child: const PremiumUpgradeView(exitsToHome: true),
+            ),
+          ),
+        );
       case AppRouter.workoutDetails:
         final workoutId = settings.arguments! as String;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ChangeNotifierProvider(
             create: (_) =>
                 WorkoutDetailsViewModel(WorkoutSessionService(), workoutId),
@@ -572,6 +660,7 @@ class AppRouterConfig {
         );
       default:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) =>
               const Scaffold(body: Center(child: Text("No View Found"))),
         );

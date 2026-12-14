@@ -2,16 +2,27 @@ import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/core/workout/services/long_term_checkpoints.dart';
+import 'package:floww/core/workout/models/key_slot.dart';
 import 'package:floww/core/calisthenics/models/cal_entry_key.dart';
 import 'package:floww/core/calisthenics/models/cal_plan.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_calendar.dart';
+import 'package:floww/core/gym/services/gym_plan_mapper.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_catalog.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_key_days.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_pathways.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_session_builder.dart';
+import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/calisthenics/models/cal_schedule.dart';
+import 'package:floww/core/calisthenics/models/cal_session_row.dart';
+import 'package:floww/core/calisthenics/models/cal_taxonomy.dart';
 import 'package:floww/core/workout/models/set_type.dart';
+import 'package:floww/core/workout/services/session_dose.dart';
+import 'package:floww/core/workout/services/workout_readiness_service.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
 
 class CalisthenicsPlanMapper {
@@ -27,7 +38,123 @@ class CalisthenicsPlanMapper {
 
   static bool isCourse(String? course) => CalisthenicsLibrary.isCourse(course);
 
+  static const Set<String> heavyPhases = {
+    'intensify',
+    'peak',
+    'intensification',
+    'realization',
+    'strength',
+    'peaking',
+  };
+  static const Set<String> learningPhases = {'learn', 'foundations'};
+  static const String zoneTwoId = 'EX-0301';
+
+  static Set<ProtectedArea> areasOf(CalSessionRow row) => {
+    for (final tag in row.tags)
+      ?switch (tag) {
+        CalLoadTag.sa => ProtectedArea.straightArm,
+        CalLoadTag.se => ProtectedArea.shoulderExtension,
+        CalLoadTag.ef => ProtectedArea.elbowFlexor,
+        _ => null,
+      },
+    if (row.pattern == CalPattern.legs) ProtectedArea.legs,
+    if (row.block == CalBlock.power) ProtectedArea.power,
+  };
+
+  static Map<String, DoseRow> doseRowsOf(WorkoutPlanEntity plan) {
+    final rows = <String, DoseRow>{};
+    for (final entry in plan.exercises) {
+      final key = CalEntryKey.parse(entry.id);
+      if (key == null || key.kind != CalItemKind.main) continue;
+      final program = CalisthenicsLibrary.programOfCode(key.programCode);
+      if (program == null) continue;
+      final dayRows = CalisthenicsLibrary.rowsOf(
+        program.id,
+        key.day,
+        key.week == 0 ? 1 : key.week,
+      );
+      if (key.seq >= dayRows.length) continue;
+      final row = dayRows[key.seq];
+      rows[entry.id] = DoseRow(
+        isPrehab: row.block == CalBlock.prehab,
+        isSkill: row.block == CalBlock.skill,
+        isMainLift: CalisthenicsLibrary.isMainLift(row),
+        isTest: row.block == CalBlock.test || row.isMaxTest,
+        isMobility:
+            row.block == CalBlock.mobility ||
+            row.pattern == CalPattern.mobility,
+        areas: areasOf(row),
+      );
+    }
+    return rows;
+  }
+
+  static SessionWeek sessionWeekOf(CalPeriodWeek period, CalProgram program) {
+    final phase = period.phase.toLowerCase();
+    return SessionWeek(
+      isDeload: period.isDeload,
+      isTest: period.isTest,
+      isHeavy: heavyPhases.any(phase.contains),
+      blocksTopSets: learningPhases.any(phase.contains),
+      isUltraBeginner: program.level == CalLevel.ub,
+    );
+  }
+
+  static SessionWeek? sessionWeekOfPlan(
+    WorkoutPlanEntity plan,
+    WorkoutProgramEntity program,
+    ActiveProgramEntry activeProgram,
+    CalisthenicsProfile profile,
+  ) {
+    final calProgram = programOf(program);
+    if (calProgram == null) return null;
+    final week = weekOf(calProgram, activeProgram, profile, plan.date);
+    final keyDays = CalisthenicsKeyDays.of(calProgram, profile, week);
+    final day = [
+      for (final entry in plan.exercises)
+        if (CalEntryKey.parse(entry.id) case final key?) key.day,
+    ].firstOrNull;
+    return sessionWeekOf(
+      CalisthenicsLibrary.periodWeekOf(calProgram.id, week),
+      calProgram,
+    ).withKeySession(day != null && keyDays.contains(day));
+  }
+
   static bool isPlan(WorkoutPlanEntity plan) => isEntries(plan.exercises);
+
+  static const Set<CalLoadTag> _backToBack = {CalLoadTag.ef, CalLoadTag.se};
+
+  static KeySlot keySlotOf(
+    DateTime date,
+    List<WorkoutEntryEntity> entries, {
+    bool isKey = false,
+  }) {
+    final marks = <String>{};
+    final heavy = <String>{};
+    for (final entry in entries) {
+      final key = CalEntryKey.parse(entry.id);
+      if (key == null || key.kind != CalItemKind.main) continue;
+      final program = CalisthenicsLibrary.programOfCode(key.programCode);
+      if (program == null) continue;
+      final rows = CalisthenicsLibrary.rowsOf(
+        program.id,
+        key.day,
+        key.week == 0 ? 1 : key.week,
+      );
+      if (key.seq >= rows.length) continue;
+      final tags = rows[key.seq].tags;
+      if (tags.contains(CalLoadTag.sa)) {
+        marks.add(
+          CalisthenicsLibrary.exercise(entry.exerciseId)?.skillId ??
+              entry.exerciseId,
+        );
+      }
+      for (final tag in tags) {
+        if (_backToBack.contains(tag)) heavy.add(tag.code);
+      }
+    }
+    return KeySlot(date: date, isKey: isKey, marks: marks, heavy: heavy);
+  }
 
   static bool isEntries(List<WorkoutEntryEntity> entries) =>
       entries.isNotEmpty &&
@@ -163,20 +290,32 @@ class CalisthenicsPlanMapper {
     required WorkoutProgramEntity program,
     required ActiveProgramEntry activeProgram,
     required CalisthenicsProfile profile,
+    int? week,
   }) {
     final calProgram = programOf(program);
     if (calProgram == null) return null;
-    final calDay = CalisthenicsSessionBuilder.dayFor(
+    final training = CalisthenicsLibrary.trainingDaysOf(calProgram.id);
+    final rolling = CalisthenicsCalendar.isRolling(
       calProgram,
-      name: day.name,
-      index: program.days.indexOf(day),
+      activeProgram.weekdays.length,
     );
+    final done = rolling
+        ? GymPlanMapper.trainingDatesUntil(activeProgram, date) - 1
+        : 0;
+    if (rolling && done < 0) return null;
+    final calDay = rolling
+        ? training[done % training.length]
+        : CalisthenicsSessionBuilder.dayFor(
+            calProgram,
+            name: day.name,
+            index: program.days.indexOf(day),
+          );
     if (calDay == null) return null;
     final addOnId = CalisthenicsPathways.addOnFor(calProgram.id);
     return CalisthenicsSessionBuilder.build(
       program: calProgram,
       day: calDay,
-      week: weekOf(calProgram, activeProgram, profile, date),
+      week: week ?? weekOf(calProgram, activeProgram, profile, date),
       profile: profile,
       addOn: CalisthenicsLibrary.program(addOnId),
     );
@@ -189,6 +328,7 @@ class CalisthenicsPlanMapper {
     required ActiveProgramEntry activeProgram,
     required Map<String, ExerciseCatalogEntry> catalog,
     required CalisthenicsProfile profile,
+    int? week,
   }) {
     final session = sessionOf(
       date: date,
@@ -196,6 +336,7 @@ class CalisthenicsPlanMapper {
       program: program,
       activeProgram: activeProgram,
       profile: profile,
+      week: week,
     );
     if (session == null) return null;
     final entries = [for (final item in session.items) ?entryOf(item, catalog)];
@@ -207,7 +348,24 @@ class CalisthenicsPlanMapper {
       name: session.day.name,
       focus: calProgram.split,
       goal: calProgram.goal,
-      insight: CalisthenicsCopy.readable(session.notes.join('\n\n')),
+      insight: CalisthenicsCopy.readable(
+        [
+          ...session.notes,
+          ...CalisthenicsCalendar.notesFor(calProgram, activeProgram.weekdays),
+          ?LongTermCheckpoints.noteOf(
+            week: session.week.week,
+            totalWeeks: calProgram.weeks,
+            deloadWeeks: {
+              for (var week = 1; week <= calProgram.weeks; week++)
+                if (CalisthenicsLibrary.periodWeekOf(
+                  calProgram.id,
+                  week,
+                ).isDeload)
+                  week,
+            },
+          ),
+        ].join('\n\n'),
+      ),
       durationMinutes: session.minutes,
       exercises: entries,
       programId: program.id,

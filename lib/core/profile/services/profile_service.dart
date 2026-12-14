@@ -4,12 +4,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'package:floww/core/nutrition/models/nutrition_adapt.dart';
+import 'package:floww/core/safety/models/health_screening.dart';
 import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/measurement_system.dart';
 import 'package:floww/config/entities/subscription_entity.dart';
 import 'package:floww/config/utils/formatters/measurement_converter.dart';
 import 'package:floww/core/profile/models/profile_account.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProfileException implements Exception {
   ProfileException(this.message);
@@ -24,31 +27,19 @@ class ProfileService {
   ProfileService();
 
   static const List<ProfileChoice> _goals = [
-    ProfileChoice(
-      id: 'Lose Fat',
-      label: 'Lose Fat',
-      icon: Icons.local_fire_department_rounded,
-    ),
-    ProfileChoice(
-      id: 'Gain Muscle',
-      label: 'Gain Muscle',
-      icon: Icons.fitness_center_rounded,
-    ),
+    ProfileChoice(id: 'Lose Fat', label: 'Lose Fat', icon: AppIcons.streak),
+    ProfileChoice(id: 'Gain Muscle', label: 'Gain Muscle', icon: AppIcons.workouts),
     ProfileChoice(
       id: 'Recomposition',
       label: 'Recomposition',
-      icon: Icons.donut_small_rounded,
+      icon: AppIcons.macros,
     ),
     ProfileChoice(
       id: 'Lifestyle',
       label: 'Lifestyle',
-      icon: Icons.favorite_rounded,
+      icon: AppIcons.heartRate,
     ),
-    ProfileChoice(
-      id: 'Maintain',
-      label: 'Maintain',
-      icon: Icons.check_circle_rounded,
-    ),
+    ProfileChoice(id: 'Maintain', label: 'Maintain', icon: AppIcons.habits),
   ];
 
   static const List<ProfileChoice> _diets = [
@@ -292,14 +283,37 @@ class ProfileService {
           _string(trainingSetup, 'experienceLevel') ??
           _specialisedExperience(onboarding, trainingType),
       trainingType: trainingType,
-      trainingDaysPerWeek: _trainingDaysOf(onboarding, trainingType),
+      trainingDaysPerWeek:
+          _setupDaysOf(trainingSetup) ??
+          _trainingDaysOf(onboarding, trainingType),
+      sessionMinutes:
+          _number(trainingSetup, 'sessionMinutes')?.round() ??
+          _sessionMinutesOf(onboarding, trainingType),
+      provisionalLevel: _string(trainingSetup, 'provisionalLevel'),
+      eatingNow: _string(healthDiet, 'eatingNow'),
+      onboardedAt:
+          _dateTime(onboarding, 'completedAt') ??
+          _dateTime(onboarding, 'startedAt'),
+      calorieFactor: _number(blueprint, 'calorieFactor'),
+      proteinPerKg: _number(blueprint, 'proteinPerKg'),
       stepsTarget: _number(targets, 'stepsTarget'),
       sleepTargetHours: _number(targets, 'sleepTargetHours'),
       waterTargetLiters: _number(targets, 'waterTargetLiters'),
       flowBaseline: _number(blueprint, 'flowScore')?.round(),
       memberSince: _dateTime(user, 'createdAt'),
       subscription: _subscriptionOf(user),
+      healthScreening: _healthScreeningOf(healthDiet),
+      nutritionAdapt: NutritionAdapt.fromJson(onboarding?['nutritionAdapt']),
     );
+  }
+
+  static HealthScreening _healthScreeningOf(Map<String, dynamic>? healthDiet) {
+    final check = healthDiet?['healthCheck'];
+    return HealthScreening.fromAnswers({
+      if (check is Map)
+        for (final entry in check.entries) '${entry.key}': entry.value,
+      HealthScreening.conditionsId: healthDiet?['healthConditions'],
+    });
   }
 
   @visibleForTesting
@@ -355,6 +369,26 @@ class ProfileService {
     };
     if (section == null) return null;
     return _string(_section(onboarding, section), 'experienceLevel');
+  }
+
+  static int? _sessionMinutesOf(
+    Map<String, dynamic>? onboarding,
+    String? trainingType,
+  ) {
+    final section = switch (trainingType) {
+      'Gym' => _section(onboarding, 'gymDetails'),
+      'Calisthenics' => _section(onboarding, 'calisthenicsDetails'),
+      'Yoga' => _section(onboarding, 'yogaDetails'),
+      _ => null,
+    };
+    final label = section?['workoutDuration'] ?? section?['practiceDuration'];
+    if (label is! String) return null;
+    return int.tryParse(label.split(' ').first.replaceAll('+', ''));
+  }
+
+  static int? _setupDaysOf(Map<String, dynamic>? trainingSetup) {
+    final days = trainingSetup?['trainingDays'];
+    return days is List && days.isNotEmpty ? days.length : null;
   }
 
   static int? _trainingDaysOf(

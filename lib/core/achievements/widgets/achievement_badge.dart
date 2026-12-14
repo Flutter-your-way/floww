@@ -5,6 +5,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/achievements/models/badge_rarity.dart';
 import 'package:floww/config/widgets/painters/medal_painter.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AchievementBadge extends StatelessWidget {
   const AchievementBadge({
@@ -117,7 +118,7 @@ class _BadgeGlyph extends StatelessWidget {
           if (icon != null)
             RotatedBox(
               quarterTurns: iconTurns,
-              child: Icon(
+              child: AppGlyph(
                 icon,
                 size: size * (isStacked ? _stackedIconRatio : _soloIconRatio),
                 color: ink,

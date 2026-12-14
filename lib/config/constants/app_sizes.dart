@@ -12,6 +12,17 @@ class AppRadius {
   static const double full = 100.0;
 }
 
+class AppIconSizes {
+  AppIconSizes._();
+
+  static const double xs = AppSizes.s16;
+  static const double sm = AppSizes.s20;
+  static const double md = AppSizes.s28;
+  static const double lg = AppSizes.s32;
+  static const double xl = AppSizes.s36;
+  static const double xl2 = AppSizes.s40;
+}
+
 class AppSizes {
   AppSizes._();
 
@@ -51,6 +62,7 @@ class AppSizes {
   static const double s200 = 200.0;
   static const double s240 = 240.0;
   static const double s280 = 280.0;
+  static const double s360 = 360.0;
 }
 
 class AppLayoutSizes {

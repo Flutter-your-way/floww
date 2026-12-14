@@ -12,6 +12,7 @@ class AnimatedOrb extends StatefulWidget {
     required this.size,
     this.palette = AppOrbPalette.flow,
     this.speaking = false,
+    this.listening = false,
     this.playIntro = true,
     this.animate = true,
     this.showWave = false,
@@ -22,6 +23,7 @@ class AnimatedOrb extends StatefulWidget {
   final double size;
   final AppOrbPalette palette;
   final bool speaking;
+  final bool listening;
   final bool playIntro;
   final bool animate;
   final bool showWave;
@@ -123,6 +125,7 @@ class _OrbClock extends ChangeNotifier {
   static const double introDone = 3.0;
   static const double wrap = 3600.0;
   static const double paletteEase = 5.0;
+  static const double listenGlow = 0.35;
 
   double t = 0;
   double introT = 0;
@@ -132,16 +135,19 @@ class _OrbClock extends ChangeNotifier {
   double? tapAge;
   AppOrbPalette palette = AppOrbPalette.flow;
 
+  double _target(AnimatedOrb w) =>
+      w.speaking ? 1.0 : (w.listening ? listenGlow : 0.0);
+
   void start(AnimatedOrb w) {
     palette = w.palette;
     introT = w.playIntro ? 0 : introDone;
-    speak = w.speaking ? 1 : 0;
+    speak = _target(w);
   }
 
   void settle(AnimatedOrb w) {
     palette = w.palette;
     introT = introDone;
-    speak = w.speaking ? 1 : 0;
+    speak = _target(w);
     tapAge = null;
     notifyListeners();
   }
@@ -156,7 +162,7 @@ class _OrbClock extends ChangeNotifier {
 
     introT = math.min(introT + dt, introDone);
 
-    final target = w.speaking ? 1.0 : 0.0;
+    final target = _target(w);
     speak += (target - speak).clamp(-dt / 0.4, dt / 0.4);
 
     if (tapAge != null) {

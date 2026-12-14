@@ -1,6 +1,7 @@
 import 'package:floww/config/entities/health_day_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class RecoveryCalculator {
   const RecoveryCalculator();
@@ -22,7 +23,7 @@ class RecoveryCalculator {
   static const double _restingHeartRateRange = 0.2;
 
   static const int highFloor = 75;
-  static const int moderateFloor = 50;
+  static const int moderateFloor = 45;
 
   RecoveryDetail build({
     required List<HealthDayLog> history,
@@ -81,7 +82,7 @@ class RecoveryCalculator {
         (hours > 0 ? hours : defaultSleepTargetHours) * Duration.minutesPerHour;
     final percent = _percent(today.sleepMinutes / target);
     return RecoveryMetric(
-      emoji: '😴',
+      icon: AppIcons.sleep,
       label: 'Sleep',
       valueLabel: sleepLabel(today.sleepMinutes),
       percent: percent,
@@ -103,7 +104,7 @@ class RecoveryCalculator {
     }
 
     return RecoveryMetric(
-      emoji: '💚',
+      icon: AppIcons.hrv,
       label: 'HRV',
       valueLabel: '${hrv.round()}ms',
       percent: _percent(ratio),
@@ -139,7 +140,7 @@ class RecoveryCalculator {
     final percent = _percent(average);
 
     return RecoveryMetric(
-      emoji: '⚡',
+      icon: AppIcons.bolt,
       label: 'Energy',
       valueLabel: levelOf(percent),
       percent: percent,

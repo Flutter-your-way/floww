@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/workout/models/workout_completion_view_data.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ShareStatTile extends StatelessWidget {
   const ShareStatTile({super.key, required this.stat});
@@ -15,7 +16,7 @@ class ShareStatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final glyph = stat.glyph;
+    final icon = stat.icon;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -50,13 +51,13 @@ class ShareStatTile extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       text: stat.value,
-                      children: glyph == null
+                      children: icon == null
                           ? null
                           : [
                               WidgetSpan(child: SizedBox(width: AppSpacing.sm)),
-                              TextSpan(
-                                text: glyph,
-                                style: AppTypography.heading1,
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: AppGlyph(icon, size: AppIconSizes.xl),
                               ),
                             ],
                     ),

@@ -24,20 +24,27 @@ import {
   fallbackOnboardingAnalysis,
 } from "../helpers/onboarding.analysis.helper";
 import {
-  BlueprintRanges,
   OnboardingBlueprint,
   answersHashOf,
+  applyTargetEdits,
   baselineBlueprintOf,
   blueprintRangesOf,
   detailsWithBlueprint,
-  resolveBlueprint,
+  targetEditsOf,
 } from "../helpers/onboarding.blueprint.helper";
+import {addDaysToKey} from "../common/utils";
+import {HealthDay, RULES, bodyOf} from "../helpers/floww.engine.helper";
+import {healthDayOf} from "../helpers/floww.inputs.helper";
+import {
+  UNDERAGE_MESSAGE,
+  isUnderage,
+} from "../helpers/health.screening.helper";
 import {
   recordAiTokens,
   releaseAiQuota,
   reserveAiQuota,
 } from "../helpers/usage.helper";
-import {loadActiveUser} from "../helpers/user.clock.helper";
+import {clockOf, loadActiveUser} from "../helpers/user.clock.helper";
 import {answerOnboardingReply} from "../helpers/onboarding.reply.helper";
 import {toAiApiError} from "../helpers/openai.helper";
 import {
@@ -50,10 +57,54 @@ import {
 const blueprintDoc = (uid: string) =>
   userCollection(uid, USER_COLLECTIONS.targets).doc(ONBOARDING_BLUEPRINT_DOC);
 
-const answersOf = (details: Record<string, unknown>) =>
-  Object.fromEntries(
+const answersOf = (details: Record<string, unknown>) => {
+  if (isUnderage(details)) {
+    throw new ApiError("INVALID_REQUEST", UNDERAGE_MESSAGE);
+  }
+  return Object.fromEntries(
     Object.entries(details).filter(([key]) => key !== "blueprint"),
   );
+};
+
+const historyBodyOf = async (uid: string): Promise<number | null> => {
+  try {
+    const user = await loadActiveUser(uid);
+    if (!user) return null;
+    const {today} = clockOf(user);
+    const snapshot = await userCollection(uid, USER_COLLECTIONS.healthLogs)
+      .where("date", ">=", addDaysToKey(today, -(RULES.hrvBaseline - 1)))
+      .where("date", "<=", today)
+      .get();
+    const health = snapshot.docs
+      .map((doc) => healthDayOf(doc.data()))
+      .filter((log): log is HealthDay => log !== null);
+    const nights = health.filter((log) =>
+      log.date < today && (log.sleepMinutes > 0 || (log.hrvMs ?? 0) > 0 ||
+        (log.restingHeartRate ?? 0) > 0)).length;
+    if (nights < RULES.learningDays) return null;
+    return bodyOf({
+      today,
+      nowMs: Date.now(),
+      health,
+      foodDays: [],
+      waterMl: 0,
+      calorieTarget: 0,
+      proteinTarget: 0,
+      waterTargetMl: 0,
+      sleepNeedHours: null,
+      stepsTarget: null,
+      sessions: [],
+      plannedMinutes: null,
+      planDailyLoad: null,
+      memberSince: null,
+      recentStates: [],
+      wakeState: null,
+    }).score;
+  } catch (error) {
+    logger.warn("historyBodyOf: health history unavailable", {error});
+    return null;
+  }
+};
 
 const savedBlueprintOf = async (
   uid: string,
@@ -62,18 +113,30 @@ const savedBlueprintOf = async (
   const saved = (await blueprintDoc(uid).get()).data();
   const matches = saved !== undefined &&
     saved.answersHash === answersHashOf(answers) &&
-    saved.blueprint !== undefined;
+    saved.blueprint !== undefined &&
+    recordOfBlueprint(saved.blueprint).startingPoint !== undefined;
   return matches ?
     saved.blueprint as OnboardingBlueprint :
-    baselineBlueprintOf(answers);
+    baselineBlueprintOf(answers, await historyBodyOf(uid));
 };
+
+const recordOfBlueprint = (value: unknown): Record<string, unknown> =>
+  value !== null && typeof value === "object" ?
+    value as Record<string, unknown> :
+    {};
 
 export const handleSubmitOnboarding = async (req: Request, res: Response) => {
   const {details} = submitOnboardingValidator.parse(req.body);
   const uid = req.user.uid;
   const now = new Date().toISOString();
   const answers = answersOf(details);
-  const blueprint = await savedBlueprintOf(uid, answers);
+  const baseline = await savedBlueprintOf(uid, answers);
+  const blueprint = applyTargetEdits(
+    answers,
+    baseline,
+    nutritionTargetsOf(detailsWithBlueprint(answers, baseline)),
+    targetEditsOf(answers),
+  );
   const stored = {...detailsWithBlueprint(answers, blueprint), uid};
 
   await firestore.runTransaction(async (transaction) => {
@@ -122,8 +185,7 @@ const aiAnalysisOf = async (
   uid: string,
   answers: Record<string, unknown>,
   targets: NutritionTargets,
-  baseline: OnboardingBlueprint,
-  ranges: BlueprintRanges,
+  blueprint: OnboardingBlueprint,
 ): Promise<OnboardingAnalysisResult | null> => {
   try {
     await reserveAiQuota(uid, "onboardingAnalysis",
@@ -134,12 +196,7 @@ const aiAnalysisOf = async (
   }
 
   try {
-    const result = await analyzeOnboardingProfile(
-      answers,
-      targets,
-      baseline,
-      ranges,
-    );
+    const result = await analyzeOnboardingProfile(answers, targets, blueprint);
     await recordAiTokens(uid, "onboardingAnalysis", result.usage).catch(
       (usageError) => logger.error(
         "handleAnalyzeOnboarding: token usage write failed", {usageError}));
@@ -160,23 +217,10 @@ export const handleAnalyzeOnboarding = async (
   const {details} = analyzeOnboardingValidator.parse(req.body);
   const uid = req.user.uid;
   const answers = answersOf(details);
-  const baselineTargets = nutritionTargetsOf(answers);
-  const baseline = baselineBlueprintOf(answers);
-  const ranges = blueprintRangesOf(answers, baseline, baselineTargets);
-  const result = await aiAnalysisOf(
-    uid,
-    answers,
-    baselineTargets,
-    baseline,
-    ranges,
-  );
-  const blueprint = resolveBlueprint(
-    answers,
-    baseline,
-    baselineTargets,
-    result?.proposed ?? null,
-  );
+  const blueprint = baselineBlueprintOf(answers, await historyBodyOf(uid));
   const targets = nutritionTargetsOf(detailsWithBlueprint(answers, blueprint));
+  const ranges = blueprintRangesOf(answers, targets);
+  const result = await aiAnalysisOf(uid, answers, targets, blueprint);
   const analysis = result?.analysis ??
     fallbackOnboardingAnalysis(answers, targets);
 
@@ -187,7 +231,7 @@ export const handleAnalyzeOnboarding = async (
   }).catch((error) =>
     logger.error("handleAnalyzeOnboarding: blueprint save failed", {error}));
 
-  sendData(res, {...analysis, targets, blueprint});
+  sendData(res, {...analysis, targets, blueprint, ranges});
 };
 
 export const handleOnboardingReply = async (req: Request, res: Response) => {

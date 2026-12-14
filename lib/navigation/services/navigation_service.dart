@@ -1,3 +1,5 @@
+import 'package:floww/config/constants/app_motion.dart';
+import 'package:floww/navigation/router_config.dart';
 import 'package:flutter/material.dart';
 
 class NavigationService {
@@ -22,6 +24,32 @@ class NavigationService {
 
   void popToRoot() =>
       navigatorKey.currentState!.popUntil((route) => route.isFirst);
+
+  Future<dynamic> fadeToRoot(String routeName, {Object? arguments}) {
+    final settings = RouteSettings(name: routeName, arguments: arguments);
+    final route = AppRouterConfig.generateRoute(settings);
+    if (route is! MaterialPageRoute) {
+      return navigatorKey.currentState!.pushAndRemoveUntil(
+        route,
+        (route) => false,
+      );
+    }
+    return navigatorKey.currentState!.pushAndRemoveUntil(
+      PageRouteBuilder<dynamic>(
+        settings: settings,
+        transitionDuration: AppMotion.splashExit,
+        pageBuilder: (context, _, _) => route.builder(context),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.splashExitCurve,
+          ),
+          child: child,
+        ),
+      ),
+      (route) => false,
+    );
+  }
 
   Future<dynamic> pushAndRemoveUntil(String routeName, {Object? arguments}) =>
       navigatorKey.currentState!.pushNamedAndRemoveUntil(

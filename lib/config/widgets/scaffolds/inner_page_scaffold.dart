@@ -5,6 +5,7 @@ import 'package:floww/config/utils/backgrounds/app_background.dart';
 import 'package:floww/config/widgets/effects/bottom_action_scrim.dart';
 import 'package:floww/config/widgets/effects/header_blur_band.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
+import 'package:floww/config/widgets/layout/fill_width_fit.dart';
 import 'package:floww/config/widgets/layout/measure_size.dart';
 import 'package:flutter/material.dart';
 
@@ -18,6 +19,8 @@ class InnerPageScaffold extends StatefulWidget {
     this.footer,
     this.opaqueFooter = false,
     this.footerBottomSpacing = AppSpacing.xl,
+    this.topSpacing = AppSpacing.xl3,
+    this.scrollable = true,
   });
 
   final String title;
@@ -27,6 +30,8 @@ class InnerPageScaffold extends StatefulWidget {
   final Widget? footer;
   final bool opaqueFooter;
   final double footerBottomSpacing;
+  final double topSpacing;
+  final bool scrollable;
 
   @override
   State<InnerPageScaffold> createState() => _InnerPageScaffoldState();
@@ -75,6 +80,13 @@ class _InnerPageScaffoldState extends State<InnerPageScaffold> {
         ? context.sizes.bottomScrimExtra + AppSpacing.xl3
         : context.sizes.bottomScrimExtra;
 
+    final contentPadding = EdgeInsets.only(
+      top: viewPadding.top + kToolbarHeight + widget.topSpacing,
+      bottom: viewPadding.bottom + footerExtent,
+      left: horizontalPadding,
+      right: horizontalPadding,
+    );
+
     return Scaffold(
       backgroundColor: context.colors.backgroundPrimary,
       body: AppBackground(
@@ -86,17 +98,17 @@ class _InnerPageScaffoldState extends State<InnerPageScaffold> {
           fit: StackFit.expand,
           children: [
             Positioned.fill(
-              child: ListView.builder(
-                controller: _controller,
-                padding: EdgeInsets.only(
-                  top: viewPadding.top + kToolbarHeight + AppSpacing.xl3,
-                  bottom: viewPadding.bottom + footerExtent,
-                  left: horizontalPadding,
-                  right: horizontalPadding,
-                ),
-                itemCount: widget.children.length,
-                itemBuilder: (context, index) => widget.children[index],
-              ),
+              child: widget.scrollable
+                  ? ListView.builder(
+                      controller: _controller,
+                      padding: contentPadding,
+                      itemCount: widget.children.length,
+                      itemBuilder: (context, index) => widget.children[index],
+                    )
+                  : Padding(
+                      padding: contentPadding,
+                      child: _FitToSpace(children: widget.children),
+                    ),
             ),
             Positioned(
               top: 0,
@@ -159,6 +171,22 @@ class _InnerPageScaffoldState extends State<InnerPageScaffold> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FitToSpace extends StatelessWidget {
+  const _FitToSpace({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return FillWidthFit(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
     );
   }

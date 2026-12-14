@@ -30,18 +30,24 @@ import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_card.dart';
 import 'package:floww/core/calisthenics/views/cal_principles_sheet.dart';
 import 'package:floww/core/calisthenics/widgets/calisthenics_library_section.dart';
-import 'package:floww/core/workout/widgets/change_program_card.dart';
+import 'package:floww/core/safety/widgets/health_check_card.dart';
+import 'package:floww/core/safety/widgets/safety_lock_card.dart';
 import 'package:floww/core/workout/models/program_start_config.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/workout_hero_card.dart';
+import 'package:floww/core/workout/widgets/workout_type_title_button.dart';
 import 'package:floww/core/workout/widgets/discipline_today_panel.dart';
-import 'package:floww/core/workout/widgets/program_discipline_switcher.dart';
+import 'package:floww/core/workout/widgets/tab_swipe_detector.dart';
 import 'package:floww/core/workout/view_models/exercise_library_view_model.dart';
 import 'package:floww/core/workout/views/exercise_detail_sheet.dart';
 import 'package:floww/core/workout/widgets/workout_course_card.dart';
 import 'package:floww/core/yoga/views/yoga_pose_lesson_sheet.dart';
 import 'package:floww/core/yoga/widgets/yoga_library_section.dart';
+import 'package:floww/core/yoga/models/yoga_library_guide.dart';
+import 'package:floww/core/yoga/view_models/yoga_poses_view_model.dart';
+import 'package:floww/core/yoga/views/yoga_surya_sheet.dart';
+import 'package:floww/core/calisthenics/view_models/calisthenics_moves_view_model.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/view_models/workout_view_model.dart';
 import 'package:floww/core/workout/views/log_workout_sheet.dart';
@@ -66,6 +72,8 @@ import 'package:floww/core/workout/widgets/workout_shift_card.dart';
 import 'package:floww/core/wave/views/wave_chat_sheet.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/navigation/widgets/app_bottom_nav_bar.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WorkoutView extends StatelessWidget {
   const WorkoutView({super.key});
@@ -74,11 +82,14 @@ class WorkoutView extends StatelessWidget {
     BuildContext context,
     WorkoutViewModel viewModel,
   ) async {
+    final firstRecordYear = await viewModel.firstRecordYear();
+    if (!context.mounted) return;
     final picked = await AppDateSheet.show(
       context,
       initialDate: viewModel.selectedDate,
       firstDate: viewModel.firstSelectableDate,
       lastDate: viewModel.lastSelectableDate,
+      firstActiveYear: firstRecordYear,
     );
     if (picked != null) viewModel.selectDate(picked);
   }
@@ -142,7 +153,7 @@ class WorkoutView extends StatelessWidget {
       message: viewModel.removeCatchUpMessage(entry),
       confirmLabel: viewModel.removeCatchUpConfirmLabel,
       alternateLabel: viewModel.removeCatchUpCancelLabel,
-      icon: Icons.event_busy_rounded,
+      icon: AppIcons.calendar,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
@@ -167,7 +178,7 @@ class WorkoutView extends StatelessWidget {
         message: viewModel.rebuildWarningMessage,
         confirmLabel: viewModel.rebuildWarningConfirm,
         alternateLabel: viewModel.rebuildWarningCancel,
-        icon: Icons.warning_amber_rounded,
+        icon: AppIcons.warning,
         isDestructive: true,
       );
       if (choice != AppConfirmChoice.confirm) return;
@@ -335,7 +346,7 @@ class WorkoutView extends StatelessWidget {
       message: viewModel.levelUpMessage,
       confirmLabel: viewModel.levelUpConfirmLabel,
       alternateLabel: viewModel.levelUpCancelLabel,
-      icon: Icons.trending_up_rounded,
+      icon: AppIcons.trendUp,
     );
     if (choice != AppConfirmChoice.confirm) return;
     HapticManager.medium();
@@ -429,6 +440,36 @@ class WorkoutView extends StatelessWidget {
     }
   }
 
+  void _openCalGuide(
+    BuildContext context,
+    WorkoutViewModel viewModel,
+    CalHubSection section,
+  ) {
+    if (section == CalHubSection.principles) {
+      _openPrinciples(context, viewModel);
+      return;
+    }
+    _openCalHub(viewModel, section: section);
+  }
+
+  void _openYogaGuide(
+    BuildContext context,
+    WorkoutViewModel viewModel,
+    YogaLibraryGuide guide,
+  ) {
+    switch (guide) {
+      case YogaLibraryGuide.course:
+        _openYogaCourse();
+      case YogaLibraryGuide.surya:
+        YogaSuryaSheet.show(
+          context: context,
+          intro: viewModel.yogaSuryaIntro,
+          steps: viewModel.yogaSuryaSteps,
+          pacing: viewModel.yogaSuryaPacing,
+        );
+    }
+  }
+
   void _openYogaCourse() {
     HapticManager.light();
     NavigationService.instance.push(AppRouter.yogaCourse);
@@ -453,11 +494,6 @@ class WorkoutView extends StatelessWidget {
     );
   }
 
-  void _openProgramSwitcher(WorkoutViewModel viewModel) {
-    HapticManager.selection();
-    viewModel.openProgramSwitcher();
-  }
-
   Future<void> _openEditor(
     WorkoutViewModel viewModel,
     ProgramEditorArgs args,
@@ -467,7 +503,9 @@ class WorkoutView extends StatelessWidget {
       AppRouter.programEditor,
       arguments: args,
     );
-    if (result is String) _showProgramList(viewModel, viewModel.showMyPrograms);
+    if (result is String) {
+      _showProgramList(viewModel, viewModel.showCustomPrograms);
+    }
   }
 
   void _showProgramList(WorkoutViewModel viewModel, VoidCallback applyFilter) {
@@ -495,7 +533,7 @@ class WorkoutView extends StatelessWidget {
       message: viewModel.deleteProgramMessage(detail),
       confirmLabel: 'Delete',
       alternateLabel: 'Cancel',
-      icon: Icons.delete_outline_rounded,
+      icon: AppIcons.trash,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
@@ -515,7 +553,7 @@ class WorkoutView extends StatelessWidget {
       message: viewModel.stopProgramMessage,
       confirmLabel: 'Stop program',
       alternateLabel: 'Keep going',
-      icon: Icons.stop_rounded,
+      icon: AppIcons.stop,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
@@ -525,8 +563,7 @@ class WorkoutView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    final actionsBottom = bottomInset + AppSizes.s64 + AppSpacing.sm;
+    final actionsBottom = AppBottomNavBar.clearanceOf(context) + AppSpacing.lg;
     final horizontalPadding = EdgeInsets.symmetric(
       horizontal: context.sizes.screenHorizontalPadding,
     );
@@ -540,14 +577,16 @@ class WorkoutView extends StatelessWidget {
           final activeProgram = viewModel.activeProgram;
           final activeProgramId = viewModel.activeProgramId;
           final overviewWorkoutId = viewModel.overviewWorkoutId;
-          final shiftOffer = viewModel.shiftOffer;
+          final shiftOffer = viewModel.leadShiftOffer;
           final agenda = viewModel.agenda;
-          final planBuilder = viewModel.planBuilder;
+          final planBuilder = viewModel.leadPlanBuilder;
           final planRebuildLabel = viewModel.planRebuildLabel;
           final levelReport = viewModel.levelReport;
           final pendingPlan = viewModel.pendingPlanBanner;
           final course = viewModel.course;
           final history = viewModel.showHistory ? viewModel.history : null;
+          final todayPlanHeading = viewModel.todayPlanHeading;
+          final summaryHeading = viewModel.summaryHeading;
           final revealTrigger = viewModel.selectedDate;
           final isProgramsUnlocked = context
               .watch<PremiumAccessProvider>()
@@ -567,6 +606,7 @@ class WorkoutView extends StatelessWidget {
                   mode: AppBackgroundMode.active(context),
                   safeAreaTop: false,
                   scrollable: true,
+                  clampTop: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -593,18 +633,22 @@ class WorkoutView extends StatelessWidget {
                                 : null,
                             onPickDate: () => _pickDate(context, viewModel),
                             showDateSelector: viewModel.showDateSelector,
+                            titleSlot: GuideTarget(
+                              id: GuideTargetId.workoutType,
+                              radius: AppRadius.lg,
+                              padding: AppSpacing.sm,
+                              child: WorkoutTypeTitleButton(
+                                title: viewModel.typeTitle,
+                                semanticLabel: viewModel.typeSemanticLabel,
+                                disciplines: viewModel.disciplines,
+                                selected: viewModel.selectedDiscipline,
+                                onSelected: viewModel.selectDiscipline,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      SizedBox(height: AppSpacing.xl3),
-                      Padding(
-                        padding: horizontalPadding,
-                        child: ProgramDisciplineSwitcher(
-                          disciplines: viewModel.disciplinePills,
-                          onSelect: viewModel.selectDiscipline,
-                        ),
-                      ),
-                      SizedBox(height: AppSpacing.lg),
+                      SizedBox(height: AppSpacing.md),
                       GuideTarget(
                         id: GuideTargetId.workoutTabs,
                         radius: AppRadius.full,
@@ -614,181 +658,242 @@ class WorkoutView extends StatelessWidget {
                           onSelected: viewModel.selectTab,
                         ),
                       ),
-                      SizedBox(height: AppSpacing.lg),
+                      SizedBox(height: AppSpacing.xl),
                       Padding(
                         padding: horizontalPadding,
-                        child: TabContentSwitcher(
-                          reverse: viewModel.tabReverse,
-                          child: Column(
-                            key: ValueKey((
-                              viewModel.selectedTab,
-                              viewModel.selectedDiscipline,
-                            )),
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (viewModel.isLoading ||
-                                  viewModel.isHistoryLoading)
-                                const AppSectionLoader()
-                              else if (viewModel.errorMessage != null)
-                                AppErrorCard(
-                                  message: viewModel.errorMessage!,
-                                  onRetry: viewModel.retry,
-                                ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                appearOnMount: true,
-                                child: pendingPlan == null || !isPlanView
-                                    ? null
-                                    : Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: AppSpacing.lg,
-                                        ),
-                                        child: WorkoutShiftCard(
-                                          icon: Icons.pending_actions_rounded,
-                                          title: pendingPlan.title,
-                                          message: pendingPlan.message,
-                                          actionLabel: pendingPlan.actionLabel,
-                                          onAction: () => _reviewPendingPlan(
-                                            context,
-                                            viewModel,
+                        child: TabSwipeDetector(
+                          onStep: viewModel.stepTab,
+                          child: TabContentSwitcher(
+                            reverse: viewModel.tabReverse,
+                            child: Column(
+                              key: ValueKey((
+                                viewModel.selectedTab,
+                                viewModel.selectedDiscipline,
+                              )),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (viewModel.showSectionLoader)
+                                  const AppSectionLoader()
+                                else if (viewModel.errorMessage != null)
+                                  AppErrorCard(
+                                    message: viewModel.errorMessage!,
+                                    onRetry: viewModel.retry,
+                                  ),
+                                if (isPlanView) ...[
+                                  const SafetyLockCard(
+                                    bottomGap: AppSpacing.lg,
+                                  ),
+                                  const HealthCheckCard(
+                                    bottomGap: AppSpacing.lg,
+                                  ),
+                                ],
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  appearOnMount: true,
+                                  child: pendingPlan == null || !isPlanView
+                                      ? null
+                                      : Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: AppSpacing.lg,
+                                          ),
+                                          child: WorkoutShiftCard(
+                                            icon: AppIcons.reminder,
+                                            title: pendingPlan.title,
+                                            message: pendingPlan.message,
+                                            actionLabel:
+                                                pendingPlan.actionLabel,
+                                            onAction: () => _reviewPendingPlan(
+                                              context,
+                                              viewModel,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                              ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                appearOnMount: true,
-                                child: planBuilder == null || !isPlanView
-                                    ? null
-                                    : Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: AppSpacing.lg,
+                                ),
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  appearOnMount: true,
+                                  child: planBuilder == null || !isPlanView
+                                      ? null
+                                      : Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: AppSpacing.lg,
+                                          ),
+                                          child: WorkoutShiftCard(
+                                            byWave: true,
+                                            title: planBuilder.title,
+                                            message: planBuilder.message,
+                                            actionLabel:
+                                                planBuilder.actionLabel,
+                                            errorMessage:
+                                                planBuilder.errorMessage,
+                                            isLoading: viewModel.isBuildingPlan,
+                                            onAction: () =>
+                                                _buildPlan(context, viewModel),
+                                            onDismiss:
+                                                viewModel.canDismissPlanBanner
+                                                ? () {
+                                                    HapticManager.selection();
+                                                    viewModel
+                                                        .dismissPlanBanner();
+                                                  }
+                                                : null,
+                                          ),
                                         ),
-                                        child: WorkoutShiftCard(
-                                          byWave: true,
-                                          title: planBuilder.title,
-                                          message: planBuilder.message,
-                                          actionLabel: planBuilder.actionLabel,
-                                          errorMessage:
-                                              planBuilder.errorMessage,
-                                          isLoading: viewModel.isBuildingPlan,
-                                          onAction: () =>
-                                              _buildPlan(context, viewModel),
-                                          onDismiss:
-                                              viewModel.canDismissPlanBanner
-                                              ? () {
-                                                  HapticManager.selection();
-                                                  viewModel.dismissPlanBanner();
-                                                }
-                                              : null,
-                                        ),
-                                      ),
-                              ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                appearOnMount: true,
-                                child: shiftOffer == null || !isPlanView
-                                    ? null
-                                    : Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: AppSpacing.lg,
-                                        ),
-                                        child: GuideTarget(
-                                          id: GuideTargetId.workoutShift,
-                                          child: PremiumGate(
-                                            capability: PremiumCapability
-                                                .adaptiveEngine,
-                                            placeholder:
-                                                const SizedBox.shrink(),
-                                            locked: PremiumLockedCard(
+                                ),
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  appearOnMount: true,
+                                  child: shiftOffer == null || !isPlanView
+                                      ? null
+                                      : Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: AppSpacing.lg,
+                                          ),
+                                          child: GuideTarget(
+                                            id: GuideTargetId.workoutShift,
+                                            child: PremiumGate(
                                               capability: PremiumCapability
                                                   .adaptiveEngine,
-                                              title: shiftOffer.title,
-                                            ),
-                                            child: WorkoutShiftCard(
-                                              title: shiftOffer.title,
-                                              message: shiftOffer.message,
-                                              actionLabel:
-                                                  shiftOffer.actionLabel,
-                                              isLoading: viewModel.isShifting,
-                                              onAction: () {
-                                                HapticManager.medium();
-                                                viewModel.applyShift();
-                                              },
+                                              placeholder:
+                                                  const SizedBox.shrink(),
+                                              locked: PremiumLockedCard(
+                                                capability: PremiumCapability
+                                                    .adaptiveEngine,
+                                                title: shiftOffer.title,
+                                              ),
+                                              child: WorkoutShiftCard(
+                                                title: shiftOffer.title,
+                                                message: shiftOffer.message,
+                                                actionLabel:
+                                                    shiftOffer.actionLabel,
+                                                isLoading: viewModel.isShifting,
+                                                onAction: () {
+                                                  HapticManager.medium();
+                                                  viewModel.applyShift();
+                                                },
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                              ),
-                              if (disciplineToday != null)
-                                DisciplineTodayPanel(
-                                  today: disciplineToday,
-                                  onGoToPlan: () =>
-                                      _goToPlanDiscipline(viewModel),
-                                  onOpenSession: (session) =>
-                                      _openDisciplineSession(
-                                        viewModel,
-                                        session,
-                                      ),
-                                  onOpenCard: (card) =>
-                                      _openHeroCard(context, viewModel, card),
                                 ),
-                              if (viewModel.isOverviewTab && isPlanView)
-                                LuminosityLayer(
-                                  enabled: viewModel.isReadOnly,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      AppPopReveal(
-                                        trigger: revealTrigger,
-                                        appearOnMount: true,
-                                        child: agenda == null
-                                            ? null
-                                            : Padding(
-                                                padding: EdgeInsets.only(
-                                                  bottom: AppSpacing.lg,
-                                                ),
-                                                child: GuideTarget(
-                                                  id: GuideTargetId
-                                                      .workoutAgenda,
-                                                  child: WorkoutAgendaCard(
-                                                    agenda: agenda,
-                                                    onAction: (entry) =>
-                                                        _onAgendaAction(
-                                                          viewModel,
-                                                          entry,
-                                                        ),
-                                                    onRemove: (entry) =>
-                                                        _removeCatchUp(
-                                                          context,
-                                                          viewModel,
-                                                          entry,
-                                                        ),
+                                if (disciplineToday != null)
+                                  DisciplineTodayPanel(
+                                    today: disciplineToday,
+                                    onGoToPlan: () =>
+                                        _goToPlanDiscipline(viewModel),
+                                    onOpenSession: (session) =>
+                                        _openDisciplineSession(
+                                          viewModel,
+                                          session,
+                                        ),
+                                    onOpenCard: (card) =>
+                                        _openHeroCard(context, viewModel, card),
+                                  ),
+                                if (todayPlanHeading != null) ...[
+                                  ProgramSectionHeading(
+                                    label: todayPlanHeading,
+                                  ),
+                                  SizedBox(height: AppSpacing.lg),
+                                ],
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  appearOnMount: true,
+                                  child:
+                                      isPlanView &&
+                                          viewModel.showSuggestion &&
+                                          suggestion != null
+                                      ? Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: AppSpacing.lg,
+                                          ),
+                                          child: GuideTarget(
+                                            id: GuideTargetId.workoutToday,
+                                            child: TodayWorkoutHeroCard(
+                                              workout: suggestion,
+                                              onTap: () =>
+                                                  _startWorkout(viewModel),
+                                            ),
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  appearOnMount: true,
+                                  child: course == null || !isPlanView
+                                      ? null
+                                      : Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: AppSpacing.lg,
+                                          ),
+                                          child: WorkoutCourseCard(
+                                            course: course,
+                                            onAction: () => _onCourseAction(
+                                              viewModel,
+                                              course.action,
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                                if (viewModel.isOverviewTab && isPlanView)
+                                  LuminosityLayer(
+                                    enabled: viewModel.isReadOnly,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        AppPopReveal(
+                                          trigger: revealTrigger,
+                                          appearOnMount: true,
+                                          child: agenda == null
+                                              ? null
+                                              : Padding(
+                                                  padding: EdgeInsets.only(
+                                                    bottom: AppSpacing.lg,
+                                                  ),
+                                                  child: GuideTarget(
+                                                    id: GuideTargetId
+                                                        .workoutAgenda,
+                                                    child: WorkoutAgendaCard(
+                                                      agenda: agenda,
+                                                      onAction: (entry) =>
+                                                          _onAgendaAction(
+                                                            viewModel,
+                                                            entry,
+                                                          ),
+                                                      onRemove: (entry) =>
+                                                          _removeCatchUp(
+                                                            context,
+                                                            viewModel,
+                                                            entry,
+                                                          ),
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                      ),
-                                      AppPopReveal(
-                                        trigger: revealTrigger,
-                                        appearOnMount: true,
-                                        child: viewModel.showReadOnlyBanner
-                                            ? Padding(
-                                                padding: EdgeInsets.only(
-                                                  bottom: AppSpacing.lg,
-                                                ),
-                                                child: TipCard(
-                                                  title:
-                                                      viewModel.readOnlyLabel,
-                                                  icon: Icons
-                                                      .local_fire_department_rounded,
-                                                ),
-                                              )
-                                            : null,
-                                      ),
-                                      GuideTarget(
-                                        id: GuideTargetId.workoutOverview,
-                                        child: WorkoutOverviewSection(
+                                        ),
+                                        AppPopReveal(
+                                          trigger: revealTrigger,
+                                          appearOnMount: true,
+                                          child: viewModel.showReadOnlyBanner
+                                              ? Padding(
+                                                  padding: EdgeInsets.only(
+                                                    bottom: AppSpacing.lg,
+                                                  ),
+                                                  child: TipCard(
+                                                    title:
+                                                        viewModel.readOnlyLabel,
+                                                    icon: AppIcons.streak,
+                                                  ),
+                                                )
+                                              : null,
+                                        ),
+                                        if (summaryHeading != null) ...[
+                                          ProgramSectionHeading(
+                                            label: summaryHeading,
+                                          ),
+                                          SizedBox(height: AppSpacing.lg),
+                                        ],
+                                        WorkoutOverviewSection(
                                           overview: overview,
                                           muscleMap: viewModel.muscleMap,
                                           revealTrigger: revealTrigger,
@@ -826,207 +931,165 @@ class WorkoutView extends StatelessWidget {
                                                 .trainingEffectInfoMessage,
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              if (viewModel.historyResetLabel
-                                  case final resetLabel?) ...[
-                                TipCard.inline(
-                                  title: 'New plan',
-                                  message: resetLabel,
-                                  icon: Icons.restart_alt_rounded,
-                                ),
-                                SizedBox(height: AppSpacing.md),
-                                PillButton(
-                                  variant: PillButtonVariant.outline,
-                                  label: viewModel.historyToggleLabel,
-                                  onPressed: () {
-                                    HapticManager.selection();
-                                    viewModel.toggleEarlierHistory();
-                                  },
-                                ),
-                                SizedBox(height: AppSpacing.xl),
-                              ],
-                              if (viewModel.showHistory && history != null)
-                                WorkoutHistorySection(
-                                  history: history,
-                                  isCatchingUp: viewModel.isShifting,
-                                  onOpen: (session) =>
-                                      _openWorkoutDetails(session.id),
-                                  onOpenMissed: (missed) =>
-                                      _openMissed(context, viewModel, missed),
-                                  onCatchUp: (missed) =>
-                                      _catchUp(viewModel, missed),
-                                ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                appearOnMount: true,
-                                child: viewModel.showEmptyState
-                                    ? GuideTarget(
-                                        id: GuideTargetId.workoutEmpty,
-                                        child: WorkoutEmptyStateCard(
-                                          icon: viewModel.emptyState.icon,
-                                          iconAsset:
-                                              viewModel.emptyState.iconAsset,
-                                          title: viewModel.emptyState.title,
-                                          message: viewModel.emptyState.message,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                appearOnMount: true,
-                                child:
-                                    isPlanView &&
-                                        viewModel.showSuggestion &&
-                                        suggestion != null
-                                    ? Padding(
-                                        padding: EdgeInsets.only(
-                                          top: AppSpacing.lg,
-                                        ),
-                                        child: GuideTarget(
-                                          id: GuideTargetId.workoutToday,
-                                          child: TodayWorkoutHeroCard(
-                                            workout: suggestion,
-                                            onTap: () =>
-                                                _startWorkout(viewModel),
-                                          ),
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                appearOnMount: true,
-                                child: course == null || !isPlanView
-                                    ? null
-                                    : Padding(
-                                        padding: EdgeInsets.only(
-                                          top: AppSpacing.lg,
-                                        ),
-                                        child: WorkoutCourseCard(
-                                          course: course,
-                                          onAction: () => _onCourseAction(
-                                            viewModel,
-                                            course.action,
-                                          ),
-                                        ),
-                                      ),
-                              ),
-                              if (viewModel.showExercises) ...[
-                                if (isPlanView) ...[
-                                  ChangeProgramCard(
-                                    icon: viewModel.discipline.icon,
-                                    isWave: viewModel.isCurrentProgramWave,
-                                    programName: viewModel.currentProgramName,
-                                    actionLabel: viewModel.changeProgramLabel,
-                                    onTap: () =>
-                                        _openProgramSwitcher(viewModel),
+                                if (viewModel.historyResetLabel
+                                    case final resetLabel?) ...[
+                                  TipCard.inline(
+                                    title: 'New plan',
+                                    message: resetLabel,
+                                    icon: AppIcons.sync,
+                                  ),
+                                  SizedBox(height: AppSpacing.md),
+                                  PillButton(
+                                    variant: PillButtonVariant.outline,
+                                    label: viewModel.historyToggleLabel,
+                                    onPressed: () {
+                                      HapticManager.selection();
+                                      viewModel.toggleEarlierHistory();
+                                    },
                                   ),
                                   SizedBox(height: AppSpacing.xl),
                                 ],
-                                switch (viewModel.selectedDiscipline) {
-                                  WorkoutDiscipline.gym =>
-                                    const ExerciseLibrarySection(),
-                                  WorkoutDiscipline.yoga => YogaLibrarySection(
-                                    families: viewModel.yogaLibrary,
-                                    suryaSteps: viewModel.yogaSuryaSteps,
-                                    suryaIntro: viewModel.yogaSuryaIntro,
-                                    onOpenPose: (id) =>
-                                        YogaPoseLessonSheet.show(
-                                          context: context,
-                                          postureId: id,
-                                          profile: viewModel.yogaProfile,
-                                        ),
-                                    onOpenCourse: _openYogaCourse,
+                                if (viewModel.showHistory && history != null)
+                                  WorkoutHistorySection(
+                                    history: history,
+                                    isCatchingUp: viewModel.isShifting,
+                                    onOpen: (session) =>
+                                        _openWorkoutDetails(session.id),
+                                    onOpenMissed: (missed) =>
+                                        _openMissed(context, viewModel, missed),
+                                    onCatchUp: (missed) =>
+                                        _catchUp(viewModel, missed),
                                   ),
-                                  WorkoutDiscipline.calisthenics =>
-                                    CalisthenicsLibrarySection(
-                                      overview: viewModel.calLibrary,
-                                      onOpenSection: (section) => _openCalHub(
-                                        viewModel,
-                                        section: section,
-                                      ),
-                                      principlesTitle:
-                                          viewModel.calPrinciplesTitle,
-                                      principlesSummary:
-                                          viewModel.calPrinciplesSummary,
-                                      showPrinciplesBadge:
-                                          viewModel.showCalPrinciplesBadge,
-                                      onOpenPrinciples: () =>
-                                          _openPrinciples(context, viewModel),
-                                      onOpenMove: (id) =>
-                                          _openMove(context, id),
-                                    ),
-                                },
-                              ],
-                              if (viewModel.showPrograms) ...[
-                                if (selectedActive != null &&
-                                    activeProgramId != null) ...[
-                                  const ProgramSectionHeading(
-                                    label: 'Your plan',
-                                  ),
-                                  SizedBox(height: AppSpacing.lg),
-                                  ActiveProgramCard(
-                                    program: selectedActive,
-                                    onTap: () => _openProgram(
-                                      context,
-                                      viewModel,
-                                      activeProgramId,
-                                    ),
-                                  ),
-                                  SizedBox(height: AppSpacing.xl3),
-                                ],
-                                if (planRebuildLabel != null && isPlanView) ...[
-                                  PillButton(
-                                    variant: PillButtonVariant.outline,
-                                    height: AppSizes.s44,
-                                    label: planRebuildLabel,
-                                    icon: Icons.autorenew_rounded,
-                                    onPressed: () =>
-                                        _buildPlan(context, viewModel),
-                                  ),
-                                  SizedBox(height: AppSpacing.xl3),
-                                ],
-                                ProgramExploreSection(
-                                  rails: viewModel.programRails(
-                                    isUnlocked: isProgramsUnlocked,
-                                  ),
-                                  onOpenCard: (card) =>
-                                      _openHeroCard(context, viewModel, card),
-                                  collection: viewModel.programCollection,
-                                  onOpenCollection: () {
-                                    HapticManager.light();
-                                    _showProgramList(
-                                      viewModel,
-                                      viewModel.showMyPrograms,
-                                    );
-                                  },
-                                  onCreate: viewModel.canCreateProgram
-                                      ? () => _openEditor(
-                                          viewModel,
-                                          const ProgramEditorArgs(),
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  appearOnMount: true,
+                                  child: viewModel.showEmptyState
+                                      ? GuideTarget(
+                                          id: GuideTargetId.workoutEmpty,
+                                          child: WorkoutEmptyStateCard(
+                                            icon: viewModel.emptyState.icon,
+                                            iconAsset:
+                                                viewModel.emptyState.iconAsset,
+                                            title: viewModel.emptyState.title,
+                                            message:
+                                                viewModel.emptyState.message,
+                                          ),
                                         )
                                       : null,
                                 ),
-                                if (levelReport != null &&
-                                    activeProgram != null &&
-                                    activeProgramId != null) ...[
-                                  SizedBox(height: AppSpacing.xl4),
-                                  WorkoutLevelReportCard(
-                                    report: levelReport,
-                                    onLevelUp: () =>
-                                        _levelUp(context, viewModel),
-                                    onSecondaryAction: () => _openCalHub(
+                                if (viewModel.showExercises) ...[
+                                  switch (viewModel.selectedDiscipline) {
+                                    WorkoutDiscipline.gym =>
+                                      const ExerciseLibrarySection(),
+                                    WorkoutDiscipline.yoga =>
+                                      ChangeNotifierProvider(
+                                        create: (_) => YogaPosesViewModel(
+                                          () => viewModel.yogaProfile,
+                                        ),
+                                        child: YogaLibrarySection(
+                                          guides: viewModel.yogaGuides,
+                                          onOpenGuide: (guide) =>
+                                              _openYogaGuide(
+                                                context,
+                                                viewModel,
+                                                guide,
+                                              ),
+                                          onOpenPose: (id) =>
+                                              YogaPoseLessonSheet.show(
+                                                context: context,
+                                                postureId: id,
+                                                profile: viewModel.yogaProfile,
+                                              ),
+                                        ),
+                                      ),
+                                    WorkoutDiscipline.calisthenics =>
+                                      ChangeNotifierProvider(
+                                        create: (_) =>
+                                            CalisthenicsMovesViewModel(
+                                              () => viewModel.calLevel,
+                                            ),
+                                        child: CalisthenicsLibrarySection(
+                                          guides: viewModel.calGuides,
+                                          onOpenGuide: (section) =>
+                                              _openCalGuide(
+                                                context,
+                                                viewModel,
+                                                section,
+                                              ),
+                                          onOpenMove: (id) =>
+                                              _openMove(context, id),
+                                        ),
+                                      ),
+                                  },
+                                ],
+                                if (viewModel.showPrograms) ...[
+                                  if (selectedActive != null &&
+                                      activeProgramId != null) ...[
+                                    const ProgramSectionHeading(
+                                      label: 'Your plan',
+                                    ),
+                                    SizedBox(height: AppSpacing.lg),
+                                    ActiveProgramCard(
+                                      program: selectedActive,
+                                      onTap: () => _openProgram(
+                                        context,
+                                        viewModel,
+                                        activeProgramId,
+                                      ),
+                                    ),
+                                    SizedBox(height: AppSpacing.xl3),
+                                  ],
+                                  if (planRebuildLabel != null &&
+                                      isPlanView) ...[
+                                    PillButton(
+                                      variant: PillButtonVariant.outline,
+                                      height: AppSizes.s44,
+                                      label: planRebuildLabel,
+                                      icon: AppIcons.sync,
+                                      onPressed: () =>
+                                          _buildPlan(context, viewModel),
+                                    ),
+                                    SizedBox(height: AppSpacing.xl3),
+                                  ],
+                                  ProgramExploreSection(
+                                    rails: viewModel.programRails(
+                                      isUnlocked: isProgramsUnlocked,
+                                    ),
+                                    onOpenCard: (card) =>
+                                        _openHeroCard(context, viewModel, card),
+                                    collection: viewModel.programCollection,
+                                    onOpenCollection: () {
+                                      HapticManager.light();
+                                      _showProgramList(
+                                        viewModel,
+                                        viewModel.showMyPrograms,
+                                      );
+                                    },
+                                    onCreate: () => _openEditor(
                                       viewModel,
-                                      section: CalHubSection.retest,
+                                      const ProgramEditorArgs(),
                                     ),
                                   ),
+                                  if (levelReport != null &&
+                                      activeProgram != null &&
+                                      activeProgramId != null) ...[
+                                    SizedBox(height: AppSpacing.xl4),
+                                    WorkoutLevelReportCard(
+                                      report: levelReport,
+                                      onLevelUp: () =>
+                                          _levelUp(context, viewModel),
+                                      onSecondaryAction: () => _openCalHub(
+                                        viewModel,
+                                        section: CalHubSection.retest,
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -1036,9 +1099,7 @@ class WorkoutView extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (isPlanView &&
-                    (viewModel.canLogWorkout ||
-                        viewModel.primaryAction == WorkoutPrimaryAction.start))
+                if (viewModel.showStartActions)
                   Positioned(
                     left: context.sizes.screenHorizontalPadding,
                     right: context.sizes.screenHorizontalPadding,
@@ -1055,7 +1116,7 @@ class WorkoutView extends StatelessWidget {
                                   ? PillButtonVariant.accent
                                   : PillButtonVariant.neutral,
                               label: viewModel.logWorkoutLabel,
-                              icon: Icons.add_rounded,
+                              icon: AppIcons.plus,
                               padding: EdgeInsets.symmetric(
                                 horizontal: AppSpacing.xl,
                               ),
@@ -1065,19 +1126,24 @@ class WorkoutView extends StatelessWidget {
                         if (viewModel.canLogWorkout &&
                             viewModel.primaryAction !=
                                 WorkoutPrimaryAction.start)
-                          PillButton(
-                            variant: viewModel.isLogWorkoutPrimary
-                                ? PillButtonVariant.accent
-                                : PillButtonVariant.neutral,
-                            height: AppSizes.s46,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xl2,
-                              vertical: AppSpacing.lg,
+                          GuideTarget(
+                            id: GuideTargetId.workoutLog,
+                            radius: AppRadius.full,
+                            padding: AppSpacing.xs,
+                            child: PillButton(
+                              variant: viewModel.isLogWorkoutPrimary
+                                  ? PillButtonVariant.accent
+                                  : PillButtonVariant.neutral,
+                              height: AppSizes.s46,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppSpacing.xl2,
+                                vertical: AppSpacing.lg,
+                              ),
+                              icon: AppIcons.plus,
+                              label: viewModel.logWorkoutLabel,
+                              labelStyle: AppTypography.labelMediumSemiBold,
+                              onPressed: () => _logWorkout(context, viewModel),
                             ),
-                            icon: Icons.add_rounded,
-                            label: viewModel.logWorkoutLabel,
-                            labelStyle: AppTypography.labelMediumSemiBold,
-                            onPressed: () => _logWorkout(context, viewModel),
                           ),
                         if (viewModel.canLogWorkout &&
                             viewModel.primaryAction ==
@@ -1092,7 +1158,7 @@ class WorkoutView extends StatelessWidget {
                               padding: AppSpacing.xs,
                               child: PillButton(
                                 label: viewModel.primaryActionLabel,
-                                icon: Icons.play_arrow_rounded,
+                                icon: AppIcons.play,
                                 padding: EdgeInsets.symmetric(
                                   horizontal: AppSpacing.xl,
                                 ),

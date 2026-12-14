@@ -1,59 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
-import 'package:floww/config/widgets/headers/section_label.dart';
-import 'package:floww/core/yoga/models/yoga_course_view_data.dart';
-import 'package:floww/core/yoga/widgets/yoga_family_section.dart';
-import 'package:floww/core/yoga/widgets/yoga_timeline_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/core/workout/models/move_library_view_data.dart';
+import 'package:floww/core/workout/views/move_filter_sheet.dart';
+import 'package:floww/core/workout/widgets/library_guide_rail.dart';
+import 'package:floww/core/workout/widgets/move_library_layout.dart';
+import 'package:floww/core/yoga/models/yoga_library_guide.dart';
+import 'package:floww/core/yoga/view_models/yoga_poses_view_model.dart';
 
 class YogaLibrarySection extends StatelessWidget {
   const YogaLibrarySection({
     super.key,
-    required this.families,
-    required this.suryaSteps,
-    required this.suryaIntro,
+    required this.guides,
+    required this.onOpenGuide,
     required this.onOpenPose,
-    required this.onOpenCourse,
   });
 
-  final List<YogaFamilyItem> families;
-  final List<YogaTimelineItem> suryaSteps;
-  final String suryaIntro;
+  final List<LibraryGuideItem<YogaLibraryGuide>> guides;
+  final ValueChanged<YogaLibraryGuide> onOpenGuide;
   final ValueChanged<String> onOpenPose;
-  final VoidCallback onOpenCourse;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final viewModel = context.watch<YogaPosesViewModel>();
+    final filters = viewModel.activeFilters;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PillButton(
-          variant: PillButtonVariant.outline,
-          label: 'Course, safety & 4-week path',
-          icon: Icons.self_improvement,
-          onPressed: onOpenCourse,
-        ),
-        SizedBox(height: AppSpacing.xl2),
-        const SectionLabel(label: 'Surya Namaskar · gentle version'),
-        SizedBox(height: AppSpacing.md),
-        Text(
-          suryaIntro,
-          style: AppTypography.bodySmallRegularTight.copyWith(
-            color: colors.textSecondary,
-          ),
-        ),
-        SizedBox(height: AppSpacing.lg),
-        YogaTimelineCard(items: suryaSteps),
-        for (final family in families) ...[
-          SizedBox(height: AppSpacing.xl3),
-          YogaFamilySection(family: family, onOpen: onOpenPose),
-        ],
-      ],
+    return MoveLibraryLayout(
+      header: LibraryGuideRail<YogaLibraryGuide>(
+        label: 'Guides',
+        items: guides,
+        onOpen: onOpenGuide,
+      ),
+      searchHint: viewModel.searchHint,
+      onSearch: viewModel.search,
+      filterCount: viewModel.filterCount,
+      onFilter: () =>
+          MoveFilterSheet.show(context: context, viewModel: viewModel),
+      focusItems: viewModel.focusItems,
+      onSelectFocus: viewModel.selectFocus,
+      activeFilterLabels: [for (final filter in filters) filter.label],
+      onClearFilter: (index) => viewModel.clearFilter(filters[index].groupId),
+      groups: viewModel.groups,
+      emptyMessage: viewModel.emptyMessage,
+      onOpen: onOpenPose,
+      fallbackIcon: AppIcons.yoga,
     );
   }
 }

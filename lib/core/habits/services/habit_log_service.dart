@@ -47,6 +47,19 @@ class HabitLogService {
     );
   }
 
+  Future<DateTime?> fetchFirstDay() async {
+    final uid = userId;
+    if (uid == null) return null;
+    try {
+      final snapshot = await _logs(uid).orderBy(_dateField).limit(1).get();
+      final first = snapshot.docs.firstOrNull?.data()[_dateField];
+      return DateTime.tryParse('$first');
+    } catch (e) {
+      debugPrint('fetchFirstDay failed: $e');
+      return null;
+    }
+  }
+
   Future<void> saveDay(
     DateTime date,
     List<Habit> habits, {

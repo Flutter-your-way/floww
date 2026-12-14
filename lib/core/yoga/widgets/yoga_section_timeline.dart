@@ -8,6 +8,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/yoga/models/yoga_class_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class YogaSectionTimeline extends StatelessWidget {
   const YogaSectionTimeline({super.key, required this.sections});
@@ -61,7 +63,7 @@ class _SectionChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (isDone) ...[
-            Icon(Icons.check_rounded, size: AppSizes.s14, color: foreground),
+            AppGlyph(AppIcons.check, size: AppIconSizes.sm, color: foreground),
             SizedBox(width: AppSpacing.xs),
           ],
           Text(

@@ -10,6 +10,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DangerZoneCard extends StatelessWidget {
   const DangerZoneCard({
@@ -55,7 +57,7 @@ class DangerZoneCard extends StatelessWidget {
               child: Row(
                 children: [
                   AppIconTile(
-                    icon: Icons.delete_outline_rounded,
+                    icon: AppIcons.trash,
                     backgroundColor: colors.destructiveTint,
                     borderColor: colors.destructiveOutline,
                     iconColor: colors.destructiveBorder,
@@ -92,9 +94,9 @@ class DangerZoneCard extends StatelessWidget {
                       color: colors.destructiveBorder,
                     )
                   else
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: AppSizes.s20,
+                    AppGlyph(
+                      AppIcons.chevronRight,
+                      size: AppIconSizes.md,
                       color: colors.destructiveBorder,
                     ),
                 ],

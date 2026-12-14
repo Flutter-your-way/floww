@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/workout/view_models/program_editor_view_model.dart';
 import 'package:floww/core/workout/widgets/value_stepper.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProgramExerciseSheet extends StatelessWidget {
   const ProgramExerciseSheet({
@@ -72,7 +73,7 @@ class ProgramExerciseSheet extends StatelessWidget {
               variant: PillButtonVariant.outline,
               height: AppSizes.s44,
               label: 'Remove exercise',
-              icon: Icons.delete_outline_rounded,
+              icon: AppIcons.trash,
               labelColor: colors.destructiveBorder,
               iconColor: colors.destructiveBorder,
               onPressed: () {

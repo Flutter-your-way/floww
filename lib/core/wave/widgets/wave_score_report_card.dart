@@ -9,6 +9,8 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/widgets/wave_card.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveScoreReportCard extends StatelessWidget {
   const WaveScoreReportCard({
@@ -25,58 +27,48 @@ class WaveScoreReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WaveCard(
-      header: Row(
+      header: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const WaveSectionLabel(label: 'YOUR FLOWW SCORE'),
-                SizedBox(height: AppSpacing.md),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+          const WaveSectionLabel(label: 'YOUR FLOWW SCORE'),
+          SizedBox(height: AppSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${report.score}',
+                style: AppTypography.bodyXXLargeBold.copyWith(
+                  color: context.colors.primary,
+                ),
+              ),
+              SizedBox(width: AppSpacing.md),
+              Padding(
+                padding: EdgeInsets.only(bottom: AppSpacing.md),
+                child: Row(
                   children: [
-                    Text(
-                      '${report.score}',
-                      style: AppTypography.bodyXXLargeBold.copyWith(
-                        color: context.colors.primary,
-                      ),
+                    AppGlyph(
+                      AppIcons.arrowUp,
+                      size: AppIconSizes.xs,
+                      color: context.colors.accentOrangeLight,
                     ),
-                    SizedBox(width: AppSpacing.md),
-                    Padding(
-                      padding: EdgeInsets.only(bottom: AppSpacing.md),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.arrow_downward_rounded,
-                            size: AppSizes.s12,
-                            color: context.colors.accentOrangeLight,
-                          ),
-                          SizedBox(width: AppSpacing.xxs),
-                          Text(
-                            report.potentialLabel,
-                            style: AppTypography.bodySmallSemiBold.copyWith(
-                              color: context.colors.accentOrangeLight,
-                            ),
-                          ),
-                        ],
+                    SizedBox(width: AppSpacing.xxs),
+                    Text(
+                      report.potentialLabel,
+                      style: AppTypography.bodySmallSemiBold.copyWith(
+                        color: context.colors.accentOrangeLight,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Text(
-              report.summary,
-              textAlign: TextAlign.right,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colors.textSubtle,
               ),
+            ],
+          ),
+          SizedBox(height: AppSpacing.xs),
+          Text(
+            report.summary,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: context.colors.textSubtle,
             ),
           ),
         ],
@@ -153,7 +145,11 @@ class _ScoreFactorRow extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  Icon(factor.icon, size: AppSizes.s18, color: colors.textDim),
+                  AppGlyph(
+                    factor.icon,
+                    size: AppIconSizes.md,
+                    color: colors.textDim,
+                  ),
                   SizedBox(width: AppSpacing.md),
                   Flexible(
                     child: Text(

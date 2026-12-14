@@ -1,6 +1,9 @@
 import 'package:floww/config/entities/workout_session_entity.dart';
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
+import 'package:floww/core/recovery/models/muscle_recovery_data.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_item.dart';
+import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
 
@@ -97,6 +100,28 @@ class MuscleRecoveryService {
             lastTrainedAt: lastTrained[group],
           ),
       ],
+    );
+  }
+
+  static MuscleRecoveryData dataOf(
+    MuscleRecoverySnapshot snapshot,
+    DateTime today,
+  ) {
+    final lastWorkoutAt = snapshot.lastWorkoutAt;
+    int countOf(MuscleRecoveryStatus status) =>
+        snapshot.items.where((item) => item.status == status).length;
+    return MuscleRecoveryData(
+      daysSinceLastWorkout: lastWorkoutAt == null
+          ? 0
+          : AppDateUtils.daysBetween(
+              AppDateUtils.dateOnly(lastWorkoutAt),
+              AppDateUtils.dateOnly(today),
+            ),
+      inRecoveryCount: countOf(MuscleRecoveryStatus.recovering),
+      readyMusclesCount: countOf(MuscleRecoveryStatus.ready),
+      fatiguedMusclesCount: countOf(MuscleRecoveryStatus.fatigued),
+      statuses: {for (final item in snapshot.items) item.group: item.status},
+      hasWorkouts: lastWorkoutAt != null,
     );
   }
 

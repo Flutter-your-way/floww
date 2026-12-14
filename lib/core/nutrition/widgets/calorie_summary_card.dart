@@ -6,6 +6,8 @@ import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/nutrition/widgets/goal_ring_summary.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CalorieSummaryCard extends StatelessWidget {
   const CalorieSummaryCard({
@@ -37,12 +39,12 @@ class CalorieSummaryCard extends StatelessWidget {
           children: [
             CardHeader(
               title: 'Calorie Summary',
-              icon: Icons.bolt_rounded,
+              icon: AppIcons.bolt,
               trailing: onQuickLog == null
                   ? null
-                  : Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: AppSizes.s20,
+                  : AppGlyph(
+                      AppIcons.addHabit,
+                      size: AppIconSizes.md,
                       color: context.colors.primary,
                     ),
             ),

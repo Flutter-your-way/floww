@@ -26,8 +26,18 @@ class AppGlass {
   static const double shadowBlur = AppSizes.s28;
   static const double shadowOffset = AppSizes.s8;
 
+  static const double bubbleTailWidth = AppSizes.s20;
+  static const double bubbleTailHeight = AppSizes.s8;
+  static const double bubbleTintOpacity = 0.92;
+  static const double bubbleLift = AppSpacing.xl2;
+  static const double bubbleGap = AppSpacing.xl4;
+  static const double bubbleGlowOpacity = 0.12;
+
   static const double indicatorGlowOpacity = 0.3;
   static const double indicatorGlowBlur = AppSizes.s18;
+  static const double iconGlowSpread = 0.14;
+  static const double barGlowBlur = AppSizes.s10;
+  static const double barGlowHeightRatio = 0.85;
   static const double indicatorRimOpacity = 0.4;
   static const double indicatorStretch = 0.16;
   static const double indicatorSquash = 0.55;
@@ -110,4 +120,9 @@ class AppGlass {
   static const double tabBarRefraction = 0.8;
   static const double tabDragGrowWidth = 0.12;
   static const double tabDragGrowHeight = AppSizes.s6;
+  static const double segmentPillExtraWidth = AppSizes.s24;
+  static const double segmentLensExtraWidth = AppSizes.s72;
+  static const double segmentBarHeight = AppSizes.s46;
+  static const double segmentIconSize = AppSizes.s18;
+  static const double segmentIconLabelGap = AppSpacing.sm;
 }

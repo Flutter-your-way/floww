@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/effects/bottom_action_scrim.dart';
 import 'package:floww/config/widgets/effects/edge_fade_mask.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
 import 'package:floww/config/widgets/images/image_precacher.dart';
+import 'package:floww/core/safety/widgets/unwell_button.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/widgets/active_workout_progress_header.dart';
 import 'package:floww/core/workout/widgets/rest_end_listener.dart';
@@ -21,6 +22,7 @@ class ActiveWorkoutShell extends StatelessWidget {
     required this.alertEvents,
     required this.onExit,
     required this.onClose,
+    required this.onUnwell,
     required this.progress,
     required this.exerciseLabel,
     required this.setLabel,
@@ -38,6 +40,7 @@ class ActiveWorkoutShell extends StatelessWidget {
   final Stream<void> alertEvents;
   final VoidCallback onExit;
   final VoidCallback onClose;
+  final VoidCallback onUnwell;
   final double progress;
   final String exerciseLabel;
   final String setLabel;
@@ -96,6 +99,7 @@ class ActiveWorkoutShell extends StatelessWidget {
                       CustomHeader(
                         onBackPressed: onExit,
                         onClosePressed: onClose,
+                        center: UnwellButton(onPressed: onUnwell),
                       ),
                       ActiveWorkoutProgressHeader(
                         progress: progress,

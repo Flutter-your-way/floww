@@ -24,6 +24,7 @@ import 'package:floww/core/wave/models/wave_quick_action.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveChatService {
   WaveChatService({
@@ -126,43 +127,29 @@ class WaveChatService {
   }
 
   List<WavePlanItem> planItemsOf(WaveContext context) {
-    final workout = context.workout;
-    final catchUp = context.todayCatchUp;
     final nutrition = context.nutrition;
     final waterLeft = context.waterRemainingMl;
+    final mealGoalReached =
+        nutrition.calorieGoal > 0 &&
+        nutrition.totalCalories >= nutrition.calorieGoal;
 
     return [
+      _workoutPlanItemOf(context),
       WavePlanItem(
-        emoji: '💪',
-        label: 'WORKOUT',
-        title: catchUp?.name ?? workout?.title ?? 'Rest & recover',
-        detail: catchUp != null
-            ? _catchUpDetailOf(catchUp)
-            : workout == null
-            ? 'No session scheduled for today'
-            : '${workout.durationLabel} · ${workout.intensityLabel}',
-        actionLabel: context.hasActiveWorkout
-            ? 'Resume Workout'
-            : catchUp != null
-            ? 'Start Catch-up'
-            : workout == null
-            ? 'Browse Workouts'
-            : 'Start Workout',
-        action: context.hasActiveWorkout
-            ? WavePlanAction.resumeWorkout
-            : WavePlanAction.startWorkout,
-      ),
-      WavePlanItem(
-        emoji: '🍽️',
+        icon: AppIcons.meal,
         label: 'MEAL',
-        title: MealType.forTime(DateTime.now()).label,
+        title: mealGoalReached
+            ? 'Goal reached'
+            : MealType.forTime(DateTime.now()).label,
         detail:
             '${nutrition.totalCalories} / ${nutrition.calorieGoal} kcal logged',
-        actionLabel: 'Log Meal',
-        action: WavePlanAction.logMeal,
+        actionLabel: mealGoalReached ? 'View Meals' : 'Log Meal',
+        action: mealGoalReached
+            ? WavePlanAction.viewMeals
+            : WavePlanAction.logMeal,
       ),
       WavePlanItem(
-        emoji: '💧',
+        icon: AppIcons.water,
         label: 'WATER',
         title: waterLeft <= 0
             ? 'Goal reached'
@@ -170,10 +157,51 @@ class WaveChatService {
         detail:
             '${_liters(context.waterMl)}L / '
             '${_liters(context.goal.waterMl.toDouble())}L target',
-        actionLabel: 'Log Water',
-        action: WavePlanAction.logWater,
+        actionLabel: waterLeft <= 0 ? 'View Water' : 'Log Water',
+        action: waterLeft <= 0
+            ? WavePlanAction.viewWater
+            : WavePlanAction.logWater,
       ),
     ];
+  }
+
+  WavePlanItem _workoutPlanItemOf(WaveContext context) {
+    final workout = context.workout;
+    final catchUp = context.todayCatchUp;
+    final completed = context.snapshot.completedWorkout;
+
+    if (!context.hasActiveWorkout && completed != null) {
+      return WavePlanItem(
+        icon: AppIcons.workouts,
+        label: 'WORKOUT',
+        title: completed.title,
+        detail: completed.completedLabel,
+        actionLabel: 'View Summary',
+        action: WavePlanAction.viewWorkoutSummary,
+        sessionId: completed.sessionId,
+      );
+    }
+
+    return WavePlanItem(
+      icon: AppIcons.workouts,
+      label: 'WORKOUT',
+      title: catchUp?.name ?? workout?.title ?? 'Rest & recover',
+      detail: catchUp != null
+          ? _catchUpDetailOf(catchUp)
+          : workout == null
+          ? 'No session scheduled for today'
+          : '${workout.durationLabel} · ${workout.intensityLabel}',
+      actionLabel: context.hasActiveWorkout
+          ? 'Resume Workout'
+          : catchUp != null
+          ? 'Start Catch-up'
+          : workout == null
+          ? 'Browse Workouts'
+          : 'Start Workout',
+      action: context.hasActiveWorkout
+          ? WavePlanAction.resumeWorkout
+          : WavePlanAction.startWorkout,
+    );
   }
 
   WaveScoreReport scoreReportOf(WaveContext context) {
@@ -195,9 +223,11 @@ class WaveChatService {
         ),
     ];
 
+    final potential = _potentialOf(context);
     return WaveScoreReport(
       score: context.flowScore,
-      potentialLabel: _potentialLabelOf(_potentialOf(context)),
+      potentialLabel: _potentialLabelOf(potential),
+      pointsLeft: potential - context.flowScore,
       factors: factors,
     );
   }
@@ -574,7 +604,7 @@ class WaveChatService {
       meals: [
         for (final meal in day.meals)
           WaveDietMeal(
-            emoji: slotOf(meal.mealType).emoji,
+            icon: slotOf(meal.mealType).icon,
             name: meal.name,
             calories: meal.calories,
           ),
@@ -617,17 +647,17 @@ class WaveChatService {
   }
 
   static IconData _componentIcon(String title) => switch (title) {
-    'Workout' => Icons.fitness_center_rounded,
-    'Habit Completion' => Icons.check_circle_outline_rounded,
-    'Nutrition' => Icons.restaurant_outlined,
-    _ => Icons.insights_rounded,
+    'Workout' => AppIcons.workouts,
+    'Habit Completion' => AppIcons.habits,
+    'Nutrition' => AppIcons.nutrition,
+    _ => AppIcons.insight,
   };
 
   static IconData _recoveryIcon(RecoveryMetricAccent accent) =>
       switch (accent) {
-        RecoveryMetricAccent.sleep => Icons.bed_outlined,
-        RecoveryMetricAccent.hrv => Icons.monitor_heart_outlined,
-        RecoveryMetricAccent.energy => Icons.local_fire_department_outlined,
+        RecoveryMetricAccent.sleep => AppIcons.sleep,
+        RecoveryMetricAccent.hrv => AppIcons.hrv,
+        RecoveryMetricAccent.energy => AppIcons.bolt,
       };
 
   static catalog.MuscleGroup _coarseGroupOf(MuscleGroup area) => switch (area) {

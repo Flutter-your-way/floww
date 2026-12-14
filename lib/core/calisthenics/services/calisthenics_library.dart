@@ -4,6 +4,7 @@ import 'package:floww/core/calisthenics/data/generated/cal_guides_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_periodization_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_programs_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_routines_data.dart';
+import 'package:floww/core/calisthenics/data/generated/cal_row_meta_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_screening_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_sessions_data.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_skill_rules_data.dart';
@@ -11,6 +12,7 @@ import 'package:floww/core/calisthenics/data/generated/cal_skills_data.dart';
 import 'package:floww/core/calisthenics/models/cal_exercise.dart';
 import 'package:floww/core/calisthenics/models/cal_guide.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/calisthenics/models/cal_parent_slot.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/models/cal_schedule.dart';
 import 'package:floww/core/calisthenics/models/cal_screen.dart';
@@ -231,6 +233,20 @@ class CalisthenicsLibrary {
   static CalScreen? screen(String id) => _screens[id];
 
   static List<CalScreen> get screens => CalScreeningData.screens;
+
+  static List<CalJointHold> get jointHolds => CalScreeningData.jointHolds;
+
+  static List<CalExerciseLock> get exerciseLocks =>
+      CalScreeningData.exerciseLocks;
+
+  static String rowKeyOf(CalSessionRow row) =>
+      '${row.programId}|${row.week ?? 0}|${row.day}|${row.exerciseId}';
+
+  static bool isMainLift(CalSessionRow row) =>
+      CalRowMetaData.mainLifts.contains(rowKeyOf(row));
+
+  static CalParentSlot? parentOf(CalSessionRow row) =>
+      CalRowMetaData.parents[rowKeyOf(row)];
 
   static CalSkillLock? lockOf(String skillId) {
     for (final lock in CalScreeningData.locks) {

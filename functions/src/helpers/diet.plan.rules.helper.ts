@@ -89,7 +89,7 @@ const patternOf = (words: readonly string[]) => new RegExp(
   "i",
 );
 
-const patternCache = new Map<readonly string[], RegExp>();
+const patternCache = new WeakMap<readonly string[], RegExp>();
 const cachedPattern = (words: readonly string[]): RegExp => {
   let pattern = patternCache.get(words);
   if (!pattern) {
@@ -122,12 +122,35 @@ const normalizedList = (value: unknown): string[] =>
     .filter((item) => item && item !== "none" && item !== "other")
     .sort();
 
+const MIN_ALLERGEN_LENGTH = 3;
+
+export const otherAllergiesOf = (value: unknown): string[] =>
+  [...new Set(
+    normalized(value)
+      .split(/,|;|\band\b|\//)
+      .map((item) => item.trim())
+      .filter((item) => item.length >= MIN_ALLERGEN_LENGTH),
+  )].sort();
+
+const DIET_PERMISSIVENESS = ["eggetarian", "vegetarian", "vegan"];
+
+const dietOf = (value: unknown): string => {
+  const items = (Array.isArray(value) ?
+    value.map(normalized) :
+    normalized(value).split(",").map((item) => item.trim()))
+    .filter((item) => item);
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.some((item) => !DIET_RULES[item])) return "";
+  return DIET_PERMISSIVENESS.find((diet) => items.includes(diet)) ?? "";
+};
+
 export const dietPreferencesOf = (
   healthDiet: Record<string, unknown>,
 ): DietPreferences => ({
-  diet: normalized(healthDiet.preferredDiet),
+  diet: dietOf(healthDiet.preferredDiet),
   allergies: normalizedList(healthDiet.foodAllergies),
   restrictions: normalizedList(healthDiet.dietaryRestrictions),
+  otherAllergies: otherAllergiesOf(healthDiet.foodAllergiesOther),
 });
 
 export const preferencesKeyOf = (preferences: DietPreferences): string =>
@@ -142,6 +165,9 @@ const rulesOf = (preferences: DietPreferences): ExclusionRule[] => [
   ...(DIET_RULES[preferences.diet] ?? []),
   ...preferences.allergies.flatMap((item) => ALLERGY_RULES[item] ?? []),
   ...preferences.restrictions.flatMap((item) => RESTRICTION_RULES[item] ?? []),
+  ...((preferences.otherAllergies ?? []).length > 0 ?
+    [{words: preferences.otherAllergies ?? []}] :
+    []),
 ];
 
 export const recipeAllowed = (

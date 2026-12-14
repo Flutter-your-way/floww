@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "328901179784-b52ha8kug83e90rurb392k52flvmlq6l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flowwfitness.app",
+            "certificate_hash": "9a46ddd9b6bd546214746f6f72c3803d3c8b2b01"
+          }
+        },
+        {
           "client_id": "328901179784-r8mg9n9ebfabd86aqg9m0kg619sik586.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

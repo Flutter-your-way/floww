@@ -4,6 +4,7 @@ import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/core/calisthenics/data/calisthenics_images_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/gym/data/gym_images_data.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
@@ -85,6 +86,10 @@ class ProgramArtwork {
     List<WorkoutEntryEntity> entries,
     String? programId,
   ) {
+    final gymCover = GymImagesData.coverOf(
+      entries.map((exercise) => exercise.exerciseId),
+    );
+    if (gymCover != null) return gymCover;
     final byProgram = programId == null ? null : _byProgram[programId];
     for (final exercise in entries) {
       if (CalisthenicsImagesData.isStandIn(exercise.exerciseId)) continue;

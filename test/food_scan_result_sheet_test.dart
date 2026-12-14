@@ -19,6 +19,8 @@ import 'fakes/fake_nutrition_log_service.dart';
 
 import 'support/settle.dart';
 import 'support/test_app.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'support/find_glyph.dart';
 
 void main() {
   late FoodModel food;
@@ -111,7 +113,7 @@ void main() {
   testWidgets('closing the sheet discards without saving', (tester) async {
     final service = await openSheet(tester);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(findGlyph(AppIcons.close));
     await settle(tester);
 
     expect(service.foodLogs, isEmpty);

@@ -10,6 +10,8 @@ import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_butt
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class GettingStartedCard extends StatelessWidget {
   const GettingStartedCard({
@@ -39,9 +41,9 @@ class GettingStartedCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.rocket_launch_rounded,
-                size: AppSizes.s20,
+              AppGlyph(
+                AppIcons.goal,
+                size: AppIconSizes.md,
                 color: colors.primary,
               ),
               SizedBox(width: AppSpacing.md),
@@ -67,9 +69,9 @@ class GettingStartedCard extends StatelessWidget {
               ),
               SizedBox(width: AppSpacing.md),
               CircularHeaderButton(
-                icon: Icons.close_rounded,
+                icon: AppIcons.close,
                 size: AppSizes.s32,
-                iconSize: AppSizes.s16,
+                iconSize: AppIconSizes.sm,
                 backgroundColor: colors.backgroundSurface,
                 onPressed: onDismiss,
               ),
@@ -129,11 +131,9 @@ class _ChecklistRow extends StatelessWidget {
             height: _rowHeight,
             child: Row(
               children: [
-                Icon(
-                  item.isCompleted
-                      ? Icons.check_circle_rounded
-                      : Icons.circle_outlined,
-                  size: AppSizes.s24,
+                AppGlyph(
+                  item.isCompleted ? AppIcons.habits : AppIcons.unchecked,
+                  size: AppIconSizes.lg,
                   color: item.isCompleted
                       ? colors.primaryAlt
                       : colors.textPrimary,

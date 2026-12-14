@@ -4,6 +4,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CardHeader extends StatelessWidget {
   const CardHeader({
@@ -96,10 +98,10 @@ class CardHeader extends StatelessWidget {
             ),
           if (trailing != null) ...[SizedBox(width: AppSpacing.md), trailing],
           if (showChevron)
-            Icon(
-              Icons.chevron_right,
+            AppGlyph(
+              AppIcons.chevronRight,
               color: context.colors.textSecondary,
-              size: AppSizes.s20,
+              size: AppIconSizes.md,
             ),
         ],
       ),
@@ -133,7 +135,7 @@ class _IconTitle extends StatelessWidget {
         SizedBox(
           height: lineHeight,
           child: Center(
-            child: Icon(icon, color: iconColor, size: iconSize),
+            child: AppGlyph(icon, color: iconColor, size: iconSize),
           ),
         ),
         SizedBox(width: AppSpacing.sm),

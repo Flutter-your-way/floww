@@ -4,6 +4,8 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/core/achievements/models/streak_day_status.dart';
 import 'package:floww/config/widgets/painters/medal_painter.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class StreakDayMarker extends StatelessWidget {
   const StreakDayMarker({
@@ -31,7 +33,7 @@ class StreakDayMarker extends StatelessWidget {
           shape: MedalShape.hexagon,
           rimGradient: gradients.ramp,
         ),
-        icon: Icons.local_fire_department_rounded,
+        icon: AppIcons.streak,
         iconSize: size * _solidIconRatio,
         iconColor: colors.backgroundPrimary,
       ),
@@ -43,7 +45,7 @@ class StreakDayMarker extends StatelessWidget {
           face: colors.backgroundSecondary,
           faceScale: _faceScale,
         ),
-        icon: Icons.local_fire_department_outlined,
+        icon: AppIcons.streak,
         iconSize: size * _facedIconRatio,
         iconColor: colors.primary,
       ),
@@ -55,7 +57,7 @@ class StreakDayMarker extends StatelessWidget {
           face: colors.backgroundSecondary,
           faceScale: _faceScale,
         ),
-        icon: Icons.close_rounded,
+        icon: AppIcons.close,
         iconSize: size * _facedIconRatio,
         iconColor: colors.destructiveBorder,
       ),
@@ -96,7 +98,12 @@ class _MarkerMedal extends StatelessWidget {
         child: icon == null
             ? null
             : Center(
-                child: Icon(icon, size: iconSize, color: iconColor),
+                child: AppGlyph(
+                  icon,
+                  size: iconSize,
+                  color: iconColor,
+                  monochrome: true,
+                ),
               ),
       ),
     );

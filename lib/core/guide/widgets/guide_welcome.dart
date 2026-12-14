@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/theme/app_orb_palette.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/theme/theme_controller.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/effects/animated_orb.dart';
+import 'package:floww/config/widgets/theme/forced_theme_mode.dart';
 import 'package:floww/core/guide/models/guide_step.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class GuideWelcome extends StatefulWidget {
   const GuideWelcome({
@@ -54,9 +54,7 @@ class _GuideWelcomeState extends State<GuideWelcome>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final mode = context.select<ThemeModeController, AppThemeMode>(
-      (controller) => controller.mode,
-    );
+    final mode = ForcedThemeMode.of(context);
     final step = widget.view.step;
 
     return Padding(
@@ -128,9 +126,9 @@ class _GuideWelcomeState extends State<GuideWelcome>
                         ),
                       ),
                       SizedBox(width: AppSpacing.md),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: AppSizes.s18,
+                      AppGlyph(
+                        AppIcons.arrowRight,
+                        size: AppIconSizes.md,
                         color: colors.backgroundSecondary,
                       ),
                     ],

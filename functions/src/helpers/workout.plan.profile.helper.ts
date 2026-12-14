@@ -9,6 +9,15 @@ import {
   CalProgramSpec,
   calisthenicsProgramOf,
 } from "../constants/calisthenics.constants";
+import {
+  GYM_EXPERIENCE,
+  GYM_LEGACY_LEVELS,
+  GymLevelCode,
+  GymProgramSpec,
+  gymLevelOf,
+  gymProgramIdFor,
+  gymProgramOf,
+} from "../constants/gym.constants";
 
 export type TrainingType = "Gym" | "Calisthenics" | "Yoga";
 
@@ -65,6 +74,8 @@ export interface PlanProfile {
   recoverySpeed: string;
   calLevel: number;
   calProgramId: string;
+  gymLevel: GymLevelCode | "";
+  gymProgramId: string;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -258,6 +269,19 @@ export const placedProgramOf = (
   return {order, program};
 };
 
+export const placedGymProgramOf = (
+  section: Record<string, unknown>,
+  days: number,
+): {level: GymLevelCode; program: GymProgramSpec} | null => {
+  const level = gymLevelOf(textOf(section.placedLevel)) ??
+    GYM_LEGACY_LEVELS[textOf(section.experienceLevel)] ??
+    "UB";
+  const program = gymProgramOf(
+    gymProgramIdFor(level, days, textOf(section.preferredSplit)),
+  );
+  return program ? {level, program} : null;
+};
+
 const FILL_ORDER = [1, 3, 5, 6, 2, 4, 7];
 
 const spreadDays = (weekdays: number[], count: number): number[] =>
@@ -291,9 +315,17 @@ export const planProfileOf = (details: DocumentData): PlanProfile => {
   const calSpec = type === "Calisthenics" ?
     placedProgramOf(placedLevelOf(section, level)) :
     null;
+  const gymSpec = type === "Gym" ?
+    placedGymProgramOf(section, chosenDays.length) :
+    null;
+  const gymDays = gymSpec ?
+    gymSpec.program.days.filter((day) => !day.optional).length :
+    0;
   const weekdays = calSpec ?
     sessionDaysOf(chosenDays, calSpec.program.sessionsPerWeek) :
-    chosenDays;
+    gymSpec && chosenDays.length > gymDays ?
+      sessionDaysOf(chosenDays, gymDays) :
+      chosenDays;
   const primaryGoal = textOf(goals.primaryGoal);
   const goal = goalOf(type, section, primaryGoal);
 
@@ -302,7 +334,7 @@ export const planProfileOf = (details: DocumentData): PlanProfile => {
     trainingType: type,
     level: calSpec ?
       levelOf(CALISTHENICS_EXPERIENCE[calSpec.order]) :
-      level,
+      gymSpec ? levelOf(GYM_EXPERIENCE[gymSpec.level]) : level,
     weekdays,
     sessionMinutes: calSpec?.program.minutes ??
       minutesOf(section.workoutDuration ?? section.practiceDuration),
@@ -325,6 +357,8 @@ export const planProfileOf = (details: DocumentData): PlanProfile => {
     recoverySpeed: textOf(floState.recoverySpeed),
     calLevel: calSpec?.order ?? 0,
     calProgramId: calSpec?.program.id ?? "",
+    gymLevel: gymSpec?.level ?? "",
+    gymProgramId: gymSpec?.program.id ?? "",
   };
 };
 

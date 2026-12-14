@@ -8,6 +8,7 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/progress/models/strength_view_data.dart';
 import 'package:floww/core/progress/widgets/strength_radar_chart.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class StrengthLevelEntryCard extends StatelessWidget {
   const StrengthLevelEntryCard({
@@ -33,7 +34,7 @@ class StrengthLevelEntryCard extends StatelessWidget {
           children: [
             CardHeader(
               title: title,
-              icon: Icons.fitness_center_rounded,
+              icon: AppIcons.workouts,
               titleStyle: AppTypography.heading4SemiBold,
               showChevron: true,
             ),

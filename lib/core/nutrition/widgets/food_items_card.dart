@@ -7,6 +7,7 @@ import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/food_photo.dart';
 import 'package:floww/core/nutrition/widgets/swipe_to_delete.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class FoodItemsCard extends StatelessWidget {
   const FoodItemsCard({
@@ -71,7 +72,7 @@ class FoodItemsCard extends StatelessWidget {
             SizedBox(height: AppSpacing.lg),
             BrightActionButton(
               label: 'ADD FOOD ITEM',
-              icon: Icons.add_rounded,
+              icon: AppIcons.plus,
               onPressed: onAdd,
             ),
           ],

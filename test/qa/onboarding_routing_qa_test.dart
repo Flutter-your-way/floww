@@ -122,50 +122,78 @@ void main() {
   });
 
   group('ONB-01..06 phase branching', () {
-    final core = [for (final p in OnboardingData.corePhases) p.id];
-    final last = [for (final p in OnboardingData.finalPhases) p.id];
-    final gymId = OnboardingData.gymPhase.id;
-    final yogaId = OnboardingData.yogaPhase.id;
-    final calId = OnboardingData.calisthenicsPhaseFor(const {}).id;
+    const gymId = 'gym_phase';
+    const calId = 'calisthenics_phase';
+    const yogaId = 'yoga_phase';
+
+    List<String> branchOf(Map<String, dynamic> answers) => [
+      for (final id in _phaseIds(answers))
+        if (id == gymId || id == calId || id == yogaId) id,
+    ];
 
     test('phase ids are unique', () {
-      final ids = _phaseIds({
-        'training_type': ['Gym', 'Calisthenics', 'Yoga'],
-      });
+      final ids = _phaseIds({'training_type': 'Calisthenics'});
       expect(ids.toSet().length, ids.length);
     });
 
-    test('no training type gives core + final only', () {
-      expect(_phaseIds(const {}), [...core, ...last]);
+    test('every phase belongs to one of the 6 chapters', () {
+      for (final phase in OnboardingData.activePhasesFor({
+        'training_type': 'Gym',
+      })) {
+        expect(phase.chapter, inInclusiveRange(0, 5), reason: phase.id);
+      }
+      expect(OnboardingData.chapterTitles, hasLength(6));
     });
 
-    test('Gym injects the gym phase between core and final', () {
-      expect(_phaseIds({'training_type': 'Gym'}), [...core, gymId, ...last]);
+    test('no training type injects no branch', () {
+      expect(branchOf(const {}), isEmpty);
     });
 
-    test('Calisthenics injects the calisthenics phase', () {
-      expect(_phaseIds({'training_type': 'Calisthenics'}), [
-        ...core,
-        calId,
-        ...last,
-      ]);
+    test('the primary type injects its branch only', () {
+      expect(branchOf({'training_type': 'Gym'}), [gymId]);
+      expect(branchOf({'training_type': 'Calisthenics'}), [calId]);
+      expect(branchOf({'training_type': 'Yoga'}), [yogaId]);
     });
 
-    test('Yoga injects the yoga phase', () {
-      expect(_phaseIds({'training_type': 'Yoga'}), [...core, yogaId, ...last]);
-    });
-
-    test('multiple types inject each once, case-insensitively', () {
+    test('a secondary type does not inject its branch', () {
       expect(
-        _phaseIds({
-          'training_type': ['yoga', 'Gym', ' GYM ', 'Yoga'],
+        branchOf({'training_type': 'Gym', 'secondary_type': 'Calisthenics'}),
+        [gymId],
+      );
+      expect(
+        OnboardingData.trainingTypesOf({
+          'training_type': 'Gym',
+          'secondary_type': 'Yoga',
         }),
-        [...core, yogaId, gymId, ...last],
+        ['Gym', 'Yoga'],
       );
     });
 
-    test('unknown training type injects nothing', () {
-      expect(_phaseIds({'training_type': 'Pilates'}), [...core, ...last]);
+    test('coach-led skips history, branch and equipment (O19)', () {
+      final answers = {'training_type': OnboardingData.coachLedType};
+      final ids = [
+        for (final phase in OnboardingData.activePhasesFor(answers))
+          for (final q in phase.questions) q.id,
+      ];
+      expect(branchOf(answers), isEmpty);
+      expect(ids, isNot(contains(OnboardingData.trainingHistoryId)));
+      expect(ids, isNot(contains('gym_equipment')));
+      expect(ids, isNot(contains(OnboardingData.secondaryTypeId)));
+      expect(ids, contains(OnboardingData.trainingDaysId));
+      expect(ids, contains(OnboardingData.sessionLengthId));
+    });
+
+    test('target weight is asked only to lose fat or gain muscle', () {
+      bool asks(String goal) => [
+        for (final phase in OnboardingData.activePhasesFor({
+          'primary_goal': goal,
+        }))
+          for (final q in phase.questions) q.id,
+      ].contains(OnboardingData.targetWeightId);
+      expect(asks('Lose Fat'), isTrue);
+      expect(asks('Gain Muscle'), isTrue);
+      expect(asks('Recomposition'), isFalse);
+      expect(asks('Maintain'), isFalse);
     });
 
     test('changing type after its phase removes the old phase', () {
@@ -181,38 +209,71 @@ void main() {
     });
 
     test('every question id is unique across all phases', () {
-      final ids = <String>[];
-      for (final phase in OnboardingData.activePhasesFor({
-        'training_type': ['Gym', 'Calisthenics', 'Yoga'],
-      })) {
-        for (final q in phase.questions) {
-          ids.add(q.id);
-          for (final sub in q.subQuestions ?? const <OnboardingQuestion>[]) {
-            ids.add(sub.id);
+      for (final type in ['Gym', 'Calisthenics', 'Yoga']) {
+        final ids = <String>[];
+        for (final phase in OnboardingData.activePhasesFor({
+          'training_type': type,
+          'primary_goal': 'Lose Fat',
+          'training_history': '3+ years',
+          'sport': 'Football',
+          'injuries': ['Knee'],
+        })) {
+          for (final q in phase.questions) {
+            ids.add(q.id);
+            for (final sub in q.subQuestions ?? const <OnboardingQuestion>[]) {
+              ids.add(sub.id);
+            }
           }
         }
+        final dupes = ids.where((id) => ids.where((x) => x == id).length > 1);
+        expect(dupes.toSet(), isEmpty, reason: type);
       }
-      final dupes = ids.where((id) => ids.where((x) => x == id).length > 1);
-      expect(dupes.toSet(), isEmpty);
     });
   });
 
   group('ONB-07..09 canContinue and progress', () {
     final phases = OnboardingData.activePhasesFor({
-      'training_type': ['Gym', 'Calisthenics', 'Yoga'],
+      'training_type': 'Gym',
+      'primary_goal': 'Lose Fat',
+      'training_history': '3+ years',
+      'sport': 'Football',
+      'injuries': ['Knee'],
     });
     final questions = [for (final p in phases) ...p.questions];
 
-    test('every answerable question blocks Continue while empty', () {
+    test('every required question blocks Continue while empty', () {
       final provider = OnboardingProvider();
       final open = [
         for (final q in questions)
           if (q.inputType != InputType.multiQuestion &&
               q.inputType != InputType.permission &&
+              !q.isOptional &&
               provider.isAnswered(q))
             q.id,
       ];
       expect(open, isEmpty);
+      provider.dispose();
+    });
+
+    test('Q3 and recent lifts are optional (ONB-3.12)', () {
+      final provider = OnboardingProvider();
+      final optional = {
+        for (final q in questions)
+          if (q.isOptional) q.id,
+      };
+      expect(optional, containsAll(['why_start', 'gym_lifts']));
+      for (final q in questions.where((q) => q.isOptional)) {
+        expect(provider.isAnswered(q), isTrue, reason: q.id);
+      }
+      provider.dispose();
+    });
+
+    test('"Not sure" counts as an answer (ONB-3.7)', () {
+      final provider = OnboardingProvider();
+      final pushups = questions.firstWhere((q) => q.id == 'gym_pushups');
+      expect(pushups.allowsUnsure, isTrue);
+      provider.setAnswer('gym_pushups', OnboardingQuestion.unsureAnswer);
+      expect(provider.isAnswered(pushups), isTrue);
       provider.dispose();
     });
 
@@ -240,7 +301,9 @@ void main() {
 
     test('whitespace text and empty lists do not count as answers', () {
       final provider = OnboardingProvider();
-      final text = questions.firstWhere((q) => q.inputType == InputType.text);
+      final text = questions.firstWhere(
+        (q) => q.inputType == InputType.text && !q.isOptional,
+      );
       final multi = questions.firstWhere(
         (q) => q.inputType == InputType.multiSelect,
       );
@@ -251,10 +314,12 @@ void main() {
       provider.dispose();
     });
 
-    test('first question progress is above 0 and at most 1', () {
+    test('the progress bar shows chapter 1 of 6 at the start', () {
       final provider = OnboardingProvider();
-      expect(provider.globalProgress, greaterThan(0));
-      expect(provider.globalProgress, lessThanOrEqualTo(1));
+      expect(provider.chapterIndex, 0);
+      expect(provider.chapterCount, 6);
+      expect(provider.chapterTitle, 'Meet WAVE');
+      expect(provider.chapterProgress, greaterThan(0));
       provider.dispose();
     });
   });
@@ -267,17 +332,14 @@ void main() {
           'wake_time': DateTime(2026, 1, 1, 7),
         },
       );
-      expect(
-        provider.sleepDurationFor('sleep_schedule'),
-        const Duration(hours: 8),
-      );
+      expect(provider.sleepDurationFor('wake_time'), const Duration(hours: 8));
       expect(provider.sleepDurationFor('other'), isNull);
       provider.dispose();
     });
 
     test('missing times give null', () {
       final provider = OnboardingProvider();
-      expect(provider.sleepDurationFor('sleep_schedule'), isNull);
+      expect(provider.sleepDurationFor('wake_time'), isNull);
       provider.dispose();
     });
   });

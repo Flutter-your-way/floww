@@ -2,25 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:floww/config/utils/dates/app_date_utils.dart';
-import 'package:floww/core/habits/models/habit_day.dart';
+import 'package:floww/core/habits/models/habit_period.dart';
 import 'package:floww/core/habits/models/habits_view_data.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/habits/services/habit_snapshot_builder.dart';
+import 'package:floww/core/habits/view_models/habit_period_calendar.dart';
 
 class HabitCalendarViewModel extends ChangeNotifier {
   HabitCalendarViewModel(this._service, DateTime date)
-    : _month = DateTime(date.year, date.month) {
+    : _calendar = HabitPeriodCalendar(focus: date) {
     start();
   }
 
-  static const int _monthRangeMonths = 12;
-
   final HabitService _service;
+  final HabitPeriodCalendar _calendar;
 
   StreamSubscription<HabitRecords>? _subscription;
   HabitSnapshot _snapshot = HabitSnapshot.empty;
-  DateTime _month;
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -36,6 +34,7 @@ class HabitCalendarViewModel extends ChangeNotifier {
     _subscription = _service.watchRecords().listen(
       (records) {
         _snapshot = HabitSnapshot.of(records);
+        _calendar.update(_snapshot);
         _isLoading = false;
         _errorMessage = null;
         notifyListeners();
@@ -50,73 +49,41 @@ class HabitCalendarViewModel extends ChangeNotifier {
 
   Future<void> retry() async => start();
 
-  DateTime get month => _month;
+  String get title => 'Habit Calendar';
 
-  String get monthLabel => AppDateUtils.monthYear(_month);
+  String get progressTitle => 'Habit Progress';
 
-  DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
+  List<HabitPeriod> get periods => _calendar.periods;
 
-  DateTime get _firstSelectableMonth =>
-      DateTime(_today.year, _today.month - _monthRangeMonths);
+  HabitPeriod get period => _calendar.period;
 
-  DateTime get _lastSelectableMonth =>
-      DateTime(_today.year, _today.month + _monthRangeMonths);
+  String periodLabelOf(HabitPeriod period) => _calendar.labelOf(period);
 
-  bool get canGoPrevious => _month.isAfter(_firstSelectableMonth);
-
-  bool get canGoNext => _month.isBefore(_lastSelectableMonth);
-
-  List<String> get weekdayLabels {
-    final start = AppDateUtils.startOfWeek(_today);
-    return [
-      for (var index = 0; index < DateTime.daysPerWeek; index++)
-        AppDateUtils.shortWeekday(
-          AppDateUtils.addDays(start, index),
-        ).substring(0, 1),
-    ];
+  void selectPeriod(HabitPeriod period) {
+    if (_calendar.select(period)) notifyListeners();
   }
 
-  List<HabitDay> get _days => _snapshot.monthFor(_month);
+  String get rangeTitle => _calendar.rangeTitle;
 
-  List<CalendarDayItem?> get days {
-    final days = _days;
-    final leadingBlanks = days.isEmpty ? 0 : days.first.date.weekday - 1;
-    return [
-      for (var index = 0; index < leadingBlanks; index++) null,
-      for (final day in days)
-        CalendarDayItem(
-          label: '${day.date.day}',
-          progress: day.completion,
-          status: day.status,
-          isToday: AppDateUtils.isSameDay(day.date, _today),
-        ),
-    ];
+  String get rangeCaption => _calendar.rangeCaption;
+
+  bool get movedBack => _calendar.movedBack;
+
+  bool get canGoPrevious => _calendar.canGoPrevious;
+
+  bool get canGoNext => _calendar.canGoNext;
+
+  void goPrevious() {
+    if (_calendar.previous()) notifyListeners();
   }
 
-  List<HabitLegendItem> get legend {
-    final days = _days;
-    int countOf(HabitDayStatus status) =>
-        days.where((day) => day.status == status).length;
-    return [
-      HabitLegendItem(
-        label: 'Completed (${countOf(HabitDayStatus.completed)})',
-        status: HabitDayStatus.completed,
-      ),
-      HabitLegendItem(
-        label: 'Partial (${countOf(HabitDayStatus.partial)})',
-        status: HabitDayStatus.partial,
-      ),
-      HabitLegendItem(
-        label: 'Missed (${countOf(HabitDayStatus.missed)})',
-        status: HabitDayStatus.missed,
-      ),
-      if (countOf(HabitDayStatus.rest) > 0)
-        HabitLegendItem(
-          label: 'Rest (${countOf(HabitDayStatus.rest)})',
-          status: HabitDayStatus.rest,
-        ),
-    ];
+  void goNext() {
+    if (_calendar.next()) notifyListeners();
   }
+
+  HabitDotCalendarData get calendar => _calendar.data;
+
+  List<HabitLegendItem> get legend => _calendar.legend;
 
   String get bestStreakValue => '${_snapshot.stats.longestStreakDays}';
 
@@ -134,18 +101,6 @@ class HabitCalendarViewModel extends ChangeNotifier {
     for (final streak in _snapshot.habitStreaks())
       HabitStreakItem(title: streak.title, daysLabel: '${streak.days}'),
   ];
-
-  void previousMonth() {
-    if (!canGoPrevious) return;
-    _month = DateTime(_month.year, _month.month - 1);
-    notifyListeners();
-  }
-
-  void nextMonth() {
-    if (!canGoNext) return;
-    _month = DateTime(_month.year, _month.month + 1);
-    notifyListeners();
-  }
 
   @override
   void dispose() {

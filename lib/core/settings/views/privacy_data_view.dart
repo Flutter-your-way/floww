@@ -33,6 +33,7 @@ class PrivacyDataView extends StatelessWidget {
     final flowModeController = context.read<FlowModeController>();
     flowModeController.endSession();
     if (await viewModel.deleteAccount()) {
+      flowModeController.clearAccountMode();
       await NavigationService.instance.pushAndRemoveUntil(
         AppRouter.accountSetup,
       );

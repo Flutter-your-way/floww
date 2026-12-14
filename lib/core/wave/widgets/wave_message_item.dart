@@ -13,14 +13,15 @@ import 'package:floww/core/wave/widgets/wave_check_in_card.dart';
 import 'package:floww/core/wave/widgets/wave_confirmation_card.dart';
 import 'package:floww/core/wave/widgets/wave_daily_brief_card.dart';
 import 'package:floww/core/wave/widgets/wave_diet_plan_card.dart';
+import 'package:floww/core/wave/widgets/wave_intro_brief.dart';
 import 'package:floww/core/wave/widgets/wave_injury_swap_card.dart';
 import 'package:floww/core/wave/widgets/wave_meal_log_card.dart';
 import 'package:floww/core/wave/widgets/wave_plan_card.dart';
-import 'package:floww/core/wave/widgets/wave_rating_bar.dart';
 import 'package:floww/core/wave/widgets/wave_reply_card.dart';
 import 'package:floww/core/wave/widgets/wave_reply_frame.dart';
 import 'package:floww/core/wave/widgets/wave_score_report_card.dart';
 import 'package:floww/config/widgets/wave/wave_user_bubble.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class WaveMessageItem extends StatelessWidget {
   const WaveMessageItem({
@@ -32,6 +33,7 @@ class WaveMessageItem extends StatelessWidget {
     required this.onOpenWorkout,
     required this.onOpenMemory,
     required this.onUpgrade,
+    this.isGroupedWithNext = false,
   });
 
   final WaveMessage message;
@@ -41,6 +43,7 @@ class WaveMessageItem extends StatelessWidget {
   final VoidCallback onOpenWorkout;
   final VoidCallback onOpenMemory;
   final VoidCallback onUpgrade;
+  final bool isGroupedWithNext;
 
   @override
   Widget build(BuildContext context) {
@@ -71,9 +74,24 @@ class WaveMessageItem extends StatelessWidget {
     if (message is WaveUserMessage || message is WaveReplyMessage) {
       return content;
     }
+    if (message is WaveDailyBriefMessage) {
+      final intro = message.intro;
+      if (intro != null) {
+        return WaveIntroBrief(
+          line: intro,
+          playing: viewModel.isIntroPlaying,
+          visible: viewModel.isIntroVisible,
+          onIntroDone: viewModel.completeIntro,
+          child: content,
+        );
+      }
+    }
     return WaveReplyFrame(
       fillWidth: message is! WaveConfirmationMessage,
-      footer: _ReplyFooter(message: message, viewModel: viewModel),
+      showAvatar: !isGroupedWithNext,
+      footer: isGroupedWithNext
+          ? null
+          : _ReplyFooter(message: message, viewModel: viewModel),
       child: content,
     );
   }
@@ -87,7 +105,10 @@ class WaveMessageItem extends StatelessWidget {
         chunks: message.chunks,
         reveal: viewModel.isRevealing(message.id),
         onRevealed: () => viewModel.completeReveal(message.id),
-        footer: _ReplyFooter(message: message, viewModel: viewModel),
+        showAvatar: !isGroupedWithNext,
+        footer: isGroupedWithNext
+            ? null
+            : _ReplyFooter(message: message, viewModel: viewModel),
       ),
       WaveDailyBriefMessage() => WaveDailyBriefCard(
         brief: message.brief,
@@ -147,10 +168,10 @@ class WaveMessageItem extends StatelessWidget {
       undoLabel: viewModel.confirmationUndoLabel(message),
       onUndo: () => viewModel.undo(message.id),
       actionIcon: switch (message.action) {
-        WaveConfirmationAction.undo => Icons.undo_rounded,
-        WaveConfirmationAction.upgrade => Icons.auto_awesome_rounded,
+        WaveConfirmationAction.undo => AppIcons.sync,
+        WaveConfirmationAction.upgrade => AppIcons.insight,
         null => null,
-        _ => Icons.arrow_forward_rounded,
+        _ => AppIcons.arrowRight,
       },
       onAction: switch (message.action) {
         WaveConfirmationAction.openWorkout => onOpenWorkout,
@@ -179,14 +200,6 @@ class _ReplyFooter extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Row(
         children: [
-          if (viewModel.canRate(message.id))
-            WaveRatingBar(
-              selected: viewModel.ratingFor(message.id),
-              onRated: (rating) {
-                HapticManager.light();
-                viewModel.rate(message.id, rating);
-              },
-            ),
           const Spacer(),
           _TimeLabel(label: viewModel.timeLabel(message)),
         ],
@@ -226,7 +239,7 @@ class _ActionPrompt extends StatelessWidget {
         message: WaveChatViewModel.replacePlanMessage,
         confirmLabel: WaveChatViewModel.replacePlanConfirm,
         alternateLabel: WaveChatViewModel.replacePlanCancel,
-        icon: Icons.warning_amber_rounded,
+        icon: AppIcons.warning,
         isDestructive: true,
       );
       if (choice != AppConfirmChoice.confirm) return;

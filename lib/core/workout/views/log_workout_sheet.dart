@@ -16,6 +16,7 @@ import 'package:floww/core/workout/view_models/log_workout_view_model.dart';
 import 'package:floww/core/workout/views/add_exercise_sheet.dart';
 import 'package:floww/core/workout/widgets/logged_exercise_row.dart';
 import 'package:floww/core/workout/widgets/value_stepper.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class LogWorkoutSheet extends StatelessWidget {
   const LogWorkoutSheet({super.key});
@@ -117,7 +118,7 @@ class LogWorkoutSheet extends StatelessWidget {
                   variant: PillButtonVariant.outline,
                   height: AppSizes.s44,
                   label: viewModel.addExerciseLabel,
-                  icon: Icons.add_rounded,
+                  icon: AppIcons.plus,
                   onPressed: viewModel.isSaving
                       ? null
                       : () => _addExercise(context, viewModel),
@@ -145,7 +146,7 @@ class LogWorkoutSheet extends StatelessWidget {
                 ],
                 PillButton(
                   label: viewModel.saveLabel,
-                  icon: Icons.check_rounded,
+                  icon: AppIcons.check,
                   isLoading: viewModel.isSaving,
                   onPressed: viewModel.canSave
                       ? () => _save(context, viewModel)

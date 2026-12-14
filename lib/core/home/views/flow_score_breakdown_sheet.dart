@@ -34,7 +34,7 @@ class FlowScoreBreakdownSheet extends StatelessWidget {
         title: 'FLOWW Score Breakdown',
         titleStyle: context.textTheme.titleLarge,
         closeButtonSize: AppSizes.s32,
-        closeIconSize: AppSizes.s16,
+        closeIconSize: AppIconSizes.sm,
         onClose: () => NavigationService.instance.pop(),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

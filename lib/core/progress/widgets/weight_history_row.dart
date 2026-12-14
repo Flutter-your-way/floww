@@ -8,6 +8,8 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class WeightHistoryRow extends StatelessWidget {
   const WeightHistoryRow({
@@ -108,9 +110,9 @@ class _RemoveButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.full),
           side: BorderSide(color: colors.destructiveBorder, width: AppSizes.s1),
         ),
-        child: Icon(
-          Icons.delete_outline_rounded,
-          size: AppSizes.s16,
+        child: AppGlyph(
+          AppIcons.trash,
+          size: AppIconSizes.sm,
           color: colors.destructiveBorder,
         ),
       ),

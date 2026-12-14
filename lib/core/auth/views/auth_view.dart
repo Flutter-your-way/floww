@@ -18,6 +18,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class AuthView extends StatefulWidget {
   const AuthView({super.key});
@@ -137,9 +139,9 @@ class _AuthViewState extends State<AuthView>
                             child: CustomOutlinedButton(
                               text: "Sign in with Apple",
                               leading: Icon(
-                                Icons.apple,
+                                AppIcons.appleLogo,
                                 color: context.colors.textPrimary,
-                                size: AppSizes.s20,
+                                size: AppIconSizes.md,
                               ),
                               isLoading: viewModel.isAppleLoading,
                               isDisabled: viewModel.isBusy,
@@ -155,10 +157,10 @@ class _AuthViewState extends State<AuthView>
                           presence: presence(4),
                           child: CustomOutlinedButton(
                             text: "Continue with Email",
-                            leading: Icon(
-                              Icons.mail_outline_rounded,
+                            leading: AppGlyph(
+                              AppIcons.mail,
                               color: context.colors.textPrimary,
-                              size: AppSizes.s20,
+                              size: AppIconSizes.md,
                             ),
                             isDisabled: viewModel.isBusy,
                             onPressed: () => NavigationService.instance.push(

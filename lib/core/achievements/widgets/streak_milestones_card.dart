@@ -7,6 +7,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/achievements/models/streak_milestone.dart';
 import 'package:floww/core/achievements/widgets/streak_milestone_row.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class StreakMilestonesCard extends StatelessWidget {
   const StreakMilestonesCard({
@@ -72,9 +74,9 @@ class _SeeAllLink extends StatelessWidget {
             ),
           ),
           SizedBox(width: AppSpacing.xxs),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: AppSizes.s16,
+          AppGlyph(
+            AppIcons.chevronRight,
+            size: AppIconSizes.sm,
             color: colors.primary,
           ),
         ],

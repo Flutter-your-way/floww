@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/core/progress/view_models/progress_view_model.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class LogWeightSheet extends StatefulWidget {
   const LogWeightSheet({super.key, required this.viewModel});
@@ -68,7 +69,7 @@ class _LogWeightSheetState extends State<LogWeightSheet> {
           children: [
             CompactTextField(
               hintText: viewModel.logWeightHint,
-              icon: Icons.monitor_weight_outlined,
+              icon: AppIcons.bodyComposition,
               autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -92,7 +93,7 @@ class _LogWeightSheetState extends State<LogWeightSheet> {
         ),
         footer: PillButton(
           height: AppSizes.s44,
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           label: viewModel.saveWeightLabel,
           isLoading: _isSaving,
           onPressed: canSave ? _save : null,

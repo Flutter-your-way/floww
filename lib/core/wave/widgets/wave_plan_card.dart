@@ -7,7 +7,7 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/widgets/wave_card.dart';
-import 'package:floww/core/wave/widgets/wave_emoji_tile.dart';
+import 'package:floww/core/wave/widgets/wave_icon_tile.dart';
 
 class WavePlanCard extends StatelessWidget {
   const WavePlanCard({
@@ -44,8 +44,8 @@ class _PlanRow extends StatelessWidget {
     return WaveCardSection(
       child: Row(
         children: [
-          WaveEmojiTile(
-            emoji: item.emoji,
+          WaveIconTile(
+            icon: item.icon,
             size: AppSizes.s40,
             backgroundColor: context.colors.bgTinted,
           ),

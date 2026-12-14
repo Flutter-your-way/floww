@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -9,6 +8,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/config/widgets/chips/app_status_chip.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumStatusCard extends StatelessWidget {
   const PremiumStatusCard({
@@ -43,8 +43,8 @@ class PremiumStatusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          AppIconTile.asset(
-            assetPath: AppImages.crownIcon,
+          AppIconTile(
+            icon: AppIcons.premium,
             size: AppSizes.s72,
             iconSize: AppSizes.s36,
             radius: AppRadius.lg,
@@ -56,7 +56,7 @@ class PremiumStatusCard extends StatelessWidget {
           if (badgeLabel != null) ...[
             AppStatusChip(
               label: badgeLabel,
-              icon: Icons.check_rounded,
+              icon: AppIcons.check,
               horizontalPadding: AppSpacing.sm,
               labelStyle: AppTypography.bodySmallSemiBold,
             ),

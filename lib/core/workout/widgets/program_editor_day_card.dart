@@ -11,6 +11,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/core/workout/models/program_editor_view_data.dart';
 import 'package:floww/core/workout/widgets/workout_chip.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ProgramEditorDayCard extends StatelessWidget {
   const ProgramEditorDayCard({
@@ -76,7 +78,7 @@ class ProgramEditorDayCard extends StatelessWidget {
             variant: PillButtonVariant.outline,
             height: AppSizes.s44,
             label: addLabel,
-            icon: Icons.add_rounded,
+            icon: AppIcons.plus,
             onPressed: onAddExercise,
           ),
         ],
@@ -110,7 +112,11 @@ class _EditorExerciseRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(exercise.glyph, style: AppTypography.bodyMediumMedium),
+            AppGlyph(
+              exercise.icon,
+              size: AppIconSizes.sm,
+              color: colors.primary,
+            ),
             SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
@@ -125,9 +131,9 @@ class _EditorExerciseRow extends StatelessWidget {
             SizedBox(width: AppSpacing.md),
             WorkoutChip(label: exercise.targetLabel),
             SizedBox(width: AppSpacing.sm),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: AppSizes.s20,
+            AppGlyph(
+              AppIcons.chevronRight,
+              size: AppIconSizes.md,
               color: colors.textMuted,
             ),
           ],

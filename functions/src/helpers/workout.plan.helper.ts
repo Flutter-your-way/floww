@@ -33,6 +33,11 @@ import {
   standardDaysOf,
   standardDescriptionOf,
 } from "./workout.plan.template.helper";
+import {
+  GYM_LEVEL_NAMES,
+  gymCourseOf,
+  gymProgramOf,
+} from "../constants/gym.constants";
 
 export interface AiPlanResult {
   output: WorkoutPlanOutput;
@@ -163,17 +168,24 @@ const sanitizedDay = (
 const weeksOf = (lengthDays: number): number =>
   Math.ceil(lengthDays / DAYS_PER_WEEK);
 
-const lengthDaysOf = (profile: PlanProfile): number =>
-  profile.calLevel > 0 ?
-    (calisthenicsProgramOf(profile.calProgramId)?.weeks ?? 0) * DAYS_PER_WEEK ||
-      WORKOUT_PLAN_LENGTH_DAYS :
-    WORKOUT_PLAN_LENGTH_DAYS;
+const lengthDaysOf = (profile: PlanProfile): number => {
+  if (profile.calLevel > 0) {
+    return (calisthenicsProgramOf(profile.calProgramId)?.weeks ?? 0) *
+      DAYS_PER_WEEK || WORKOUT_PLAN_LENGTH_DAYS;
+  }
+  if (profile.gymLevel) {
+    return (gymProgramOf(profile.gymProgramId)?.weeks ?? 0) *
+      DAYS_PER_WEEK || WORKOUT_PLAN_LENGTH_DAYS;
+  }
+  return WORKOUT_PLAN_LENGTH_DAYS;
+};
 
 const courseOf = (profile: PlanProfile): {course?: string} => {
   if (profile.trainingType === "Yoga") return {course: HATHA_COURSE_ID};
   if (profile.calLevel > 0) {
     return {course: calisthenicsCourseOf(profile.calProgramId)};
   }
+  if (profile.gymLevel) return {course: gymCourseOf(profile.gymProgramId)};
   return {};
 };
 
@@ -189,7 +201,7 @@ const programOf = (
   description,
   level: profile.calLevel > 0 ?
     CALISTHENICS_LEVEL_NAMES[profile.calLevel] :
-    profile.level,
+    profile.gymLevel ? GYM_LEVEL_NAMES[profile.gymLevel] : profile.level,
   weeks: weeksOf(lengthDaysOf(profile)),
   lengthDays: lengthDaysOf(profile),
   deloadEvery: 0,

@@ -26,6 +26,7 @@ import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
 import 'package:floww/core/calisthenics/widgets/cal_principles_body.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class CalisthenicsHubView extends StatelessWidget {
   const CalisthenicsHubView({super.key});
@@ -107,11 +108,11 @@ class CalisthenicsHubView extends StatelessWidget {
                 CalHubSection.ladders => _Ladders(viewModel: viewModel),
                 CalHubSection.conditioning => _Bullets(
                   rows: viewModel.conditioning,
-                  icon: Icons.directions_walk_rounded,
+                  icon: AppIcons.walk,
                 ),
                 CalHubSection.adaptations => _Bullets(
                   rows: viewModel.adaptations,
-                  icon: Icons.tune_rounded,
+                  icon: AppIcons.filter,
                 ),
                 CalHubSection.principles => const CalPrinciplesBody(),
                 CalHubSection.program || CalHubSection.routine => _Overview(
@@ -136,7 +137,7 @@ class CalisthenicsHubView extends StatelessWidget {
       CalHubSection.screening => PillButton(
         variant: PillButtonVariant.primary,
         label: 'Save body check',
-        icon: Icons.check_rounded,
+        icon: AppIcons.check,
         isLoading: viewModel.isSaving,
         onPressed: viewModel.hasScreenChanges
             ? () async {
@@ -151,7 +152,7 @@ class CalisthenicsHubView extends StatelessWidget {
       CalHubSection.retest => PillButton(
         variant: PillButtonVariant.primary,
         label: 'Save test and update my plan',
-        icon: Icons.route_rounded,
+        icon: AppIcons.program,
         isLoading: viewModel.isSaving,
         onPressed: () async {
           HapticManager.success();
@@ -213,19 +214,19 @@ class _Overview extends StatelessWidget {
         SizedBox(height: AppSpacing.lg),
         CalRoutineCard(
           title: 'Warm-up',
-          icon: Icons.local_fire_department_outlined,
+          icon: AppIcons.streak,
           items: overview.warmUp,
         ),
         SizedBox(height: AppSpacing.lg),
         CalRoutineCard(
           title: 'Cooldown',
-          icon: Icons.spa_outlined,
+          icon: AppIcons.restore,
           items: overview.coolDown,
         ),
         SizedBox(height: AppSpacing.xl3),
         AppBulletCard(
           title: 'Pathway',
-          icon: Icons.route_rounded,
+          icon: AppIcons.program,
           items: [
             for (final row in viewModel.pathway)
               '${row.title}: ${row.lines.where((l) => l.isNotEmpty).join(' · ')}',
@@ -252,7 +253,7 @@ class _Retest extends StatelessWidget {
         SizedBox(height: AppSpacing.md),
         AppBulletCard(
           title: 'How to test',
-          icon: Icons.rule_rounded,
+          icon: AppIcons.program,
           items: viewModel.gateRules,
         ),
         for (final gate in viewModel.retestGates) ...[
@@ -266,11 +267,11 @@ class _Retest extends StatelessWidget {
         TipCard.inline(
           title: viewModel.retestSummary,
           message: '${preview.title}. ${preview.message}',
-          icon: Icons.route_rounded,
+          icon: AppIcons.program,
         ),
         if (viewModel.errorMessage case final error?) ...[
           SizedBox(height: AppSpacing.lg),
-          TipCard.note(title: error, icon: Icons.error_outline_rounded),
+          TipCard.note(title: error, icon: AppIcons.warning),
         ],
       ],
     );
@@ -300,7 +301,7 @@ class _Screening extends StatelessWidget {
         ],
         if (viewModel.errorMessage case final error?) ...[
           SizedBox(height: AppSpacing.lg),
-          TipCard.note(title: error, icon: Icons.error_outline_rounded),
+          TipCard.note(title: error, icon: AppIcons.warning),
         ],
       ],
     );
@@ -331,7 +332,7 @@ class _Skills extends StatelessWidget {
       children: [
         AppBulletCard(
           title: 'How skill goals work',
-          icon: Icons.flag_outlined,
+          icon: AppIcons.goal,
           items: viewModel.priorityModel,
         ),
         for (final skill in viewModel.skills) ...[

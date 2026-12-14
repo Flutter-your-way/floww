@@ -7,6 +7,8 @@ class HealthSnapshot {
     required this.workoutCount,
     required this.syncedAt,
     this.hrvMs,
+    this.workoutMinutes = 0,
+    this.workoutTrimp,
   });
 
   final int steps;
@@ -16,6 +18,8 @@ class HealthSnapshot {
   final int workoutCount;
   final DateTime? syncedAt;
   final double? hrvMs;
+  final int workoutMinutes;
+  final double? workoutTrimp;
 
   static const HealthSnapshot empty = HealthSnapshot(
     steps: 0,

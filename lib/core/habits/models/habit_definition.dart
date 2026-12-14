@@ -17,6 +17,8 @@ class HabitDefinition {
     this.source = HabitSource.manual,
     this.reminder = const HabitReminderSetting.auto(),
     this.archivedAt,
+    this.startDate,
+    this.endDate,
     this.description,
     this.about,
     this.quitDays,
@@ -41,9 +43,9 @@ class HabitDefinition {
         legacyId: json['id'] as String,
       ),
       reminder: HabitReminderSetting.fromJson(json['reminderTime']),
-      archivedAt: archivedAt == null
-          ? null
-          : AppDateUtils.dateOnly(DateTime.parse(archivedAt).toLocal()),
+      archivedAt: dayOf(archivedAt),
+      startDate: dayOf(json['startDate'] as String?),
+      endDate: dayOf(json['endDate'] as String?),
       description: json['description'] as String?,
       about: json['about'] as String?,
       quitDays: (json['quitDays'] as num?)?.toInt(),
@@ -58,6 +60,12 @@ class HabitDefinition {
     'outdoor_walk': HabitSource.steps,
     'sleep': HabitSource.sleep,
   };
+
+  static DateTime? dayOf(String? iso) =>
+      iso == null ? null : AppDateUtils.dateOnly(DateTime.parse(iso).toLocal());
+
+  static String? isoOf(DateTime? date) =>
+      date == null ? null : AppDateUtils.isoKey(date);
 
   static String titleOf(String title) => _legacyTitles[title] ?? title;
 
@@ -97,6 +105,8 @@ class HabitDefinition {
   final HabitSource source;
   final HabitReminderSetting reminder;
   final DateTime? archivedAt;
+  final DateTime? startDate;
+  final DateTime? endDate;
   final String? description;
   final String? about;
   final int? quitDays;
@@ -107,11 +117,28 @@ class HabitDefinition {
 
   int? get reminderMinutes => reminder.resolve(icon);
 
-  bool existedOn(DateTime date) => !createdAt.isAfter(date);
+  DateTime get startsOn => startDate ?? createdAt;
 
-  bool activeOn(DateTime date) {
+  bool existedOn(DateTime date) => !startsOn.isAfter(date);
+
+  bool endedBefore(DateTime date) {
+    final end = endDate;
+    return end != null && date.isAfter(end);
+  }
+
+  bool isExpiredOn(DateTime date) => endedBefore(date);
+
+  bool notArchivedOn(DateTime date) {
     final archived = archivedAt;
-    return existedOn(date) && (archived == null || date.isBefore(archived));
+    return archived == null || date.isBefore(archived);
+  }
+
+  bool activeOn(DateTime date) =>
+      existedOn(date) && !endedBefore(date) && notArchivedOn(date);
+
+  bool loggedWithin(DateTime date) {
+    final start = startDate;
+    return (start == null || !date.isBefore(start)) && !endedBefore(date);
   }
 
   Habit toHabit({double value = 0, bool isDue = true}) => Habit(
@@ -139,7 +166,9 @@ class HabitDefinition {
     'goalType': goalType.name,
     'source': source.name,
     'reminderTime': reminder.toJson(),
-    'archivedAt': archivedAt == null ? null : AppDateUtils.isoKey(archivedAt!),
+    'archivedAt': isoOf(archivedAt),
+    'startDate': isoOf(startDate),
+    'endDate': isoOf(endDate),
     'description': description,
     'about': about,
     'quitDays': quitDays,

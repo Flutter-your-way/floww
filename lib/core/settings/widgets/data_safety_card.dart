@@ -5,6 +5,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class DataSafetyCard extends StatelessWidget {
   const DataSafetyCard({super.key, required this.title, required this.message});
@@ -24,9 +26,9 @@ class DataSafetyCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.lock_outline_rounded,
-                size: AppSizes.s20,
+              AppGlyph(
+                AppIcons.lock,
+                size: AppIconSizes.md,
                 color: colors.primary,
               ),
               SizedBox(width: AppSpacing.md),

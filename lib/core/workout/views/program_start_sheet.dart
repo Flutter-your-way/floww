@@ -14,6 +14,7 @@ import 'package:floww/core/workout/models/program_start_config.dart';
 import 'package:floww/core/workout/view_models/program_start_view_model.dart';
 import 'package:floww/core/workout/widgets/selectable_chip.dart';
 import 'package:floww/core/workout/widgets/value_stepper.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class ProgramStartSheet extends StatelessWidget {
   const ProgramStartSheet({super.key, required this.onStart});
@@ -114,7 +115,7 @@ class ProgramStartSheet extends StatelessWidget {
             ),
             footer: PillButton(
               label: viewModel.submitLabel,
-              icon: Icons.play_arrow_rounded,
+              icon: AppIcons.play,
               onPressed: viewModel.canStart
                   ? () => _submit(context, viewModel)
                   : null,

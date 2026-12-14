@@ -1,88 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/widgets/headers/section_label.dart';
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
-import 'package:floww/core/calisthenics/widgets/cal_hub_tile_card.dart';
-import 'package:floww/core/calisthenics/widgets/cal_principles_hero_card.dart';
-import 'package:floww/core/calisthenics/widgets/cal_routine_card.dart';
+import 'package:floww/core/calisthenics/view_models/calisthenics_moves_view_model.dart';
+import 'package:floww/core/workout/models/move_library_view_data.dart';
+import 'package:floww/core/workout/views/move_filter_sheet.dart';
+import 'package:floww/core/workout/widgets/library_guide_rail.dart';
+import 'package:floww/core/workout/widgets/move_library_layout.dart';
 
 class CalisthenicsLibrarySection extends StatelessWidget {
   const CalisthenicsLibrarySection({
     super.key,
-    required this.overview,
-    required this.principlesTitle,
-    required this.principlesSummary,
-    required this.showPrinciplesBadge,
-    required this.onOpenPrinciples,
-    required this.onOpenSection,
+    required this.guides,
+    required this.onOpenGuide,
     required this.onOpenMove,
   });
 
-  final CalLibraryOverview overview;
-  final String principlesTitle;
-  final String principlesSummary;
-  final bool showPrinciplesBadge;
-  final VoidCallback onOpenPrinciples;
-  final ValueChanged<CalHubSection> onOpenSection;
+  final List<LibraryGuideItem<CalHubSection>> guides;
+  final ValueChanged<CalHubSection> onOpenGuide;
   final ValueChanged<String> onOpenMove;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final viewModel = context.watch<CalisthenicsMovesViewModel>();
+    final filters = viewModel.activeFilters;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CalPrinciplesHeroCard(
-          title: principlesTitle,
-          summary: principlesSummary,
-          showBadge: showPrinciplesBadge,
-          onOpen: onOpenPrinciples,
-        ),
-        SizedBox(height: AppSpacing.xl),
-        SectionLabel(label: overview.programTitle),
-        SizedBox(height: AppSpacing.xs),
-        Text(
-          overview.programSubtitle,
-          style: AppTypography.bodySmallRegularTight.copyWith(
-            color: colors.textSecondary,
-          ),
-        ),
-        for (final tile in overview.tiles) ...[
-          SizedBox(height: AppSpacing.lg),
-          CalHubTileCard(tile: tile, onOpen: onOpenSection),
-        ],
-        SizedBox(height: AppSpacing.lg),
-        CalHubTileCard(
-          tile: const CalHubTileItem(
-            section: CalHubSection.program,
-            title: 'Calisthenics hub',
-            subtitle:
-                'Pathway, conditioning, adaptations and the science behind '
-                'every rule.',
-          ),
-          onOpen: onOpenSection,
-        ),
-        SizedBox(height: AppSpacing.xl3),
-        SectionLabel(label: '${overview.dayName} · day routine'),
-        SizedBox(height: AppSpacing.lg),
-        CalRoutineCard(
-          title: 'Warm-up',
-          icon: Icons.local_fire_department_outlined,
-          items: overview.warmUp,
-          onOpen: onOpenMove,
-        ),
-        SizedBox(height: AppSpacing.lg),
-        CalRoutineCard(
-          title: 'Cooldown',
-          icon: Icons.spa_outlined,
-          items: overview.coolDown,
-          onOpen: onOpenMove,
-        ),
-      ],
+    return MoveLibraryLayout(
+      header: LibraryGuideRail<CalHubSection>(
+        label: 'Guides',
+        items: guides,
+        onOpen: onOpenGuide,
+      ),
+      searchHint: viewModel.searchHint,
+      onSearch: viewModel.search,
+      filterCount: viewModel.filterCount,
+      onFilter: () =>
+          MoveFilterSheet.show(context: context, viewModel: viewModel),
+      focusItems: viewModel.focusItems,
+      onSelectFocus: viewModel.selectFocus,
+      activeFilterLabels: [for (final filter in filters) filter.label],
+      onClearFilter: (index) => viewModel.clearFilter(filters[index].groupId),
+      groups: viewModel.groups,
+      emptyMessage: viewModel.emptyMessage,
+      onOpen: onOpenMove,
+      fallbackIcon: AppIcons.calisthenics,
     );
   }
 }

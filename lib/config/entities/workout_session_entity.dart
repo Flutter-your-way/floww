@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/core/workout/models/session_rating.dart';
 import 'package:floww/core/workout/models/workout_completion.dart';
 
 enum WorkoutSessionStatus { inProgress, completed, abandoned }
@@ -90,6 +91,9 @@ class WorkoutSessionEntity {
     this.currentEntryId,
     this.planDate,
     this.isManual = false,
+    this.rpe,
+    this.rating,
+    this.state,
   });
 
   static const String manualSource = 'manual';
@@ -137,6 +141,9 @@ class WorkoutSessionEntity {
             ? DateTime.tryParse(json['planDate'] as String)
             : null,
         isManual: json['source'] == manualSource,
+        rpe: (json['rpe'] as num?)?.toInt(),
+        rating: SessionRating.of(json['rating']),
+        state: json['state'] as String?,
       );
 
   final String id;
@@ -181,6 +188,9 @@ class WorkoutSessionEntity {
   final String? currentEntryId;
   final DateTime? planDate;
   final bool isManual;
+  final int? rpe;
+  final SessionRating? rating;
+  final String? state;
 
   DateTime get scheduledDate => planDate ?? date;
 
@@ -274,6 +284,9 @@ class WorkoutSessionEntity {
     DateTime? restEndsAt,
     int? restRemainingSeconds,
     String? currentEntryId,
+    int? rpe,
+    SessionRating? rating,
+    String? state,
     bool clearRest = false,
     bool clearRestEnd = false,
     bool clearCurrentEntry = false,
@@ -322,6 +335,9 @@ class WorkoutSessionEntity {
         : currentEntryId ?? this.currentEntryId,
     planDate: planDate,
     isManual: isManual,
+    rpe: rpe ?? this.rpe,
+    rating: rating ?? this.rating,
+    state: state ?? this.state,
   );
 
   Map<String, dynamic> toJson() => {
@@ -360,6 +376,9 @@ class WorkoutSessionEntity {
     'durationSeconds': durationSeconds,
     if (planDate != null) 'planDate': AppDateUtils.dateKey(planDate!),
     if (isManual) 'source': manualSource,
+    if (rpe != null) 'rpe': rpe,
+    if (rating != null) 'rating': rating!.name,
+    if (state != null) 'state': state,
     ...timerJson,
   };
 

@@ -17,6 +17,7 @@ export type AiFeature =
   | "waveSummary"
   | "onboardingAnalysis"
   | "onboardingReply"
+  | "habitNudge"
   | "workoutPlan"
   | "exerciseVideo"
   | "dietPlan";

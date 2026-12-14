@@ -10,6 +10,7 @@ import 'package:floww/core/habits/view_models/habit_rules_view_model.dart';
 import 'package:floww/core/habits/views/habit_option_sheet.dart';
 import 'package:floww/core/habits/views/habit_reminder_sheet.dart';
 import 'package:floww/core/habits/widgets/habit_chevron_button.dart';
+import 'package:floww/core/habits/widgets/habit_date_range_fields.dart';
 import 'package:floww/config/widgets/buttons/select_buttons/weekday_picker.dart';
 
 class HabitRulesFields extends StatelessWidget {
@@ -106,6 +107,8 @@ class HabitRulesFields extends StatelessWidget {
                 onToggle: rules.toggleWeekday,
               ),
             ],
+            SizedBox(height: AppSpacing.xl),
+            HabitDateRangeFields(rules: rules),
             SizedBox(height: AppSpacing.xl),
             AppSheetFieldLabel(label: rules.reminderLabel),
             SizedBox(height: AppSpacing.md),

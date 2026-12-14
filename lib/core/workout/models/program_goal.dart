@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 enum ProgramGoal {
   strength(
     'strength',
     'Strength',
-    Icons.fitness_center,
+    AppIcons.workouts,
     headline: 'Raw strength',
     tagline: 'Get stronger on the big lifts, week after week',
   ),
   muscle(
     'muscle',
     'Muscle',
-    Icons.sports_gymnastics,
+    AppIcons.calisthenics,
     headline: 'Muscle & size',
     tagline: 'Hypertrophy training built around the basics',
   ),
   fatLoss(
     'fat-loss',
     'Fat Loss',
-    Icons.local_fire_department,
+    AppIcons.streak,
     headline: 'Lean and fit',
     tagline: 'Burn fat while keeping the muscle you have',
     isPremium: true,
@@ -26,7 +27,7 @@ enum ProgramGoal {
   cardio(
     'cardio',
     'Cardio',
-    Icons.directions_run,
+    AppIcons.running,
     headline: 'Engine and endurance',
     tagline: 'Build the stamina to go longer and harder',
     isPremium: true,
@@ -34,7 +35,7 @@ enum ProgramGoal {
   home(
     'home',
     'Home',
-    Icons.home_rounded,
+    AppIcons.home,
     headline: 'Train at home',
     tagline: 'No gym needed, just you and some floor space',
     isPremium: true,
@@ -42,7 +43,7 @@ enum ProgramGoal {
   mobility(
     'mobility',
     'Mobility',
-    Icons.self_improvement,
+    AppIcons.yoga,
     headline: 'Move better',
     tagline: 'Loosen up, recover faster and stay pain-free',
     isPremium: true,

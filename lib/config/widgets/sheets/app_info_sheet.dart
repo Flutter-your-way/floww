@@ -7,6 +7,7 @@ import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
+import 'package:floww/config/constants/app_icons.dart';
 
 class AppInfoSheet extends StatelessWidget {
   const AppInfoSheet({
@@ -36,7 +37,7 @@ class AppInfoSheet extends StatelessWidget {
     return AppFloatingSheet(
       child: AppSheetPanel(
         title: title,
-        icon: Icons.question_mark_rounded,
+        icon: AppIcons.help,
         onClose: () => NavigationService.instance.pop(),
         body: Text(
           message,

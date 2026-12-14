@@ -35,6 +35,8 @@ class ConnectedAppsViewModel extends ChangeNotifier {
 
   String get connectedLabel => 'Connected';
 
+  String get comingSoonLabel => 'Coming soon';
+
   String get disconnectLabel => 'Disconnect';
 
   String get cancelLabel => 'Keep Connected';

@@ -2,27 +2,18 @@ import 'package:flutter/foundation.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/nutrition/models/food_catalog.dart';
 import 'package:floww/core/nutrition/models/food_log.dart';
+import 'package:floww/core/nutrition/models/macro_nutrient.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/models/nutrient_input.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
+import 'package:floww/core/nutrition/models/quick_log_scale.dart';
 import 'package:floww/core/nutrition/services/meal_schedule_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 
 class QuickLogViewModel extends ChangeNotifier {
   QuickLogViewModel(this._logService, this._date, this._meal, this.focus);
 
-  static const String entryName = 'Quick add';
   static const String _serving = '1 entry';
-  static const String emptyMessage = 'Enter at least one value to log.';
-
-  static const List<FoodNutrient> nutrients = [
-    FoodNutrient.calories,
-    FoodNutrient.protein,
-    FoodNutrient.carbs,
-    FoodNutrient.fat,
-    FoodNutrient.fiber,
-    FoodNutrient.sugar,
-  ];
 
   static FoodNutrient nutrientOf(NutrientTone tone) => switch (tone) {
     NutrientTone.protein => FoodNutrient.protein,
@@ -36,12 +27,32 @@ class QuickLogViewModel extends ChangeNotifier {
   final DateTime _date;
   final FoodNutrient focus;
   MealType _meal;
-  final Map<FoodNutrient, String> _texts = {};
+  late final QuickLogScale scale = QuickLogScale.of(focus);
+  double _value = 0;
   bool _isSaving = false;
   String? _errorMessage;
   bool _disposed = false;
 
   MealType get meal => _meal;
+
+  String get title => 'Log ${focus.label}';
+
+  String get subtitle =>
+      'Add ${focus.label.toLowerCase()} without picking a food';
+
+  String get entryName => 'Quick ${focus.label.toLowerCase()}';
+
+  String get emptyMessage =>
+      'Scroll to how much ${focus.label.toLowerCase()} to log.';
+
+  double get value => _value;
+
+  String get valueLabel => QuickLogScale.format(_value);
+
+  String get unit => focus.unit;
+
+  String presetLabelOf(double preset) =>
+      '${QuickLogScale.format(preset)} ${focus.unit}';
 
   List<MealType> get meals =>
       MealScheduleService.instance.current.mealsWith([_meal]);
@@ -50,24 +61,26 @@ class QuickLogViewModel extends ChangeNotifier {
 
   String? get errorMessage => _errorMessage;
 
-  List<NutrientInput> get inputs => [
-    for (final nutrient in nutrients)
-      NutrientInput(nutrient: nutrient, text: _texts[nutrient] ?? ''),
-  ];
+  double _valueOf(FoodNutrient nutrient) => nutrient == focus ? _value : 0;
 
-  double _valueOf(FoodNutrient nutrient) =>
-      double.tryParse(_texts[nutrient]?.trim() ?? '') ?? 0;
+  double get calories => switch (focus) {
+    FoodNutrient.calories => _value,
+    FoodNutrient.protein => _value * MacroNutrient.protein.kcalPerGram,
+    FoodNutrient.carbs => _value * MacroNutrient.carbs.kcalPerGram,
+    FoodNutrient.fat => _value * MacroNutrient.fats.kcalPerGram,
+    _ => 0,
+  };
 
-  bool get _hasValue => nutrients.any((nutrient) => _valueOf(nutrient) > 0);
+  bool get _hasValue => _value > 0;
 
   void selectMeal(MealType meal) {
     _meal = meal;
     notifyListeners();
   }
 
-  void update(FoodNutrient nutrient, String value) {
-    _texts[nutrient] = value;
-    if (_errorMessage == null) return;
+  void setValue(double value) {
+    if (value == _value) return;
+    _value = value;
     _errorMessage = null;
     notifyListeners();
   }
@@ -93,7 +106,7 @@ class QuickLogViewModel extends ChangeNotifier {
         name: entryName,
         serving: _serving,
         weightG: 0,
-        calories: _valueOf(FoodNutrient.calories),
+        calories: calories,
         proteinG: _valueOf(FoodNutrient.protein),
         carbsG: _valueOf(FoodNutrient.carbs),
         fatG: _valueOf(FoodNutrient.fat),

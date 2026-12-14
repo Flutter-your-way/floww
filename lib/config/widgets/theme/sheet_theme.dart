@@ -13,17 +13,20 @@ class SheetTheme extends StatelessWidget {
   final Widget child;
 
   static AppThemeMode? forcedModeOf(BuildContext context) =>
-      context.findAncestorWidgetOfExactType<ForcedThemeMode>()?.mode;
+      ForcedThemeMode.forcedOf(context);
 
   @override
   Widget build(BuildContext context) {
-    final mode = forcedMode ?? context.watch<ThemeModeController>().mode;
+    final forced = forcedMode;
+    final mode = forced ?? context.watch<ThemeModeController>().mode;
 
     return AnimatedTheme(
       data: AppTheme.buildTheme(mode),
       duration: AppMotion.modeShift,
       curve: AppMotion.modeRelease,
-      child: child,
+      child: forced == null
+          ? child
+          : ForcedThemeMode(mode: forced, child: child),
     );
   }
 }
