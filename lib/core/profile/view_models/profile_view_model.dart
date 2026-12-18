@@ -61,6 +61,8 @@ class ProfileViewModel extends ChangeNotifier {
   ProfileSummary get summary => ProfileSummary(
     initial: _initial,
     name: _account.name ?? 'Your Profile',
+    email: _email,
+    tags: _identityTags,
     subtitle: _identitySubtitle,
     isPremium: (_access?.hasAccess ?? false) || _account.isPremium,
     avatarUrl: _account.avatarUrl,
@@ -88,7 +90,7 @@ class ProfileViewModel extends ChangeNotifier {
         unit: _account.weightKg == null ? null : _weightUnitLabel,
       ),
       ProfileMetricItem(
-        icon: AppIcons.profile,
+        icon: AppIcons.meal,
         label: 'Diet',
         value: _account.diet ?? _emptyValue,
       ),
@@ -250,11 +252,17 @@ class ProfileViewModel extends ChangeNotifier {
     return name.characters.first.toUpperCase();
   }
 
+  String? get _email {
+    final email = _account.email?.trim();
+    if (email == null || email.isEmpty) return null;
+    return email;
+  }
+
+  List<String> get _identityTags =>
+      [_account.goal, _account.experience].whereType<String>().toList();
+
   String get _identitySubtitle {
-    final parts = [
-      _account.goal,
-      _account.experience,
-    ].whereType<String>().toList();
+    final parts = _identityTags;
     return parts.isEmpty ? 'Complete your onboarding' : parts.join(' · ');
   }
 

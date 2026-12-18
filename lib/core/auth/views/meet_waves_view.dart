@@ -329,7 +329,7 @@ class _GetStartedButton extends StatelessWidget {
                     ),
                     AppGlyph(
                       AppIcons.arrowRight,
-                      size: AppIconSizes.lg,
+                      size: AppIconSizes.sm,
                       color: colors.textPrimary,
                     ),
                   ],

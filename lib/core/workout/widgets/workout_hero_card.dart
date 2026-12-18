@@ -118,7 +118,7 @@ class _HeroCardBody extends StatelessWidget {
         ],
         if (meta != null) ...[
           SizedBox(height: AppSpacing.lg),
-          WorkoutMetaPill(label: meta),
+          WorkoutMetaPill(icon: card.metaIcon, label: meta),
         ],
       ],
     );

@@ -233,6 +233,9 @@ class ActiveWorkoutItem {
     this.nextUpLabel,
     this.isTiming = false,
     this.workSecondsLabel = '',
+    this.workClockLabel = '',
+    this.workProgress = 0,
+    this.workAdjustLabel = '',
     this.canShortenWork = false,
     this.setClockLabel = '',
   });
@@ -250,6 +253,9 @@ class ActiveWorkoutItem {
   final String? nextUpLabel;
   final bool isTiming;
   final String workSecondsLabel;
+  final String workClockLabel;
+  final double workProgress;
+  final String workAdjustLabel;
   final bool canShortenWork;
   final String setClockLabel;
 }

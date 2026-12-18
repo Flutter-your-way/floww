@@ -74,7 +74,8 @@ class FoodImageService {
       if (raw == null) return {};
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return {
-        for (final entry in decoded.entries) entry.key: entry.value as String?,
+        for (final entry in decoded.entries)
+          if (entry.value case final String url) entry.key: url,
       };
     } catch (e) {
       debugPrint('load food image lookups failed: $e');
@@ -85,7 +86,13 @@ class FoodImageService {
   Future<void> saveLookups(Map<String, String?> lookups) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_lookupsKey, jsonEncode(lookups));
+      await prefs.setString(
+        _lookupsKey,
+        jsonEncode({
+          for (final entry in lookups.entries)
+            if (entry.value case final String url) entry.key: url,
+        }),
+      );
     } catch (e) {
       debugPrint('save food image lookups failed: $e');
     }

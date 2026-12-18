@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 
 class AppProgressRing extends StatelessWidget {
   const AppProgressRing({
@@ -34,7 +33,6 @@ class AppProgressRing extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: TweenAnimationBuilder<double>(
-          key: ValueKey(TabRevealScope.epochOf(context)),
           tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
           duration: duration,
           curve: AppMotion.expandCurve,
@@ -70,7 +68,9 @@ class AppProgressRingPainter extends CustomPainter {
   static const double _glowBlur = AppSizes.s8;
   static const double _glowAlpha = 0.45;
   static const double _glowTailFraction = 0.16;
-  static const double _fullIntensityProgress = 0.4;
+  static const double _glowStartProgress = 0.15;
+  static const double _fullIntensityProgress = 0.45;
+  static const double _colorRampProgress = 0.35;
   static const double _glowFadeSpan = 0.1;
 
   final double progress;
@@ -98,10 +98,13 @@ class AppProgressRingPainter extends CustomPainter {
 
     final fade = ((1 - progress) / _glowFadeSpan).clamp(0.0, 1.0);
 
-    if (glowColor != null && fade > 0) {
+    if (glowColor != null && fade > 0 && progress > _glowStartProgress) {
       final tail = sweep * _glowTailFraction;
       final intensity =
-          (progress / _fullIntensityProgress).clamp(0.0, 1.0) * fade;
+          ((progress - _glowStartProgress) /
+                  (_fullIntensityProgress - _glowStartProgress))
+              .clamp(0.0, 1.0) *
+          fade;
       final glow = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
@@ -115,9 +118,32 @@ class AppProgressRingPainter extends CustomPainter {
     paint
       ..color = trackColor.withValues(alpha: 1)
       ..shader = gradients
-          .sweepOf(fill ?? gradients.progressFill, progress, tipHold: tipHold)
+          .sweepOf(
+            _rampedFill(fill ?? gradients.progressFill),
+            progress,
+            tipHold: tipHold,
+          )
           .createShader(rect);
     canvas.drawArc(rect, _start, sweep, false, paint);
+  }
+
+  LinearGradient _rampedFill(LinearGradient fill) {
+    final reach = (progress / _colorRampProgress).clamp(0.0, 1.0);
+    if (reach >= 1) return fill;
+    final colors = fill.colors;
+    return LinearGradient(
+      colors: [
+        colors.first,
+        _colorAt(colors, reach / 2),
+        _colorAt(colors, reach),
+      ],
+    );
+  }
+
+  static Color _colorAt(List<Color> colors, double t) {
+    final scaled = t * (colors.length - 1);
+    final index = scaled.floor().clamp(0, colors.length - 2);
+    return Color.lerp(colors[index], colors[index + 1], scaled - index)!;
   }
 
   @override

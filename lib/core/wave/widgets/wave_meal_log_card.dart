@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/widgets/images/status_mark_badge.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -242,20 +243,7 @@ class _QuickFoodTile extends StatelessWidget {
             Positioned(
               top: AppSpacing.xs,
               right: AppSpacing.xs,
-              child: Container(
-                height: AppSizes.s16,
-                width: AppSizes.s16,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: AppGlyph(
-                  AppIcons.check,
-                  size: AppIconSizes.xs,
-                  color: colors.backgroundPrimary,
-                ),
-              ),
+              child: const StatusMarkBadge(size: AppSizes.s20),
             ),
         ],
       ),

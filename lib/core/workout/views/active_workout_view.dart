@@ -23,6 +23,7 @@ import 'package:floww/core/workout/views/workout_completion_flow.dart';
 import 'package:floww/core/workout/views/workout_queue_sheet.dart';
 import 'package:floww/core/workout/widgets/active_exercise_hero_card.dart';
 import 'package:floww/core/workout/widgets/active_set_card.dart';
+import 'package:floww/core/workout/widgets/timer_adjust_row.dart';
 import 'package:floww/core/workout/widgets/active_workout_action_bar.dart';
 import 'package:floww/core/workout/widgets/active_workout_shell.dart';
 import 'package:floww/core/workout/widgets/muscle_targets_card.dart';
@@ -55,7 +56,7 @@ class ActiveWorkoutView extends StatelessWidget {
           'today stays, so you can start it again later.',
       confirmLabel: 'Cancel Workout',
       alternateLabel: 'Keep Going',
-      icon: AppIcons.close,
+      icon: AppIcons.stop,
       isDestructive: true,
     );
     if (choice != AppConfirmChoice.confirm) return;
@@ -272,33 +273,43 @@ class _ExerciseContent extends StatelessWidget {
       children: [
         AppCardSwap(
           child: session.isTiming
-              ? RestTimerCard(
+              ? ActiveSetCard(
                   key: const ValueKey(_ContentKey.timer),
-                  title: 'TIME LEFT',
-                  skipLabel: 'Finish Set',
-                  video: exercise.video,
+                  name: exercise.name,
+                  metricValue: exercise.targetValue,
+                  metricDetail: exercise.targetLabel,
+                  statusLabel: session.setLabel,
+                  clockLabel: session.workClockLabel,
+                  clockCaption: 'time left',
+                  progress: session.workProgress,
+                  isPaused: session.isPaused,
                   imageUrl: exercise.imageUrl,
+                  video: exercise.video,
                   isVideoLoading: exercise.isVideoLoading,
-                  secondsLabel: session.workSecondsLabel,
-                  nextUpLabel: '${exercise.name} · ${session.setLabel}',
-                  canShorten: session.canShortenWork,
-                  onSkip: () {
-                    HapticManager.medium();
-                    viewModel.finishWork();
-                  },
-                  onAdjust: (steps) {
-                    HapticManager.selection();
-                    viewModel.adjustWork(steps);
-                  },
+                  onAction: onOptions,
+                  footer: TimerAdjustRow(
+                    label: session.workAdjustLabel,
+                    canShorten: session.canShortenWork,
+                    onAdjust: (steps) {
+                      HapticManager.selection();
+                      viewModel.adjustWork(steps);
+                    },
+                  ),
                 )
               : session.isSetActive
               ? ActiveSetCard(
                   key: const ValueKey(_ContentKey.set),
-                  exercise: exercise,
-                  setLabel: session.setLabel,
+                  name: exercise.name,
+                  metricValue: exercise.targetValue,
+                  metricDetail: exercise.targetLabel,
+                  statusLabel: session.setLabel,
                   clockLabel: session.setClockLabel,
+                  clockCaption: 'time in set',
                   isPaused: session.isPaused,
-                  onOptions: onOptions,
+                  imageUrl: exercise.imageUrl,
+                  video: exercise.video,
+                  isVideoLoading: exercise.isVideoLoading,
+                  onAction: onOptions,
                 )
               : ActiveExerciseHeroCard(
                   key: ValueKey((_ContentKey.hero, exercise.name)),

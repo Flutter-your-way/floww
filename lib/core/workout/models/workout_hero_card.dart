@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 enum WorkoutHeroTarget { program, goal, level, skill }
 
 enum WorkoutHeroRailStyle { tall, wide }
@@ -12,6 +14,7 @@ class WorkoutHeroCardItem {
     this.bolts = 0,
     this.subtitle,
     this.metaLabel,
+    this.metaIcon,
     this.badgeLabel,
     this.isCurrent = false,
     this.isLocked = false,
@@ -28,6 +31,7 @@ class WorkoutHeroCardItem {
   final int bolts;
   final String? subtitle;
   final String? metaLabel;
+  final IconData? metaIcon;
   final String? badgeLabel;
   final bool isCurrent;
   final bool isLocked;

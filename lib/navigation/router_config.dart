@@ -51,6 +51,7 @@ import 'package:floww/core/onboarding/services/notification_permission_service.d
 import 'package:floww/core/onboarding/views/connect_wearables_view.dart';
 import 'package:floww/core/onboarding/views/notification_permission_view.dart';
 import 'package:floww/core/profile/view_models/edit_daily_targets_view_model.dart';
+import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/core/profile/view_models/edit_personal_info_view_model.dart';
 import 'package:floww/core/profile/views/edit_daily_targets_view.dart';
 import 'package:floww/core/profile/views/edit_personal_info_view.dart';
@@ -62,6 +63,7 @@ import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
 import 'package:floww/core/premium/view_models/premium_view_model.dart';
 import 'package:floww/core/premium/views/premium_upgrade_view.dart';
 import 'package:floww/core/premium/view_models/onboarding_paywall_view_model.dart';
+import 'package:floww/core/premium/views/premium_invoices_view.dart';
 import 'package:floww/core/premium/views/premium_view.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_page.dart';
@@ -214,7 +216,10 @@ class AppRouterConfig {
           ),
         );
       case AppRouter.home:
-        return MaterialPageRoute(settings: settings, builder: (_) => const MainTabView());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const MainTabView(),
+        );
       case AppRouter.foodScan:
         return MaterialPageRoute(
           settings: settings,
@@ -423,7 +428,13 @@ class AppRouterConfig {
         );
       case AppRouter.programList:
         final args = settings.arguments as ProgramListArgs;
-        return MaterialPageRoute(settings: settings, builder: (_) => ProgramListView(args: args));
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider.value(
+            value: args.exerciseLibrary,
+            child: ProgramListView(args: args),
+          ),
+        );
       case AppRouter.muscleRecovery:
         return MaterialPageRoute(
           settings: settings,
@@ -503,6 +514,18 @@ class AppRouterConfig {
             child: const ProfileView(),
           ),
         );
+      case AppRouter.editProfile:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => EditPersonalInfoViewModel(
+              ProfileService(),
+              ProfileAvatarService(),
+              section: ProfileEditSection.profile,
+            ),
+            child: const EditPersonalInfoView(),
+          ),
+        );
       case AppRouter.editPersonalInfo:
         return MaterialPageRoute(
           settings: settings,
@@ -525,7 +548,10 @@ class AppRouterConfig {
         );
       case AppRouter.profilePhoto:
         final args = settings.arguments! as ProfilePhotoArgs;
-        return MaterialPageRoute(settings: settings, builder: (_) => ProfilePhotoView(args: args));
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ProfilePhotoView(args: args),
+        );
       case AppRouter.editDailyTargets:
         return MaterialPageRoute(
           settings: settings,
@@ -621,6 +647,15 @@ class AppRouterConfig {
               context.read<PremiumAccessProvider>(),
             ),
             child: const PremiumView(),
+          ),
+        );
+      case AppRouter.premiumInvoices:
+        final viewModel = settings.arguments! as PremiumViewModel;
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider.value(
+            value: viewModel,
+            child: const PremiumInvoicesView(),
           ),
         );
       case AppRouter.premiumUpgrade:

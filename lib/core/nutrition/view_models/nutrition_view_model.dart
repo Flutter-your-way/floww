@@ -21,6 +21,7 @@ import 'package:floww/core/nutrition/services/nutrition_goal_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/nutrition_labels.dart';
 import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/constants/app_motion.dart';
 
 enum NutritionDayStatus { past, today, future }
 
@@ -51,13 +52,14 @@ class NutritionViewModel extends ChangeNotifier {
 
   DateTime _selectedDate;
   DateChangeDirection _dateDirection = DateChangeDirection.forward;
-  late NutritionDay _day;
+  late NutritionDay _day = NutritionDay(date: _selectedDate, goal: _goal);
   bool _isLoading = true;
   String? _errorMessage;
   DietPlanProgress? _dietPlan;
   bool _dietPlanLoaded = false;
   StreamSubscription<NutritionLogs>? _daySubscription;
   StreamSubscription<NutritionGoal>? _goalSubscription;
+  Timer? _staleTimer;
   late final DayRolloverTimer _dayRollover;
   bool _disposed = false;
 
@@ -88,12 +90,14 @@ class NutritionViewModel extends ChangeNotifier {
 
   bool get canGoNext => _selectedDate.isBefore(lastSelectableDate);
 
-  NutritionDayStatus get dayStatus {
+  NutritionDayStatus get dayStatus => _statusOf(_day.date);
+
+  NutritionDayStatus _statusOf(DateTime date) {
     final today = _today;
-    if (AppDateUtils.isSameDay(_selectedDate, today)) {
+    if (AppDateUtils.isSameDay(date, today)) {
       return NutritionDayStatus.today;
     }
-    return _selectedDate.isAfter(today)
+    return date.isAfter(today)
         ? NutritionDayStatus.future
         : NutritionDayStatus.past;
   }
@@ -118,7 +122,7 @@ class NutritionViewModel extends ChangeNotifier {
   bool get showDietPlan =>
       dayStatus == NutritionDayStatus.today && _day.hasFood && _dietPlanLoaded;
 
-  String get titlePrefix => dayStatus == NutritionDayStatus.today
+  String get titlePrefix => _statusOf(_selectedDate) == NutritionDayStatus.today
       ? 'Today\'s'
       : '${AppDateUtils.weekdayName(_selectedDate)}\'s';
 
@@ -134,18 +138,20 @@ class NutritionViewModel extends ChangeNotifier {
   }
 
   String get _dayReference {
-    final distance = AppDateUtils.daysBetween(_today, _selectedDate).abs();
+    final date = _day.date;
+    final distance = AppDateUtils.daysBetween(_today, date).abs();
     return distance <= _weekdayReferenceDays
-        ? AppDateUtils.weekdayName(_selectedDate)
-        : AppDateUtils.dayMonth(_selectedDate);
+        ? AppDateUtils.weekdayName(date)
+        : AppDateUtils.dayMonth(date);
   }
 
   String get readOnlyLabel {
+    final date = _day.date;
     final isYesterday = AppDateUtils.isSameDay(
-      _selectedDate,
+      date,
       AppDateUtils.addDays(_today, -1),
     );
-    final reference = AppDateUtils.relativeDay(_selectedDate);
+    final reference = AppDateUtils.relativeDay(date);
     return '${isYesterday ? '$reference\'s' : reference} — historical data '
         '(read-only)';
   }
@@ -507,12 +513,18 @@ class NutritionViewModel extends ChangeNotifier {
   void _watchSelectedDay() {
     _daySubscription?.cancel();
     final date = _selectedDate;
-    _day = NutritionDay(date: date, goal: goal);
-    _isLoading = true;
+    _staleTimer?.cancel();
+    if (!AppDateUtils.isSameDay(_day.date, date)) {
+      _staleTimer = Timer(
+        AppMotion.contentHeightHold,
+        () => _dropStaleDay(date),
+      );
+    }
     _daySubscription = _logService
         .watchLogs(date, AppDateUtils.addDays(date, 1))
         .listen(
           (logs) {
+            _staleTimer?.cancel();
             _day = NutritionDay(
               date: date,
               goal: goal,
@@ -531,6 +543,13 @@ class NutritionViewModel extends ChangeNotifier {
         );
   }
 
+  void _dropStaleDay(DateTime date) {
+    if (!AppDateUtils.isSameDay(_selectedDate, date)) return;
+    if (AppDateUtils.isSameDay(_day.date, date)) return;
+    _day = NutritionDay(date: date, goal: goal);
+    notifyListeners();
+  }
+
   @override
   void notifyListeners() {
     if (!_disposed) super.notifyListeners();
@@ -543,6 +562,7 @@ class NutritionViewModel extends ChangeNotifier {
     _daySubscription?.cancel();
     _scheduleService.schedule.removeListener(notifyListeners);
     _goalSubscription?.cancel();
+    _staleTimer?.cancel();
     super.dispose();
   }
 }

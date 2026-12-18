@@ -30,6 +30,7 @@ class FoodPhotoSheet {
         context,
         title: 'Photo not updated',
         message: e.message,
+        icon: AppIcons.camera,
       );
     }
   }

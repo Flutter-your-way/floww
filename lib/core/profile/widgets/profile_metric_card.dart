@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -65,8 +66,8 @@ class _ProfileEditAction extends StatelessWidget {
         SizedBox(width: AppSpacing.xxs),
         AppGlyph(
           AppIcons.chevronRight,
-          size: AppIconSizes.md,
-          color: colors.primary,
+          size: AppIconSizes.xs,
+          color: colors.primary.withValues(alpha: AppOpacity.fadedIcon),
         ),
       ],
     );
@@ -85,7 +86,11 @@ class _ProfileMetricRow extends StatelessWidget {
 
     return Row(
       children: [
-        AppGlyph(item.icon, size: AppIconSizes.md, color: colors.textMuted),
+        AppGlyph(
+          item.icon,
+          size: AppIconSizes.sm,
+          color: colors.textPrimary.withValues(alpha: AppOpacity.fadedIcon),
+        ),
         SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Text(

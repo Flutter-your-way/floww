@@ -28,9 +28,11 @@ class HabitTextField extends StatelessWidget {
     final trailing = this.trailing;
 
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.xs,
+      padding: EdgeInsetsDirectional.only(
+        start: AppSpacing.xl,
+        end: trailing == null ? AppSpacing.xl : AppSpacing.xs,
+        top: AppSpacing.xs,
+        bottom: AppSpacing.xs,
       ),
       decoration: AppShapes.decoration(
         color: colors.backgroundPrimary,

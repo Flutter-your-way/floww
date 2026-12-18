@@ -9,7 +9,6 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 import 'package:floww/core/progress/models/flow_score_report.dart';
 
 class FlowScoreCalendar extends StatelessWidget {
@@ -75,7 +74,7 @@ class FlowScoreCalendar extends StatelessWidget {
         ),
         SizedBox(height: AppSpacing.md),
         TweenAnimationBuilder<double>(
-          key: ValueKey((TabRevealScope.epochOf(context), firstDay?.date)),
+          key: ValueKey(firstDay?.date),
           tween: Tween<double>(begin: 0, end: 1),
           duration: _revealDuration,
           builder: (context, t, child) => Column(

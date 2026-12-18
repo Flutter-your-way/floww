@@ -32,6 +32,8 @@ class GoalRingSummary extends StatelessWidget {
     final captionStyle = context.textTheme.bodySmall?.copyWith(
       color: colors.textSecondary,
     );
+    final isComplete = progress >= 1;
+    final ringColors = gradient?.colors;
 
     return Row(
       children: [
@@ -78,11 +80,19 @@ class GoalRingSummary extends StatelessWidget {
         AppProgressRing(
           progress: progress,
           gradient: gradient,
-          glowColor: gradient?.colors.last ?? colors.textPrimary,
+          glowColor: ringColors == null
+              ? colors.textPrimary
+              : ringColors[ringColors.length ~/ 2],
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Consumed', style: captionStyle),
+              AnimatedValueText(
+                value: isComplete ? 'Complete' : 'Consumed',
+                alignment: Alignment.center,
+                style: isComplete
+                    ? captionStyle?.copyWith(color: colors.success)
+                    : captionStyle,
+              ),
               AnimatedValueText(
                 value: consumedValue,
                 style: AppTypography.bodyXLargeBold.copyWith(

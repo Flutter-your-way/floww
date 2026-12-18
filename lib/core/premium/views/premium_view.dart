@@ -11,6 +11,7 @@ import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/view_models/premium_view_model.dart';
 import 'package:floww/core/premium/views/cancel_subscription_sheet.dart';
 import 'package:floww/core/premium/widgets/premium_features_card.dart';
+import 'package:floww/core/premium/views/premium_invoice_sheet.dart';
 import 'package:floww/core/premium/widgets/premium_invoices_card.dart';
 import 'package:floww/core/premium/widgets/premium_payment_method_card.dart';
 import 'package:floww/core/premium/widgets/premium_payments_summary_card.dart';
@@ -98,8 +99,8 @@ class _PremiumPlanTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PremiumStatusCard(
-          badgeLabel: viewModel.statusBadgeLabel,
-          planLabel: viewModel.planSummaryLabel,
+          detailLabel: viewModel.planDetailLabel,
+          detailValue: viewModel.planDetailValue,
           title: viewModel.statusTitle,
           message: viewModel.statusMessage,
           actionLabel: viewModel.statusActionLabel,
@@ -131,14 +132,17 @@ class _PremiumPaymentsTab extends StatelessWidget {
 
   final PremiumViewModel viewModel;
 
-  void _downloadInvoice(PremiumInvoiceItem invoice) {
-    HapticManager.light();
-    viewModel.downloadInvoice(invoice.id);
-  }
-
   void _exportAll() {
     HapticManager.light();
     viewModel.exportAllInvoices();
+  }
+
+  void _openAll() {
+    HapticManager.light();
+    NavigationService.instance.push(
+      AppRouter.premiumInvoices,
+      arguments: viewModel,
+    );
   }
 
   @override
@@ -156,17 +160,20 @@ class _PremiumPaymentsTab extends StatelessWidget {
           SizedBox(height: AppSpacing.xl2),
           PremiumInvoicesCard(
             title: viewModel.invoicesTitle,
-            invoices: viewModel.invoices,
+            invoices: viewModel.recentInvoices,
             exportLabel: viewModel.exportInvoicesLabel,
             isExporting: viewModel.isExportingAll,
-            onOpenAll: _exportAll,
-            onInvoiceTap: _downloadInvoice,
+            onOpenAll: _openAll,
+            onInvoiceTap: (invoice) => PremiumInvoiceSheet.show(
+              context,
+              viewModel: viewModel,
+              invoiceId: invoice.id,
+            ),
             onExport: _exportAll,
           ),
           SizedBox(height: AppSpacing.xl2),
         ] else ...[
           PremiumStatusCard(
-            planLabel: viewModel.paymentsSinceLabel,
             title: viewModel.emptyPaymentsTitle,
             message: viewModel.emptyPaymentsMessage,
           ),

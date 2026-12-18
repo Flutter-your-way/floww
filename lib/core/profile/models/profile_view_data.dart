@@ -6,11 +6,15 @@ class ProfileSummary {
     required this.name,
     required this.subtitle,
     required this.isPremium,
+    this.email,
+    this.tags = const [],
     this.avatarUrl,
   });
 
   final String initial;
   final String name;
+  final String? email;
+  final List<String> tags;
   final String subtitle;
   final bool isPremium;
   final String? avatarUrl;

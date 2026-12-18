@@ -49,11 +49,13 @@ void main() {
 
   Future<EditPersonalInfoViewModel> pumpPersonalInfo(
     WidgetTester tester,
-    FakeProfileService service,
-  ) async {
+    FakeProfileService service, {
+    ProfileEditSection section = ProfileEditSection.personal,
+  }) async {
     final viewModel = EditPersonalInfoViewModel(
       service,
       ProfileAvatarService(),
+      section: section,
     );
     addTearDown(viewModel.dispose);
 
@@ -84,28 +86,69 @@ void main() {
     return viewModel;
   }
 
-  testWidgets('edit personal information renders the stored profile', (
+  testWidgets('edit personal information shows only body details and diet', (
     tester,
   ) async {
     final viewModel = await pumpPersonalInfo(tester, FakeProfileService());
 
     expect(find.text('Edit Personal Information'), findsOneWidget);
-    expect(find.text('Your Name'), findsOneWidget);
-    expect(find.text('Von Doe'), findsOneWidget);
     expect(find.text('Height'), findsOneWidget);
     expect(find.text('178'), findsOneWidget);
     expect(find.text('cm'), findsOneWidget);
     expect(find.text('Current Weight'), findsOneWidget);
     expect(find.text('76'), findsOneWidget);
     expect(find.text('kg'), findsOneWidget);
-    expect(find.text('Primary Goal'), findsOneWidget);
     expect(find.text('Diet Preference'), findsOneWidget);
-    expect(find.text('Training Experience'), findsOneWidget);
     expect(find.text('Save Changes'), findsOneWidget);
 
-    expect(viewModel.goalGroup.selectedId, 'Lose Fat');
+    expect(find.text('Your Name'), findsNothing);
+    expect(find.text('Profile Photo'), findsNothing);
+    expect(find.text('Primary Goal'), findsNothing);
+    expect(find.text('Training Experience'), findsNothing);
+
     expect(viewModel.dietGroup.selectedId, 'Flexible');
+  });
+
+  testWidgets('edit profile shows only photo, name, goal and experience', (
+    tester,
+  ) async {
+    final viewModel = await pumpPersonalInfo(
+      tester,
+      FakeProfileService(account: buildAccount(email: 'von@floww.app')),
+      section: ProfileEditSection.profile,
+    );
+
+    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Profile Photo'), findsOneWidget);
+    expect(find.text('Your Name'), findsOneWidget);
+    expect(find.text('Von Doe'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('von@floww.app'), findsOneWidget);
+    expect(find.text('Primary Goal'), findsOneWidget);
+    expect(find.text('Training Experience'), findsOneWidget);
+
+    expect(find.text('Height'), findsNothing);
+    expect(find.text('Current Weight'), findsNothing);
+    expect(find.text('Diet Preference'), findsNothing);
+
+    expect(viewModel.goalGroup.selectedId, 'Lose Fat');
     expect(viewModel.experienceGroup.selectedId, 'Intermediate');
+  });
+
+  testWidgets('edit profile can save even when body details are missing', (
+    tester,
+  ) async {
+    final viewModel = await pumpPersonalInfo(
+      tester,
+      FakeProfileService(),
+      section: ProfileEditSection.profile,
+    );
+
+    viewModel.heightController.text = '';
+    expect(viewModel.canSave, isTrue);
+
+    viewModel.nameController.text = '';
+    expect(viewModel.canSave, isFalse);
   });
 
   testWidgets('an imperial profile loads converted values', (tester) async {
@@ -123,7 +166,11 @@ void main() {
   });
 
   testWidgets('selecting a goal moves the selection', (tester) async {
-    final viewModel = await pumpPersonalInfo(tester, FakeProfileService());
+    final viewModel = await pumpPersonalInfo(
+      tester,
+      FakeProfileService(),
+      section: ProfileEditSection.profile,
+    );
 
     expect(viewModel.goalGroup.selectedId, 'Lose Fat');
 
@@ -150,7 +197,11 @@ void main() {
     tester,
   ) async {
     final service = FakeProfileService();
-    final viewModel = await pumpPersonalInfo(tester, service);
+    final viewModel = await pumpPersonalInfo(
+      tester,
+      service,
+      section: ProfileEditSection.profile,
+    );
 
     await tester.enterText(find.text('Von Doe'), 'Ada Doe');
     await tester.pump();

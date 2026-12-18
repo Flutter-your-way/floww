@@ -49,7 +49,7 @@ class WeightHistoryRow extends StatelessWidget {
                 Text(
                   item.valueLabel,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelLargeSemiBold.copyWith(
+                  style: AppTypography.labelMediumSemiBold.copyWith(
                     color: item.isLatest
                         ? colors.primaryAlt
                         : colors.textPrimary,

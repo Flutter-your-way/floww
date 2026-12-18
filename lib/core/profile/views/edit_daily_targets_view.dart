@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_spacing.dart';
@@ -40,6 +42,7 @@ class EditDailyTargetsView extends StatelessWidget {
       message: viewModel.unsavedMessage,
       confirmLabel: viewModel.saveLabel,
       alternateLabel: viewModel.discardLabel,
+      icon: AppIcons.edit,
     );
 
     switch (choice) {

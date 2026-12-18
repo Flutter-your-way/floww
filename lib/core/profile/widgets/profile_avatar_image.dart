@@ -42,7 +42,6 @@ class ProfileAvatarImage extends StatelessWidget {
       decoration: AppShapes.decoration(
         color: colors.bgTinted,
         borderRadius: BorderRadius.circular(radius),
-        side: BorderSide(color: colors.borderAccent, width: AppSizes.s1),
       ),
       child: switch ((imageBytes, imageUrl)) {
         (final Uint8List bytes, _) => Image.memory(

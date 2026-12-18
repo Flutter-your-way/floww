@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/widgets/images/status_mark_badge.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
 import 'package:floww/config/constants/app_motion.dart';
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -112,6 +114,8 @@ class _ExerciseSection extends StatelessWidget {
             ),
             child: Row(
               children: [
+                _SectionCheckbox(status: section.status),
+                SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,15 +151,13 @@ class _ExerciseSection extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: AppSpacing.lg),
-                _SectionStatusDot(status: section.status),
-                SizedBox(width: AppSpacing.lg),
                 AnimatedRotation(
                   turns: section.isExpanded ? AppMotion.quarterTurn : 0,
                   duration: AppMotion.expandSoft,
                   curve: AppMotion.expandCurve,
                   child: AppGlyph(
                     AppIcons.chevronRight,
-                    size: AppIconSizes.lg,
+                    size: AppIconSizes.sm,
                     color: context.colors.textSecondary,
                   ),
                 ),
@@ -189,49 +191,86 @@ class _ExerciseSection extends StatelessWidget {
   }
 }
 
-class _SectionStatusDot extends StatelessWidget {
-  const _SectionStatusDot({required this.status});
+class _SectionCheckbox extends StatelessWidget {
+  const _SectionCheckbox({required this.status});
 
-  static const double _size = AppSizes.s24;
+  static const double _size = AppSizes.s28;
 
   final WorkoutSectionStatus status;
 
   @override
   Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: _size,
+      child: AnimatedSwitcher(
+        duration: AppMotion.expand,
+        switchInCurve: AppMotion.habitCheckPop,
+        switchOutCurve: AppMotion.collapseCurve,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(scale: animation, child: child),
+        ),
+        child: switch (status) {
+          WorkoutSectionStatus.completed => const StatusMarkBadge(
+            key: ValueKey(WorkoutSectionStatus.completed),
+            size: _size,
+            iconSize: AppIconSizes.sm,
+          ),
+          WorkoutSectionStatus.active => const _ActiveSectionMark(
+            key: ValueKey(WorkoutSectionStatus.active),
+            size: _size,
+          ),
+          WorkoutSectionStatus.pending => const _PendingSectionMark(
+            key: ValueKey(WorkoutSectionStatus.pending),
+            size: _size,
+          ),
+        },
+      ),
+    );
+  }
+}
+
+class _ActiveSectionMark extends StatelessWidget {
+  const _ActiveSectionMark({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return switch (status) {
-      WorkoutSectionStatus.completed => Container(
-        width: _size,
-        height: _size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: colors.tint,
-          border: Border.all(color: colors.primary, width: AppSizes.s2),
-        ),
-        child: AppGlyph(
-          AppIcons.check,
-          size: AppIconSizes.sm,
-          color: colors.primary,
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: colors.primary.withValues(alpha: AppOpacity.frostedTile),
+        border: Border.all(
+          color: colors.primary.withValues(alpha: AppOpacity.barGlow),
+          width: AppSizes.s1,
         ),
       ),
-      WorkoutSectionStatus.active => Container(
-        width: _size,
-        height: _size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: colors.primary,
-        ),
+    );
+  }
+}
+
+class _PendingSectionMark extends StatelessWidget {
+  const _PendingSectionMark({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: colors.textPrimary.withValues(alpha: AppOpacity.frostedTile),
+        border: Border.all(color: colors.borderMedium, width: AppSizes.s1),
       ),
-      WorkoutSectionStatus.pending => Container(
-        width: _size,
-        height: _size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: colors.backgroundElevated,
-        ),
-      ),
-    };
+    );
   }
 }

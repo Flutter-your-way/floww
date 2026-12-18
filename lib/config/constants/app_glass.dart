@@ -30,7 +30,6 @@ class AppGlass {
   static const double bubbleTailHeight = AppSizes.s8;
   static const double bubbleTintOpacity = 0.92;
   static const double bubbleLift = AppSpacing.xl2;
-  static const double bubbleGap = AppSpacing.xl4;
   static const double bubbleGlowOpacity = 0.12;
 
   static const double indicatorGlowOpacity = 0.3;

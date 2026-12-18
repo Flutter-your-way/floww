@@ -39,19 +39,7 @@ class WorkoutPhotoBadge extends StatelessWidget {
           if (showsWave)
             const WaveAvatarBadge(size: AppSizes.s18, contained: true)
           else if (icon != null)
-            Container(
-              width: AppSizes.s18,
-              height: AppSizes.s18,
-              decoration: BoxDecoration(
-                color: colors.primary,
-                shape: BoxShape.circle,
-              ),
-              child: AppGlyph(
-                icon,
-                size: AppIconSizes.xs,
-                color: colors.backgroundPrimary,
-              ),
-            )
+            AppGlyph(icon, size: AppIconSizes.xs)
           else
             Container(
               width: AppSizes.s6,

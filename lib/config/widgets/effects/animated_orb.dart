@@ -73,7 +73,9 @@ class _AnimatedOrbState extends State<AnimatedOrb>
   }
 
   bool get _shouldRun =>
-      widget.animate && !MediaQuery.disableAnimationsOf(context);
+      !const bool.fromEnvironment('PERF_OFF_ORB') &&
+      widget.animate &&
+      !MediaQuery.disableAnimationsOf(context);
 
   void _syncTicker() {
     if (_shouldRun) {

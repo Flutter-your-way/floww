@@ -92,7 +92,13 @@ class GuideController extends ChangeNotifier {
 
   void visit(GuideSection section) {
     _current = section;
-    if (!_ready || isActive) return;
+    if (!_ready) return;
+    final flow = _flow;
+    if (flow != null) {
+      if (flow.hostSection == section) return;
+      _closeSilently();
+      notifyListeners();
+    }
     _queue(AppMotion.guideSectionDelay);
   }
 

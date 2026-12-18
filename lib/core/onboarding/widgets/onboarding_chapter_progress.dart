@@ -33,6 +33,10 @@ class OnboardingChapterProgress extends StatelessWidget {
             child: AppProgressBar(
               progress: _fillOf(index),
               height: AppSizes.s4,
+              glow: index == chapter,
+              gradient: index < chapter
+                  ? context.gradients.progressSettledFill
+                  : null,
               trackColor: context.colors.backgroundSurface,
             ),
           ),

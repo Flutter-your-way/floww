@@ -93,14 +93,18 @@ class ProgramArtwork {
     final byProgram = programId == null ? null : _byProgram[programId];
     for (final exercise in entries) {
       if (CalisthenicsImagesData.isStandIn(exercise.exerciseId)) continue;
-      final image =
-          exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId);
+      final image = WorkoutCatalogData.imageOf(
+        exercise.exerciseId,
+        exercise.imageUrl,
+      );
       if (image != null) return image;
     }
     if (byProgram != null) return byProgram;
     for (final exercise in entries) {
-      final image =
-          exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId);
+      final image = WorkoutCatalogData.imageOf(
+        exercise.exerciseId,
+        exercise.imageUrl,
+      );
       if (image != null) return image;
     }
     return null;

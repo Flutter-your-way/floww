@@ -1,7 +1,7 @@
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 
-enum WorkoutDayOutcome { completed, partial, missed, rest, pending }
+enum WorkoutDayOutcome { completed, missed, rest, pending }
 
 enum MissedRecovery { scheduled, catchUp, covered, prioritize, letGo }
 

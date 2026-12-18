@@ -62,6 +62,8 @@ class PremiumInvoiceItem {
   final bool isDownloading;
 }
 
+enum PremiumInvoiceAction { download, share, open }
+
 class PremiumPaymentsSummary {
   const PremiumPaymentsSummary({
     required this.totalPaid,

@@ -37,7 +37,7 @@ class ProgramCollectionCard extends StatelessWidget {
                 children: [
                   Text(
                     collection.title.toUpperCase(),
-                    style: AppTypography.photoCardTitle.copyWith(
+                    style: AppTypography.heroTitle.copyWith(
                       color: colors.textPrimary,
                     ),
                   ),

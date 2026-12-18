@@ -1,3 +1,4 @@
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/core/calisthenics/data/calisthenics_images_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
@@ -119,6 +120,7 @@ class WorkoutHeroPresenter {
                 CalisthenicsLibrary.startProgramOf(level),
               ),
               metaLabel: _calMetaOf(CalisthenicsLibrary.startProgramOf(level)),
+              metaIcon: AppIcons.calendar,
               imageUrl: ProgramArtwork.ofCalLevel(level),
               badgeLabel: level == current ? 'Your level' : null,
               isCurrent: level == current,
@@ -158,6 +160,7 @@ class WorkoutHeroPresenter {
               bolts: 1,
               subtitle: program.goal,
               metaLabel: _calMetaOf(program),
+              metaIcon: AppIcons.calendar,
               imageUrl: ProgramArtwork.ofCalLevel(program.level),
               badgeLabel: program.courseId == activeProgramId ? 'Active' : null,
               isCurrent: program.courseId == activeProgramId,
@@ -180,6 +183,7 @@ class WorkoutHeroPresenter {
           ? null
           : 'Time to master: ${skill.timeToMaster}',
       metaLabel: '${skill.stageCount} steps',
+      metaIcon: AppIcons.steps,
       imageUrl: stages.isEmpty
           ? null
           : CalisthenicsImagesData.of(stages.last.exerciseId),
@@ -200,6 +204,7 @@ class WorkoutHeroPresenter {
             target: WorkoutHeroTarget.goal,
             title: goal.headline,
             subtitle: goal.tagline,
+            metaIcon: AppIcons.program,
             metaLabel: _programCountOf(
               programs.where(
                 (program) => program.goal == goal && !program.isCustom,
@@ -244,6 +249,7 @@ class WorkoutHeroPresenter {
                   ? null
                   : difficultyOf(_boltsOfGymLevel(level)),
               bolts: _boltsOfGymLevel(level),
+              metaIcon: AppIcons.program,
               metaLabel: level == ProgramLevel.allLevels
                   ? _programCountOf(programs.where((p) => p.isStandard))
                   : _programCountOf(
@@ -276,6 +282,7 @@ class WorkoutHeroPresenter {
               title: program.name,
               eyebrow: program.level,
               subtitle: program.description,
+              metaIcon: AppIcons.calendar,
               metaLabel:
                   '${program.sessionsPerWeek}x / week · '
                   '~${program.averageMinutes} min',
@@ -326,6 +333,7 @@ class WorkoutHeroPresenter {
           ? null
           : program.days.first.focus,
       metaLabel: steps > 1 ? '$steps steps' : null,
+      metaIcon: AppIcons.steps,
       imageUrl: steps > 1
           ? ProgramArtwork.ofChallenge(program)
           : ProgramArtwork.of(program),

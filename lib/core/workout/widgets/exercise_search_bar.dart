@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
@@ -42,8 +43,11 @@ class ExerciseSearchBar extends StatelessWidget {
               right: onFilter == null ? AppSpacing.xl : AppSpacing.md,
             ),
             decoration: AppShapes.decoration(
-              color: colors.backgroundSecondary,
+              color: colors.backgroundSecondary.withValues(
+                alpha: AppOpacity.frostedCard,
+              ),
               borderRadius: BorderRadius.circular(AppRadius.full),
+              side: BorderSide(color: colors.borderSubtle, width: AppSizes.s1),
             ),
             child: Row(
               children: [
@@ -84,8 +88,8 @@ class ExerciseSearchBar extends StatelessWidget {
           PressScale(
             onTap: onCreate,
             child: Container(
-              width: AppSizes.s56,
-              height: AppSizes.s56,
+              width: AppSizes.s48,
+              height: AppSizes.s48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: colors.bgTinted,
@@ -94,7 +98,7 @@ class ExerciseSearchBar extends StatelessWidget {
               ),
               child: AppGlyph(
                 AppIcons.plus,
-                size: AppIconSizes.lg,
+                size: AppIconSizes.md,
                 color: colors.primaryAlt,
               ),
             ),

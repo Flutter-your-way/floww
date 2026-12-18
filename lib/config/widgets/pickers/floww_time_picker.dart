@@ -1,136 +1,250 @@
-import 'dart:ui';
+import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+
 import 'package:floww/config/constants/app_glass.dart';
-import 'package:floww/config/constants/app_opacity.dart';
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_sizes.dart';
-import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_spacing.dart';
+import 'package:floww/config/constants/app_time_picker.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/widgets/theme/sheet_theme.dart';
+import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/widgets/effects/liquid_glass.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/config/widgets/pickers/floww_time_picker_controller.dart';
+import 'package:floww/config/widgets/pickers/glass_time_dial.dart';
+import 'package:floww/config/widgets/pickers/glass_time_readout.dart';
+import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
+import 'package:floww/navigation/services/navigation_service.dart';
 
-class FlowwTimePicker {
-  FlowwTimePicker._();
+class FlowwTimePicker extends StatefulWidget {
+  const FlowwTimePicker({
+    super.key,
+    required this.initialTime,
+    this.title = defaultTitle,
+    this.confirmLabel = 'Set time',
+    this.cancelLabel = 'Cancel',
+  });
+
+  static const String defaultTitle = 'Select time';
 
   static Future<TimeOfDay?> show(
     BuildContext context, {
     required TimeOfDay initialTime,
+    String? title,
   }) {
-    final forcedMode = SheetTheme.forcedModeOf(context);
-    return showTimePicker(
+    return showAppFloatingSheet<TimeOfDay>(
       context: context,
-      initialTime: initialTime,
-      initialEntryMode: TimePickerEntryMode.dial,
-      helpText: 'SELECT TIME',
-      barrierColor: context.colors.scrim,
-      builder: (_, child) => SheetTheme(
-        forcedMode: forcedMode,
-        child: Builder(
-          builder: (ctx) => MediaQuery(
-            data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
-            child: Stack(
-              children: [
-                const Positioned.fill(child: _FrostedBackdrop()),
-                Theme(data: _theme(ctx), child: child!),
-              ],
-            ),
-          ),
-        ),
+      centered: true,
+      builder: (_) => FlowwTimePicker(
+        initialTime: initialTime,
+        title: title ?? defaultTitle,
       ),
     );
   }
 
-  static ThemeData _theme(BuildContext context) {
-    final colors = context.colors;
-    final base = Theme.of(context);
-    final glassTile = colors.textPrimary.withValues(
-      alpha: AppOpacity.frostedTile,
-    );
-    final digits = AppTypography.displayNumericSmall.copyWith(
-      height: 1,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+  final TimeOfDay initialTime;
+  final String title;
+  final String confirmLabel;
+  final String cancelLabel;
 
-    WidgetStateColor selectable(Color selected, Color idle) =>
-        WidgetStateColor.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? selected : idle,
-        );
+  @override
+  State<FlowwTimePicker> createState() => _FlowwTimePickerState();
+}
 
-    final buttonStyle = TextButton.styleFrom(
-      foregroundColor: colors.primary,
-      textStyle: AppTypography.bodyLargeSemiBold,
-    );
+class _FlowwTimePickerState extends State<FlowwTimePicker>
+    with TickerProviderStateMixin {
+  late final FlowwTimePickerController _controller = FlowwTimePickerController(
+    widget.initialTime,
+  )..addListener(_onControllerChanged);
+  late final AnimationController _hand = AnimationController.unbounded(
+    vsync: this,
+    value: _controller.targetAngle - AppTimePicker.handIntroSweep,
+  );
+  late final AnimationController _mode = AnimationController(
+    vsync: this,
+    duration: AppTimePicker.modeSwitch,
+  );
+  late final AnimationController _press = AnimationController(
+    vsync: this,
+    duration: AppTimePicker.press,
+  );
+  late FlowwTimeSegment _segment = _controller.segment;
+  Timer? _advance;
+  bool _dragging = false;
 
-    return base.copyWith(
-      colorScheme: base.colorScheme.copyWith(
-        primary: colors.primary,
-        onPrimary: colors.backgroundPrimary,
-        surface: colors.backgroundSurface,
-        onSurface: colors.textPrimary,
+  @override
+  void initState() {
+    super.initState();
+    _springTo(_controller.targetAngle);
+  }
+
+  @override
+  void dispose() {
+    _advance?.cancel();
+    _controller
+      ..removeListener(_onControllerChanged)
+      ..dispose();
+    _hand.dispose();
+    _mode.dispose();
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (_controller.segment == _segment) return;
+    _segment = _controller.segment;
+    _advance?.cancel();
+    if (_controller.isMinute) {
+      _mode.animateTo(1, curve: Curves.easeOutCubic);
+    } else {
+      _mode.animateBack(0, curve: Curves.easeOutCubic);
+    }
+    _springTo(_controller.targetAngle);
+  }
+
+  double _nearest(double angle) {
+    final turn = math.pi * 2;
+    final delta = ((angle - _hand.value) % turn + turn) % turn;
+    return _hand.value + (delta > math.pi ? delta - turn : delta);
+  }
+
+  void _springTo(double angle) {
+    _hand.animateWith(
+      SpringSimulation(
+        AppTimePicker.handSpring,
+        _hand.value,
+        _nearest(angle),
+        _hand.velocity,
       ),
-      timePickerTheme: TimePickerThemeData(
-        backgroundColor: colors.backgroundSecondary.withValues(
-          alpha: AppOpacity.frostedDialog,
-        ),
-        elevation: 0,
-        shape: AppShapes.border(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          side: BorderSide(color: colors.borderGlow),
-        ),
-        helpTextStyle: AppTypography.bodySmallSemiBold.copyWith(
-          color: colors.textSecondary,
-          letterSpacing: AppSizes.s2,
-        ),
-        hourMinuteShape: AppShapes.border(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        hourMinuteColor: selectable(colors.tintStrong, glassTile),
-        hourMinuteTextColor: selectable(colors.primary, colors.textPrimary),
-        hourMinuteTextStyle: digits,
-        timeSelectorSeparatorColor: WidgetStatePropertyAll(
-          colors.textSecondary,
-        ),
-        dayPeriodShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        dayPeriodBorderSide: BorderSide(color: colors.borderMedium),
-        dayPeriodColor: selectable(colors.tintStrong, glassTile),
-        dayPeriodTextColor: selectable(colors.primary, colors.textSecondary),
-        dayPeriodTextStyle: AppTypography.bodyLargeSemiBold,
-        dialBackgroundColor: glassTile,
-        dialHandColor: colors.primary,
-        dialTextColor: selectable(colors.backgroundPrimary, colors.textPrimary),
-        dialTextStyle: AppTypography.bodyLargeMedium,
-        entryModeIconColor: colors.textSecondary,
-        cancelButtonStyle: buttonStyle.copyWith(
-          foregroundColor: WidgetStatePropertyAll(colors.textSecondary),
-        ),
-        confirmButtonStyle: buttonStyle,
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          contentPadding: EdgeInsets.zero,
-          hintStyle: digits.copyWith(color: colors.textTertiary),
-          errorStyle: const TextStyle(fontSize: 0, height: 0),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            borderSide: const BorderSide(color: Colors.transparent),
+    );
+  }
+
+  void _track(double angle) {
+    _hand.value = _nearest(angle);
+    if (_controller.setFromAngle(angle)) HapticFeedback.selectionClick();
+  }
+
+  void _onDragStart(double angle) {
+    _advance?.cancel();
+    _dragging = true;
+    _hand.stop();
+    _press.forward();
+    _track(angle);
+  }
+
+  void _onDragUpdate(double angle) {
+    if (_dragging) _track(angle);
+  }
+
+  void _onDragEnd() {
+    if (!_dragging) return;
+    _dragging = false;
+    _press.reverse();
+    _springTo(_controller.targetAngle);
+    if (_controller.isMinute) return;
+    _advance = Timer(AppTimePicker.autoAdvanceDelay, () {
+      HapticFeedback.lightImpact();
+      _controller.selectSegment(FlowwTimeSegment.minute);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final viewPadding = MediaQuery.viewPaddingOf(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: context.sizes.screenHorizontalPadding,
+        right: context.sizes.screenHorizontalPadding,
+        top: viewPadding.top + AppSpacing.xl,
+        bottom: viewPadding.bottom + AppSpacing.xl,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppTimePicker.cardMaxWidth,
           ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            borderSide: BorderSide(color: colors.primary, width: AppSizes.s2),
-          ),
-          errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            borderSide: BorderSide(
-              color: colors.destructive,
-              width: AppSizes.s2,
-            ),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            borderSide: BorderSide(
-              color: colors.destructive,
-              width: AppSizes.s2,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                LiquidGlass(
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  fillOpacity: AppGlass.buttonFillOpacity,
+                  shadows: [
+                    BoxShadow(
+                      color: colors.backgroundPrimary.withValues(
+                        alpha: AppGlass.shadowOpacity,
+                      ),
+                      blurRadius: AppGlass.shadowBlur,
+                      offset: const Offset(0, AppGlass.shadowOffset),
+                    ),
+                  ],
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                      vertical: AppSpacing.xl2,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _PickerHeader(
+                          title: widget.title,
+                          controller: _controller,
+                        ),
+                        SizedBox(height: AppSpacing.xl2),
+                        GlassTimeReadout(controller: _controller),
+                        SizedBox(height: AppSpacing.xl3),
+                        GlassTimeDial(
+                          controller: _controller,
+                          hand: _hand,
+                          mode: _mode,
+                          press: _press,
+                          onDragStart: _onDragStart,
+                          onDragUpdate: _onDragUpdate,
+                          onDragEnd: _onDragEnd,
+                        ),
+                        SizedBox(height: AppSpacing.xl3),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: PillButton(
+                                variant: PillButtonVariant.outline,
+                                label: widget.cancelLabel,
+                                height: AppTimePicker.buttonHeight,
+                                labelStyle: AppTypography.labelLargeSemiBold,
+                                onPressed: () =>
+                                    NavigationService.instance.pop(),
+                              ),
+                            ),
+                            SizedBox(width: AppSpacing.lg),
+                            Expanded(
+                              child: PillButton(
+                                variant: PillButtonVariant.primary,
+                                label: widget.confirmLabel,
+                                height: AppTimePicker.buttonHeight,
+                                labelStyle: AppTypography.labelLargeSemiBold,
+                                onPressed: () => NavigationService.instance.pop(
+                                  _controller.value,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -139,19 +253,59 @@ class FlowwTimePicker {
   }
 }
 
-class _FrostedBackdrop extends StatelessWidget {
-  const _FrostedBackdrop();
+class _PickerHeader extends StatelessWidget {
+  const _PickerHeader({required this.title, required this.controller});
+
+  final String title;
+  final FlowwTimePickerController controller;
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: AppGlass.blurSigmaLight,
-          sigmaY: AppGlass.blurSigmaLight,
+    final colors = context.colors;
+    return Row(
+      children: [
+        const AppGlyph(AppIcons.timer, size: AppIconSizes.xl),
+        SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTypography.heading4SemiBold.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              SizedBox(height: AppSpacing.xxs),
+              ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => AnimatedSwitcher(
+                  duration: AppTimePicker.digitRoll,
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [...previous, ?current],
+                  ),
+                  child: Text(
+                    controller.partOfDay,
+                    key: ValueKey(controller.partOfDay),
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        child: const SizedBox.expand(),
-      ),
+        SizedBox(width: AppSpacing.md),
+        CircularHeaderButton(
+          icon: AppIcons.close,
+          size: AppSizes.s28,
+          iconSize: AppIconSizes.sm,
+          backgroundColor: colors.backgroundPrimary,
+          onPressed: () => NavigationService.instance.pop(),
+        ),
+      ],
     );
   }
 }

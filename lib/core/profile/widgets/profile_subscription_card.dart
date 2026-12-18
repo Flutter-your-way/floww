@@ -103,7 +103,7 @@ class _UpgradeLabel extends StatelessWidget {
           ),
         ),
         SizedBox(width: AppSpacing.md),
-        AppGlyph(AppIcons.arrowRight, size: AppIconSizes.md, color: color),
+        AppGlyph(AppIcons.arrowRight, size: AppIconSizes.sm, color: color),
       ],
     );
   }

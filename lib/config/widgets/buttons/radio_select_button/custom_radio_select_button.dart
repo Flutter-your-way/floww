@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class CustomRadioSelectButton extends StatelessWidget {
   final String title;
@@ -9,6 +11,7 @@ class CustomRadioSelectButton extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
   final double? width;
+  final IconData? trailingIcon;
 
   const CustomRadioSelectButton({
     super.key,
@@ -17,6 +20,7 @@ class CustomRadioSelectButton extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     this.width,
+    this.trailingIcon,
   });
 
   @override
@@ -70,8 +74,24 @@ class CustomRadioSelectButton extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            _buildRadioIcon(themeColors.primary),
+            _buildTrailing(themeColors.primary),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrailing(Color primaryColor) {
+    final trailingIcon = this.trailingIcon;
+    if (trailingIcon == null) return _buildRadioIcon(primaryColor);
+    return SizedBox.square(
+      dimension: 24,
+      child: Center(
+        child: AppGlyph(
+          trailingIcon,
+          size: AppIconSizes.xs,
+          color: primaryColor,
+          monochrome: true,
         ),
       ),
     );

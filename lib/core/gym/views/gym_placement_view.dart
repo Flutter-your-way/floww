@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/widgets/cards/app_info_note.dart';
 import 'package:floww/config/widgets/cards/app_toggle_card.dart';
 import 'package:floww/config/widgets/cards/tip_card.dart';
 import 'package:floww/config/widgets/headers/section_label.dart';
@@ -15,6 +16,7 @@ import 'package:floww/core/calisthenics/widgets/cal_placement_card.dart';
 import 'package:floww/core/calisthenics/widgets/cal_screen_card.dart';
 import 'package:floww/core/gym/view_models/gym_placement_view_model.dart';
 import 'package:floww/core/gym/widgets/gym_lift_input_card.dart';
+import 'package:floww/core/gym/widgets/gym_placement_progress.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 class GymPlacementView extends StatelessWidget {
@@ -46,7 +48,7 @@ class GymPlacementView extends StatelessWidget {
               : PillButton(
                   variant: PillButtonVariant.primary,
                   label: viewModel.saveLabel,
-                  icon: AppIcons.program,
+                  icon: AppIcons.check,
                   isLoading: viewModel.isSaving,
                   onPressed: viewModel.canSave
                       ? () => _save(context, viewModel)
@@ -136,12 +138,10 @@ class _Body extends StatelessWidget {
           label: GymPlacementView._resultLabel,
           level: summary.level,
           program: summary.program,
-        ),
-        SizedBox(height: AppSpacing.md),
-        TipCard.inline(
-          title: summary.detail,
-          message: viewModel.rebuildNote,
-          icon: AppIcons.program,
+          footer: GymPlacementProgress(
+            summary: summary,
+            note: viewModel.rebuildNote,
+          ),
         ),
         if (viewModel.canStartLower) ...[
           SizedBox(height: AppSpacing.lg),
@@ -154,8 +154,13 @@ class _Body extends StatelessWidget {
           ),
         ],
         if (!viewModel.canSave && !viewModel.isSaving) ...[
-          SizedBox(height: AppSpacing.lg),
-          TipCard.note(title: viewModel.screensPending, icon: AppIcons.warning),
+          SizedBox(height: AppSpacing.xl),
+          Center(
+            child: AppInfoNote(
+              text: viewModel.screensPending,
+              icon: AppIcons.info,
+            ),
+          ),
         ],
         if (viewModel.errorMessage case final error?) ...[
           SizedBox(height: AppSpacing.lg),

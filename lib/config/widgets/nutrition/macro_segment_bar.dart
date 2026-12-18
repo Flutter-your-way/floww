@@ -4,7 +4,6 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 
 class MacroSegmentBar extends StatelessWidget {
@@ -30,11 +29,7 @@ class MacroSegmentBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
       child: TweenAnimationBuilder<double>(
-        key: ValueKey((
-          TabRevealScope.epochOf(context),
-          hasData,
-          Object.hashAll(fractions ?? const []),
-        )),
+        key: ValueKey((hasData, Object.hashAll(fractions ?? const []))),
         tween: Tween<double>(begin: 0, end: 1),
         duration: AppMotion.medium,
         builder: (context, t, child) => Row(

@@ -28,12 +28,22 @@ class WorkoutCatalogData {
       CalisthenicsImagesData.of(exerciseId) ??
       GymImagesData.of(exerciseId);
 
+  static String? imageOf(String exerciseId, String? storedUrl) =>
+      imageFor(exerciseId) ?? storedUrl;
+
   static final Set<String> _poolIds = {
     for (final exercise in exercises)
       if (exercise.isPool) exercise.id,
   };
 
   static bool isPool(String exerciseId) => _poolIds.contains(exerciseId);
+
+  static final Map<String, ExerciseCatalogEntry> _entryById = {
+    for (final exercise in exercises) exercise.id: exercise,
+  };
+
+  static ExerciseCatalogEntry? entryOf(String exerciseId) =>
+      _entryById[exerciseId];
 
   static final List<ExerciseCatalogEntry> exercises = [
     ExerciseCatalogEntry(

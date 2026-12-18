@@ -50,7 +50,7 @@ class PremiumInvoicesCard extends StatelessWidget {
           CardHeader(
             title: title,
             titleStyle: AppTypography.heading4SemiBold,
-            showChevron: true,
+            showChevron: onOpenAll != null,
             onTap: onOpenAll,
           ),
           for (final invoice in invoices) ...[
@@ -90,56 +90,59 @@ class _PremiumInvoiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Row(
-      children: [
-        const AppIconTile(icon: PremiumInvoicesCard.invoiceIcon),
-        SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      invoice.amountLabel,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyLargeBold,
+    return PressScale(
+      onTap: onTap,
+      child: Row(
+        children: [
+          const AppIconTile(icon: PremiumInvoicesCard.invoiceIcon),
+          SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        invoice.amountLabel,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodyLargeBold,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: AppSpacing.md),
-                  AppStatusChip(
-                    label: invoice.statusLabel,
-                    variant: AppStatusChipVariant.outlined,
-                    height: AppSizes.s24,
-                    labelStyle: AppTypography.bodySmallSemiBold,
-                  ),
-                ],
-              ),
-              SizedBox(height: AppSpacing.xxs),
-              Text(
-                invoice.subtitle,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodySmallRegularTight.copyWith(
-                  color: colors.textSubtle,
+                    SizedBox(width: AppSpacing.md),
+                    AppStatusChip(
+                      label: invoice.statusLabel,
+                      variant: AppStatusChipVariant.outlined,
+                      height: AppSizes.s24,
+                      labelStyle: AppTypography.bodySmallSemiBold,
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                SizedBox(height: AppSpacing.xxs),
+                Text(
+                  invoice.subtitle,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmallRegularTight.copyWith(
+                    color: colors.textSubtle,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        SizedBox(width: AppSpacing.md),
-        PillButton(
-          variant: PillButtonVariant.outline,
-          height: AppSizes.s40,
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          icon: AppIcons.journal,
-          label: invoice.actionLabel,
-          labelStyle: AppTypography.labelMediumSemiBold,
-          isLoading: invoice.isDownloading,
-          onPressed: onTap,
-        ),
-      ],
+          SizedBox(width: AppSpacing.md),
+          PillButton(
+            variant: PillButtonVariant.outline,
+            height: AppSizes.s40,
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            icon: AppIcons.eye,
+            label: invoice.actionLabel,
+            labelStyle: AppTypography.labelMediumSemiBold,
+            isLoading: invoice.isDownloading,
+            onPressed: onTap,
+          ),
+        ],
+      ),
     );
   }
 }

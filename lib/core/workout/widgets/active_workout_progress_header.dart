@@ -13,13 +13,13 @@ class ActiveWorkoutProgressHeader extends StatelessWidget {
     required this.progress,
     required this.exerciseLabel,
     required this.setLabel,
+    this.segments,
   });
-
-  static const double _trackHeight = AppSizes.s6;
 
   final double progress;
   final String exerciseLabel;
   final String setLabel;
+  final List<double>? segments;
 
   @override
   Widget build(BuildContext context) {
@@ -29,26 +29,17 @@ class ActiveWorkoutProgressHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.full),
-          child: Stack(
+        if (segments case final segments?)
+          Row(
             children: [
-              Container(height: _trackHeight, color: colors.backgroundElevated),
-              LayoutBuilder(
-                builder: (context, constraints) => AnimatedContainer(
-                  duration: AppMotion.expand,
-                  curve: AppMotion.expandCurve,
-                  height: _trackHeight,
-                  width: constraints.maxWidth * progress,
-                  decoration: AppShapes.decoration(
-                    color: colors.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                  ),
-                ),
-              ),
+              for (var index = 0; index < segments.length; index++) ...[
+                if (index > 0) SizedBox(width: AppSpacing.xs),
+                Expanded(child: _ProgressTrack(progress: segments[index])),
+              ],
             ],
-          ),
-        ),
+          )
+        else
+          _ProgressTrack(progress: progress),
         SizedBox(height: AppSpacing.md),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -73,6 +64,40 @@ class ActiveWorkoutProgressHeader extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _ProgressTrack extends StatelessWidget {
+  const _ProgressTrack({required this.progress});
+
+  static const double _trackHeight = AppSizes.s6;
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.full),
+      child: Stack(
+        children: [
+          Container(height: _trackHeight, color: colors.backgroundElevated),
+          LayoutBuilder(
+            builder: (context, constraints) => AnimatedContainer(
+              duration: AppMotion.expand,
+              curve: AppMotion.expandCurve,
+              height: _trackHeight,
+              width: constraints.maxWidth * progress,
+              decoration: AppShapes.decoration(
+                color: colors.primary,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

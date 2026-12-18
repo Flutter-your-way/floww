@@ -95,6 +95,9 @@ class _IdentityRow extends StatelessWidget {
 class _StatsBox extends StatelessWidget {
   const _StatsBox({required this.workout});
 
+  static const int _wordFlex = 3;
+  static const int _numberFlex = 2;
+
   final TodayWorkoutItem workout;
 
   @override
@@ -124,7 +127,10 @@ class _StatsBox extends StatelessWidget {
                 ),
                 SizedBox(width: AppSpacing.lg),
               ],
-              Expanded(child: WorkoutStatTile(stat: stats[i])),
+              Expanded(
+                flex: stats[i].isWordValue ? _wordFlex : _numberFlex,
+                child: WorkoutStatTile(stat: stats[i]),
+              ),
             ],
           ],
         ),

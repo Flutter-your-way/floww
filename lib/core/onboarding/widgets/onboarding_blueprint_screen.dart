@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_orb_palette.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/animations/rolling_text.dart';
 import 'package:floww/config/widgets/animations/staggered_reveal_mixin.dart';
 import 'package:floww/config/widgets/animations/step_reveal_item.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
@@ -20,6 +22,7 @@ import '../models/onboarding_analysis.dart';
 import '../models/onboarding_models.dart';
 import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'onboarding_scroll_fade.dart';
 
 const double _orbBoxSize = AppSizes.s100 * 2;
 const double _orbSize = _orbBoxSize * 1.6;
@@ -80,7 +83,7 @@ class _OnboardingBlueprintScreenState extends State<OnboardingBlueprintScreen>
           child: Column(
             children: [
               Expanded(
-                child: SingleChildScrollView(
+                child: OnboardingScrollFade(
                   padding: EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
                     vertical: AppSpacing.xl,
@@ -277,10 +280,11 @@ class _BlueprintTile extends StatelessWidget {
 }
 
 class _TileHeader extends StatelessWidget {
-  const _TileHeader({required this.icon, required this.title});
+  const _TileHeader({this.icon, required this.title, this.leading});
 
-  final IconData icon;
+  final IconData? icon;
   final String title;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -288,11 +292,12 @@ class _TileHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.lg,
       children: [
-        AppGlyph(
-          icon,
-          size: AppIconSizes.md,
-          color: context.colors.textPrimary,
-        ),
+        leading ??
+            AppGlyph(
+              icon,
+              size: AppIconSizes.md,
+              color: context.colors.textPrimary,
+            ),
         Flexible(
           child: Text(
             title,
@@ -499,23 +504,26 @@ class _TargetRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.xxs,
             children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '${target.label}  ',
-                      style: context.textTheme.bodyLarge?.copyWith(
-                        color: colors.textSubtle,
-                      ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                spacing: AppSpacing.md,
+                children: [
+                  Text(
+                    target.label,
+                    style: context.textTheme.bodyLarge?.copyWith(
+                      color: colors.textSubtle,
                     ),
-                    TextSpan(
+                  ),
+                  Flexible(
+                    child: RollingText(
                       text: '${target.value} ${target.unit}',
                       style: context.textTheme.titleMedium?.copyWith(
                         color: colors.primary,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               Text(
                 target.why,
@@ -531,6 +539,7 @@ class _TargetRow extends StatelessWidget {
           icon: AppIcons.minus,
           size: AppSizes.s32,
           iconSize: AppIconSizes.sm,
+          repeatOnHold: true,
           onPressed: onDecrease,
         ),
         SizedBox(width: AppSpacing.sm),
@@ -538,6 +547,7 @@ class _TargetRow extends StatelessWidget {
           icon: AppIcons.plus,
           size: AppSizes.s32,
           iconSize: AppIconSizes.sm,
+          repeatOnHold: true,
           onPressed: onIncrease,
         ),
       ],
@@ -557,7 +567,10 @@ class _InsightsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _TileHeader(icon: AppIcons.wave, title: 'From WAVE'),
+          const _TileHeader(
+            title: 'From WAVE',
+            leading: WaveAvatarBadge(size: AppSizes.s28, contained: true),
+          ),
           for (final insight in insights) ...[
             SizedBox(height: AppSpacing.lg),
             Text(insight.title, style: context.textTheme.titleSmall),

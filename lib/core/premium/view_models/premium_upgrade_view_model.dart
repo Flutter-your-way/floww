@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:floww/config/constants/app_subscription.dart';
+import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/formatters/currency_formatter.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/models/store_offer.dart';
@@ -16,6 +17,9 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
   static const String _offersErrorMessage =
       'Plans could not be loaded from the store. Check your connection '
       'and try again.';
+  static const String _offersErrorTitle = 'Plans unavailable';
+  static const String _purchaseErrorTitle = 'Purchase unavailable';
+  static const String _restoreErrorTitle = 'Restore unavailable';
   static const int _percent = 100;
   static const String _pricePlaceholder = '—';
 
@@ -26,7 +30,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
   final PremiumService _service;
   final PremiumAccessProvider? _access;
 
-  SubscriptionTerm _term = SubscriptionTerm.monthly;
+  SubscriptionTerm _term = SubscriptionTerm.yearly;
   Map<SubscriptionTerm, StoreOffer> _offers = const {};
   bool _isLoadingOffers = true;
   bool _isPurchasing = false;
@@ -34,6 +38,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
   bool _disposed = false;
   SubscriptionEntity? _purchased;
   String? _errorMessage;
+  String _errorTitle = _purchaseErrorTitle;
   String? _noticeMessage;
   bool _restoreFoundNothing = false;
 
@@ -75,10 +80,27 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
 
   String get periodLabel => plan.periodLabel;
 
+  double? get priceAmount => _offer?.price;
+
+  String priceLabelFor(double amount) {
+    final offer = _offer;
+    if (offer == null) return priceLabel;
+    return CurrencyFormatter.likeStore(
+      amount,
+      offer.currencyCode,
+      storeLabel: offer.priceLabel,
+    );
+  }
+
   String? get highlightLabel => plan.highlightLabel;
 
-  String? get savingsLabel {
-    if (_term != SubscriptionTerm.yearly) return null;
+  String? get savingsLabel =>
+      _term == SubscriptionTerm.yearly ? _yearlySavingsLabel : null;
+
+  bool get reservesSavingsSpace =>
+      _term != SubscriptionTerm.yearly && _yearlySavingsLabel != null;
+
+  String? get _yearlySavingsLabel {
     final monthly = _offers[SubscriptionTerm.monthly];
     final yearly = _offers[SubscriptionTerm.yearly];
     if (monthly == null || yearly == null) return null;
@@ -87,14 +109,22 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
     final savings = monthly.price * _monthsPerYear - yearly.price;
     if (savings <= 0) return null;
     final currency = yearly.currencyCode;
-    final monthlyEquivalent = yearly.price / _monthsPerYear;
-    return '~${CurrencyFormatter.forCurrency(monthlyEquivalent, currency)}'
-        '/month · Save ${CurrencyFormatter.forCurrency(savings, currency)}';
+    final perMonth = CurrencyFormatter.likeStore(
+      yearly.price / _monthsPerYear,
+      currency,
+      storeLabel: yearly.priceLabel,
+    );
+    final saved = CurrencyFormatter.likeStore(
+      savings,
+      currency,
+      storeLabel: yearly.priceLabel,
+    );
+    return 'Just $perMonth/month · Save $saved';
   }
 
-  String get planTitle => 'Floww Premium';
+  String get planEyebrow => 'FLOWW PREMIUM';
 
-  String get planSubtitle => 'The full WAVE experience, unleashed.';
+  String get planTitle => 'Unlock your full Floww';
 
   List<PremiumFeature> get features => PremiumService.features;
 
@@ -106,13 +136,9 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
   String get footnoteLabel {
     final offer = _offer;
     if (offer == null) return 'Cancel anytime · No commitment';
-    final renewal = 'Then ${offer.priceLabel}${plan.periodLabel}';
-    final trial = offer.freeTrialLabel;
-    return [
-      if (trial != null) _capitalized(trial),
-      renewal,
-      'Auto-renews · Cancel anytime in Settings',
-    ].join(' · ');
+    final price = '${offer.priceLabel}${plan.periodLabel}';
+    final renewal = offer.freeTrialLabel == null ? price : 'Then $price';
+    return '$renewal · Auto-renews · Cancel anytime';
   }
 
   String get restoreLabel => 'Restore Purchases';
@@ -144,7 +170,11 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
 
   String? get errorMessage => _errorMessage;
 
+  String get errorTitle => _errorTitle;
+
   String? get noticeMessage => _noticeMessage;
+
+  String get noticeTitle => 'Payment pending';
 
   bool get restoreFoundNothing => _restoreFoundNothing;
 
@@ -157,12 +187,27 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
 
   SubscriptionEntity? get purchased => _purchased;
 
-  String get successTitle => 'Floww Pro Complete!';
+  String get successTitle => 'Welcome to Premium';
 
-  String get successMessage =>
-      'All premium features are unlocked and active on your account.';
+  String get successMessage => 'Every WAVE feature is now unlocked for you.';
 
-  String get successActionLabel => 'Go Active Plan';
+  String get successActionLabel => "Let's go";
+
+  String? get skipLabel => null;
+
+  String get unlockedTitle => 'Unlocked for you';
+
+  String get memberCardBrand => 'FLOWW PREMIUM';
+
+  String get memberName => _service.customer.displayName;
+
+  String get memberPlanLabel => tabLabel(_purchased?.term ?? _term);
+
+  String get memberSinceCaption => 'MEMBER SINCE';
+
+  String get memberSinceLabel => AppDateUtils.monthYear(
+    _purchased?.startedAt ?? DateTime.now(),
+  ).toUpperCase();
 
   void selectTerm(SubscriptionTerm term) {
     if (_term == term) return;
@@ -178,6 +223,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
     _isLoadingOffers = false;
     if (_offers.isEmpty) {
       _errorMessage = _offersErrorMessage;
+      _errorTitle = _offersErrorTitle;
     } else if (_errorMessage == _offersErrorMessage) {
       _errorMessage = null;
     }
@@ -191,6 +237,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
       if (_offer == null) {
         if (hasStoreOffers) {
           _errorMessage = _termUnavailableMessage;
+          _errorTitle = _purchaseErrorTitle;
           _notify();
         }
         return null;
@@ -211,6 +258,7 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
         _noticeMessage = e.message;
       } else if (!e.isCancelled) {
         _errorMessage = e.message;
+        _errorTitle = _purchaseErrorTitle;
       }
       return null;
     } finally {
@@ -237,12 +285,21 @@ class PremiumUpgradeViewModel extends ChangeNotifier {
       _restoreFoundNothing = true;
       return null;
     } on PremiumException catch (e) {
-      if (!e.isCancelled) _errorMessage = e.message;
+      if (!e.isCancelled) {
+        _errorMessage = e.message;
+        _errorTitle = _restoreErrorTitle;
+      }
       return null;
     } finally {
       _isRestoring = false;
       _notify();
     }
+  }
+
+  void dismissError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    _notify();
   }
 
   void dismissNotice() {

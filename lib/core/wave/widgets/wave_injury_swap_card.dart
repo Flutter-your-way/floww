@@ -132,7 +132,7 @@ class _SwapPreview extends StatelessWidget {
           SizedBox(width: AppSpacing.md),
           AppGlyph(
             AppIcons.arrowDown,
-            size: AppIconSizes.md,
+            size: AppIconSizes.sm,
             color: context.colors.primary,
           ),
           SizedBox(width: AppSpacing.md),

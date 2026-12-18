@@ -8,6 +8,8 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/utils/backgrounds/app_background.dart';
 import 'package:floww/config/widgets/animations/app_pop_reveal.dart';
+import 'package:floww/config/widgets/animations/tab_content_switcher.dart';
+import 'package:floww/config/utils/dates/date_change_direction.dart';
 import 'package:floww/core/nutrition/models/scanned_food.dart';
 import 'package:floww/core/nutrition/models/meal_details_args.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
@@ -158,7 +160,7 @@ class NutritionView extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: Consumer<NutritionViewModel>(
         builder: (context, viewModel, child) {
-          final revealTrigger = viewModel.selectedDate;
+          final revealTrigger = viewModel.day.date;
 
           return Stack(
             fit: StackFit.expand,
@@ -219,317 +221,330 @@ class NutritionView extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: AppSpacing.xl),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppPopReveal(
-                            trigger: revealTrigger,
-                            child: viewModel.showFlowImpact
-                                ? Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: AppSpacing.xl,
-                                    ),
-                                    child: FlowImpactCard(
-                                      totalPointsLabel:
-                                          viewModel.flowPointsTotalLabel,
-                                      maxLabel: viewModel.flowImpactMaxLabel,
-                                      rows: viewModel.flowPointRows,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                          LuminosityLayer(
-                            enabled: viewModel.showFlowImpact,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showFlowImpact
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: TipCard(
-                                            title: viewModel.readOnlyLabel,
-                                            icon: AppIcons.streak,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showEmptyState
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: AppEmptyStateCard(
-                                            title: viewModel.emptyTitle,
-                                            message: viewModel.emptyMessage,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child:
-                                      viewModel.showEmptyState &&
-                                          viewModel.canLog
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: DailyGoalCard(
-                                            calories:
-                                                viewModel.calorieGoalLabel,
-                                            protein: viewModel.proteinGoalLabel,
-                                            carbs: viewModel.carbsGoalLabel,
-                                            fats: viewModel.fatsGoalLabel,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showEmptyState
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: TipCard(
-                                            title: viewModel.tipTitle,
-                                            message: viewModel.tipMessage,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child:
-                                      viewModel.showDetails &&
-                                          viewModel.showStartTracking
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: const StartTrackingCard(),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showDetails
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: GuideTarget(
-                                            id: GuideTargetId.nutritionCalories,
-                                            child: CalorieSummaryCard(
-                                              goalValue:
+                      TabContentSwitcher(
+                        reverse:
+                            viewModel.dateDirection ==
+                            DateChangeDirection.backward,
+                        child: Column(
+                          key: ValueKey(revealTrigger),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AppPopReveal(
+                              trigger: revealTrigger,
+                              child: viewModel.showFlowImpact
+                                  ? Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom: AppSpacing.xl,
+                                      ),
+                                      child: FlowImpactCard(
+                                        totalPointsLabel:
+                                            viewModel.flowPointsTotalLabel,
+                                        maxLabel: viewModel.flowImpactMaxLabel,
+                                        rows: viewModel.flowPointRows,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            LuminosityLayer(
+                              enabled: viewModel.showFlowImpact,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showFlowImpact
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: TipCard(
+                                              title: viewModel.readOnlyLabel,
+                                              icon: AppIcons.streak,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showEmptyState
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: AppEmptyStateCard(
+                                              title: viewModel.emptyTitle,
+                                              message: viewModel.emptyMessage,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child:
+                                        viewModel.showEmptyState &&
+                                            viewModel.canLog
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: DailyGoalCard(
+                                              calories:
                                                   viewModel.calorieGoalLabel,
-                                              remainingValue: viewModel
-                                                  .caloriesRemainingLabel,
-                                              consumedValue: viewModel
-                                                  .caloriesConsumedLabel,
-                                              shareLabel:
-                                                  viewModel.calorieShareLabel,
+                                              protein:
+                                                  viewModel.proteinGoalLabel,
+                                              carbs: viewModel.carbsGoalLabel,
+                                              fats: viewModel.fatsGoalLabel,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showEmptyState
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: TipCard(
+                                              title: viewModel.tipTitle,
+                                              message: viewModel.tipMessage,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child:
+                                        viewModel.showDetails &&
+                                            viewModel.showStartTracking
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: const StartTrackingCard(),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showDetails
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: GuideTarget(
+                                              id: GuideTargetId
+                                                  .nutritionCalories,
+                                              child: CalorieSummaryCard(
+                                                goalValue:
+                                                    viewModel.calorieGoalLabel,
+                                                remainingValue: viewModel
+                                                    .caloriesRemainingLabel,
+                                                consumedValue: viewModel
+                                                    .caloriesConsumedLabel,
+                                                shareLabel:
+                                                    viewModel.calorieShareLabel,
+                                                progress:
+                                                    viewModel.calorieProgress,
+                                                onQuickLog: viewModel.canLog
+                                                    ? () => _quickLog(
+                                                        context,
+                                                        viewModel,
+                                                        FoodNutrient.calories,
+                                                      )
+                                                    : null,
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child:
+                                        viewModel.showDetails &&
+                                            viewModel.showDietPlan
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: DietPlanCard(
+                                              nextLabel:
+                                                  viewModel.dietPlanNextLabel,
+                                              daysLabel:
+                                                  viewModel.dietPlanDaysLabel,
+                                              percentLabel: viewModel
+                                                  .dietPlanPercentLabel,
                                               progress:
-                                                  viewModel.calorieProgress,
-                                              onQuickLog: viewModel.canLog
-                                                  ? () => _quickLog(
-                                                      context,
-                                                      viewModel,
-                                                      FoodNutrient.calories,
-                                                    )
-                                                  : null,
-                                            ),
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child:
-                                      viewModel.showDetails &&
-                                          viewModel.showDietPlan
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: DietPlanCard(
-                                            nextLabel:
-                                                viewModel.dietPlanNextLabel,
-                                            daysLabel:
-                                                viewModel.dietPlanDaysLabel,
-                                            percentLabel:
-                                                viewModel.dietPlanPercentLabel,
-                                            progress:
-                                                viewModel.dietPlanProgress,
-                                            onTap: () =>
-                                                _openDietPlan(viewModel),
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showDetails
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: GuideTarget(
-                                            id: GuideTargetId.nutritionMacros,
-                                            child: MacronutrientsCard(
-                                              items: viewModel.macros,
-                                              onQuickLog: viewModel.canLog
-                                                  ? (item) => _quickLog(
-                                                      context,
-                                                      viewModel,
-                                                      QuickLogViewModel.nutrientOf(
-                                                        item.tone,
-                                                      ),
-                                                    )
-                                                  : null,
-                                              onLearnMore: () =>
-                                                  MacronutrientsSheet.show(
-                                                    context,
-                                                    day: viewModel.day,
-                                                  ),
-                                            ),
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showDetails
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: GuideTarget(
-                                            id: GuideTargetId.nutritionMicros,
-                                            child: MicronutrientsCard(
-                                              limits: viewModel.limitNutrients,
-                                              summaryLabel: viewModel
-                                                  .micronutrientsSummaryLabel,
+                                                  viewModel.dietPlanProgress,
                                               onTap: () =>
-                                                  MicronutrientsSheet.show(
-                                                    context,
-                                                    viewModel: viewModel,
-                                                  ),
+                                                  _openDietPlan(viewModel),
                                             ),
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showDetails
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: MicronutrientTile(
-                                            item: viewModel.water,
-                                            onTap: () =>
-                                                _openWater(context, viewModel),
-                                            onAdd: viewModel.canLog
-                                                ? () => _logWater(
-                                                    context,
-                                                    viewModel,
-                                                  )
-                                                : null,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showDetails
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: GuideTarget(
-                                            id: GuideTargetId.nutritionMeals,
-                                            child: MealBreakdownCard(
-                                              items: viewModel.meals,
-                                              mealsPerDayLabel:
-                                                  viewModel.mealsPerDayLabel,
-                                              onEditMeals: () =>
-                                                  _editMealsPerDay(
-                                                    context,
-                                                    viewModel,
-                                                  ),
-                                              onOpenMeal: (meal) =>
-                                                  _openMeal(viewModel, meal),
-                                              onAddToMeal: viewModel.canLog
-                                                  ? (meal) => _logFood(
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showDetails
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: GuideTarget(
+                                              id: GuideTargetId.nutritionMacros,
+                                              child: MacronutrientsCard(
+                                                items: viewModel.macros,
+                                                onQuickLog: viewModel.canLog
+                                                    ? (item) => _quickLog(
+                                                        context,
+                                                        viewModel,
+                                                        QuickLogViewModel.nutrientOf(
+                                                          item.tone,
+                                                        ),
+                                                      )
+                                                    : null,
+                                                onLearnMore: () =>
+                                                    MacronutrientsSheet.show(
+                                                      context,
+                                                      day: viewModel.day,
+                                                    ),
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showDetails
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: GuideTarget(
+                                              id: GuideTargetId.nutritionMicros,
+                                              child: MicronutrientsCard(
+                                                limits:
+                                                    viewModel.limitNutrients,
+                                                summaryLabel: viewModel
+                                                    .micronutrientsSummaryLabel,
+                                                onTap: () =>
+                                                    MicronutrientsSheet.show(
+                                                      context,
+                                                      viewModel: viewModel,
+                                                    ),
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showDetails
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: MicronutrientTile(
+                                              item: viewModel.water,
+                                              onTap: () => _openWater(
+                                                context,
+                                                viewModel,
+                                              ),
+                                              onAdd: viewModel.canLog
+                                                  ? () => _logWater(
                                                       context,
                                                       viewModel,
-                                                      meal,
-                                                    )
-                                                  : null,
-                                              onAddMeal: viewModel.canLog
-                                                  ? () => _logFood(
-                                                      context,
-                                                      viewModel,
                                                     )
                                                   : null,
                                             ),
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: AppSpacing.lg,
-                                    ),
-                                    child: NutritionLinkCard(
-                                      title: FoodLogHistoryView.pageTitle,
-                                      subtitle:
-                                          'Your recent foods · re-log '
-                                          'in one tap',
-                                      icon: AppIcons.history,
-                                      onTap: () => NavigationService.instance
-                                          .push(AppRouter.foodLogHistory),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showDetails
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
+                                            ),
+                                            child: GuideTarget(
+                                              id: GuideTargetId.nutritionMeals,
+                                              child: MealBreakdownCard(
+                                                items: viewModel.meals,
+                                                mealsPerDayLabel:
+                                                    viewModel.mealsPerDayLabel,
+                                                onEditMeals: () =>
+                                                    _editMealsPerDay(
+                                                      context,
+                                                      viewModel,
+                                                    ),
+                                                onOpenMeal: (meal) =>
+                                                    _openMeal(viewModel, meal),
+                                                onAddToMeal: viewModel.canLog
+                                                    ? (meal) => _logFood(
+                                                        context,
+                                                        viewModel,
+                                                        meal,
+                                                      )
+                                                    : null,
+                                                onAddMeal: viewModel.canLog
+                                                    ? () => _logFood(
+                                                        context,
+                                                        viewModel,
+                                                      )
+                                                    : null,
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom: AppSpacing.lg,
+                                      ),
+                                      child: NutritionLinkCard(
+                                        title: FoodLogHistoryView.pageTitle,
+                                        subtitle:
+                                            'Your recent foods · re-log '
+                                            'in one tap',
+                                        icon: AppIcons.history,
+                                        onTap: () => NavigationService.instance
+                                            .push(AppRouter.foodLogHistory),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                AppPopReveal(
-                                  trigger: revealTrigger,
-                                  child: viewModel.showDetails
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: AppSpacing.lg,
-                                          ),
-                                          child: FlowPointsCard(
-                                            points: viewModel.flowPoints,
-                                            maxPoints: viewModel.flowPointsMax,
-                                            headline:
-                                                viewModel.flowPointsHeadline,
-                                            message:
-                                                viewModel.flowPointsMessage,
-                                            onInfo: () => AppInfoSheet.show(
-                                              context,
-                                              title: 'Nutrition',
-                                              message: viewModel
-                                                  .flowPointsInfoMessage,
+                                  AppPopReveal(
+                                    trigger: revealTrigger,
+                                    child: viewModel.showDetails
+                                        ? Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: AppSpacing.lg,
                                             ),
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                              ],
+                                            child: FlowPointsCard(
+                                              points: viewModel.flowPoints,
+                                              maxPoints:
+                                                  viewModel.flowPointsMax,
+                                              headline:
+                                                  viewModel.flowPointsHeadline,
+                                              message:
+                                                  viewModel.flowPointsMessage,
+                                              onInfo: () => AppInfoSheet.show(
+                                                context,
+                                                title: 'Nutrition',
+                                                message: viewModel
+                                                    .flowPointsInfoMessage,
+                                                icon: AppIcons.nutrition,
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       SizedBox(
                         height: actionsBottom + AppSizes.s48 + AppSpacing.xl3,

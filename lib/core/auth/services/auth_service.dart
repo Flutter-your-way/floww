@@ -29,6 +29,20 @@ class AuthCancelledException extends AuthException {
   AuthCancelledException(super.message);
 }
 
+class AccountPresence {
+  const AccountPresence({
+    required this.uid,
+    required this.exists,
+    required this.deletionRequested,
+    required this.fromCache,
+  });
+
+  final String uid;
+  final bool exists;
+  final bool deletionRequested;
+  final bool fromCache;
+}
+
 class AuthService {
   FirebaseAuth get _auth => FirebaseAuth.instance;
 
@@ -60,6 +74,10 @@ class AuthService {
     });
   }
 
+  bool _isGoogleCancel(GoogleSignInExceptionCode code) =>
+      code == GoogleSignInExceptionCode.canceled ||
+      code == GoogleSignInExceptionCode.interrupted;
+
   CollectionReference<Map<String, dynamic>> get _usersCollection =>
       _firestore.collection(AppCollection.users);
 
@@ -75,8 +93,8 @@ class AuthService {
         displayName: google.displayName,
       );
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
-        throw AuthException('Sign in was cancelled.');
+      if (_isGoogleCancel(e.code)) {
+        throw AuthCancelledException('Sign in was cancelled.');
       }
       throw AuthException('Could not sign in with Google. Please try again.');
     } on FirebaseAuthException catch (e) {
@@ -107,7 +125,7 @@ class AuthService {
       );
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) {
-        throw AuthException('Sign in was cancelled.');
+        throw AuthCancelledException('Sign in was cancelled.');
       }
       throw AuthException('Could not sign in with Apple. Please try again.');
     } on FirebaseAuthException catch (e) {
@@ -229,26 +247,80 @@ class AuthService {
     }
   }
 
+  static bool _isDeletingAccount = false;
+
+  static bool get isDeletingAccount => _isDeletingAccount;
+
+  static const String _deletionFlag = 'deletionRequestedAt';
+
+
+  Stream<String?> watchUserId() =>
+      _auth.authStateChanges().map((user) => user?.uid);
+
+  Stream<AccountPresence> watchAccountPresence(String uid) => _usersCollection
+      .doc(uid)
+      .snapshots()
+      .map(
+        (doc) => AccountPresence(
+          uid: uid,
+          exists: doc.exists,
+          deletionRequested: doc.data()?[_deletionFlag] != null,
+          fromCache: doc.metadata.isFromCache,
+        ),
+      );
+
+  Future<bool> isSignInGone() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    try {
+      await user.reload();
+      return false;
+    } on FirebaseAuthException catch (e) {
+      return e.code == 'user-not-found';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> clearRemovedAccount() async {
+    await _clearLocalData();
+    try {
+      if (_googleSignInInitialized) await _googleSignIn.signOut();
+    } catch (_) {
+      debugPrint('clearRemovedAccount google sign out skipped');
+    }
+    try {
+      await _auth.signOut();
+    } catch (e, stackTrace) {
+      debugPrint('clearRemovedAccount sign out skipped: $e\n$stackTrace');
+    }
+  }
+
   Future<void> deleteAccount() async {
     final user = _auth.currentUser;
     if (user == null) throw AuthException('Please sign in again.');
 
-    if (_isAppleUser(user)) await _revokeAppleToken();
-
-    await _removeFcmToken(user.uid);
-    await _requestAccountDeletion(user);
-    await _clearLocalData();
-
+    _isDeletingAccount = true;
     try {
-      if (_googleSignInInitialized) await _googleSignIn.signOut();
-    } catch (_) {
-      debugPrint('deleteAccount google sign out skipped');
-    }
+      if (_isAppleUser(user)) await _revokeAppleToken();
 
-    try {
-      await _auth.signOut();
-    } catch (e, stackTrace) {
-      debugPrint('deleteAccount local sign out skipped: $e\n$stackTrace');
+      await _removeFcmToken(user.uid);
+      await _requestAccountDeletion(user);
+      await _clearLocalData();
+
+      try {
+        if (_googleSignInInitialized) await _googleSignIn.signOut();
+      } catch (_) {
+        debugPrint('deleteAccount google sign out skipped');
+      }
+
+      try {
+        await _auth.signOut();
+      } catch (e, stackTrace) {
+        debugPrint('deleteAccount local sign out skipped: $e\n$stackTrace');
+      }
+    } finally {
+      _isDeletingAccount = false;
     }
   }
 
@@ -361,7 +433,7 @@ class AuthService {
     try {
       googleUser = await _googleSignIn.authenticate();
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
+      if (_isGoogleCancel(e.code)) {
         throw AuthCancelledException('Sign in was cancelled.');
       }
       rethrow;

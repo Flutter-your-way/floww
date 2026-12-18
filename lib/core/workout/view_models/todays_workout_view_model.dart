@@ -340,7 +340,7 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
 
   List<String?> get imageUrls => [
     for (final exercise in _plan?.exercises ?? const <WorkoutEntryEntity>[])
-      exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId),
+      WorkoutCatalogData.imageOf(exercise.exerciseId, exercise.imageUrl),
   ];
 
   void _watchSessions() {
@@ -583,7 +583,10 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
 
   String get secondaryTitle => _secondaryPlan?.name ?? '';
 
-  String get secondaryMessage => _secondaryPlan?.insight ?? '';
+  String get secondaryMessage => _compact(_secondaryPlan?.insight ?? '');
+
+  static String _compact(String text) =>
+      text.replaceAll(RegExp(r'\n\s*\n'), '\n');
 
   String get secondaryActionLabel =>
       'Start ${SecondarySessionBuilder.minutes}-min session';
@@ -629,6 +632,8 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
   String get shiftTitle => _shiftOffer?.title ?? '';
 
   String get shiftMessage => _shiftOffer?.message ?? '';
+
+  String get shiftLockedMessage => _shiftOffer?.lockedMessage ?? '';
 
   String get shiftLabel => _shiftOffer?.actionLabel ?? '';
 
@@ -761,7 +766,7 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
           ? "Today's Goal"
           : "${AppDateUtils.weekdayName(_date)}'s Goal",
       goal: plan.goal,
-      insight: plan.insight,
+      insight: _compact(plan.insight),
       exerciseCountLabel: _discipline.countLabel(plan.exercises.length),
       sections: _sectionsOf(plan),
       muscles: MuscleTargetsItem.of(
@@ -829,8 +834,10 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
     return WorkoutExerciseItem(
       id: exercise.id,
       name: exercise.name,
-      imageUrl:
-          exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId),
+      imageUrl: WorkoutCatalogData.imageOf(
+        exercise.exerciseId,
+        exercise.imageUrl,
+      ),
       setsLabel: '${exercise.targetSets} sets x ${exercise.targetReps} $unit',
       weightLabel: exercise.isBodyweight
           ? 'BW'

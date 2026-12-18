@@ -181,7 +181,7 @@ class HomeSnapshotBuilder {
       ),
       todayProgress: _progressOf(
         habits: habits,
-        hasPlan: records.plan != null,
+        hasPlan: records.todayPlan != null,
         completedWorkouts: completedToday.length,
         mealCount: mealCount,
         recovery: recovery,
@@ -472,10 +472,15 @@ class HomeSnapshotBuilder {
     required RecoveryDetail recovery,
     required DateTime today,
   }) {
-    final plan = records.plan;
+    final plan = records.todayPlan;
     if (plan == null) return null;
+    final isCatchUp = records.plan == null;
 
-    final reasons = <String>[];
+    final reasons = <String>[
+      if (isCatchUp)
+        'Missed on ${AppDateUtils.weekdayName(plan.date)}, '
+            '${AppDateUtils.dayMonth(plan.date)}',
+    ];
     if (recovery.hasData) {
       reasons.add('Recovery is ${recovery.levelLabel}');
     }
@@ -503,6 +508,9 @@ class HomeSnapshotBuilder {
       reasons: reasons,
       imageUrl: ProgramArtwork.ofPlan(plan),
       active: active == null ? null : _activeSummaryOf(active),
+      catchUpFrom: isCatchUp ? plan.date : null,
+      eyebrowLabel: isCatchUp ? 'CATCH-UP FOR TODAY' : "TODAY'S WORKOUT",
+      actionLabel: isCatchUp ? 'START CATCH-UP' : 'START WORKOUT',
     );
   }
 
@@ -593,8 +601,19 @@ class HomeSnapshotBuilder {
         if (records > 0) '$records personal record${records == 1 ? '' : 's'}',
         if (latest.programLabel.isNotEmpty) latest.programLabel,
       ],
+      exercises: [
+        for (final session in sessions)
+          for (final exercise in session.exercises)
+            if (exercise.workingSetCount > 0)
+              CompletedWorkoutExercise(
+                name: exercise.name,
+                setsLabel: _setsLabelOf(exercise.workingSetCount),
+              ),
+      ],
     );
   }
+
+  static String _setsLabelOf(int sets) => '$sets ${sets == 1 ? 'set' : 'sets'}';
 
   static int _minutesOf(int seconds) {
     if (seconds <= 0) return 0;

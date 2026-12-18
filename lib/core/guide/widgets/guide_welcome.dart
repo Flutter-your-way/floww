@@ -128,7 +128,7 @@ class _GuideWelcomeState extends State<GuideWelcome>
                       SizedBox(width: AppSpacing.md),
                       AppGlyph(
                         AppIcons.arrowRight,
-                        size: AppIconSizes.md,
+                        size: AppIconSizes.sm,
                         color: colors.backgroundSecondary,
                       ),
                     ],

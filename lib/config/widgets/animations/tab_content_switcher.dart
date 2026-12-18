@@ -20,14 +20,8 @@ class TabContentSwitcher extends StatelessWidget {
 
     return Stack(
       alignment: Alignment.topCenter,
-      children: [
-        for (var i = 0; i < entries.length; i++)
-          _TabEntry(
-            key: entries[i].key,
-            isActive: i == entries.length - 1,
-            child: entries[i],
-          ),
-      ],
+      clipBehavior: Clip.none,
+      children: entries,
     );
   }
 
@@ -50,24 +44,6 @@ class TabContentSwitcher extends StatelessWidget {
             ),
         child: child,
       ),
-    );
-  }
-}
-
-class _TabEntry extends StatelessWidget {
-  const _TabEntry({super.key, required this.isActive, required this.child});
-
-  final bool isActive;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final double? edge = isActive ? null : 0;
-    return Positioned(
-      top: edge,
-      left: edge,
-      right: edge,
-      child: IgnorePointer(ignoring: !isActive, child: child),
     );
   }
 }
@@ -96,18 +72,21 @@ class _TabContentTransition extends StatelessWidget {
         final fadeOut = AppMotion.tabSwitchFadeOut.transform(
           secondaryAnimation.value,
         );
-        final travel = 1 - AppMotion.tabSwitchScale;
 
-        return Opacity(
-          opacity: (fadeIn * (1 - fadeOut)).clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(
-              AppMotion.slideDistanceTab * ((1 - enter) - exit),
-              0,
-            ),
-            child: Transform.scale(
-              scale: AppMotion.tabSwitchScale + travel * (enter - exit),
-              alignment: Alignment.topCenter,
+        final isLeaving =
+            animation.status == AnimationStatus.reverse ||
+            secondaryAnimation.status == AnimationStatus.forward ||
+            secondaryAnimation.status == AnimationStatus.completed;
+
+        return IgnorePointer(
+          ignoring: isLeaving,
+          child: Opacity(
+            opacity: (fadeIn * (1 - fadeOut)).clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(
+                AppMotion.slideDistanceTab * ((1 - enter) - exit),
+                0,
+              ),
               child: child,
             ),
           ),

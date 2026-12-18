@@ -212,8 +212,10 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
     return WorkoutExerciseItem(
       id: exercise.id,
       name: exercise.name,
-      imageUrl:
-          exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId),
+      imageUrl: WorkoutCatalogData.imageOf(
+        exercise.exerciseId,
+        exercise.imageUrl,
+      ),
       setsLabel: logged == 0
           ? '0/${exercise.targetSets} sets x ${exercise.targetReps} $unit'
           : '$logged/${exercise.targetSets} sets · ${_loggedLabel(exercise)}',

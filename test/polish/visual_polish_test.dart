@@ -4,23 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/config/widgets/progress/app_progress_ring.dart';
 import 'package:floww/core/calisthenics/data/cal_principles_copy.dart';
 import 'package:floww/core/calisthenics/widgets/cal_principles_body.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 import 'package:floww/core/progress/widgets/progress_bar_chart.dart';
+import 'package:floww/navigation/widgets/lazy_tab_stack.dart';
 
 import '../support/test_app.dart';
 
-Widget _host(Widget child, {int epoch = 0}) => TestApp(
+Widget _host(Widget child) => TestApp(
   mode: AppThemeMode.restore,
   home: Scaffold(
-    body: TabRevealScope(
-      epoch: epoch,
-      child: Center(child: SizedBox(width: 300, child: child)),
-    ),
+    body: Center(child: SizedBox(width: 300, child: child)),
   ),
 );
 
@@ -84,10 +81,15 @@ void main() {
     expect(_fillHeight(tester), closeTo(80, 0.01));
   });
 
-  testWidgets('a new tab epoch replays the ring from zero', (tester) async {
-    Widget ring(int epoch) => _host(
-      const AppProgressRing(progress: 0.6, child: SizedBox()),
-      epoch: epoch,
+  testWidgets('switching tabs does not replay the ring', (tester) async {
+    Widget tabs(int index) => _host(
+      LazyTabStack(
+        index: index,
+        children: const [
+          AppProgressRing(progress: 0.6, child: SizedBox()),
+          SizedBox(),
+        ],
+      ),
     );
     double painted() =>
         (tester
@@ -101,13 +103,14 @@ void main() {
                 as AppProgressRingPainter)
             .progress;
 
-    await tester.pumpWidget(ring(0));
+    await tester.pumpWidget(tabs(0));
     await tester.pump(AppMotion.medium);
     expect(painted(), closeTo(0.6, 0.001));
 
-    await tester.pumpWidget(ring(1));
-    expect(painted(), 0);
-    await tester.pump(AppMotion.medium);
+    await tester.pumpWidget(tabs(1));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(tabs(0));
+    await tester.pump();
     expect(painted(), closeTo(0.6, 0.001));
   });
 

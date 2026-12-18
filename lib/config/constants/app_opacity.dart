@@ -17,6 +17,7 @@ class AppOpacity {
   static const double barGlow = 0.4;
   static const double buttonSheen = 0.28;
   static const double mutedIcon = 0.8;
+  static const double fadedIcon = 0.55;
   static const double disabled = 0.3;
   static const double frostedCard = 0.42;
   static const double frostedSheet = 0.82;

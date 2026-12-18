@@ -53,13 +53,16 @@ class OnboardingAnswersViewModel extends ChangeNotifier {
 
   String get rebuildLaterLabel => 'Not Now';
 
-  Future<void> rebuildPlan() async {
+  Future<void> rebuildPlan({bool replaceUpcoming = false}) async {
     if (_isRebuilding) return;
     _isRebuilding = true;
     _rebuildMessage = 'WAVE is rebuilding your plan…';
     _notify();
     try {
-      await _buildService.build(answers: _answers.isEmpty ? null : _answers);
+      await _buildService.build(
+        answers: _answers.isEmpty ? null : _answers,
+        replaceUpcoming: replaceUpcoming,
+      );
       _rebuildMessage = 'Your new plan is ready in Workouts.';
     } on WorkoutException catch (error) {
       _rebuildMessage = error.message;

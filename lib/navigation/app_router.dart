@@ -35,12 +35,14 @@ class AppRouter {
   static const String gymPlacement = '/gym_placement';
   static const String achievements = '/achievements';
   static const String profile = '/profile';
+  static const String editProfile = '/edit_profile';
   static const String editPersonalInfo = '/edit_personal_info';
   static const String editDailyTargets = '/edit_daily_targets';
   static const String profilePhotoCrop = '/profile_photo_crop';
   static const String profilePhoto = '/profile_photo';
   static const String premium = '/premium';
   static const String premiumUpgrade = '/premium_upgrade';
+  static const String premiumInvoices = '/premium_invoices';
   static const String onboardingPaywall = '/onboarding_paywall';
   static const String connectedApps = '/connected_apps';
   static const String notificationSettings = '/notification_settings';

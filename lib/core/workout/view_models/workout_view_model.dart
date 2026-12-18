@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:floww/core/gym/services/gym_catalog.dart';
 import 'package:floww/core/gym/services/gym_library.dart';
 
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/entities/workout_plan_entity.dart';
+import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
@@ -33,9 +36,11 @@ import 'package:floww/core/settings/services/onboarding_answers_service.dart';
 import 'package:floww/core/wave/models/wave_pending_plan.dart';
 import 'package:floww/core/wave/services/wave_plan_approval_service.dart';
 import 'package:floww/core/workout/models/active_workout_args.dart';
+import 'package:floww/core/workout/models/workout_plan_build_step.dart';
 import 'package:floww/core/workout/models/program_artwork.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
 import 'package:floww/core/workout/models/program_start_config.dart';
+import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/models/todays_workout_args.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
@@ -73,6 +78,16 @@ import 'package:floww/config/constants/app_icons.dart';
 enum WorkoutDayStatus { past, today, future }
 
 enum WorkoutPrimaryAction { start, resume }
+
+enum _WorkoutFeed {
+  answers,
+  sessions,
+  state,
+  programs,
+  plan,
+  catchUps,
+  ensured,
+}
 
 class WorkoutViewModel extends ChangeNotifier {
   WorkoutViewModel(
@@ -148,6 +163,8 @@ class WorkoutViewModel extends ChangeNotifier {
   static const double _strongAdherence = 0.8;
   static const int _strongAdherenceMinPlanned = 3;
   static const int _agendaMinEntries = 2;
+  static const int _fallbackSets = 3;
+  static const int _fallbackReps = 10;
   static const int _reportWeeks = 4;
   static const double _readyAdherence = WorkoutLevelRule.readyAdherence;
   static const double _steadyAdherence = WorkoutLevelRule.steadyAdherence;
@@ -176,6 +193,8 @@ class WorkoutViewModel extends ChangeNotifier {
   String? _sessionSignature;
   StreamSubscription<WorkoutStateEntity>? _stateSubscription;
   StreamSubscription<List<WorkoutProgramEntity>>? _programSubscription;
+  StreamSubscription<List<ExerciseCatalogEntry>>? _exerciseSubscription;
+  Map<String, ExerciseCatalogEntry> _exerciseCatalog = const {};
   StreamSubscription<WorkoutPlanEntity?>? _planSubscription;
   StreamSubscription<List<WorkoutPlanEntity>>? _catchUpSubscription;
 
@@ -183,6 +202,7 @@ class WorkoutViewModel extends ChangeNotifier {
   DateChangeDirection _dateDirection = DateChangeDirection.forward;
   WorkoutTab _selectedTab = WorkoutTab.overview;
   bool _tabReverse = false;
+  int _contentGeneration = 0;
   late final DayRolloverTimer _dayRollover;
 
   List<WorkoutSessionEntity> _sessions = const [];
@@ -192,13 +212,21 @@ class WorkoutViewModel extends ChangeNotifier {
   WorkoutStateEntity _state = WorkoutStateEntity.empty;
   WorkoutPlanEntity? _plan;
   List<WorkoutPlanEntity> _catchUps = const [];
+  bool _isPlanStale = false;
+  bool _isCatchUpStale = false;
+  Timer? _staleTimer;
   String? _focusedSessionId;
   bool _isBuildingPlan = false;
   bool _isPlanBannerDismissed = false;
   bool _isRenamingPlan = false;
   bool _autoBuildTried = false;
+  bool _realignTried = false;
   bool _renewTried = false;
   String? _planBuildError;
+  WorkoutPlanBuildStep _buildStep = WorkoutPlanBuildStep.library;
+  double _libraryFraction = 0;
+  DateTime _stepStartedAt = DateTime.now();
+  Timer? _buildTicker;
   WorkoutShiftOffer? _shiftOffer;
   bool _isShifting = false;
   int _shiftRequest = 0;
@@ -218,6 +246,9 @@ class WorkoutViewModel extends ChangeNotifier {
   String? _healedProgramKey;
   int _historyRequest = 0;
   bool _isLoading = true;
+  final Set<_WorkoutFeed> _pendingFeeds = {..._WorkoutFeed.values};
+  Timer? _firstLoadTimer;
+  static const Duration _firstLoadTimeout = Duration(seconds: 8);
   Future<void> _seeded = Future.value();
   bool _disposed = false;
   String? _errorMessage;
@@ -364,6 +395,8 @@ class WorkoutViewModel extends ChangeNotifier {
 
   bool get tabReverse => _tabReverse;
 
+  int get contentGeneration => _contentGeneration;
+
   DateTime get selectedDate => _selectedDate;
 
   DateChangeDirection get dateDirection => _dateDirection;
@@ -409,7 +442,9 @@ class WorkoutViewModel extends ChangeNotifier {
       ? 'Today\'s'
       : '${AppDateUtils.weekdayName(_selectedDate)}\'s';
 
-  String get typeTitle => '${selectedDiscipline.label} Workouts';
+  String get typeTitle => selectedDiscipline.label;
+
+  bool get isTypeTitleReady => !_pendingFeeds.contains(_WorkoutFeed.answers);
 
   String get typeSemanticLabel =>
       'Workout type: ${selectedDiscipline.label}. Change';
@@ -419,30 +454,55 @@ class WorkoutViewModel extends ChangeNotifier {
     withYear: _selectedDate.year != _today.year,
   );
 
+  void _arrived(_WorkoutFeed feed) {
+    if (!_pendingFeeds.remove(feed) || _pendingFeeds.isNotEmpty) return;
+    _firstLoadTimer?.cancel();
+    _isLoading = false;
+  }
+
+  void _finishFirstLoad() {
+    if (!_isLoading) return;
+    _pendingFeeds.clear();
+    _isLoading = false;
+    notifyListeners();
+  }
+
   Future<void> _start() async {
+    _firstLoadTimer?.cancel();
+    _firstLoadTimer = Timer(_firstLoadTimeout, _finishFirstLoad);
     _seeded = _catalogService.ensureSeeded();
     unawaited(_seeded.then((_) {}, onError: _onError));
 
-    _answersSubscription = _answersService.watchAnswers().listen((answers) {
-      _answers = answers;
-      final discipline = WorkoutDiscipline.fromAnswers(answers);
-      if (discipline != _discipline) {
-        _discipline = discipline;
-        _selectedDiscipline = null;
-        _goalFilter = _allFilter;
-        _levelFilter = null;
-        _isBrowsingPrograms = true;
-        _shiftOffer = null;
-        unawaited(_refreshShiftOffer());
-      }
-      notifyListeners();
-    }, onError: (_) {});
+    _answersSubscription = _answersService.watchAnswers().listen(
+      (answers) {
+        _answers = answers;
+        final discipline = WorkoutDiscipline.fromAnswers(answers);
+        if (discipline != _discipline) {
+          _discipline = discipline;
+          _contentGeneration++;
+          _realignTried = false;
+          unawaited(_realignPlan());
+          _selectedDiscipline = null;
+          _goalFilter = _allFilter;
+          _levelFilter = null;
+          _isBrowsingPrograms = true;
+          _shiftOffer = null;
+          unawaited(_refreshShiftOffer());
+        }
+        _arrived(_WorkoutFeed.answers);
+        notifyListeners();
+      },
+      onError: (_) {
+        _arrived(_WorkoutFeed.answers);
+        notifyListeners();
+      },
+    );
 
     _sessionSubscription = _sessionService.watchRecentSessions().listen((
       sessions,
     ) {
       _sessions = sessions;
-      _isLoading = false;
+      _arrived(_WorkoutFeed.sessions);
       _errorMessage = null;
       notifyListeners();
       final signature = [
@@ -461,6 +521,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
     _stateSubscription = _programService.watchState().listen((state) {
       _state = state;
+      _arrived(_WorkoutFeed.state);
       notifyListeners();
       if (!_autoBuildTried && !state.hasGeneratedPlan) {
         _autoBuildTried = true;
@@ -472,7 +533,14 @@ class WorkoutViewModel extends ChangeNotifier {
         _renewTried = true;
         unawaited(_renewPlan());
       }
-      unawaited(_ensurePlan());
+      if (state.hasGeneratedPlan) unawaited(_realignPlan());
+      unawaited(
+        _ensurePlan().whenComplete(() {
+          if (_disposed) return;
+          _arrived(_WorkoutFeed.ensured);
+          notifyListeners();
+        }),
+      );
       unawaited(_refreshShiftOffer());
       _reloadHistoryIfVisible();
     }, onError: _onError);
@@ -480,7 +548,9 @@ class WorkoutViewModel extends ChangeNotifier {
     _programSubscription = _catalogService.watchPrograms().listen((programs) {
       _allPrograms = [
         for (final program in programs)
-          if (CalisthenicsLibrary.programOfCourse(program.course)
+          if (program.isGenerated)
+            program
+          else if (CalisthenicsLibrary.programOfCourse(program.course)
               case final cal?)
             CalisthenicsCatalog.programOf(cal)
           else if (GymLibrary.programOfCourse(program.course) case final gym?)
@@ -488,10 +558,19 @@ class WorkoutViewModel extends ChangeNotifier {
           else
             program,
       ];
+      _arrived(_WorkoutFeed.programs);
       notifyListeners();
       unawaited(_healStalePlan());
       unawaited(_renameGeneratedPlan());
     }, onError: _onError);
+
+    _exerciseSubscription = _catalogService.watchExercises().listen((
+      exercises,
+    ) {
+      _exerciseCatalog = {
+        for (final exercise in exercises) exercise.id: exercise,
+      };
+    }, onError: (_) {});
 
     _watchPlan();
   }
@@ -500,6 +579,8 @@ class WorkoutViewModel extends ChangeNotifier {
     _planSubscription?.cancel();
     _planSubscription = _planService.watchPlan(_selectedDate).listen((plan) {
       _plan = plan;
+      _isPlanStale = false;
+      _arrived(_WorkoutFeed.plan);
       notifyListeners();
       unawaited(_refreshShiftOffer());
       unawaited(_healStalePlan());
@@ -509,6 +590,8 @@ class WorkoutViewModel extends ChangeNotifier {
       plans,
     ) {
       _catchUps = plans;
+      _isCatchUpStale = false;
+      _arrived(_WorkoutFeed.catchUps);
       notifyListeners();
     }, onError: _onError);
   }
@@ -527,7 +610,12 @@ class WorkoutViewModel extends ChangeNotifier {
     final plan = _plan;
     final active = _state.activeProgram;
     final program = _activeProgramEntity;
-    if (plan == null || active == null || program == null || _isHealingPlan) {
+    if (plan == null ||
+        active == null ||
+        program == null ||
+        _isHealingPlan ||
+        _isBuildingPlan ||
+        WorkoutPlanBuildService.isBuilding) {
       return;
     }
     if (plan.sessionId != null || plan.programId != program.id) return;
@@ -540,7 +628,18 @@ class WorkoutViewModel extends ChangeNotifier {
     _healedProgramKey = key;
     _isHealingPlan = true;
     try {
-      await _planService.scheduleProgram(program, active, from: _today);
+      final fresh = await _catalogService.programById(program.id);
+      final freshActive = (await _programService.loadState()).activeProgram;
+      if (fresh == null ||
+          freshActive == null ||
+          freshActive.id != fresh.id ||
+          WorkoutPlanBuildService.isBuilding ||
+          WorkoutDiscipline.ofPlan(plan) ==
+              WorkoutDiscipline.ofProgram(fresh)) {
+        _healedProgramKey = null;
+        return;
+      }
+      await _planService.scheduleProgram(fresh, freshActive, from: _today);
     } on WorkoutException catch (_) {
       _healedProgramKey = null;
     } finally {
@@ -559,6 +658,8 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void _onError(Object error) {
+    _firstLoadTimer?.cancel();
+    _pendingFeeds.clear();
     _isLoading = false;
     _errorMessage = error is WorkoutException ? error.message : _loadFailure;
     notifyListeners();
@@ -566,11 +667,15 @@ class WorkoutViewModel extends ChangeNotifier {
 
   Future<void> retry() async {
     _isLoading = true;
+    _pendingFeeds
+      ..clear()
+      ..addAll(_WorkoutFeed.values);
     _errorMessage = null;
     notifyListeners();
     await _sessionSubscription?.cancel();
     await _stateSubscription?.cancel();
     await _programSubscription?.cancel();
+    await _exerciseSubscription?.cancel();
     await _planSubscription?.cancel();
     await _catchUpSubscription?.cancel();
     await _start();
@@ -736,6 +841,7 @@ class WorkoutViewModel extends ChangeNotifier {
   String get logWorkoutLabel => 'Log Workout';
 
   bool get showStartActions =>
+      !_isLoading &&
       isOverviewTab &&
       isPlanDiscipline &&
       (canLogWorkout || primaryAction == WorkoutPrimaryAction.start);
@@ -822,7 +928,7 @@ class WorkoutViewModel extends ChangeNotifier {
   List<String?> get planImageUrls => [
     for (final plan in [?_plan, ..._catchUps])
       for (final exercise in plan.exercises)
-        exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId),
+        WorkoutCatalogData.imageOf(exercise.exerciseId, exercise.imageUrl),
   ];
 
   WorkoutAgendaItem? get agenda {
@@ -893,7 +999,7 @@ class WorkoutViewModel extends ChangeNotifier {
               ? 'Planned'
               : 'Missed',
         WorkoutAgendaStatus.inProgress =>
-          isToday ? activeStatusLabel : 'Unfinished',
+          isToday ? activeStatusLabel : 'Missed',
         WorkoutAgendaStatus.completed => 'Completed',
       },
       action: action,
@@ -1123,8 +1229,9 @@ class WorkoutViewModel extends ChangeNotifier {
         title: 'WAVE is building your $_planLengthLabel plan',
         message:
             'Reading your onboarding answers and picking exercises from your '
-            'library. This takes a few seconds.',
+            'library.',
         actionLabel: 'Building…',
+        progress: _buildProgress,
       );
     }
     if (active != null && _hasActiveEnded) {
@@ -1211,39 +1318,145 @@ class WorkoutViewModel extends ChangeNotifier {
     };
   }
 
+  static const Duration _buildTick = Duration(milliseconds: 500);
+  static const Duration _buildTimeout = Duration(minutes: 3);
+  static const Duration _aiPlanExpected = Duration(seconds: 25);
+  static const double _buildEaseRate = 1.6;
+  static const double _buildEaseCap = 0.95;
+  static const double _libraryRateFloor = 0.05;
+  static const int _overtimeFactor = 2;
+  static const int _almostDoneSeconds = 3;
+  static const String _buildFailure =
+      'WAVE could not build your plan. Check your connection and try again.';
+
   Future<void> buildPlan({bool showResult = true}) async {
-    if (_isBuildingPlan) return;
-    _isBuildingPlan = true;
-    _planBuildError = null;
-    notifyListeners();
-    try {
-      await _seeded;
-      await _buildService.build(answers: _answers.isEmpty ? null : _answers);
-      _isBuildingPlan = false;
-      if (showResult) {
-        _setDate(_today);
-        selectTab(WorkoutTab.overview);
-      }
-    } on WorkoutException catch (error) {
-      _planBuildError = showResult ? error.message : null;
+    final built = await _runPlanBuild(() async {
+      await _ensureLibrary();
+      await _buildService.build(
+        answers: _answers.isEmpty ? null : _answers,
+        onStep: _enterBuildStep,
+      );
+    });
+    if (!showResult && isLoggingMode) _planBuildError = null;
+    if (built && showResult && !_disposed) {
+      _setDate(_today);
+      selectTab(WorkoutTab.overview);
     }
-    _isBuildingPlan = false;
-    notifyListeners();
+  }
+
+  Future<void> _realignPlan() async {
+    if (_realignTried) return;
+    _realignTried = true;
+    final needed = await _buildService.needsRealign().catchError((_) => false);
+    if (!needed || _disposed) return;
+    await _runPlanBuild(() async {
+      await _ensureLibrary();
+      await _buildService.build(
+        answers: _answers.isEmpty ? null : _answers,
+        onStep: _enterBuildStep,
+        replaceUpcoming: true,
+      );
+    });
   }
 
   Future<void> _renewPlan() async {
-    if (_isBuildingPlan) return;
+    await _runPlanBuild(() async {
+      await _ensureLibrary();
+      _enterBuildStep(WorkoutPlanBuildStep.generating);
+      await _buildService.renewIfEnded();
+    });
+  }
+
+  Future<void> _ensureLibrary() {
+    _seeded = _catalogService.ensureSeeded(onProgress: _onLibraryProgress);
+    return _seeded;
+  }
+
+  Future<bool> _runPlanBuild(Future<void> Function() action) async {
+    if (_isBuildingPlan) return false;
     _isBuildingPlan = true;
     _planBuildError = null;
-    notifyListeners();
+    _libraryFraction = 0;
+    _enterBuildStep(WorkoutPlanBuildStep.library);
+    _buildTicker?.cancel();
+    _buildTicker = Timer.periodic(_buildTick, (_) => _notifyBuild());
     try {
-      await _seeded;
-      await _buildService.renewIfEnded();
+      await action().timeout(_buildTimeout);
+      return true;
     } on WorkoutException catch (error) {
       _planBuildError = error.message;
+    } catch (error, stackTrace) {
+      debugPrint('buildPlan failed: $error\n$stackTrace');
+      _planBuildError = _buildFailure;
+    } finally {
+      _buildTicker?.cancel();
+      _buildTicker = null;
+      _isBuildingPlan = false;
+      _notifyBuild();
     }
-    _isBuildingPlan = false;
-    notifyListeners();
+    return false;
+  }
+
+  void _notifyBuild() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _enterBuildStep(WorkoutPlanBuildStep step) {
+    _buildStep = step;
+    _stepStartedAt = DateTime.now();
+    _notifyBuild();
+  }
+
+  void _onLibraryProgress(double fraction) {
+    if (fraction <= _libraryFraction) return;
+    _libraryFraction = fraction;
+    _notifyBuild();
+  }
+
+  Duration _expectedOf(WorkoutPlanBuildStep step) =>
+      step == WorkoutPlanBuildStep.generating &&
+          WorkoutDiscipline.fromAnswers(_answers) == WorkoutDiscipline.gym
+      ? _aiPlanExpected
+      : step.expected;
+
+  WorkoutPlanBuildProgressItem get _buildProgress {
+    final step = _buildStep;
+    final inStep = DateTime.now().difference(_stepStartedAt);
+    final expected = _expectedOf(step);
+    final ratio = inStep.inMilliseconds / expected.inMilliseconds;
+    final isLibrary = step == WorkoutPlanBuildStep.library;
+    final stepFraction = isLibrary
+        ? _libraryFraction
+        : math.min(_buildEaseCap, 1 - math.exp(-_buildEaseRate * ratio));
+    final fraction = step.start + (step.end - step.start) * stepFraction;
+    final Duration stepLeft;
+    if (isLibrary && _libraryFraction > _libraryRateFloor) {
+      stepLeft = inStep * ((1 - _libraryFraction) / _libraryFraction);
+    } else {
+      stepLeft = inStep < expected ? expected - inStep : Duration.zero;
+    }
+    var left = stepLeft;
+    for (final later in WorkoutPlanBuildStep.values.skip(step.index + 1)) {
+      left += _expectedOf(later);
+    }
+    final isOvertime = !isLibrary && ratio > _overtimeFactor;
+    return WorkoutPlanBuildProgressItem(
+      fraction: fraction,
+      stepLabel: step.label,
+      stepCountLabel: 'Step ${step.number} of ${WorkoutPlanBuildStep.count}',
+      percentLabel: '${(fraction * 100).round()}%',
+      timeLabel: isOvertime
+          ? 'Taking a little longer than usual. Hang tight.'
+          : _timeLeftLabel(left),
+    );
+  }
+
+  String _timeLeftLabel(Duration left) {
+    final seconds = left.inSeconds;
+    if (seconds <= _almostDoneSeconds) return 'Almost done';
+    if (seconds < Duration.secondsPerMinute) return 'About ${seconds}s left';
+    final minutes = (seconds / Duration.secondsPerMinute).ceil();
+    return 'About $minutes min left';
   }
 
   bool get _wantsLongPlan => WorkoutPlanBuildService.wantsLongPlan(_answers);
@@ -1597,7 +1810,7 @@ class WorkoutViewModel extends ChangeNotifier {
           ? 'Completed'
           : isToday && session.isInProgress
           ? 'In Progress'
-          : 'Unfinished',
+          : 'Missed',
       isHighlighted: isToday,
     );
   }
@@ -1817,7 +2030,6 @@ class WorkoutViewModel extends ChangeNotifier {
       legend: [
         WorkoutDayMark.completed,
         WorkoutDayMark.missed,
-        if (marks.contains(WorkoutDayMark.partial)) WorkoutDayMark.partial,
         if (marks.contains(WorkoutDayMark.planned)) WorkoutDayMark.planned,
         if (marks.contains(WorkoutDayMark.rest)) WorkoutDayMark.rest,
       ],
@@ -1827,7 +2039,6 @@ class WorkoutViewModel extends ChangeNotifier {
 
   WorkoutDayMark _markOf(WorkoutHistoryDay day) => switch (day.outcome) {
     WorkoutDayOutcome.completed => WorkoutDayMark.completed,
-    WorkoutDayOutcome.partial => WorkoutDayMark.partial,
     WorkoutDayOutcome.missed => WorkoutDayMark.missed,
     WorkoutDayOutcome.rest => WorkoutDayMark.rest,
     WorkoutDayOutcome.pending =>
@@ -1957,7 +2168,9 @@ class WorkoutViewModel extends ChangeNotifier {
     return WorkoutSummaryItem(
       name: session.name,
       exercisesLabel: _exercisesLabelOf(session),
-      flowPointsLabel: '+ ${session.flowPoints} FLOWW points',
+      flowPointsLabel:
+          '${session.flowPoints > 0 ? '+' : ''}${session.flowPoints} '
+          'FLOWW points',
       statusLabel: session.isCompleted
           ? 'Completed'
           : session.isTimerPaused
@@ -2324,10 +2537,17 @@ class WorkoutViewModel extends ChangeNotifier {
     return WorkoutSuggestionItem(
       eyebrow: suggestionTitle.toUpperCase(),
       title: plan.name,
-      metaLabels: [
-        '${plan.durationMinutes} min',
-        kind.countLabel(plan.exercises.length),
-        if (plan.focus.isNotEmpty) plan.focus,
+      metaChips: [
+        WorkoutMetaChipItem(
+          label: '${plan.durationMinutes} min',
+          icon: AppIcons.timer,
+        ),
+        WorkoutMetaChipItem(
+          label: kind.countLabel(plan.exercises.length),
+          icon: kind.icon,
+        ),
+        if (plan.focus.isNotEmpty)
+          WorkoutMetaChipItem(label: plan.focus, icon: AppIcons.target),
       ],
       contextLabel: next.isCatchUp
           ? 'Missed on ${AppDateUtils.weekdayName(plan.date)}, '
@@ -2623,6 +2843,21 @@ class WorkoutViewModel extends ChangeNotifier {
     return [for (final day in program.days) day.weekday];
   }
 
+  ProgramSessionExerciseItem _sessionExerciseOf(ProgramExerciseEntry entry) {
+    final catalog =
+        _exerciseCatalog[entry.exerciseId] ??
+        WorkoutCatalogData.entryOf(entry.exerciseId);
+    final sets = entry.sets ?? catalog?.defaultSets ?? _fallbackSets;
+    final reps = entry.reps ?? catalog?.defaultReps ?? _fallbackReps;
+    final isTimed = catalog?.trackingMode == TrackingMode.duration;
+    return ProgramSessionExerciseItem(
+      id: entry.exerciseId,
+      name: catalog?.name ?? entry.exerciseId,
+      targetLabel: '$sets × $reps${isTimed ? 's' : ''}',
+      imageUrl: WorkoutCatalogData.imageOf(entry.exerciseId, catalog?.imageUrl),
+    );
+  }
+
   ProgramDetailItem? programDetailFor(String id) {
     final program = _programById(id);
     if (program == null) return null;
@@ -2669,22 +2904,22 @@ class WorkoutViewModel extends ChangeNotifier {
           ? 'Finish the session you have in progress to add another one '
                 'today.'
           : hasSteps
-          ? 'Start at the step you can do with clean form and tap it to do it '
-                'today. Move up a step once it feels easy. Each one earns Flow '
-                'Score and keeps your streak going.'
+          ? 'Start at the step you can do with clean form and tap Today on it '
+                'to do it today. Move up a step once it feels easy. Each one '
+                'earns Flow Score and keeps your streak going.'
           : program.isChallenge
-          ? 'Tap the session to do it today. Finishing it earns Flow Score, '
+          ? 'Tap Today to do the session today. Finishing it earns Flow Score, '
                 'keeps your streak going and counts toward your challenge '
                 'badges.'
           : program.isSkill
-          ? 'Tap a stage to do it today. Move to the next stage once every '
-                'set feels controlled.'
+          ? 'Tap a stage to see its exercises, or Today to do it today. Move '
+                'to the next stage once every set feels controlled.'
           : isOwnType
-          ? 'Tap a session to do it today, or start the program to make it '
-                'your plan.'
-          : 'This sits outside your ${_discipline.label} plan. Tap a session '
-                'to do it today and your plan stays as it is, or start the '
-                'program to make it your plan instead.',
+          ? 'Tap a session to see its exercises, or Today to do it today. '
+                'Start the program to make it your plan.'
+          : 'This sits outside your ${_discipline.label} plan. Tap Today on a '
+                'session to do it today and your plan stays as it is, or start '
+                'the program to make it your plan instead.',
       schedule: [
         for (final index in order)
           ProgramScheduleItem(
@@ -2702,6 +2937,10 @@ class WorkoutViewModel extends ChangeNotifier {
                 '${calProgram == null ? '${program.days[index].focus} · ' : ''}'
                 '${program.days[index].exercises.length} exercises · '
                 '${program.days[index].durationMinutes} min',
+            exercises: [
+              for (final entry in program.days[index].exercises)
+                _sessionExerciseOf(entry),
+            ],
           ),
       ],
       stats: [
@@ -3419,15 +3658,25 @@ class WorkoutViewModel extends ChangeNotifier {
     _reloadHistoryIfVisible();
   }
 
+  void _dropStaleDay() {
+    if (!_isPlanStale && !_isCatchUpStale) return;
+    if (_isPlanStale) _plan = null;
+    if (_isCatchUpStale) _catchUps = const [];
+    notifyListeners();
+  }
+
   void _setDate(DateTime date) {
     if (AppDateUtils.isSameDay(date, _selectedDate)) return;
     _dateDirection = date.isAfter(_selectedDate)
         ? DateChangeDirection.forward
         : DateChangeDirection.backward;
+    _tabReverse = !date.isAfter(_selectedDate);
     _selectedDate = date;
-    _plan = null;
-    _catchUps = const [];
     _focusedSessionId = null;
+    _isPlanStale = true;
+    _isCatchUpStale = true;
+    _staleTimer?.cancel();
+    _staleTimer = Timer(AppMotion.contentHeightHold, _dropStaleDay);
     _shiftOffer = null;
     notifyListeners();
     _watchPlan();
@@ -3442,11 +3691,15 @@ class WorkoutViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _buildTicker?.cancel();
     _dayRollover.cancel();
     _answersSubscription?.cancel();
     _sessionSubscription?.cancel();
     _stateSubscription?.cancel();
+    _firstLoadTimer?.cancel();
+    _staleTimer?.cancel();
     _programSubscription?.cancel();
+    _exerciseSubscription?.cancel();
     _planSubscription?.cancel();
     _catchUpSubscription?.cancel();
     _pendingPlanSubscription?.cancel();

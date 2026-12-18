@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
-import 'package:floww/config/widgets/cards/app_icon_tile.dart';
-import 'package:floww/config/widgets/chips/app_status_chip.dart';
-import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/core/premium/widgets/premium_crown_medallion.dart';
 
 class PremiumStatusCard extends StatelessWidget {
   const PremiumStatusCard({
     super.key,
-    required this.planLabel,
     required this.title,
     required this.message,
-    this.badgeLabel,
+    this.detailLabel,
+    this.detailValue,
     this.actionLabel,
     this.onAction,
   });
 
-  final String? badgeLabel;
-  final String planLabel;
+  final String? detailLabel;
+  final String? detailValue;
   final String title;
   final String message;
   final String? actionLabel;
@@ -30,59 +30,28 @@ class PremiumStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final badgeLabel = this.badgeLabel;
     final actionLabel = this.actionLabel;
+    final detailLabel = this.detailLabel;
+    final detailValue = this.detailValue;
 
     return AppCard(
       variant: AppCardVariant.glow,
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.xl4,
+        horizontal: AppSpacing.xl2,
+        vertical: AppSpacing.xl2,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppIconTile(
-            icon: AppIcons.premium,
-            size: AppSizes.s72,
-            iconSize: AppSizes.s36,
-            radius: AppRadius.lg,
-            backgroundColor: colors.bgTinted,
-            borderColor: colors.borderGlow,
-            iconColor: colors.primary,
-          ),
-          SizedBox(height: AppSpacing.xl2),
-          if (badgeLabel != null) ...[
-            AppStatusChip(
-              label: badgeLabel,
-              icon: AppIcons.check,
-              horizontalPadding: AppSpacing.sm,
-              labelStyle: AppTypography.bodySmallSemiBold,
+          _StatusHeader(title: title, message: message),
+          if (detailLabel != null && detailValue != null) ...[
+            Divider(
+              height: AppSpacing.xl4,
+              thickness: AppSizes.s1,
+              color: context.colors.borderSubtle,
             ),
-            SizedBox(height: AppSpacing.lg),
+            _StatusDetailRow(label: detailLabel, value: detailValue),
           ],
-          Text(
-            planLabel,
-            textAlign: TextAlign.center,
-            style: AppTypography.bodyLargeMedium.copyWith(
-              color: colors.textSubtle,
-            ),
-          ),
-          SizedBox(height: AppSpacing.md),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppTypography.heading2ExtraBold,
-          ),
-          SizedBox(height: AppSpacing.md),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: AppTypography.bodyLargeMedium.copyWith(
-              color: colors.textSubtle,
-            ),
-          ),
           if (actionLabel != null) ...[
             SizedBox(height: AppSpacing.xl2),
             PillButton(
@@ -93,6 +62,79 @@ class PremiumStatusCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _StatusHeader extends StatelessWidget {
+  const _StatusHeader({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const PremiumCrownMedallion(
+          size: AppSizes.s56,
+          iconSize: AppIconSizes.md,
+        ),
+        SizedBox(width: AppSpacing.xl),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppTypography.heading3SmallBold),
+              SizedBox(height: AppSpacing.xs),
+              Text(
+                message,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodySmallMedium.copyWith(
+                  color: context.colors.textSubtle,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusDetailRow extends StatelessWidget {
+  const _StatusDetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Row(
+      children: [
+        const AppGlyph(AppIcons.calendar, size: AppIconSizes.xs, glow: false),
+        SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySmallMedium.copyWith(
+              color: colors.textSubtle,
+            ),
+          ),
+        ),
+        SizedBox(width: AppSpacing.md),
+        Text(
+          value,
+          style: AppTypography.bodySmallSemiBold.copyWith(
+            color: colors.textPrimary,
+          ),
+        ),
+      ],
     );
   }
 }

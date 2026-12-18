@@ -8,6 +8,10 @@ enum WeightUnit { kg, lbs }
 
 enum DailyTarget { steps, sleep, water }
 
+enum ProfileEditSection { profile, personal }
+
+enum ProfileChoiceLayout { chips, list, levels }
+
 enum ProfileAvatarSource { camera, library }
 
 enum ProfileAvatarAction { takePhoto, chooseFromLibrary, viewPhoto, remove }
@@ -35,11 +39,17 @@ class ProfileAvatarOption {
 }
 
 class ProfileChoice {
-  const ProfileChoice({required this.id, required this.label, this.icon});
+  const ProfileChoice({
+    required this.id,
+    required this.label,
+    this.icon,
+    this.description,
+  });
 
   final String id;
   final String label;
   final IconData? icon;
+  final String? description;
 }
 
 class ProfileChoiceGroup {
@@ -47,11 +57,13 @@ class ProfileChoiceGroup {
     required this.title,
     required this.choices,
     required this.selectedId,
+    this.layout = ProfileChoiceLayout.chips,
   });
 
   final String title;
   final List<ProfileChoice> choices;
   final String selectedId;
+  final ProfileChoiceLayout layout;
 }
 
 class PersonalInformationDraft {

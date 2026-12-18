@@ -24,7 +24,7 @@ class InnerPageScaffold extends StatefulWidget {
   });
 
   final String title;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
   final List<Widget> children;
   final VoidCallback? onMore;
   final Widget? footer;

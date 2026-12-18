@@ -5,7 +5,9 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/config/widgets/effects/dashed_border.dart';
 import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
@@ -30,18 +32,16 @@ class CreateProgramCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Row(
             children: [
-              Container(
-                width: AppSizes.s48,
-                height: AppSizes.s48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  shape: BoxShape.circle,
+              AppIconTile(
+                icon: AppIcons.plus,
+                size: AppSizes.s40,
+                iconSize: AppIconSizes.sm,
+                radius: AppRadius.full,
+                backgroundColor: colors.primary.withValues(
+                  alpha: AppOpacity.accentCardFill,
                 ),
-                child: AppGlyph(
-                  AppIcons.plus,
-                  size: AppIconSizes.xl,
-                  color: colors.backgroundPrimary,
+                borderColor: colors.primary.withValues(
+                  alpha: AppOpacity.accentCardBorder,
                 ),
               ),
               SizedBox(width: AppSpacing.lg),

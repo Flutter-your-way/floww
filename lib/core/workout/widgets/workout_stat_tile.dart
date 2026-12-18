@@ -44,41 +44,63 @@ class WorkoutStatTile extends StatelessWidget {
           ],
         ),
         SizedBox(height: AppSpacing.xs),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  stat.value,
-                  maxLines: 1,
-                  style: AppTypography.bodyXLargeBold.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-            if (stat.unit.isNotEmpty) ...[
-              SizedBox(width: AppSpacing.xxs),
+        if (stat.isWordValue)
+          _WordValue(text: stat.value, color: colors.textPrimary)
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
               Flexible(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
                   child: Text(
-                    stat.unit,
+                    stat.value,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodyXSmallRegular.copyWith(
-                      color: colors.textSecondary,
+                    style: AppTypography.bodyXLargeBold.copyWith(
+                      color: colors.textPrimary,
                     ),
                   ),
                 ),
               ),
+              if (stat.unit.isNotEmpty) ...[
+                SizedBox(width: AppSpacing.xxs),
+                Flexible(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    child: Text(
+                      stat.unit,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyXSmallRegular.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
-        ),
+          ),
       ],
+    );
+  }
+}
+
+class _WordValue extends StatelessWidget {
+  const _WordValue({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  static const int _maxLines = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      maxLines: _maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: AppTypography.bodySmallSemiBold.copyWith(color: color),
     );
   }
 }

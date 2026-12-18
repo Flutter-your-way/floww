@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 
 class LazyTabStack extends StatefulWidget {
   const LazyTabStack({super.key, required this.index, required this.children});
@@ -66,14 +65,12 @@ class _TabSlotState extends State<_TabSlot>
     begin: AppMotion.tabSwitchScale,
     end: 1,
   ).animate(_opacity);
-  int _epoch = 0;
 
   @override
   void didUpdateWidget(covariant _TabSlot oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isActive == oldWidget.isActive) return;
     if (widget.isActive) {
-      _epoch++;
       _reveal.forward(from: 0);
     } else {
       _reveal.value = 0;
@@ -102,7 +99,7 @@ class _TabSlotState extends State<_TabSlot>
               opacity: _opacity,
               child: ScaleTransition(
                 scale: _scale,
-                child: TabRevealScope(epoch: _epoch, child: widget.child),
+                child: widget.child,
               ),
             ),
           ),

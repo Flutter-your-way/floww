@@ -5,7 +5,6 @@ enum GuideSection { intro, home, nutrition, workout, habits, progress }
 enum GuideAudience { everyone, premium, free }
 
 enum GuideTargetId {
-  homeHealth,
   homeFlowScore,
   homeMode,
   homeWorkout,

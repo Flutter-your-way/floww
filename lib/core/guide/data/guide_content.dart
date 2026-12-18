@@ -38,7 +38,7 @@ class GuideContent {
         body:
             "Your coach in Floww. I'll walk you through each tab, top to "
             'bottom. Tap the orb by the tab bar any time to chat with me, and '
-            'replay this tour from the guide button up top.',
+            'replay this tour any time from App Tour in your profile.',
       ),
     ],
   );
@@ -48,14 +48,6 @@ class GuideContent {
     label: 'HOME GUIDE',
     finishLabel: _sectionFinish,
     steps: [
-      GuideStep(
-        icon: AppIcons.healthSync,
-        targets: [GuideTargetId.homeHealth],
-        title: 'Health sync',
-        body:
-            'Connect Apple Health or Health Connect so sleep, steps and '
-            'recovery fill in on their own.',
-      ),
       GuideStep(
         icon: AppIcons.flowScore,
         targets: [GuideTargetId.homeFlowScore],

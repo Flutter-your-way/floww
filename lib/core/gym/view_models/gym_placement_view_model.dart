@@ -17,6 +17,7 @@ import 'package:floww/core/gym/services/gym_state_service.dart';
 import 'package:floww/core/onboarding/data/onboarding_data.dart';
 import 'package:floww/core/settings/services/onboarding_answers_service.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
+import 'package:floww/core/workout/services/training_rules.dart';
 import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 
 class GymPlacementOutcome {
@@ -367,13 +368,20 @@ class GymPlacementViewModel extends ChangeNotifier {
         ? null
         : GymPlacement.gatesFor(next, isFemale: _profile.isFemale);
     final cleared = next == null ? 0 : placed.cleared[next]?.length ?? 0;
+    final hasNext = next != null && nextGates != null && nextGates.isNotEmpty;
+    final neededPercent = (TrainingRules.gatePassShare * 100).round();
     return GymPlacementSummary(
       level: level.title,
       program: program.name,
-      detail: next == null || nextGates == null || nextGates.isEmpty
-          ? 'You cleared every level. Retests run in deload weeks.'
-          : '${next.title}: $cleared of ${nextGates.length} tests passed, '
-                '80% needed.',
+      detail: hasNext
+          ? '${next.title}: $cleared of ${nextGates.length} tests passed, '
+                '$neededPercent% needed.'
+          : 'You cleared every level. Retests run in deload weeks.',
+      nextTitle: hasNext ? 'Next: ${next.title}' : null,
+      progressLabel: hasNext
+          ? '$cleared of ${nextGates.length} tests · $neededPercent% needed'
+          : null,
+      progress: hasNext ? cleared / nextGates.length : null,
     );
   }
 

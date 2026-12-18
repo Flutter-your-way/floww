@@ -19,6 +19,7 @@ class PillButton extends StatefulWidget {
     this.label,
     this.icon,
     this.iconColor,
+    this.iconSize,
     this.child,
     this.width,
     this.height,
@@ -34,6 +35,7 @@ class PillButton extends StatefulWidget {
   final String? label;
   final IconData? icon;
   final Color? iconColor;
+  final double? iconSize;
   final Widget? child;
   final double? width;
   final double? height;
@@ -141,78 +143,99 @@ class _PillButtonState extends State<PillButton> {
         ];
     }
 
+    final isDisabled = widget.onPressed == null;
+    final hasSolidBacking =
+        isDisabled && (isPrimary || widget.variant == PillButtonVariant.bright);
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _setPressed(true),
       onTapUp: (_) => _setPressed(false),
       onTapCancel: () => _setPressed(false),
       onTap: _isEnabled ? widget.onPressed : null,
-      child: AnimatedOpacity(
-        opacity: widget.onPressed == null ? 0.5 : 1.0,
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
         duration: _pressDuration,
-        child: AnimatedScale(
-          scale: _pressed ? 0.96 : 1.0,
-          duration: _pressDuration,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                height:
-                    widget.height ?? (isLarge ? AppSizes.s56 : AppSizes.s48),
-                width: widget.width,
-                padding: widget.padding,
-                alignment: Alignment.center,
-                decoration: AppShapes.decoration(
-                  color: background,
-                  gradient: gradient,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                  shadows: shadows,
-                  side: borderColor == Colors.transparent
-                      ? BorderSide.none
-                      : BorderSide(
-                          color: borderColor,
-                          width: isAccent ? _accentBorderWidth : _borderWidth,
-                        ),
+        child: Stack(
+          children: [
+            if (hasSolidBacking)
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: AppShapes.decoration(
+                    color: colors.backgroundPrimary,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
                 ),
-                child: widget.isLoading
-                    ? AppSpinner(
-                        size: AppSizes.s20,
-                        strokeWidth: _loaderStroke,
-                        color: foreground,
-                      )
-                    : widget.child ??
-                          _PillButtonLabel(
-                            label: widget.label,
-                            icon: widget.icon,
-                            color: widget.labelColor ?? foreground,
-                            iconColor: widget.iconColor,
-                            labelStyle: widget.labelStyle,
-                            defaultStyle: isLarge
-                                ? AppTypography.heading4SemiBold
-                                : null,
-                          ),
               ),
-              if (isAccent)
-                Positioned.fill(
-                  child: InnerGlow(
-                    color: colors.primaryAlt.withValues(
-                      alpha: AppOpacity.buttonGlow,
+            AnimatedOpacity(
+              opacity: isDisabled ? 0.5 : 1.0,
+              duration: _pressDuration,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    height:
+                        widget.height ??
+                        (isLarge ? AppSizes.s56 : AppSizes.s48),
+                    width: widget.width,
+                    padding: widget.padding,
+                    alignment: Alignment.center,
+                    decoration: AppShapes.decoration(
+                      color: background,
+                      gradient: gradient,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                      shadows: shadows,
+                      side: borderColor == Colors.transparent
+                          ? BorderSide.none
+                          : BorderSide(
+                              color: borderColor,
+                              width: isAccent
+                                  ? _accentBorderWidth
+                                  : _borderWidth,
+                            ),
                     ),
-                    radius: AppRadius.full,
+                    child: widget.isLoading
+                        ? AppSpinner(
+                            size: AppSizes.s20,
+                            strokeWidth: _loaderStroke,
+                            color: foreground,
+                          )
+                        : widget.child ??
+                              _PillButtonLabel(
+                                label: widget.label,
+                                icon: widget.icon,
+                                color: widget.labelColor ?? foreground,
+                                iconColor: widget.iconColor,
+                                iconSize: widget.iconSize,
+                                labelStyle: widget.labelStyle,
+                                defaultStyle: isLarge
+                                    ? AppTypography.heading4SemiBold
+                                    : null,
+                              ),
                   ),
-                ),
-              if (isPrimary)
-                Positioned.fill(
-                  child: InnerGlow(
-                    color: colors.surfaceBright.withValues(
-                      alpha: AppOpacity.buttonSheen,
+                  if (isAccent)
+                    Positioned.fill(
+                      child: InnerGlow(
+                        color: colors.primaryAlt.withValues(
+                          alpha: AppOpacity.buttonGlow,
+                        ),
+                        radius: AppRadius.full,
+                      ),
                     ),
-                    radius: AppRadius.full,
-                    blur: AppSizes.s12,
-                  ),
-                ),
-            ],
-          ),
+                  if (isPrimary)
+                    Positioned.fill(
+                      child: InnerGlow(
+                        color: colors.surfaceBright.withValues(
+                          alpha: AppOpacity.buttonSheen,
+                        ),
+                        radius: AppRadius.full,
+                        blur: AppSizes.s12,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -225,6 +248,7 @@ class _PillButtonLabel extends StatelessWidget {
     this.label,
     this.icon,
     this.iconColor,
+    this.iconSize,
     this.labelStyle,
     this.defaultStyle,
   });
@@ -233,6 +257,7 @@ class _PillButtonLabel extends StatelessWidget {
   final String? label;
   final IconData? icon;
   final Color? iconColor;
+  final double? iconSize;
   final TextStyle? labelStyle;
   final TextStyle? defaultStyle;
 
@@ -241,7 +266,9 @@ class _PillButtonLabel extends StatelessWidget {
     final label = this.label;
     final icon = this.icon;
     final labelStyle = this.labelStyle;
-    final iconSize = labelStyle == null ? AppIconSizes.md : AppIconSizes.sm;
+    final iconSize =
+        this.iconSize ??
+        (labelStyle == null ? AppIconSizes.md : AppIconSizes.sm);
 
     return Row(
       mainAxisSize: MainAxisSize.min,

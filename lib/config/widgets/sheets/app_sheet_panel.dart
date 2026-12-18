@@ -3,6 +3,7 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/widgets/effects/edge_fade_mask.dart';
 import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
 
@@ -22,6 +23,7 @@ class AppSheetPanel extends StatelessWidget {
     this.titleStyle,
     this.closeButtonSize = AppSizes.s28,
     this.closeIconSize = AppIconSizes.sm,
+    this.clampScroll = false,
   });
 
   final String title;
@@ -37,6 +39,7 @@ class AppSheetPanel extends StatelessWidget {
   final VoidCallback? onClose;
   final double closeButtonSize;
   final double closeIconSize;
+  final bool clampScroll;
 
   @override
   Widget build(BuildContext context) {
@@ -98,11 +101,100 @@ class AppSheetPanel extends StatelessWidget {
               ),
             ),
           ],
-          SizedBox(height: isProminent ? AppSpacing.lg : AppSpacing.xl),
-          Flexible(child: SingleChildScrollView(child: body)),
-          if (footer != null) ...[SizedBox(height: AppSpacing.xl), footer],
+          Flexible(
+            child: _SheetScrollBody(
+              clamp: clampScroll,
+              topGap: isProminent ? AppSpacing.lg : AppSpacing.xl,
+              bottomGap: footer != null ? AppSpacing.xl : 0,
+              child: body,
+            ),
+          ),
+          ?footer,
           SizedBox(height: AppSpacing.xl),
         ],
+      ),
+    );
+  }
+}
+
+class _SheetScrollBody extends StatefulWidget {
+  const _SheetScrollBody({
+    required this.clamp,
+    required this.topGap,
+    required this.bottomGap,
+    required this.child,
+  });
+
+  final bool clamp;
+  final double topGap;
+  final double bottomGap;
+  final Widget child;
+
+  @override
+  State<_SheetScrollBody> createState() => _SheetScrollBodyState();
+}
+
+class _SheetScrollBodyState extends State<_SheetScrollBody> {
+  static const double _fadeLength = AppSizes.s20;
+
+  final ValueNotifier<(double, double)> _fade = ValueNotifier((0, 0));
+
+  void _sync(ScrollMetrics metrics) {
+    _fade.value = (
+      (metrics.pixels / _fadeLength).clamp(0.0, 1.0),
+      (metrics.extentAfter / _fadeLength).clamp(0.0, 1.0),
+    );
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0) _sync(notification.metrics);
+    return false;
+  }
+
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    if (notification.depth == 0) _sync(notification.metrics);
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scrollView = SingleChildScrollView(
+      physics: widget.clamp ? const ClampingScrollPhysics() : null,
+      padding: EdgeInsets.only(top: widget.topGap, bottom: widget.bottomGap),
+      child: RepaintBoundary(child: widget.child),
+    );
+
+    return ValueListenableBuilder<(double, double)>(
+      valueListenable: _fade,
+      builder: (context, fade, child) {
+        final (top, bottom) = fade;
+        return EdgeFadeMask(
+          topFadeEnd: top * _fadeLength,
+          topFadeLength: top * _fadeLength,
+          fadeBottom: bottom > 0,
+          bottomFadeLength: bottom * _fadeLength,
+          child: child!,
+        );
+      },
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: _onMetrics,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: widget.clamp
+              ? ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(
+                    context,
+                  ).copyWith(overscroll: false),
+                  child: scrollView,
+                )
+              : scrollView,
+        ),
       ),
     );
   }
@@ -140,19 +232,6 @@ class _SheetTitleBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: AppSizes.s24,
-      height: AppSizes.s24,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: context.colors.primary,
-        shape: BoxShape.circle,
-      ),
-      child: AppGlyph(
-        icon,
-        size: AppIconSizes.sm,
-        color: context.colors.backgroundPrimary,
-      ),
-    );
+    return AppGlyph(icon, size: AppIconSizes.md);
   }
 }

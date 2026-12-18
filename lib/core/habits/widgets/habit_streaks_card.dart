@@ -26,13 +26,14 @@ class HabitStreaksCard extends StatelessWidget {
             titleStyle: AppTypography.heading4SemiBold,
           ),
           SizedBox(height: AppSpacing.xl),
-          for (final item in items) ...[
-            _StreakRow(item: item),
-            Divider(
-              height: AppSpacing.xl3,
-              thickness: AppSizes.s1,
-              color: context.colors.borderSubtle,
-            ),
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: AppSpacing.xl3,
+                thickness: AppSizes.s1,
+                color: context.colors.borderSubtle,
+              ),
+            _StreakRow(item: items[i]),
           ],
         ],
       ),

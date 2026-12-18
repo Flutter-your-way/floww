@@ -5,13 +5,13 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/widgets/program_logo_tile.dart';
+import 'package:floww/core/workout/widgets/program_schedule_row.dart';
 import 'package:floww/core/workout/widgets/workout_stat_tile.dart';
 import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
@@ -27,6 +27,7 @@ class ProgramDetailSheet extends StatelessWidget {
     this.onCourse,
     this.onRetest,
     this.onAddToday,
+    this.onOpenExercise,
     this.isLocked = false,
   });
 
@@ -38,6 +39,8 @@ class ProgramDetailSheet extends StatelessWidget {
   static Future<void> show({
     required BuildContext context,
     required ProgramDetailItem detail,
+    Listenable? listenable,
+    ValueGetter<ProgramDetailItem?>? resolve,
     bool isLocked = false,
     VoidCallback? onStart,
     VoidCallback? onCustomize,
@@ -46,20 +49,33 @@ class ProgramDetailSheet extends StatelessWidget {
     VoidCallback? onCourse,
     VoidCallback? onRetest,
     ValueChanged<int>? onAddToday,
+    ValueChanged<String>? onOpenExercise,
   }) {
+    var latest = detail;
+    Widget sheetFor(ProgramDetailItem current) => ProgramDetailSheet(
+      detail: current,
+      onStart: onStart,
+      onCustomize: onCustomize,
+      onDelete: onDelete,
+      onStop: onStop,
+      onCourse: onCourse,
+      onRetest: onRetest,
+      onAddToday: onAddToday,
+      onOpenExercise: onOpenExercise,
+      isLocked: isLocked && !current.isActive,
+    );
+
     return showAppFloatingSheet<void>(
       context: context,
-      builder: (_) => ProgramDetailSheet(
-        detail: detail,
-        onStart: onStart,
-        onCustomize: onCustomize,
-        onDelete: onDelete,
-        onStop: onStop,
-        onCourse: onCourse,
-        onRetest: onRetest,
-        onAddToday: onAddToday,
-        isLocked: isLocked,
-      ),
+      builder: (_) => listenable == null
+          ? sheetFor(detail)
+          : ListenableBuilder(
+              listenable: listenable,
+              builder: (_, _) {
+                latest = resolve?.call() ?? latest;
+                return sheetFor(latest);
+              },
+            ),
     );
   }
 
@@ -71,6 +87,7 @@ class ProgramDetailSheet extends StatelessWidget {
   final VoidCallback? onCourse;
   final VoidCallback? onRetest;
   final ValueChanged<int>? onAddToday;
+  final ValueChanged<String>? onOpenExercise;
   final bool isLocked;
 
   @override
@@ -85,6 +102,7 @@ class ProgramDetailSheet extends StatelessWidget {
     final addTodayNote = detail.addTodayNote;
 
     return AppFloatingSheet(
+      animateResize: false,
       child: AppSheetPanel(
         title: detail.name,
         eyebrow: detail.eyebrow,
@@ -95,7 +113,7 @@ class ProgramDetailSheet extends StatelessWidget {
           imageUrl: detail.logo,
           isHighlighted: true,
           isWave: detail.isWave,
-          size: AppSizes.s72,
+          size: detail.isWave ? AppSizes.s44 : AppSizes.s56,
         ),
         closeButtonSize: AppSizes.s36,
         closeIconSize: AppIconSizes.md,
@@ -132,11 +150,12 @@ class ProgramDetailSheet extends StatelessWidget {
             SizedBox(height: AppSpacing.md),
             for (var i = 0; i < detail.schedule.length; i++) ...[
               if (i > 0) SizedBox(height: AppSpacing.md),
-              _ScheduleRow(
+              ProgramScheduleRow(
                 item: detail.schedule[i],
                 onAddToday: onAddToday == null
                     ? null
                     : () => onAddToday(detail.schedule[i].dayIndex),
+                onOpenExercise: onOpenExercise,
               ),
             ],
             if (onCourse != null) ...[
@@ -208,83 +227,6 @@ class ProgramDetailSheet extends StatelessWidget {
                   ),
                 ],
               ),
-      ),
-    );
-  }
-}
-
-class _ScheduleRow extends StatelessWidget {
-  const _ScheduleRow({required this.item, this.onAddToday});
-
-  static const String _addLabel = 'Today';
-
-  final ProgramScheduleItem item;
-  final VoidCallback? onAddToday;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final onAddToday = this.onAddToday;
-
-    return PressScale(
-      onTap: onAddToday,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: AppShapes.decoration(
-          color: colors.backgroundPrimary,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: BorderSide(color: colors.borderSubtle, width: AppSizes.s1),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: AppSizes.s40,
-              child: Text(
-                item.weekdayLabel,
-                style: AppTypography.captionSemiBold.copyWith(
-                  color: colors.primaryAlt,
-                ),
-              ),
-            ),
-            SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    item.name,
-                    style: AppTypography.labelLargeSemiBold.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    item.detail,
-                    style: AppTypography.bodySmallRegularTight.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (onAddToday != null) ...[
-              SizedBox(width: AppSpacing.md),
-              AppGlyph(
-                AppIcons.addHabit,
-                size: AppIconSizes.md,
-                color: colors.primaryAlt,
-              ),
-              SizedBox(width: AppSpacing.xs),
-              Text(
-                _addLabel,
-                style: AppTypography.captionSemiBold.copyWith(
-                  color: colors.primaryAlt,
-                ),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

@@ -95,7 +95,7 @@ class PremiumService {
       periodLabel: '/year',
       planLabel: 'Yearly Plan',
       ctaLabel: 'Start Yearly Plan',
-      highlightLabel: 'BEST VALUE',
+      highlightLabel: 'Best value',
     ),
   ];
 

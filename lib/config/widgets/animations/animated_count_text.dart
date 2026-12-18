@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 
 class AnimatedCountText extends StatelessWidget {
   const AnimatedCountText({
@@ -20,7 +19,6 @@ class AnimatedCountText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
-      key: ValueKey(TabRevealScope.epochOf(context)),
       tween: Tween<double>(begin: 0, end: value.toDouble()),
       duration: AppMotion.medium,
       curve: AppMotion.expandCurve,

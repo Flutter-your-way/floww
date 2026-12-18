@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
@@ -20,11 +21,38 @@ class PressScale extends StatefulWidget {
 }
 
 class _PressScaleState extends State<PressScale> {
+  static int? _claimedPointer;
+
   bool _isPressed = false;
+  int? _pointer;
+  Offset _origin = Offset.zero;
 
   void _setPressed(bool value) {
     if (_isPressed == value) return;
     setState(() => _isPressed = value);
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_claimedPointer == event.pointer) return;
+    _claimedPointer = event.pointer;
+    _pointer = event.pointer;
+    _origin = event.position;
+    _setPressed(true);
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (event.pointer != _pointer) return;
+    if ((event.position - _origin).distance > kTouchSlop) _release();
+  }
+
+  void _handlePointerEnd(PointerEvent event) {
+    if (_claimedPointer == event.pointer) _claimedPointer = null;
+    if (event.pointer == _pointer) _release();
+  }
+
+  void _release() {
+    _pointer = null;
+    _setPressed(false);
   }
 
   void _handleTap() {
@@ -35,17 +63,20 @@ class _PressScaleState extends State<PressScale> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    return GestureDetector(
-      onTap: enabled ? _handleTap : null,
-      onTapDown: enabled ? (_) => _setPressed(true) : null,
-      onTapUp: enabled ? (_) => _setPressed(false) : null,
-      onTapCancel: enabled ? () => _setPressed(false) : null,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedScale(
-        scale: _isPressed ? AppMotion.pressScale : 1,
-        duration: AppMotion.press,
-        curve: AppMotion.expandCurve,
-        child: widget.child,
+    return Listener(
+      onPointerDown: enabled ? _handlePointerDown : null,
+      onPointerMove: enabled ? _handlePointerMove : null,
+      onPointerUp: enabled ? _handlePointerEnd : null,
+      onPointerCancel: enabled ? _handlePointerEnd : null,
+      child: GestureDetector(
+        onTap: enabled ? _handleTap : null,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedScale(
+          scale: _isPressed ? AppMotion.pressScale : 1,
+          duration: AppMotion.pressGentle,
+          curve: AppMotion.expandGentleCurve,
+          child: widget.child,
+        ),
       ),
     );
   }

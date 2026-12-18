@@ -262,7 +262,7 @@ class _AnatomyFigureState extends State<AnatomyFigure>
     _motion.release(
       yawVelocity:
           details.velocity.pixelsPerSecond.dx * AppMotion.anatomyTurnPerPixel,
-      home: _restYaw,
+      home: widget.spin ? null : _restYaw,
     );
     _wake();
   }

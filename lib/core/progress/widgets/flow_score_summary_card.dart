@@ -172,7 +172,7 @@ class _FlowScoreReportLink extends StatelessWidget {
             SizedBox(width: AppSpacing.xs),
             AppGlyph(
               AppIcons.arrowRight,
-              size: AppIconSizes.sm,
+              size: AppIconSizes.xs,
               color: colors.primaryAlt,
             ),
           ],

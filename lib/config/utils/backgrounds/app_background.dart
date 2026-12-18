@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
@@ -35,6 +36,8 @@ class AppBackground extends StatelessWidget {
     this.safeAreaTop = true,
     this.scrollable = false,
     this.clampTop = false,
+    this.topFadeEnd,
+    this.topFadeLength,
   }) : children = null,
        padding = null;
 
@@ -47,7 +50,9 @@ class AppBackground extends StatelessWidget {
     this.safeAreaTop = true,
     this.clampTop = false,
   }) : child = null,
-       scrollable = true;
+       scrollable = true,
+       topFadeEnd = null,
+       topFadeLength = null;
 
   final Widget? child;
   final List<Widget>? children;
@@ -57,6 +62,8 @@ class AppBackground extends StatelessWidget {
   final bool safeAreaTop;
   final bool scrollable;
   final bool clampTop;
+  final ValueListenable<double>? topFadeEnd;
+  final double? topFadeLength;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +88,8 @@ class AppBackground extends StatelessWidget {
         ambient: ambient,
         safeAreaTop: safeAreaTop,
         clampTop: clampTop,
+        topFadeEnd: topFadeEnd,
+        topFadeLength: topFadeLength,
         child: child!,
       );
     }
@@ -239,13 +248,35 @@ class _ListBackgroundState extends State<_ListBackground> {
                     : null,
                 padding: widget.padding,
                 itemCount: widget.children.length,
-                itemBuilder: (context, index) => widget.children[index],
+                itemBuilder: (context, index) =>
+                    _KeptAliveItem(child: widget.children[index]),
               ),
             ),
           ),
         ),
       ],
     );
+  }
+}
+
+class _KeptAliveItem extends StatefulWidget {
+  const _KeptAliveItem({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeptAliveItem> createState() => _KeptAliveItemState();
+}
+
+class _KeptAliveItemState extends State<_KeptAliveItem>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 
@@ -256,6 +287,8 @@ class _ScrollableBackground extends StatefulWidget {
     required this.safeAreaTop,
     required this.clampTop,
     required this.child,
+    this.topFadeEnd,
+    this.topFadeLength,
   });
 
   final Widget layer;
@@ -263,12 +296,16 @@ class _ScrollableBackground extends StatefulWidget {
   final bool safeAreaTop;
   final bool clampTop;
   final Widget child;
+  final ValueListenable<double>? topFadeEnd;
+  final double? topFadeLength;
 
   @override
   State<_ScrollableBackground> createState() => _ScrollableBackgroundState();
 }
 
 class _ScrollableBackgroundState extends State<_ScrollableBackground> {
+  static final ValueListenable<double?> _noFade = ValueNotifier<double?>(null);
+
   final ScrollController _controller = ScrollController();
 
   double get _backgroundShift =>
@@ -299,9 +336,15 @@ class _ScrollableBackgroundState extends State<_ScrollableBackground> {
           bottom: false,
           left: false,
           right: false,
-          child: EdgeFadeMask(
-            bottomInset: MediaQuery.viewPaddingOf(context).bottom,
-            fadeBottom: true,
+          child: ValueListenableBuilder<double?>(
+            valueListenable: widget.topFadeEnd ?? _noFade,
+            builder: (context, fadeEnd, child) => EdgeFadeMask(
+              bottomInset: MediaQuery.viewPaddingOf(context).bottom,
+              fadeBottom: true,
+              topFadeEnd: fadeEnd,
+              topFadeLength: fadeEnd == null ? null : widget.topFadeLength,
+              child: child!,
+            ),
             child: AppBackgroundAmbient(
               layer: null,
               child: SingleChildScrollView(

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/utils/haptics/haptic_manager.dart';
+import 'package:floww/config/widgets/tabs/app_glass_segmented_control.dart';
 
 class OnboardingYesNoCard extends StatelessWidget {
   const OnboardingYesNoCard({
@@ -24,38 +22,24 @@ class OnboardingYesNoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final flagged = value == OnboardingYesNoSwitch.yes;
-    return AnimatedContainer(
-      duration: AppMotion.segment,
-      curve: AppMotion.segmentCurve,
+    return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
         vertical: AppSpacing.lg,
       ),
       decoration: AppShapes.decoration(
-        color: flagged
-            ? Color.alphaBlend(
-                colors.primary.withValues(alpha: AppOpacity.tintFill),
-                colors.backgroundSurface,
-              )
-            : colors.backgroundElevated,
+        color: colors.backgroundElevated,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        side: BorderSide(
-          color: flagged
-              ? colors.primary.withValues(alpha: AppOpacity.accentCardBorder)
-              : colors.borderMedium,
-        ),
+        side: BorderSide(color: colors.borderMedium),
       ),
       child: Row(
         children: [
           Expanded(
-            child: AnimatedDefaultTextStyle(
-              duration: AppMotion.segmentLabel,
-              curve: Curves.easeOut,
+            child: Text(
+              question,
               style: AppTypography.bodyMediumSemiBold.copyWith(
                 color: colors.textPrimary,
               ),
-              child: Text(question),
             ),
           ),
           const SizedBox(width: AppSpacing.xl),
@@ -75,133 +59,22 @@ class OnboardingYesNoSwitch extends StatelessWidget {
 
   static const String yes = 'Yes';
   static const String no = 'No';
+  static const String fallback = no;
   static const List<String> _options = [yes, no];
 
   final String? value;
   final ValueChanged<String> onChanged;
 
-  void _pick(String option) {
-    if (option == value) return;
-    HapticManager.selection();
-    onChanged(option);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final index = _options.indexOf(value ?? '');
-    final radius = BorderRadius.circular(AppRadius.full);
-    return Container(
+    return SizedBox(
       width: AppSizes.s120,
-      height: AppSizes.s40,
-      padding: const EdgeInsets.all(AppSpacing.xs),
-      decoration: AppShapes.decoration(
-        color: colors.backgroundPrimary,
-        borderRadius: radius,
-        side: BorderSide(color: colors.borderMedium),
-      ),
-      child: Stack(
-        children: [
-          AnimatedAlign(
-            duration: AppMotion.segment,
-            curve: AppMotion.segmentCurve,
-            alignment: index == 1
-                ? Alignment.centerRight
-                : Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: 1 / _options.length,
-              heightFactor: 1,
-              child: AnimatedOpacity(
-                duration: AppMotion.segmentLabel,
-                opacity: index < 0 ? 0 : 1,
-                child: _YesNoThumb(isYes: index == 0, radius: radius),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              for (final option in _options)
-                Expanded(
-                  child: _YesNoLabel(
-                    label: option,
-                    isSelected: option == value,
-                    onTap: () => _pick(option),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _YesNoThumb extends StatelessWidget {
-  const _YesNoThumb({required this.isYes, required this.radius});
-
-  final bool isYes;
-  final BorderRadius radius;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        DecoratedBox(
-          decoration: AppShapes.decoration(
-            color: colors.textPrimary,
-            borderRadius: radius,
-          ),
-        ),
-        AnimatedOpacity(
-          duration: AppMotion.segmentLabel,
-          curve: Curves.easeOut,
-          opacity: isYes ? 1 : 0,
-          child: DecoratedBox(
-            decoration: AppShapes.decoration(
-              gradient: context.gradients.primaryButton,
-              borderRadius: radius,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _YesNoLabel extends StatelessWidget {
-  const _YesNoLabel({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Center(
-          child: AnimatedDefaultTextStyle(
-            duration: AppMotion.segmentLabel,
-            curve: Curves.easeOut,
-            style: AppTypography.labelMediumSemiBold.copyWith(
-              color: isSelected
-                  ? colors.backgroundSecondary
-                  : colors.textTertiary,
-            ),
-            child: Text(label),
-          ),
-        ),
+      child: AppGlassSegmentedControl<String>(
+        items: _options,
+        selected: value ?? fallback,
+        labelOf: (option) => option,
+        onSelected: onChanged,
+        height: AppSizes.s40,
       ),
     );
   }

@@ -28,19 +28,32 @@ class WorkoutTypeTitleLabel extends StatelessWidget {
     final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AnimatedSwitcher(
+        AnimatedSize(
           duration: AppMotion.expand,
-          switchInCurve: AppMotion.expandCurve,
-          switchOutCurve: AppMotion.collapseCurve,
-          layoutBuilder: (current, previous) => Stack(
-            alignment: AlignmentDirectional.centerStart,
-            children: [...previous, ?current],
-          ),
-          child: Text(
-            title,
-            key: ValueKey(title),
-            maxLines: 1,
-            style: AppTypography.heading3ExtraBoldItalic.copyWith(color: color),
+          curve: AppMotion.expandGentleCurve,
+          alignment: AlignmentDirectional.centerStart,
+          clipBehavior: Clip.none,
+          child: AnimatedSwitcher(
+            duration: AppMotion.expand,
+            switchInCurve: AppMotion.expandCurve,
+            switchOutCurve: AppMotion.collapseCurve,
+            layoutBuilder: (current, previous) => Stack(
+              clipBehavior: Clip.none,
+              alignment: AlignmentDirectional.centerStart,
+              children: [
+                for (final child in previous)
+                  PositionedDirectional(start: 0, top: 0, child: child),
+                ?current,
+              ],
+            ),
+            child: Text(
+              title,
+              key: ValueKey(title),
+              maxLines: 1,
+              style: AppTypography.heading3ExtraBoldItalic.copyWith(
+                color: color,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -59,7 +72,7 @@ class WorkoutTypeTitleLabel extends StatelessWidget {
               ),
               child: Transform.rotate(
                 angle:
-                    AppMotion.typeMenuPopCurve.transform(open) *
+                    AppMotion.typeMenuChevronCurve.transform(open) *
                     AppMotion.halfTurn *
                     2 *
                     math.pi,
@@ -80,6 +93,7 @@ class WorkoutTypeTitleLabel extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppSizes.s44),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,

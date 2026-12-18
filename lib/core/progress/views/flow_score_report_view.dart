@@ -3,8 +3,6 @@ import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_theme_tokens.dart';
-import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_empty_state_card.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
@@ -15,7 +13,7 @@ import 'package:floww/core/progress/widgets/flow_day_detail.dart';
 import 'package:floww/config/widgets/headers/flow_period_header.dart';
 import 'package:floww/config/widgets/layout/flow_period_swipe_area.dart';
 import 'package:floww/core/progress/widgets/flow_score_chart_card.dart';
-import 'package:floww/core/progress/widgets/flow_score_entry_row.dart';
+import 'package:floww/core/progress/widgets/flow_score_entries_card.dart';
 import 'package:floww/core/progress/widgets/flow_score_highlight_tiles.dart';
 import 'package:floww/core/progress/widgets/flow_score_pillars_card.dart';
 import 'package:floww/core/progress/widgets/flow_score_report_hero.dart';
@@ -147,17 +145,12 @@ class _FlowScoreReportBody extends StatelessWidget {
           pillars: viewModel.pillars,
           insight: viewModel.pillarsInsight,
         ),
-        SizedBox(height: AppSpacing.xl3),
-        Text(
-          viewModel.entriesTitle,
-          style: AppTypography.heading4SemiBold.copyWith(
-            color: context.colors.textPrimary,
-          ),
+        SizedBox(height: AppSpacing.lg),
+        FlowScoreEntriesCard(
+          title: viewModel.entriesTitle,
+          entries: report.entries,
+          inactiveLabel: viewModel.restLabel,
         ),
-        for (final entry in report.entries) ...[
-          SizedBox(height: AppSpacing.md),
-          FlowScoreEntryRow(entry: entry, inactiveLabel: viewModel.restLabel),
-        ],
       ],
     );
   }

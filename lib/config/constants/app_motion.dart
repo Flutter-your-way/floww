@@ -19,8 +19,17 @@ class AppMotion {
   static const double tooltipStartScale = 0.94;
   static const Duration expand = Duration(milliseconds: 280);
   static const Duration expandSoft = Duration(milliseconds: 460);
+  static const Duration expandGentle = Duration(milliseconds: 560);
+  static const Curve expandGentleCurve = Curves.easeInOutCubic;
+  static const Curve expandGentleFade = Interval(
+    0.15,
+    0.85,
+    curve: Curves.easeInOut,
+  );
+  static const Duration pressGentle = Duration(milliseconds: 200);
   static const Duration fast = Duration(milliseconds: 480);
   static const Duration medium = Duration(milliseconds: 720);
+  static const Duration timerTick = Duration(seconds: 1);
   static const Duration modeShift = Duration(milliseconds: 900);
   static const Duration notice = Duration(milliseconds: 4000);
   static const Duration profileAnalysis = Duration(milliseconds: 5600);
@@ -40,8 +49,6 @@ class AppMotion {
   static const double analysisExitScale = 1.04;
 
   static const Duration permissionPromptDelay = Duration(milliseconds: 900);
-  static const Duration paywallCloseDelay = Duration(milliseconds: 1800);
-  static const Duration paywallSelect = Duration(milliseconds: 260);
 
   static const Duration blueprintScore = Duration(milliseconds: 1600);
   static const Duration blueprintScoreDelay = Duration(milliseconds: 420);
@@ -68,6 +75,9 @@ class AppMotion {
   static const double stepperScale = 0.88;
   static const double stepperPressScale = 0.86;
   static const Duration stepperRepeat = Duration(milliseconds: 90);
+  static const Duration holdRepeatStart = Duration(milliseconds: 220);
+  static const Duration holdRepeatMin = Duration(milliseconds: 35);
+  static const double holdRepeatAcceleration = 0.86;
 
   static const Duration cardSwap = Duration(milliseconds: 520);
   static const Duration cardSwapOut = Duration(milliseconds: 220);
@@ -81,7 +91,60 @@ class AppMotion {
   static const Duration segmentLabel = Duration(milliseconds: 320);
   static const Curve segmentCurve = Cubic(0.2, 1, 0.3, 1);
   static const double segmentStretch = 0.14;
-  static const double segmentSquash = 0.5;
+  static const Duration paywallSwitch = Duration(milliseconds: 640);
+  static const Curve paywallSwitchCurve = Cubic(0.32, 0.72, 0, 1);
+  static const Interval paywallPriceFadeIn = Interval(
+    0.12,
+    0.6,
+    curve: Curves.easeOut,
+  );
+  static const Interval paywallPriceFadeOut = Interval(
+    0.72,
+    1,
+    curve: Curves.easeIn,
+  );
+  static const Duration premiumWelcome = Duration(milliseconds: 4200);
+  static const Duration premiumWelcomeEnter = Duration(milliseconds: 360);
+  static const Duration premiumConfetti = Duration(milliseconds: 2600);
+  static const Duration premiumAmbient = Duration(milliseconds: 3200);
+  static const Curve premiumCardCurve = Cubic(0.16, 1, 0.3, 1);
+  static const Interval premiumOrbIn = Interval(0, 0.22);
+  static const Interval premiumTitleIn = Interval(0.12, 0.3);
+  static const Interval premiumMessageIn = Interval(0.17, 0.36);
+  static const Interval premiumCardIn = Interval(0.22, 0.5);
+  static const Interval premiumUnlockLabelIn = Interval(0.5, 0.62);
+  static const Interval premiumActionIn = Interval(0.88, 1);
+  static const double premiumCardLanding = 0.42;
+  static const Interval premiumSheenSweep = Interval(
+    0,
+    0.42,
+    curve: Curves.easeInOutCubic,
+  );
+  static const double premiumUnlockStart = 0.56;
+  static const double premiumUnlockStagger = 0.05;
+  static const double premiumUnlockSpan = 0.11;
+  static const double premiumUnlockPoint = 0.55;
+  static const double premiumOrbStartScale = 0.4;
+  static const double premiumCardTurn = 1.35;
+  static const double premiumCardStartScale = 0.55;
+  static const double premiumCardPerspective = 0.0012;
+  static const double premiumRise = AppSizes.s24;
+  static const double premiumFloat = AppSizes.s6;
+  static const double premiumChipStartScale = 0.82;
+  static const double premiumIconPopScale = 1.35;
+  static const Duration segmentTagFlash = Duration(milliseconds: 5000);
+  static const Interval segmentTagIn = Interval(
+    0.08,
+    0.19,
+    curve: Cubic(0.2, 1, 0.3, 1),
+  );
+  static const Interval segmentTagOut = Interval(
+    0.89,
+    1,
+    curve: Curves.easeInOutCubic,
+  );
+  static const double segmentTagRise = AppSizes.s20;
+  static const double segmentTagScale = 0.92;
 
   static const Duration composerGrow = Duration(milliseconds: 240);
   static const Curve composerGrowCurve = Cubic(0.2, 1, 0.3, 1);
@@ -216,6 +279,7 @@ class AppMotion {
   static const double tabSwitchScale = 0.97;
 
   static const Duration popReveal = Duration(milliseconds: 560);
+  static const Duration contentHeightHold = Duration(milliseconds: 700);
   static const Interval popRevealSize = Interval(
     0,
     0.55,
@@ -274,12 +338,6 @@ class AppMotion {
   static const Duration guideLocatePoll = Duration(milliseconds: 120);
   static const int guideLocateAttempts = 10;
   static const int guideTargetWaits = 50;
-
-  static const Duration sheetFlip = Duration(milliseconds: 560);
-  static const Curve sheetFlipCurve = Cubic(0.16, 1, 0.3, 1);
-  static const double sheetFlipAngle = 1.2;
-  static const double sheetFlipPerspective = 0.0016;
-  static const double sheetFlipScale = 0.92;
 
   static const Duration tabReveal = Duration(milliseconds: 260);
   static const Curve tabRevealCurve = Curves.easeOutCubic;
@@ -358,8 +416,6 @@ class AppMotion {
   static const Curve onboardingBubbleInCurve = Curves.easeOutQuart;
   static const Curve onboardingBubbleOutCurve = Curves.easeInCubic;
   static const double onboardingBubbleScale = 0.6;
-  static const Duration onboardingSettle = Duration(milliseconds: 620);
-  static const Curve onboardingSettleCurve = Curves.easeInOutCubic;
   static const Duration onboardingTitleReturn = Duration(milliseconds: 720);
   static const Curve onboardingTitleReturnCurve = Interval(
     0.4,
@@ -415,13 +471,42 @@ class AppMotion {
   static const Duration anatomyCardSwap = Duration(milliseconds: 320);
   static const double anatomyCardSwapScale = 0.92;
   static const Curve sideThumbCurve = Curves.easeInOutCubic;
-  static const Duration typeMenuOpen = Duration(milliseconds: 520);
-  static const Duration typeMenuClose = Duration(milliseconds: 200);
+  static const Duration typeMenuOpen = Duration(milliseconds: 760);
+  static const Duration typeMenuClose = Duration(milliseconds: 480);
+  static const Duration typeMenuPickHold = Duration(milliseconds: 220);
+  static const Duration typeMenuSelect = Duration(milliseconds: 260);
+  static const Duration typeMenuSheen = Duration(milliseconds: 820);
   static const double typeMenuStartScale = 0.94;
-  static const double typeMenuRowStart = 0.18;
-  static const double typeMenuRowSpan = 0.5;
-  static const double typeMenuRowRise = 10.0;
+  static const double typeMenuCardStartScale = 0.9;
+  static const double typeMenuRowLead = 0.06;
+  static const double typeMenuRowStart = 0.12;
+  static const double typeMenuRowSpan = 0.62;
+  static const double typeMenuRowRise = AppSizes.s12;
+  static const double typeMenuDeckTravel = 0.55;
+  static const double typeMenuCardTilt = 0.55;
+  static const double typeMenuPerspective = 0.0012;
+  static const double typeMenuKenBurns = 0.16;
+  static const double typeMenuPickZoom = 0.05;
+  static const double typeMenuBlurSigma = AppSizes.s20;
+  static const double typeMenuBlurFloor = 0.01;
+  static const double typeMenuGlowStartScale = 0.5;
+  static const double typeMenuGlowHeightFactor = 1.6;
   static const Curve typeMenuCurve = Curves.easeOutCubic;
-  static const Curve typeMenuPopCurve = Curves.easeOutBack;
-  static const Curve typeMenuBlurCurve = Curves.easeInOutSine;
+  static const Curve typeMenuSpring = Cubic(0.28, 1.46, 0.4, 1);
+  static const Curve typeMenuFadeIn = Interval(0, 0.45, curve: Curves.easeOut);
+  static const Curve typeMenuFadeOut = Interval(
+    0.35,
+    1,
+    curve: Curves.easeIn,
+  );
+  static const Curve typeMenuPhotoCurve = Curves.easeOutCubic;
+  static const Curve typeMenuBlurCurve = Interval(
+    0,
+    0.7,
+    curve: Curves.easeInOutSine,
+  );
+  static const Curve typeMenuSelectCurve = Curves.easeOutCubic;
+  static const Curve typeMenuSheenCurve = Curves.easeInOutCubic;
+  static const Curve typeMenuChevronCurve = Curves.easeInOutCubic;
+  static const Duration unitMenu = Duration(milliseconds: 220);
 }

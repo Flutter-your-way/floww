@@ -11,10 +11,13 @@ import {
   FOOD_IMAGE_VERSION,
 } from "../constants/food.image.constants";
 
-interface WikiPage {
+export interface WikiPage {
   index?: number;
+  description?: string;
   thumbnail?: {source?: string};
 }
+
+export class FoodImageUnavailableError extends Error {}
 
 interface WikiSearchResponse {
   query?: {pages?: Record<string, WikiPage>};
@@ -62,6 +65,23 @@ const withoutTracking = (source: string): string => {
   return url.toString();
 };
 
+const notFoodDescription = new RegExp(
+  "\\b(actor|actress|singer|rapper|musician|cricketer|footballer|" +
+  "politician|model|businessman|businesswoman|presenter|journalist|" +
+  "film|album|song|band|television|series|novel|company|brand|" +
+  "village|town|city|district|born)\\b",
+  "i",
+);
+
+export const foodImageOf = (pages: WikiPage[]): string | null => {
+  const source = [...pages]
+    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+    .find((page) => page.thumbnail?.source &&
+      !notFoodDescription.test(page.description ?? ""))
+    ?.thumbnail?.source;
+  return source ? withoutTracking(source) : null;
+};
+
 export const searchFoodImage = async (
   query: string,
 ): Promise<string | null> => {
@@ -71,31 +91,28 @@ export const searchFoodImage = async (
     format: "json",
     generator: "search",
     gsrsearch: query,
-    gsrlimit: "3",
-    prop: "pageimages",
+    gsrlimit: "5",
+    prop: "pageimages|description",
     piprop: "thumbnail",
     pithumbsize: `${FOOD_IMAGE_THUMB_SIZE}`,
     redirects: "1",
   }).toString();
 
+  let response: globalThis.Response;
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       headers: {"User-Agent": FOOD_IMAGE_USER_AGENT},
       signal: AbortSignal.timeout(FOOD_IMAGE_TIMEOUT_MS),
     });
-    if (!response.ok) {
-      logger.warn("searchFoodImage: bad response", {status: response.status});
-      return null;
-    }
-
-    const body = await response.json() as WikiSearchResponse;
-    const pages = Object.values(body.query?.pages ?? {})
-      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-    const source = pages.find((page) => page.thumbnail?.source)
-      ?.thumbnail?.source;
-    return source ? withoutTracking(source) : null;
   } catch (error) {
     logger.warn("searchFoodImage: request failed", {error});
-    return null;
+    throw new FoodImageUnavailableError("request failed");
   }
+  if (!response.ok) {
+    logger.warn("searchFoodImage: bad response", {status: response.status});
+    throw new FoodImageUnavailableError(`status ${response.status}`);
+  }
+
+  const body = await response.json() as WikiSearchResponse;
+  return foodImageOf(Object.values(body.query?.pages ?? {}));
 };

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
-import 'package:floww/config/widgets/cards/tip_card.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/core/workout/view_models/active_workout_view_model.dart';
 import 'package:floww/core/workout/widgets/active_workout_action_bar.dart';
@@ -14,9 +13,10 @@ import 'package:floww/core/workout/widgets/rest_timer_card.dart';
 import 'package:floww/core/yoga/models/yoga_class_view_data.dart';
 import 'package:floww/core/yoga/view_models/yoga_class_view_model.dart';
 import 'package:floww/core/yoga/views/yoga_pose_lesson_sheet.dart';
-import 'package:floww/core/yoga/widgets/yoga_hold_card.dart';
-import 'package:floww/core/yoga/widgets/yoga_pose_hero_card.dart';
-import 'package:floww/core/yoga/widgets/yoga_section_timeline.dart';
+import 'package:floww/core/workout/widgets/active_set_card.dart';
+import 'package:floww/core/yoga/widgets/yoga_guidance_card.dart';
+import 'package:floww/core/yoga/widgets/yoga_step_guide.dart';
+import 'package:floww/core/yoga/widgets/yoga_up_next_card.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class YogaClassView extends StatelessWidget {
@@ -50,6 +50,7 @@ class YogaClassView extends StatelessWidget {
             onClose: onCancel,
             onUnwell: onUnwell,
             progress: item?.progress ?? 1,
+            progressSegments: item?.sectionFills,
             exerciseLabel: item?.poseCounterLabel ?? '',
             setLabel: item?.sectionLabel ?? '',
             showsFinishOverlay: workout.showsFinishOverlay,
@@ -115,14 +116,13 @@ class _YogaClassContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final modificationNote = item.modificationNote;
     final onFinishEarly = this.onFinishEarly;
+    final step = item.step;
+    final nextUp = item.nextUp;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        YogaSectionTimeline(sections: item.sections),
-        SizedBox(height: AppSpacing.xl),
         if (item.isTransition)
           RestTimerCard(
             title: 'TRANSITION',
@@ -133,53 +133,69 @@ class _YogaClassContent extends StatelessWidget {
             onAdjust: onAdjustTransition,
           )
         else ...[
-          YogaPoseHeroCard(
+          ActiveSetCard(
+            key: ValueKey(item.postureId),
             name: item.poseName,
-            sanskritName: item.sanskritName,
-            imageUrl: item.imageUrl,
-            sectionLabel: item.sectionTitle,
-            badgeLabel: item.repeatLabel,
-            onInfo: onOpenLesson,
-          ),
-          SizedBox(height: AppSpacing.xl),
-          YogaHoldCard(
-            holdLabel: item.holdLabel,
+            eyebrow: item.sanskritName,
+            metricValue: item.holdTargetLabel,
+            metricPrefix: 'Hold',
+            metricDetail: item.sectionTitle,
+            statusLabel: item.repeatLabel,
+            clockLabel: item.holdLabel,
+            clockCaption: 'time left',
             progress: item.holdProgress,
             isPaused: item.isPaused,
-            breathCue: item.breathCue,
-            step: item.step,
+            imageUrl: item.imageUrl,
+            video: item.video,
+            isVideoLoading: item.isVideoLoading,
+            fallbackIcon: AppIcons.yoga,
+            actionIcon: AppIcons.read,
+            onAction: onOpenLesson,
+            footer: step == null ? null : YogaStepGuide(step: step),
           ),
           SizedBox(height: AppSpacing.lg),
-          TipCard.inline(
-            title: 'Cue',
-            message: item.cue,
-            icon: AppIcons.stretch,
-          ),
-          if (modificationNote != null) ...[
+          YogaGuidanceCard(items: item.guidance),
+          if (nextUp != null) ...[
             SizedBox(height: AppSpacing.lg),
-            TipCard.inline(
-              title: 'Your modification',
-              message: modificationNote,
-              icon: AppIcons.shield,
-            ),
+            YogaUpNextCard(item: nextUp),
           ],
-          SizedBox(height: AppSpacing.lg),
-          TipCard.note(title: item.nextUpLabel, icon: AppIcons.arrowRight),
         ],
         SizedBox(height: AppSpacing.xl),
-        PillButton(
-          variant: PillButtonVariant.outline,
-          label: 'Lesson & modifications',
-          icon: AppIcons.read,
-          onPressed: onOpenLesson,
+        _ClassActions(onOpenLesson: onOpenLesson, onFinishEarly: onFinishEarly),
+      ],
+    );
+  }
+}
+
+class _ClassActions extends StatelessWidget {
+  const _ClassActions({required this.onOpenLesson, this.onFinishEarly});
+
+  final VoidCallback onOpenLesson;
+  final VoidCallback? onFinishEarly;
+
+  @override
+  Widget build(BuildContext context) {
+    final onFinishEarly = this.onFinishEarly;
+
+    return Row(
+      children: [
+        Expanded(
+          child: PillButton(
+            variant: PillButtonVariant.outline,
+            label: 'Lesson',
+            icon: AppIcons.read,
+            onPressed: onOpenLesson,
+          ),
         ),
         if (onFinishEarly != null) ...[
-          SizedBox(height: AppSpacing.lg),
-          PillButton(
-            variant: PillButtonVariant.neutral,
-            label: 'End class early',
-            icon: AppIcons.goal,
-            onPressed: onFinishEarly,
+          SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: PillButton(
+              variant: PillButtonVariant.neutral,
+              label: 'End early',
+              icon: AppIcons.goal,
+              onPressed: onFinishEarly,
+            ),
           ),
         ],
       ],

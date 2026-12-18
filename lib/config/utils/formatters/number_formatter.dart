@@ -18,6 +18,14 @@ class NumberFormatter {
         '${remainder.toString().padLeft(2, '0')}';
   }
 
+  static String duration(int seconds) {
+    final minutes = seconds ~/ Duration.secondsPerMinute;
+    final remainder = seconds % Duration.secondsPerMinute;
+    if (minutes == 0) return '${remainder}s';
+    if (remainder == 0) return '${minutes}m';
+    return '${minutes}m ${remainder}s';
+  }
+
   static String trimmed(double value, {int digits = 1}) {
     if (value == value.roundToDouble()) return value.round().toString();
     return value.toStringAsFixed(digits);

@@ -125,6 +125,21 @@ class HealthProvider extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> syncStatus() async {
+    if (isConnecting) return;
+    final granted = await _service.grantedStatus();
+    if (granted == null || isConnecting || granted == isConnected) return;
+    if (granted) {
+      _status = HealthConnectionStatus.connected;
+      _errorMessage = null;
+      await _persist(true);
+      notifyListeners();
+      unawaited(refresh());
+    } else {
+      await disconnect();
+    }
+  }
+
   Future<HealthPrefill> prefill() async {
     if (!isConnected) await connect();
     if (!isConnected) return HealthPrefill.empty;

@@ -108,6 +108,7 @@ class ProfileView extends StatelessWidget {
                 summary: viewModel.summary,
                 badgeLabel: viewModel.premiumBadgeLabel,
                 onAvatarTap: () => _openPhoto(viewModel),
+                onTap: () => _edit(AppRouter.editProfile),
               ),
               SizedBox(height: AppSpacing.xl2),
               ProfileMetricCard(

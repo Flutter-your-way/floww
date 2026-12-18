@@ -26,6 +26,7 @@ class MuscleRecoveryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (const bool.fromEnvironment('PERF_OFF_MUSCLE')) return const SizedBox.shrink();
     return PressScale(
       onTap: onTap,
       haptic: true,
@@ -92,7 +93,7 @@ class _MuscleDiagram extends StatelessWidget {
           ? const SizedBox.shrink()
           : AnatomyFigure(
               mesh: mesh,
-              interaction: AnatomyInteraction.none,
+              interaction: AnatomyInteraction.spring,
               spin: true,
               palette: {
                 for (final entry in statuses.entries)

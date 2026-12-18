@@ -33,7 +33,7 @@ class ActiveExerciseHeroCard extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: _aspectRatio,
         child: Container(
-          clipBehavior: Clip.antiAlias,
+          clipBehavior: Clip.antiAliasWithSaveLayer,
           decoration: AppShapes.decoration(
             color: colors.backgroundSecondary,
             borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -97,7 +97,7 @@ class ActiveExerciseHeroCard extends StatelessWidget {
                     SizedBox(height: AppSpacing.lg),
                     ActiveMetricPill(
                       value: exercise.targetValue,
-                      label: exercise.targetLabel,
+                      detail: exercise.targetLabel,
                     ),
                   ],
                 ),

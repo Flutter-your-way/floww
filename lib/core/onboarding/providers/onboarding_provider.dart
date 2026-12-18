@@ -153,7 +153,6 @@ class OnboardingProvider extends ChangeNotifier {
     ],
     HealthScreening.heartTypeId: [HealthScreening.bloodPressureId],
     HealthScreening.chronicId: [HealthScreening.conditionsId],
-    OnboardingData.foodAllergiesId: [OnboardingData.allergyOtherId],
   };
 
   int _currentPhaseIndex = 0;
@@ -320,7 +319,9 @@ class OnboardingProvider extends ChangeNotifier {
   }
 
   void setPainAreas(Map<String, double> areas) {
-    final otherPainId = OnboardingData.painIdOf(OnboardingData.injuryOtherJoint);
+    final otherPainId = OnboardingData.painIdOf(
+      OnboardingData.injuryOtherJoint,
+    );
     if (areas.isEmpty) {
       _answers.remove(otherPainId);
     } else {
@@ -350,7 +351,46 @@ class OnboardingProvider extends ChangeNotifier {
   }
 
   void removePainArea(String area) {
-    setPainAreas({...OnboardingData.injuryOtherAreasOf(_answers)}..remove(area));
+    setPainAreas(
+      {...OnboardingData.injuryOtherAreasOf(_answers)}..remove(area),
+    );
+  }
+
+  List<String> otherEntriesFor(String questionId) =>
+      OnboardingData.otherEntriesOf(_answers, questionId);
+
+  void addOtherEntry(String questionId, String text) {
+    for (final name in OnboardingData.entryListOf(text)) {
+      final entries = otherEntriesFor(questionId);
+      final taken = entries.any((e) => e.toLowerCase() == name.toLowerCase());
+      if (taken) continue;
+      if (questionId == OnboardingData.injuriesId) {
+        addPainArea(name);
+        continue;
+      }
+      final id = OnboardingData.otherEntryIds[questionId];
+      if (id == null) return;
+      setAnswer(
+        id,
+        List<String>.unmodifiable([...entries, name]),
+        react: false,
+      );
+    }
+  }
+
+  void removeOtherEntry(String questionId, String entry) {
+    if (questionId == OnboardingData.injuriesId) {
+      removePainArea(entry);
+      return;
+    }
+    final id = OnboardingData.otherEntryIds[questionId];
+    if (id == null) return;
+    final entries = otherEntriesFor(questionId)..remove(entry);
+    setAnswer(
+      id,
+      entries.isEmpty ? null : List<String>.unmodifiable(entries),
+      react: false,
+    );
   }
 
   void initAnswer(String questionId, dynamic answer) {
@@ -375,6 +415,11 @@ class OnboardingProvider extends ChangeNotifier {
     };
     for (final id in _dependents[questionId] ?? const <String>[]) {
       if (!visible.contains(id)) _answers.remove(id);
+    }
+    for (final entry in OnboardingData.otherEntryIds.entries) {
+      if (!OnboardingData.picksOther(_answers, entry.key)) {
+        _answers.remove(entry.value);
+      }
     }
     if (visible.contains(OnboardingData.injuryOtherAreasId)) {
       visible.add(OnboardingData.painIdOf(OnboardingData.injuryOtherJoint));
@@ -962,6 +1007,12 @@ class OnboardingProvider extends ChangeNotifier {
         return true;
       }
       return question.subQuestions!.every(isAnswered);
+    }
+
+    if (OnboardingData.takesOtherEntries(question.id) &&
+        OnboardingData.picksOther(_answers, question.id) &&
+        otherEntriesFor(question.id).isEmpty) {
+      return false;
     }
 
     final answer = _answers[question.id];

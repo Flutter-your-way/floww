@@ -1,27 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
-import 'package:floww/config/widgets/placeholders/app_error_card.dart';
+import 'package:floww/config/widgets/layout/fill_width_fit.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
 import 'package:floww/config/widgets/sheets/app_info_sheet.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
-import 'package:floww/core/premium/views/premium_success_sheet.dart';
+import 'package:floww/core/premium/views/premium_welcome_view.dart';
 import 'package:floww/core/premium/widgets/premium_plan_overview_card.dart';
 import 'package:floww/core/premium/widgets/premium_price_card.dart';
-import 'package:floww/core/premium/widgets/premium_saved_notice.dart';
+import 'package:floww/core/premium/widgets/premium_savings_reserve.dart';
 import 'package:floww/core/premium/widgets/premium_segmented_tabs.dart';
 import 'package:floww/core/premium/widgets/premium_store_links.dart';
 import 'package:floww/core/premium/widgets/premium_upgrade_footer.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
-class PremiumUpgradeView extends StatelessWidget {
+class PremiumUpgradeView extends StatefulWidget {
   const PremiumUpgradeView({super.key, this.exitsToHome = false});
 
   final bool exitsToHome;
+
+  @override
+  State<PremiumUpgradeView> createState() => _PremiumUpgradeViewState();
+}
+
+class _PremiumUpgradeViewState extends State<PremiumUpgradeView> {
+  late final PremiumUpgradeViewModel _viewModel = context
+      .read<PremiumUpgradeViewModel>();
+  bool _isShowingPopup = false;
+
+  bool get exitsToHome => widget.exitsToHome;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.addListener(_showPendingPopup);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showPendingPopup());
+  }
+
+  @override
+  void dispose() {
+    _viewModel.removeListener(_showPendingPopup);
+    super.dispose();
+  }
+
+  Future<void> _showPendingPopup() async {
+    if (!mounted || _isShowingPopup) return;
+    final errorMessage = _viewModel.errorMessage;
+    final noticeMessage = _viewModel.noticeMessage;
+    if (errorMessage == null && noticeMessage == null) return;
+
+    _isShowingPopup = true;
+    if (errorMessage != null) {
+      await AppInfoSheet.show(
+        context,
+        title: _viewModel.errorTitle,
+        message: errorMessage,
+        icon: AppIcons.warning,
+      );
+      _viewModel.dismissError();
+    } else if (noticeMessage != null) {
+      await AppInfoSheet.show(
+        context,
+        title: _viewModel.noticeTitle,
+        message: noticeMessage,
+        icon: AppIcons.timer,
+      );
+      _viewModel.dismissNotice();
+    }
+    _isShowingPopup = false;
+    _showPendingPopup();
+  }
 
   void _exit() {
     if (exitsToHome) {
@@ -36,7 +89,7 @@ class PremiumUpgradeView extends StatelessWidget {
     PremiumUpgradeViewModel viewModel,
   ) async {
     HapticManager.success();
-    await PremiumSuccessSheet.show(
+    await PremiumWelcomeView.show(
       context: context,
       viewModel: viewModel,
       onAction: exitsToHome ? () {} : null,
@@ -75,6 +128,7 @@ class PremiumUpgradeView extends StatelessWidget {
           context,
           title: viewModel.restoreMissingTitle,
           message: viewModel.restoreMissingMessage,
+          icon: AppIcons.restore,
         );
       }
       return;
@@ -102,62 +156,63 @@ class PremiumUpgradeView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<PremiumUpgradeViewModel>(
       builder: (context, viewModel, child) {
-        final errorMessage = viewModel.errorMessage;
-        final noticeMessage = viewModel.noticeMessage;
-
-        return InnerPageScaffold(
-          title: viewModel.title,
-          onBack: _exit,
-          opaqueFooter: true,
-          scrollable: false,
-          topSpacing: AppSpacing.lg,
-          footerBottomSpacing: AppSpacing.xs,
-          footer: PremiumUpgradeFooter(
-            label: viewModel.ctaLabel,
-            footnote: viewModel.footnoteLabel,
-            isLoading: viewModel.isPurchasing,
-            onPressed: viewModel.isBusy
-                ? null
-                : () => _purchase(context, viewModel),
-            links: _links(context, viewModel),
+        final hasSkip = viewModel.skipLabel != null;
+        return PopScope(
+          canPop: !hasSkip,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && !viewModel.isBusy) _exit();
+          },
+          child: InnerPageScaffold(
+            title: viewModel.title,
+            onBack: hasSkip ? null : _exit,
+            opaqueFooter: true,
+            scrollable: false,
+            topSpacing: AppSpacing.lg,
+            footerBottomSpacing: AppSpacing.xs,
+            footer: PremiumUpgradeFooter(
+              label: viewModel.ctaLabel,
+              footnote: viewModel.footnoteLabel,
+              isLoading: viewModel.isPurchasing,
+              onPressed: viewModel.isBusy
+                  ? null
+                  : () => _purchase(context, viewModel),
+              links: _links(context, viewModel),
+              skipLabel: viewModel.skipLabel,
+              onSkip: viewModel.isBusy ? null : _exit,
+            ),
+            children: [
+              PremiumSegmentedTabs<SubscriptionTerm>(
+                items: viewModel.terms,
+                selected: viewModel.selectedTerm,
+                labelOf: viewModel.tabLabel,
+                badgeOf: viewModel.tabBadgeLabel,
+                onSelected: (term) => _selectTerm(viewModel, term),
+              ),
+              SizedBox(height: AppSpacing.xl2),
+              PremiumPriceCard(
+                priceLabel: viewModel.priceLabel,
+                priceAmount: viewModel.priceAmount,
+                formatPrice: viewModel.priceLabelFor,
+                periodLabel: viewModel.periodLabel,
+                savingsLabel: viewModel.savingsLabel,
+                highlightLabel: viewModel.highlightLabel,
+              ),
+              SizedBox(height: AppSpacing.lg),
+              Expanded(
+                child: FillWidthFit(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: PremiumPlanOverviewCard(
+                      eyebrow: viewModel.planEyebrow,
+                      title: viewModel.planTitle,
+                      features: viewModel.features,
+                    ),
+                  ),
+                ),
+              ),
+              PremiumSavingsReserve(active: viewModel.reservesSavingsSpace),
+            ],
           ),
-          children: [
-            if (errorMessage != null) ...[
-              AppErrorCard(message: errorMessage),
-              SizedBox(height: AppSpacing.xl2),
-            ],
-            if (noticeMessage != null) ...[
-              PremiumSavedNotice(
-                message: noticeMessage,
-                onDismiss: viewModel.dismissNotice,
-              ),
-              SizedBox(height: AppSpacing.xl2),
-            ],
-            PremiumSegmentedTabs<SubscriptionTerm>(
-              items: viewModel.terms,
-              selected: viewModel.selectedTerm,
-              labelOf: viewModel.tabLabel,
-              badgeOf: viewModel.tabBadgeLabel,
-              onSelected: (term) => _selectTerm(viewModel, term),
-            ),
-            SizedBox(height: AppSpacing.lg),
-            PremiumPriceCard(
-              selectionIndex: viewModel.terms.indexOf(viewModel.selectedTerm),
-              priceLabel: viewModel.priceLabel,
-              periodLabel: viewModel.periodLabel,
-              highlightLabel: viewModel.highlightLabel,
-              savingsLabel: viewModel.savingsLabel,
-            ),
-            SizedBox(height: AppSpacing.lg),
-            Expanded(
-              child: PremiumPlanOverviewCard(
-                title: viewModel.planTitle,
-                subtitle: viewModel.planSubtitle,
-                features: viewModel.features,
-                fill: true,
-              ),
-            ),
-          ],
         );
       },
     );

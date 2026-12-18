@@ -380,6 +380,22 @@ export const pushCustomerAttributes = async (
   }
 };
 
+const NOT_FOUND_STATUS = 404;
+
+export const deleteCustomer = async (uid: string, secretKey: string) => {
+  const response = await fetch(`${REVENUECAT_API}${encodeURIComponent(uid)}`, {
+    method: "DELETE",
+    headers: {
+      "Authorization": `Bearer ${secretKey}`,
+      "Content-Type": "application/json",
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (!response.ok && response.status !== NOT_FOUND_STATUS) {
+    throw new Error(`RevenueCat delete responded ${response.status}`);
+  }
+};
+
 export const emailOf = (user: DocumentData | undefined): string | null =>
   stringOf(user?.email);
 

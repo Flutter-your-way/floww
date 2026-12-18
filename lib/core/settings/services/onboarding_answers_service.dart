@@ -207,7 +207,7 @@ class OnboardingAnswersService {
       put('secondary_type', secondary ?? 'None');
     }
     put('training_history', training?['historyBand']);
-    put('gym_pushups', _number(training?['gymPushups']) ?? _unsure(training));
+    put('gym_pushups', _number(training?['gymPushups']));
     final lifts = training?['recentLifts'];
     if (lifts is Map) {
       for (final entry in lifts.entries) {
@@ -331,6 +331,7 @@ class OnboardingAnswersService {
     put('foundation_block', start?['foundationBlock']);
     put('onboarded_at', details?['completedAt'] ?? details?['startedAt']);
 
+    OnboardingData.restoreOtherEntries(answers);
     return answers;
   }
 
@@ -348,11 +349,6 @@ class OnboardingAnswersService {
     final minutes = int.tryParse(value.split(' ').first.replaceAll('+', ''));
     return minutes == null ? null : _sessionLabel(minutes);
   }
-
-  static String? _unsure(Map<String, dynamic>? training) =>
-      training?['historyBand'] != null && training?['gymPushups'] == null
-      ? 'Not sure'
-      : null;
 
   static Map<String, dynamic>? _section(
     Map<String, dynamic>? data,

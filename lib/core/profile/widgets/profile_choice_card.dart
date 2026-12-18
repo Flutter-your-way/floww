@@ -11,6 +11,8 @@ import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/headers/card_header.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/core/profile/widgets/profile_choice_row.dart';
+import 'package:floww/core/profile/widgets/profile_level_tile.dart';
 
 class ProfileChoiceCard extends StatelessWidget {
   const ProfileChoiceCard({
@@ -33,21 +35,73 @@ class ProfileChoiceCard extends StatelessWidget {
             titleStyle: AppTypography.heading4SemiBold,
           ),
           const SizedBox(height: AppSpacing.xl),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            children: [
-              for (final choice in group.choices)
-                ProfileChoiceChip(
-                  choice: choice,
-                  isSelected: choice.id == group.selectedId,
-                  onTap: () => onSelected(choice.id),
-                ),
-            ],
-          ),
+          ProfileChoiceOptions(group: group, onSelected: onSelected),
         ],
       ),
     );
+  }
+}
+
+class ProfileChoiceOptions extends StatelessWidget {
+  const ProfileChoiceOptions({
+    super.key,
+    required this.group,
+    required this.onSelected,
+  });
+
+  final ProfileChoiceGroup group;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = group.choices;
+
+    return switch (group.layout) {
+      ProfileChoiceLayout.list => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < choices.length; index++) ...[
+            if (index > 0) const SizedBox(height: AppSpacing.md),
+            ProfileChoiceRow(
+              choice: choices[index],
+              isSelected: choices[index].id == group.selectedId,
+              onTap: () => onSelected(choices[index].id),
+            ),
+          ],
+        ],
+      ),
+      ProfileChoiceLayout.levels => IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < choices.length; index++) ...[
+              if (index > 0) const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: ProfileLevelTile(
+                  choice: choices[index],
+                  level: index,
+                  levelCount: choices.length,
+                  isSelected: choices[index].id == group.selectedId,
+                  onTap: () => onSelected(choices[index].id),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      ProfileChoiceLayout.chips => Wrap(
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.md,
+        children: [
+          for (final choice in choices)
+            ProfileChoiceChip(
+              choice: choice,
+              isSelected: choice.id == group.selectedId,
+              onTap: () => onSelected(choice.id),
+            ),
+        ],
+      ),
+    };
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -99,10 +101,17 @@ class TipCard extends StatelessWidget {
                 : _TipIconBadge(icon: icon, size: AppSizes.s40),
             SizedBox(width: AppSpacing.lg),
             Expanded(
-              child: Text(
-                title,
-                style: AppTypography.bodySmallRegularTight.copyWith(
-                  color: context.colors.textPrimary,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSizes.s40),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  heightFactor: 1,
+                  child: Text(
+                    title,
+                    style: AppTypography.bodySmallRegularTight.copyWith(
+                      color: context.colors.textPrimary,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -112,6 +121,12 @@ class TipCard extends StatelessWidget {
     }
 
     if (_layout == _TipLayout.inline) {
+      const titleStyle = AppTypography.bodySmallSemiBold;
+      final lineHeight =
+          MediaQuery.textScalerOf(context).scale(titleStyle.fontSize!) *
+          titleStyle.height!;
+      final rowHeight = math.max(lineHeight, AppIconSizes.sm);
+
       return AppCard(
         variant: AppCardVariant.tinted,
         radius: AppRadius.lg,
@@ -122,30 +137,40 @@ class TipCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-              child: AppGlyph(
-                icon,
-                size: AppIconSizes.sm,
-                color: context.colors.primary,
+            SizedBox(
+              height: rowHeight,
+              child: Center(
+                child: AppGlyph(
+                  icon,
+                  size: AppIconSizes.sm,
+                  color: context.colors.primary,
+                ),
               ),
             ),
             SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Text.rich(
-                TextSpan(
-                  style: AppTypography.bodySmallRegularTight.copyWith(
-                    color: context.colors.textSecondary,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: (rowHeight - lineHeight) / 2,
+                ),
+                child: Text.rich(
+                  textHeightBehavior: const TextHeightBehavior(
+                    leadingDistribution: TextLeadingDistribution.even,
                   ),
-                  children: [
-                    TextSpan(
-                      text: '$title: ',
-                      style: AppTypography.bodySmallSemiBold.copyWith(
-                        color: context.colors.primary,
-                      ),
+                  TextSpan(
+                    style: AppTypography.bodySmallRegularTight.copyWith(
+                      color: context.colors.textSecondary,
                     ),
-                    TextSpan(text: message),
-                  ],
+                    children: [
+                      TextSpan(
+                        text: '$title: ',
+                        style: titleStyle.copyWith(
+                          color: context.colors.primary,
+                        ),
+                      ),
+                      TextSpan(text: message),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -204,18 +229,18 @@ class _TipIconBadge extends StatelessWidget {
     return Container(
       width: size,
       height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: context.gradients.primary,
+        color: context.colors.surfaceTranslucent,
         border: Border.all(
-          color: context.colors.surfaceTranslucent,
+          color: context.colors.borderSubtle,
           width: AppSizes.hairline,
         ),
       ),
       child: AppGlyph(
         icon,
-        color: context.colors.backgroundSecondary,
-        size: AppIconSizes.md,
+        size: size >= AppSizes.s40 ? AppIconSizes.md : AppIconSizes.sm,
       ),
     );
   }

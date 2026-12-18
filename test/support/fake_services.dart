@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:floww/config/constants/app_subscription.dart';
@@ -6,6 +7,7 @@ import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/config/utils/share/share_service.dart';
 import 'package:floww/core/premium/services/invoice_pdf_service.dart';
+import 'package:floww/core/premium/services/invoice_preview_service.dart';
 import 'package:floww/core/premium/models/store_offer.dart';
 import 'package:floww/core/premium/services/premium_service.dart';
 import 'package:floww/core/profile/models/profile_account.dart';
@@ -23,6 +25,7 @@ double testPriceFor(SubscriptionTerm term) => switch (term) {
 
 ProfileAccount buildAccount({
   String? name = 'Von Doe',
+  String? email,
   double? heightCm = 178,
   double? weightKg = 76,
   String? biologicalSex,
@@ -38,6 +41,7 @@ ProfileAccount buildAccount({
   SubscriptionEntity? subscription,
 }) => ProfileAccount(
   name: name,
+  email: email,
   heightCm: heightCm,
   weightKg: weightKg,
   biologicalSex: biologicalSex,
@@ -145,6 +149,7 @@ class FakePremiumService extends PremiumService {
   List<SubscriptionInvoiceEntity> invoices;
   SubscriptionTerm? subscribedTerm;
   bool didCancel = false;
+  PremiumException? subscribeError;
 
   @override
   PremiumCustomer get customer => const PremiumCustomer(
@@ -168,6 +173,8 @@ class FakePremiumService extends PremiumService {
     SubscriptionTerm term, {
     DateTime? from,
   }) async {
+    final error = subscribeError;
+    if (error != null) throw error;
     subscribedTerm = term;
     final plan = planFor(term);
     final start = from ?? DateTime(2026, 1, 12);
@@ -257,6 +264,7 @@ class FakeInvoicePdfService extends InvoicePdfService {
   Future<InvoiceDocument> buildInvoice(
     SubscriptionInvoiceEntity invoice, {
     required PremiumCustomer customer,
+    InvoiceStore store = InvoiceStore.appStore,
   }) async {
     if (failure != null) throw failure!;
     builtInvoice = invoice;
@@ -269,6 +277,7 @@ class FakeInvoicePdfService extends InvoicePdfService {
     List<SubscriptionInvoiceEntity> invoices, {
     required PremiumCustomer customer,
     DateTime? generatedOn,
+    InvoiceStore store = InvoiceStore.appStore,
   }) async {
     if (failure != null) throw failure!;
     builtStatement = invoices;
@@ -317,5 +326,21 @@ class FakeShareService extends ShareService {
   @override
   Future<void> openFile(String path, {String? mimeType}) async {
     sharedMimeType = mimeType;
+  }
+}
+
+class FakeInvoicePreviewService extends InvoicePreviewService {
+  FakeInvoicePreviewService();
+
+  static final Uint8List pixel = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+  );
+
+  int rasterized = 0;
+
+  @override
+  Future<List<Uint8List>> rasterize(Uint8List pdfBytes) async {
+    rasterized++;
+    return [pixel];
   }
 }

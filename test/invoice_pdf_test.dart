@@ -88,7 +88,7 @@ void main() {
   });
 
   group('downloading from the payments tab', () {
-    test('tapping PDF builds that invoice and opens the share sheet', () async {
+    test('downloading saves that invoice, sharing hands it to the share sheet', () async {
       final invoice = buildInvoice(id: 'one', paidAt: DateTime(2026, 9, 16));
       final pdf = FakeInvoicePdfService();
       final share = FakeShareService();
@@ -107,6 +107,10 @@ void main() {
       expect(pdf.builtInvoice?.id, 'one');
       expect(pdf.customer?.email, 'von@floww.app');
       expect(share.sharedNames, ['invoice.pdf']);
+      expect(viewModel.savedMessage, contains('Invoice saved to'));
+
+      expect(await viewModel.shareInvoice('one'), isTrue);
+      expect(share.sharedNames, ['invoice.pdf', 'invoice.pdf']);
       expect(share.sharedMimeType, 'application/pdf');
       expect(viewModel.errorMessage, isNull);
       expect(viewModel.invoices.single.isDownloading, isFalse);

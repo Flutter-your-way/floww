@@ -119,7 +119,7 @@ class _BodyCompositionLink extends StatelessWidget {
           SizedBox(width: AppSpacing.md),
           AppGlyph(
             AppIcons.arrowRight,
-            size: AppIconSizes.sm,
+            size: AppIconSizes.xs,
             color: colors.textSecondary,
           ),
         ],

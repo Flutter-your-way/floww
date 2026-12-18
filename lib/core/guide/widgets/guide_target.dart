@@ -26,6 +26,7 @@ class GuideTarget extends StatefulWidget {
 
 class _GuideTargetState extends State<GuideTarget> {
   late final GuideController _guide;
+  bool _isOnStage = false;
 
   GuideTargetEntry get _entry => GuideTargetEntry(
     context: context,
@@ -37,7 +38,13 @@ class _GuideTargetState extends State<GuideTarget> {
   void initState() {
     super.initState();
     _guide = context.read<GuideController>();
-    _guide.registerTarget(widget.id, _entry);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isOnStage = TickerMode.valuesOf(context).enabled;
+    _sync();
   }
 
   @override
@@ -46,7 +53,15 @@ class _GuideTargetState extends State<GuideTarget> {
     if (oldWidget.id != widget.id) {
       _guide.unregisterTarget(oldWidget.id, context);
     }
-    _guide.registerTarget(widget.id, _entry);
+    _sync();
+  }
+
+  void _sync() {
+    if (_isOnStage) {
+      _guide.registerTarget(widget.id, _entry);
+    } else {
+      _guide.unregisterTarget(widget.id, context);
+    }
   }
 
   @override

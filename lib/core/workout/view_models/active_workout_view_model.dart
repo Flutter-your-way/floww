@@ -495,7 +495,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
 
   List<String?> get imageUrls => [
     for (final exercise in _exercises)
-      exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId),
+      WorkoutCatalogData.imageOf(exercise.exerciseId, exercise.imageUrl),
   ];
 
   WorkoutCompletionViewModel? completionViewModel() {
@@ -1199,7 +1199,7 @@ class ActiveWorkoutViewModel extends ChangeNotifier
       isEnabled: canFinishEarly,
       isDestructive: true,
     ),
-  ];
+  ].where((option) => option.isEnabled).toList();
 
   String get optionsTitle => _exercise?.name ?? 'Exercise';
 
@@ -1532,6 +1532,11 @@ class ActiveWorkoutViewModel extends ChangeNotifier
           '${exercise.targetSets}',
       isTiming: isTiming,
       workSecondsLabel: '$workRemaining',
+      workClockLabel: NumberFormatter.clock(workRemaining),
+      workProgress: _workTarget <= 0
+          ? 0
+          : (_workTarget - workRemaining) / _workTarget,
+      workAdjustLabel: 'Adjust ±${_restStepSeconds}s',
       canShortenWork: workRemaining > _restStepSeconds,
       setClockLabel: NumberFormatter.clock(_isCountingSet ? _setElapsed : 0),
     );
@@ -1539,19 +1544,22 @@ class ActiveWorkoutViewModel extends ChangeNotifier
 
   ActiveExerciseItem _itemOf(WorkoutEntryEntity exercise) {
     final draft = _currentDraft(exercise);
-    final unit = exercise.isTimed ? 'sec' : 'reps';
     final weightLabel = exercise.isBodyweight
-        ? 'bodyweight'
+        ? 'Bodyweight'
         : '${WorkoutMetrics.weightLabel(exercise.targetWeightKg!)}kg';
 
     return ActiveExerciseItem(
       name: exercise.name,
-      imageUrl:
-          exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.exerciseId),
+      imageUrl: WorkoutCatalogData.imageOf(
+        exercise.exerciseId,
+        exercise.imageUrl,
+      ),
       video: _videoOf(exercise),
       isVideoLoading: _loadingVideos.contains(exercise.name),
-      targetValue: '${exercise.isTimed ? draft.seconds : draft.reps}',
-      targetLabel: '$unit · $weightLabel',
+      targetValue: exercise.isTimed
+          ? NumberFormatter.duration(draft.seconds)
+          : '${draft.reps} reps',
+      targetLabel: weightLabel,
       setDots: _dotsOf(exercise),
       input: ActiveSetInputItem(
         primary: _primaryTarget(exercise, draft),

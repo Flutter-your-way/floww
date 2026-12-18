@@ -36,6 +36,7 @@ class WorkoutPhotoCard extends StatelessWidget {
     final colors = context.colors;
     final borderRadius = BorderRadius.circular(radius);
     final topTrailing = this.topTrailing;
+    final glow = borderColor;
 
     return PressScale(
       onTap: onTap,
@@ -44,13 +45,13 @@ class WorkoutPhotoCard extends StatelessWidget {
         decoration: AppShapes.decoration(
           color: colors.backgroundElevated,
           borderRadius: borderRadius,
+          shadows: glow == null ? null : AppShapes.highlightGlow(glow),
         ),
         foregroundDecoration: AppShapes.decoration(
           borderRadius: borderRadius,
-          side: BorderSide(
-            color: borderColor ?? colors.borderSubtle,
-            width: borderColor == null ? AppSizes.s1 : AppSizes.s2,
-          ),
+          side: glow == null
+              ? BorderSide(color: colors.borderSubtle, width: AppSizes.s1)
+              : AppShapes.highlightSide(glow),
         ),
         child: Stack(
           fit: StackFit.expand,

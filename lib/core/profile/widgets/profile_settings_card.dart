@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -93,8 +94,8 @@ class _ProfileSettingRow extends StatelessWidget {
           SizedBox(width: AppSpacing.md),
           AppGlyph(
             AppIcons.chevronRight,
-            size: AppIconSizes.md,
-            color: colors.textMuted,
+            size: AppIconSizes.xs,
+            color: colors.textMuted.withValues(alpha: AppOpacity.fadedIcon),
           ),
         ],
       ),

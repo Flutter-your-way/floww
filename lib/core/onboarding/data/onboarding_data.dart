@@ -130,17 +130,151 @@ class OnboardingData {
   static const String skipMealsOption = 'I often skip meals or eat very little';
   static const String otherOption = 'Other';
 
+  static const String dietaryRestrictionsId = 'dietary_restrictions';
+  static const String dietaryOtherId = 'dietary_restrictions_other';
+  static const String sportOtherId = 'sport_other';
+  static const String conditionsOtherId = 'health_conditions_other';
+
+  static const List<String> foodAllergyOptions = [
+    'None',
+    'Nuts',
+    'Dairy',
+    'Gluten',
+    'Eggs',
+    'Seafood',
+    'Soy',
+    otherOption,
+  ];
+
+  static const List<String> dietaryRestrictionOptions = [
+    'None',
+    'Halal',
+    'Kosher',
+    'Jain',
+    'Lactose Free',
+    'Gluten Free',
+    otherOption,
+  ];
+
+  static const Map<String, String> otherEntryIds = {
+    foodAllergiesId: allergyOtherId,
+    dietaryRestrictionsId: dietaryOtherId,
+    sportId: sportOtherId,
+    HealthScreening.conditionsId: conditionsOtherId,
+  };
+
+  static const Map<String, String> otherEntryHints = {
+    injuriesId: 'Add an area, like Hip',
+    foodAllergiesId: 'Add a food, like Kiwi',
+    dietaryRestrictionsId: 'Add something you avoid',
+    sportId: 'Add your sport',
+    HealthScreening.conditionsId: 'Add a condition',
+  };
+
+  static const Map<String, List<String>> _storedOptions = {
+    dietaryRestrictionsId: dietaryRestrictionOptions,
+    HealthScreening.conditionsId: HealthScreening.conditionOptions,
+    sportId: [noSport, ...sports],
+  };
+
+  static bool takesOtherEntries(String questionId) =>
+      otherEntryHints.containsKey(questionId);
+
+  static bool picksOther(Map<String, dynamic> answers, String questionId) {
+    final value = answers[questionId];
+    return value == otherOption ||
+        (value is List && value.contains(otherOption));
+  }
+
+  static List<String> entryListOf(Object? value) => [
+    for (final item in switch (value) {
+      List() => value,
+      String() => value.split(','),
+      _ => const [],
+    })
+      if ('$item'.trim().isNotEmpty) '$item'.trim(),
+  ];
+
+  static List<String> otherEntriesOf(
+    Map<String, dynamic> answers,
+    String questionId,
+  ) {
+    if (questionId == injuriesId) {
+      return injuryOtherAreasOf(answers).keys.toList();
+    }
+    final id = otherEntryIds[questionId];
+    return id == null ? const [] : entryListOf(answers[id]);
+  }
+
+  static List<String> withOtherEntries(
+    Map<String, dynamic> answers,
+    String questionId,
+  ) {
+    final value = answers[questionId];
+    final picked = [
+      if (value is List)
+        for (final item in value) '$item',
+    ];
+    if (!picksOther(answers, questionId)) return picked;
+    return [
+      ...picked,
+      for (final entry in otherEntriesOf(answers, questionId))
+        if (!picked.contains(entry)) entry,
+    ];
+  }
+
+  static String? otherEntriesText(
+    Map<String, dynamic> answers,
+    String questionId,
+  ) {
+    if (!picksOther(answers, questionId)) return null;
+    final entries = otherEntriesOf(answers, questionId);
+    return entries.isEmpty ? null : entries.join(', ');
+  }
+
+  static String? sportOf(Map<String, dynamic> answers) {
+    final sport = answers[sportId];
+    if (sport is! String) return null;
+    return otherEntriesText(answers, sportId) ?? sport;
+  }
+
+  static void restoreOtherEntries(Map<String, dynamic> answers) {
+    final allergies = entryListOf(answers[allergyOtherId]);
+    if (allergies.isEmpty) {
+      answers.remove(allergyOtherId);
+    } else {
+      answers[allergyOtherId] = allergies;
+    }
+    for (final entry in _storedOptions.entries) {
+      final value = answers[entry.key];
+      final stored = switch (value) {
+        List() => [for (final item in value) '$item'],
+        String() => [value],
+        _ => const <String>[],
+      };
+      final custom = [
+        for (final item in stored)
+          if (!entry.value.contains(item)) ...entryListOf(item),
+      ];
+      if (custom.isEmpty) continue;
+      final known = [
+        for (final item in stored)
+          if (entry.value.contains(item)) item,
+      ];
+      answers[entry.key] = value is String
+          ? otherOption
+          : [...known, if (!known.contains(otherOption)) otherOption];
+      answers[otherEntryIds[entry.key]!] = custom;
+    }
+  }
+
   static OnboardingPhase healthPhaseFor(Map<String, dynamic> answers) {
-    final allergies = answers[foodAllergiesId];
-    final hasOtherAllergy =
-        allergies is List && allergies.contains(otherOption);
     return OnboardingPhase(
       id: healthPhaseId,
       title: _healthPhaseTitle,
       chapter: fuelChapter,
       questions: [
         ..._dietQuestions,
-        if (hasOtherAllergy) allergyOtherQuestion,
         eatingNowQuestion,
         healthCheckOne,
         healthCheckTwo,
@@ -293,13 +427,6 @@ class OnboardingData {
     ],
   );
 
-  static const OnboardingQuestion allergyOtherQuestion = OnboardingQuestion(
-    id: allergyOtherId,
-    title: 'Which other foods?',
-    subtitle: 'WAVE never suggests these. Separate them with commas.',
-    inputType: InputType.text,
-  );
-
   static const String whyId = 'why_start';
   static const String healthAccessId = 'health_access';
   static const String allowHealth = 'Allow';
@@ -317,7 +444,7 @@ class OnboardingData {
   static const String sessionLengthId = 'session_length';
   static const String injuriesId = 'injuries';
   static const String painPrefix = 'pain_';
-  static const String injuryOtherJoint = 'Other';
+  static const String injuryOtherJoint = otherOption;
   static const String injuryOtherAreasId = '${painPrefix}other_areas';
   static const String sleepQualityId = 'sleep_quality';
   static const String sleepNightsId = 'health_sleep_nights';
@@ -360,7 +487,7 @@ class OnboardingData {
     'Running',
     'Cycling',
     'Swimming',
-    'Other',
+    otherOption,
   ];
 
   static const List<String> injuryJoints = [
@@ -519,6 +646,8 @@ class OnboardingData {
             options: [
               QuestionOption(title: 'Male'),
               QuestionOption(title: 'Female'),
+              QuestionOption(title: 'Intersex / Other'),
+              QuestionOption(title: 'Prefer not to say'),
             ],
           ),
           const OnboardingQuestion(
@@ -697,7 +826,6 @@ class OnboardingData {
             max: 80,
             initialValue: 10,
             suffixText: 'reps',
-            allowsUnsure: true,
           ),
           if (historyMonthsOf(answers[trainingHistoryId]) >= 6)
             OnboardingQuestion(
@@ -860,7 +988,7 @@ class OnboardingData {
     ],
   );
 
-  static const List<OnboardingQuestion> _dietQuestions = [
+  static final List<OnboardingQuestion> _dietQuestions = [
     OnboardingQuestion(
       id: 'preferred_diet',
       title: 'How do you eat?',
@@ -886,29 +1014,17 @@ class OnboardingData {
       subtitle: 'I never suggest these. Not once.',
       inputType: InputType.multiSelectPill,
       options: [
-        QuestionOption(title: 'None'),
-        QuestionOption(title: 'Nuts'),
-        QuestionOption(title: 'Dairy'),
-        QuestionOption(title: 'Gluten'),
-        QuestionOption(title: 'Eggs'),
-        QuestionOption(title: 'Seafood'),
-        QuestionOption(title: 'Soy'),
-        QuestionOption(title: otherOption),
+        for (final option in foodAllergyOptions) QuestionOption(title: option),
       ],
     ),
     OnboardingQuestion(
-      id: 'dietary_restrictions',
+      id: dietaryRestrictionsId,
       title: 'Anything else you avoid?',
       subtitle: 'Religious or personal choices. I lean away from these.',
       inputType: InputType.multiSelectPill,
       options: [
-        QuestionOption(title: 'None'),
-        QuestionOption(title: 'Halal'),
-        QuestionOption(title: 'Kosher'),
-        QuestionOption(title: 'Jain'),
-        QuestionOption(title: 'Lactose Free'),
-        QuestionOption(title: 'Gluten Free'),
-        QuestionOption(title: otherOption),
+        for (final option in dietaryRestrictionOptions)
+          QuestionOption(title: option),
       ],
     ),
   ];
@@ -943,9 +1059,7 @@ class OnboardingData {
   static final OnboardingQuestion _calCounts = OnboardingQuestion(
     id: 'cal_counts',
     title: 'Your max, strict reps',
-    subtitle:
-        'One clean set each, full range, no kipping. "Not sure" is fine: '
-        'your day-1 session tests it.',
+    subtitle: 'One clean set each, full range, no kipping. 0 is fine.',
     inputType: InputType.multiQuestion,
     subQuestions: [
       for (final id in [
@@ -961,7 +1075,6 @@ class OnboardingData {
             min: 0,
             max: gate.max,
             suffixText: gate.unit,
-            allowsUnsure: true,
           ),
     ],
   );

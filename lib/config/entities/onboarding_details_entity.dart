@@ -697,7 +697,7 @@ class OnboardingDetailsEntity {
         goalPace: (answers['goal_pace'] as num?)?.toDouble(),
         goalPaceUnit: answers['goal_pace_unit'] as String?,
         recentTraining: answers[OnboardingData.recentTrainingId] as String?,
-        sport: answers[OnboardingData.sportId] as String?,
+        sport: OnboardingData.sportOf(answers),
         sportDays: _stringList(answers[OnboardingData.sportDaysId]),
       );
     }
@@ -705,13 +705,22 @@ class OnboardingDetailsEntity {
     OnboardingHealthDietDetails? healthDiet;
     if (answers['preferred_diet'] != null) {
       healthDiet = OnboardingHealthDietDetails(
-        healthConditions: _stringList(answers['health_conditions']),
+        healthConditions: OnboardingData.withOtherEntries(
+          answers,
+          HealthScreening.conditionsId,
+        ),
         preferredDiet: _dietText(answers['preferred_diet']),
         foodAllergies: _stringList(answers['food_allergies']),
-        dietaryRestrictions: _stringList(answers['dietary_restrictions']),
+        dietaryRestrictions: OnboardingData.withOtherEntries(
+          answers,
+          OnboardingData.dietaryRestrictionsId,
+        ),
         motivation: answers['motivation'] as String? ?? '',
         healthCheck: OnboardingHealthDietDetails.healthCheckOf(answers),
-        foodAllergiesOther: _trimmedText(answers['food_allergies_other']),
+        foodAllergiesOther: OnboardingData.otherEntriesText(
+          answers,
+          OnboardingData.foodAllergiesId,
+        ),
         eatingNow: answers[OnboardingData.eatingNowId] as String?,
         injuries: _injuriesOf(answers),
         injuryOther: OnboardingData.injuryOtherAreasOf(answers),

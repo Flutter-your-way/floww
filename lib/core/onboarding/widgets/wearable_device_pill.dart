@@ -14,12 +14,14 @@ class WearableDevicePill extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
+    required this.caption,
     required this.actionLabel,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final String caption;
   final String actionLabel;
   final VoidCallback onTap;
 
@@ -40,13 +42,27 @@ class WearableDevicePill extends StatelessWidget {
             AppIconTile(icon: icon, iconColor: colors.primary),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.titleMedium?.copyWith(
-                  color: colors.textPrimary,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    caption,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: AppSpacing.md),

@@ -29,8 +29,45 @@ class CalisthenicsImagesData {
     if (name.contains('hang') || name.contains('pull-up')) {
       return AppImages.pullUp;
     }
+    for (final (keyword, image) in _drillsByKeyword) {
+      if (name.contains(keyword)) return image;
+    }
     return null;
   }
+
+  static const List<(String, String)> _drillsByKeyword = [
+    ('cobra', AppImages.cobraPose),
+    ('supine-twist', AppImages.yogaSuptaMatsyendrasana),
+    ('wrist', AppImages.yogaWristAnkleCircles),
+    ('shoulder-cars', AppImages.yogaShoulderRolls),
+    ('shoulder-extension', AppImages.yogaShoulderRolls),
+    ('thoracic', AppImages.catCow),
+    ('90-90', AppImages.pigeonPose),
+    ('ankle', AppImages.hipFlexorStretch),
+    ('external-rotation', AppImages.bandPullApart),
+    ('wall-slides', AppImages.bandPullApart),
+    ('wall-angels', AppImages.bandPullApart),
+    ('y-raise', AppImages.bandPullApart),
+    ('lateral-lunge', AppImages.walkingLunges),
+    ('hinge', AppImages.romanianDeadlift),
+    ('compression', AppImages.hangingLegRaise),
+    ('kick-up', AppImages.pikePushUp),
+    ('pike', AppImages.pikePushUp),
+    ('planche', AppImages.pushUp),
+    ('lever', AppImages.pullUp),
+    ('flag', AppImages.pullUp),
+    ('support-hold', AppImages.parallelBarDip),
+    ('hollow', AppImages.deadBug),
+    ('plank', AppImages.plank),
+    ('crow', AppImages.plank),
+    ('pogo', AppImages.burpee),
+    ('landing', AppImages.burpee),
+    ('jumping-jacks', AppImages.burpee),
+    ('main-lift', AppImages.workoutTypeCalisthenicsPhoto),
+    ('warm-up-sets', AppImages.workoutTypeCalisthenicsPhoto),
+    ('first-skill', AppImages.workoutTypeCalisthenicsPhoto),
+    ('easy-movement', AppImages.workoutTypeCalisthenicsPhoto),
+  ];
 
   static String _ofExercise(CalExercise exercise) {
     final name = exercise.name.toLowerCase();

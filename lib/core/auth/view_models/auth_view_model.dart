@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/entities/user_model.dart';
 import 'package:floww/config/services/avatar_cache_service.dart';
 import 'package:floww/config/services/legal_link_service.dart';
@@ -21,6 +22,24 @@ class AuthViewModel extends ChangeNotifier {
   bool isGoogleLoading = false;
   bool isAppleLoading = false;
   String? errorMessage;
+  Timer? _cancelTimer;
+
+  String _signInCancelledMessage(String provider) =>
+      '$provider sign-in cancelled. Please try again.';
+
+  void _showSignInCancelled(String provider) {
+    final message = _signInCancelledMessage(provider);
+    errorMessage = message;
+    _cancelTimer?.cancel();
+    _cancelTimer = Timer(AppMotion.notice, () {
+      if (_disposed || errorMessage != message) return;
+      errorMessage = null;
+      notifyListeners();
+    });
+  }
+
+  void _clearNotice() => _cancelTimer?.cancel();
+
   UserModel? currentUser;
   StreamSubscription<String?>? _avatarSubscription;
   bool _disposed = false;
@@ -261,6 +280,7 @@ class AuthViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _cancelTimer?.cancel();
     _avatarSubscription?.cancel();
     super.dispose();
   }
@@ -284,6 +304,7 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<bool> signInWithGoogle() async {
     errorMessage = null;
+    _clearNotice();
     isGoogleLoading = true;
     notifyListeners();
 
@@ -293,6 +314,9 @@ class AuthViewModel extends ChangeNotifier {
       unawaited(_authService.syncDeviceClock(currentUser!.uid));
       _watchAvatar();
       return true;
+    } on AuthCancelledException {
+      _showSignInCancelled('Google');
+      return false;
     } on AuthException catch (e) {
       errorMessage = e.message;
       return false;
@@ -300,6 +324,14 @@ class AuthViewModel extends ChangeNotifier {
       isGoogleLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> forgetRemovedAccount() async {
+    await _avatarSubscription?.cancel();
+    _avatarSubscription = null;
+    currentUser = null;
+    errorMessage = null;
+    if (!_disposed) notifyListeners();
   }
 
   Future<bool> signOut() async {
@@ -325,6 +357,7 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<bool> signInWithApple() async {
     errorMessage = null;
+    _clearNotice();
     isAppleLoading = true;
     notifyListeners();
 
@@ -334,6 +367,9 @@ class AuthViewModel extends ChangeNotifier {
       unawaited(_authService.syncDeviceClock(currentUser!.uid));
       _watchAvatar();
       return true;
+    } on AuthCancelledException {
+      _showSignInCancelled('Apple');
+      return false;
     } on AuthException catch (e) {
       errorMessage = e.message;
       return false;

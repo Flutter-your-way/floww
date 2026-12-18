@@ -108,7 +108,7 @@ class MicronutrientTile extends StatelessWidget {
                 SizedBox(width: AppSpacing.md),
                 AppGlyph(
                   isLimit ? AppIcons.arrowDown : AppIcons.arrowUp,
-                  size: AppIconSizes.md,
+                  size: AppIconSizes.sm,
                   color: isLimit ? colors.accentOrange : colors.primary,
                 ),
               ],

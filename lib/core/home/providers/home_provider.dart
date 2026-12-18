@@ -25,6 +25,7 @@ import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_data.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/workout/models/active_workout_args.dart';
+import 'package:floww/core/workout/models/todays_workout_args.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 
@@ -75,6 +76,7 @@ class HomeProvider extends ChangeNotifier {
   final Map<String, Object> _pendingRequests = {};
   DateTime _date = AppDateUtils.dateOnly(DateTime.now());
   bool _isReady = false;
+  bool _isMapSettled = false;
   bool _disposed = false;
 
   late String _greeting;
@@ -90,7 +92,7 @@ class HomeProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get isReady => _isReady;
+  bool get isReady => _isReady && _isMapSettled;
 
   String get userName {
     final firstName = _snapshot.userName.trim().split(RegExp(r'\s+')).first;
@@ -170,6 +172,9 @@ class HomeProvider extends ChangeNotifier {
 
   CompletedWorkout? get completedWorkout => _snapshot.completedWorkout;
 
+  TodaysWorkoutArgs get startArgs =>
+      TodaysWorkoutArgs(date: _date, catchUpFrom: workout?.catchUpFrom);
+
   ActiveWorkoutArgs? get resumeArgs {
     final session = HomeSnapshotBuilder.activeSessionOn(
       _records.sessions,
@@ -178,7 +183,7 @@ class HomeProvider extends ChangeNotifier {
     if (session == null) return null;
     return ActiveWorkoutArgs(
       date: _date,
-      plan: _records.plan,
+      plan: session.isCatchUp ? _records.catchUp : _records.plan,
       history: _records.sessions,
       session: session,
     );
@@ -204,9 +209,11 @@ class HomeProvider extends ChangeNotifier {
   Future<void> _loadMuscleMap() async {
     try {
       await _muscleMapService.load();
-      notifyListeners();
     } catch (e, stackTrace) {
       debugPrint('muscle map load failed: $e\n$stackTrace');
+    } finally {
+      _isMapSettled = true;
+      notifyListeners();
     }
   }
 

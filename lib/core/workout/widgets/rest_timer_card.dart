@@ -262,10 +262,16 @@ class _TimerContent extends StatelessWidget {
               onPressed: canShorten ? () => onAdjust(-1) : null,
             ),
             SizedBox(width: AppSpacing.xl3),
-            Text(
-              secondsLabel,
-              style: AppTypography.displayNumeric.copyWith(
-                color: colors.textPrimary,
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  secondsLabel,
+                  maxLines: 1,
+                  style: AppTypography.displayNumeric.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
               ),
             ),
             SizedBox(width: AppSpacing.xl3),

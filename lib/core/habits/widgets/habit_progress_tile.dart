@@ -60,8 +60,9 @@ class HabitProgressTile extends StatelessWidget {
                   kind: item.icon,
                   size: AppIconSizes.lg,
                   color: accent,
+                  alignment: Alignment.centerLeft,
                 ),
-                SizedBox(width: AppSpacing.md),
+                SizedBox(width: AppSpacing.xxs),
                 Expanded(
                   child: Text(
                     item.title,
@@ -209,6 +210,7 @@ class _HabitCheckButton extends StatelessWidget {
               key: ValueKey(isCompleted),
               size: AppIconSizes.md,
               color: isCompleted ? accent : outlineColor,
+              alignment: Alignment.centerRight,
             ),
           ),
         ),

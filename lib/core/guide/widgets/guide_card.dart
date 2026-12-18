@@ -429,7 +429,7 @@ class _GuideNextButton extends StatelessWidget {
           SizedBox(width: AppSpacing.xs),
           AppGlyph(
             isLast ? AppIcons.check : AppIcons.arrowRight,
-            size: AppIconSizes.sm,
+            size: AppIconSizes.xs,
             color: color,
           ),
         ],

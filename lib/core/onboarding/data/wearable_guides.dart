@@ -65,20 +65,32 @@ class WearableGuides {
 
   static const String deviceSheetTitle = 'Your wearable';
 
+  static const String deviceSectionLabel = 'Your device';
+
+  static const String stepsSectionLabel = 'How to connect';
+
   static String subtitleOf(WearableDevice? device, {required bool ios}) {
     final source = sourceNameOf(ios: ios);
     if (device == null) {
-      return 'Pick your watch or ring for exact steps, or connect $source '
-          'to sync what your phone already tracks.';
+      return 'WAVE plans each day around your activity, sleep and heart rate. '
+          'Tell us what you wear and we show you how to connect it.';
     }
     if (!device.isWearable) {
-      return 'Your phone already counts steps and activity. Connect $source '
-          'so WAVE can use them, and add a wearable any time later.';
+      return 'WAVE plans each day around how much you move. Your phone '
+          'already counts your steps, so you only need to allow Floww in '
+          '$source.';
     }
-    return '${device == WearableDevice.other ? 'Your wearable' : device.title} '
-        'shares through $source. Three quick steps and WAVE reads your sleep, '
-        'heart rate and recovery on its own.';
+    return 'WAVE plans each day around your sleep, heart rate and recovery. '
+        '${device == WearableDevice.other ? 'Your wearable' : device.title} '
+        'shares them through $source in three quick steps.';
   }
+
+  static String deviceCaptionOf(WearableDevice? device, {required bool ios}) =>
+      switch (device) {
+        null => 'The steps below match it',
+        WearableDevice.none => 'Using your phone for now',
+        _ => descriptionOf(device, ios: ios),
+      };
 
   static WearableGuideStep prepareStep(
     WearableDevice? device, {
@@ -153,6 +165,9 @@ class WearableGuides {
           title: 'Allow Floww in Health Connect',
           detail: 'Tap Connect, turn on Allow all, then tap Allow.',
         );
+
+  static String allowDoneDetail({required bool ios}) =>
+      'Floww is connected to ${sourceNameOf(ios: ios)}.';
 
   static const String verifyTitle = 'See your data come in';
 

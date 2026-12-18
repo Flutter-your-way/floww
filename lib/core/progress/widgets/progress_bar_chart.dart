@@ -6,7 +6,6 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 
 class ProgressBarChart extends StatelessWidget {
@@ -26,10 +25,9 @@ class ProgressBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
-      key: ValueKey((
-        TabRevealScope.epochOf(context),
+      key: ValueKey(
         Object.hashAll(bars.map((bar) => (bar.label, bar.fraction))),
-      )),
+      ),
       tween: Tween<double>(begin: 0, end: 1),
       duration: AppMotion.chartRise,
       builder: (context, t, child) => Row(

@@ -1,7 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
@@ -10,6 +9,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class PremiumSegmentedTabs<T> extends StatefulWidget {
   const PremiumSegmentedTabs({
@@ -19,12 +19,14 @@ class PremiumSegmentedTabs<T> extends StatefulWidget {
     required this.labelOf,
     required this.onSelected,
     this.badgeOf,
+    this.tagOf,
   });
 
   final List<T> items;
   final T selected;
   final String Function(T item) labelOf;
   final String? Function(T item)? badgeOf;
+  final String? Function(T item)? tagOf;
   final ValueChanged<T> onSelected;
 
   @override
@@ -33,10 +35,11 @@ class PremiumSegmentedTabs<T> extends StatefulWidget {
 }
 
 class _PremiumSegmentedTabsState<T> extends State<PremiumSegmentedTabs<T>>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _flash;
   late Animation<double> _alignmentX;
-  late double _travel;
+  T? _flashItem;
 
   double _alignmentFor(T item) {
     final count = widget.items.length;
@@ -46,13 +49,40 @@ class _PremiumSegmentedTabsState<T> extends State<PremiumSegmentedTabs<T>>
     return -1 + 2 * index / (count - 1);
   }
 
+  String? _tagOf(T item) {
+    final tagOf = widget.tagOf;
+    return tagOf == null ? null : tagOf(item);
+  }
+
+  void _playFlash(T item) {
+    if (_tagOf(item) == null) {
+      _flash.value = 0;
+      _flashItem = null;
+      return;
+    }
+    _flashItem = item;
+    _flash.forward(from: 0);
+  }
+
+  void _onFlashStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    setState(() => _flashItem = null);
+  }
+
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: AppMotion.segment);
+    _controller = AnimationController(
+      vsync: this,
+      duration: AppMotion.paywallSwitch,
+    );
+    _flash = AnimationController(
+      vsync: this,
+      duration: AppMotion.segmentTagFlash,
+    )..addStatusListener(_onFlashStatus);
     final target = _alignmentFor(widget.selected);
-    _travel = 0;
     _alignmentX = AlwaysStoppedAnimation<double>(target);
+    _playFlash(widget.selected);
   }
 
   @override
@@ -62,16 +92,17 @@ class _PremiumSegmentedTabsState<T> extends State<PremiumSegmentedTabs<T>>
 
     final begin = _alignmentX.value;
     final end = _alignmentFor(widget.selected);
-    _travel = (end - begin).abs() / 2;
     _alignmentX = Tween<double>(begin: begin, end: end).animate(
-      CurvedAnimation(parent: _controller, curve: AppMotion.segmentCurve),
+      CurvedAnimation(parent: _controller, curve: AppMotion.paywallSwitchCurve),
     );
     _controller.forward(from: 0);
+    _playFlash(widget.selected);
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _flash.dispose();
     super.dispose();
   }
 
@@ -98,19 +129,12 @@ class _PremiumSegmentedTabsState<T> extends State<PremiumSegmentedTabs<T>>
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, child) {
-                  final pulse = math.sin(math.pi * _controller.value) * _travel;
-                  final stretch = AppMotion.segmentStretch * pulse;
-
                   return Align(
                     alignment: Alignment(_alignmentX.value, 0),
                     child: FractionallySizedBox(
                       widthFactor: 1 / count,
                       heightFactor: 1,
-                      child: Transform.scale(
-                        scaleX: 1 + stretch,
-                        scaleY: 1 - stretch * AppMotion.segmentSquash,
-                        child: child,
-                      ),
+                      child: child,
                     ),
                   );
                 },
@@ -121,11 +145,15 @@ class _PremiumSegmentedTabsState<T> extends State<PremiumSegmentedTabs<T>>
             children: [
               for (final item in widget.items)
                 Expanded(
-                  child: _Segment(
-                    label: widget.labelOf(item),
-                    badge: badgeOf == null ? null : badgeOf(item),
-                    isSelected: item == widget.selected,
+                  child: PressScale(
                     onTap: () => widget.onSelected(item),
+                    child: _SegmentLabel(
+                      label: widget.labelOf(item),
+                      badge: badgeOf == null ? null : badgeOf(item),
+                      tag: item == _flashItem ? _tagOf(item) : null,
+                      flash: _flash,
+                      isSelected: item == widget.selected,
+                    ),
                   ),
                 ),
             ],
@@ -161,64 +189,167 @@ class _SegmentIndicator extends StatelessWidget {
   }
 }
 
-class _Segment extends StatelessWidget {
-  const _Segment({
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel({
     required this.label,
     required this.isSelected,
-    required this.onTap,
+    required this.flash,
+    this.badge,
+    this.tag,
+  });
+
+  final String label;
+  final String? badge;
+  final String? tag;
+  final bool isSelected;
+  final Animation<double> flash;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tag = this.tag;
+    final foreground = isSelected
+        ? colors.backgroundPrimary
+        : colors.textSecondary;
+    final primary = _SegmentText(
+      label: label,
+      badge: badge,
+      foreground: foreground,
+    );
+
+    return AnimatedDefaultTextStyle(
+      duration: AppMotion.segmentLabel,
+      curve: AppMotion.segmentCurve,
+      style: AppTypography.labelLargeSemiBold.copyWith(color: foreground),
+      child: ClipRect(
+        child: Container(
+          height: AppSizes.s52,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: tag == null
+              ? primary
+              : _SegmentRoll(
+                  flash: flash,
+                  primary: primary,
+                  tag: _SegmentTagText(label: tag, foreground: foreground),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SegmentRoll extends StatelessWidget {
+  const _SegmentRoll({
+    required this.flash,
+    required this.primary,
+    required this.tag,
+  });
+
+  final Animation<double> flash;
+  final Widget primary;
+  final Widget tag;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: flash,
+      builder: (context, child) {
+        final rollIn = AppMotion.segmentTagIn.transform(flash.value);
+        final rollOut = AppMotion.segmentTagOut.transform(flash.value);
+        final leaving = rollOut > 0;
+        final tagShown = leaving ? 1 - rollOut : rollIn;
+        final primaryOffset = leaving
+            ? (1 - rollOut) * AppMotion.segmentTagRise
+            : -rollIn * AppMotion.segmentTagRise;
+        final tagOffset = leaving
+            ? -rollOut * AppMotion.segmentTagRise
+            : (1 - rollIn) * AppMotion.segmentTagRise;
+        final tagScale =
+            AppMotion.segmentTagScale +
+            (1 - AppMotion.segmentTagScale) * tagShown;
+
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Opacity(
+              opacity: (1 - tagShown).clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, primaryOffset),
+                child: primary,
+              ),
+            ),
+            Opacity(
+              opacity: tagShown.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, tagOffset),
+                child: Transform.scale(scale: tagScale, child: tag),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SegmentTagText extends StatelessWidget {
+  const _SegmentTagText({required this.label, required this.foreground});
+
+  final String label;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppGlyph(
+          AppIcons.premium,
+          size: AppIconSizes.sm,
+          color: foreground,
+          glow: false,
+        ),
+        SizedBox(width: AppSpacing.sm),
+        Flexible(
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+  }
+}
+
+class _SegmentText extends StatelessWidget {
+  const _SegmentText({
+    required this.label,
+    required this.foreground,
     this.badge,
   });
 
   final String label;
   final String? badge;
-  final bool isSelected;
-  final VoidCallback onTap;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final badge = this.badge;
-    final foreground = isSelected
-        ? colors.backgroundPrimary
-        : colors.textSecondary;
 
-    return PressScale(
-      onTap: onTap,
-      child: Container(
-        height: AppSizes.s52,
-        alignment: Alignment.center,
-        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: AnimatedDefaultTextStyle(
-                duration: AppMotion.segmentLabel,
-                curve: AppMotion.segmentCurve,
-                style: AppTypography.labelLargeSemiBold.copyWith(
-                  color: foreground,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            if (badge != null) ...[
-              SizedBox(width: AppSpacing.sm),
-              AnimatedDefaultTextStyle(
-                duration: AppMotion.segmentLabel,
-                curve: AppMotion.segmentCurve,
-                style: AppTypography.labelSmallMedium.copyWith(
-                  color: foreground,
-                ),
-                child: Text(badge, maxLines: 1),
-              ),
-            ],
-          ],
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
-      ),
+        if (badge != null) ...[
+          SizedBox(width: AppSpacing.sm),
+          AnimatedDefaultTextStyle(
+            duration: AppMotion.segmentLabel,
+            curve: AppMotion.segmentCurve,
+            style: AppTypography.labelSmallMedium.copyWith(color: foreground),
+            child: Text(badge, maxLines: 1),
+          ),
+        ],
+      ],
     );
   }
 }

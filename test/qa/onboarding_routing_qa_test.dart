@@ -268,11 +268,10 @@ void main() {
       provider.dispose();
     });
 
-    test('"Not sure" counts as an answer (ONB-3.7)', () {
+    test('0 push-ups counts as an answer', () {
       final provider = OnboardingProvider();
       final pushups = questions.firstWhere((q) => q.id == 'gym_pushups');
-      expect(pushups.allowsUnsure, isTrue);
-      provider.setAnswer('gym_pushups', OnboardingQuestion.unsureAnswer);
+      provider.setAnswer('gym_pushups', 0.0);
       expect(provider.isAnswered(pushups), isTrue);
       provider.dispose();
     });

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:floww/config/constants/app_integrations.dart';
 import 'package:floww/config/services/app_api_client.dart';
@@ -10,11 +10,14 @@ import 'package:floww/core/settings/models/settings_view_data.dart';
 import 'package:floww/core/settings/services/settings_service.dart';
 import 'package:floww/core/settings/services/wearable_service.dart';
 
-class ConnectedAppsViewModel extends ChangeNotifier {
+class ConnectedAppsViewModel extends ChangeNotifier
+    with WidgetsBindingObserver {
   ConnectedAppsViewModel(this._service, this._wearables, this._health)
     : _stored = List<ConnectedAppItem>.of(_service.defaultConnectedApps()) {
     _health.addListener(_onHealthChanged);
+    WidgetsBinding.instance.addObserver(this);
     _watch();
+    unawaited(_syncHealthStatus());
     if (AppIntegrations.cloudEnabled) unawaited(_wearables.sync());
   }
 
@@ -190,6 +193,21 @@ class ConnectedAppsViewModel extends ChangeNotifier {
 
   void _onHealthChanged() => notifyListeners();
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_syncHealthStatus());
+  }
+
+  Future<void> _syncHealthStatus() async {
+    await _health.syncStatus();
+    if (_disposed) return;
+    for (final app in _stored) {
+      if (!app.isOnDevice || !_supportsOnDevice(app)) continue;
+      if (app.isConnected == _health.isConnected) continue;
+      await _service.setConnected(app.id, _health.isConnected);
+    }
+  }
+
   void _watch() {
     _subscription = _service.watchConnectedApps().listen((apps) {
       _stored = apps;
@@ -212,6 +230,7 @@ class ConnectedAppsViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    WidgetsBinding.instance.removeObserver(this);
     _health.removeListener(_onHealthChanged);
     _subscription?.cancel();
     super.dispose();

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
@@ -89,18 +90,13 @@ class _ShareCardHeader extends StatelessWidget {
     final colors = context.colors;
     return Row(
       children: [
-        Container(
-          width: AppSizes.s32,
-          height: AppSizes.s32,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colors.primary,
-            shape: BoxShape.circle,
-          ),
-          child: AppGlyph(
-            AppIcons.skillLevel,
-            size: AppIconSizes.md,
-            color: colors.backgroundPrimary,
+        ClipRSuperellipse(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: Image.asset(
+            AppImages.appIcon,
+            width: AppSizes.s32,
+            height: AppSizes.s32,
+            fit: BoxFit.cover,
           ),
         ),
         SizedBox(width: AppSpacing.md),

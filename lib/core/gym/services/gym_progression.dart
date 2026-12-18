@@ -534,7 +534,7 @@ class GymProgression {
       isAdapted: true,
       insight: reasons.isEmpty
           ? plan.insight
-          : '${plan.insight}\n\n${reasons.take(maxReasons).join('\n')}',
+          : '${plan.insight}\n${reasons.take(maxReasons).join('\n')}',
     );
   }
 

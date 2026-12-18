@@ -34,8 +34,8 @@ class StopSignRow extends StatelessWidget {
             AppGlyph(
               isMuted ? AppIcons.check : AppIcons.heartRate,
               size: AppIconSizes.sm,
-              color: isMuted ? colors.textMuted : colors.destructiveBorder,
-              monochrome: true,
+              color: isMuted ? null : colors.destructiveBorder,
+              monochrome: !isMuted,
             ),
             SizedBox(width: AppSpacing.lg),
             Expanded(

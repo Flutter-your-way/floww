@@ -36,6 +36,122 @@ class CurrencyFormatter {
     'CHF': 'CHF ',
   };
 
+  static const Set<String> _wholeUnitCurrencies = {
+    'INR',
+    'JPY',
+    'KRW',
+    'IDR',
+    'VND',
+    'PKR',
+    'HUF',
+    'CLP',
+    'COP',
+    'TWD',
+    'NGN',
+    'LKR',
+    'BDT',
+    'KZT',
+    'UGX',
+    'TZS',
+    'ISK',
+  };
+
+  static const Set<String> _lakhGroupedCurrencies = {'INR', 'NPR'};
+
+  static final RegExp _numberPattern = RegExp(
+    r'\d(?:[\d.,\s   '
+    "'"
+    r'’]*\d)?',
+  );
+
+  static final RegExp _separatorPattern = RegExp(
+    r'[.,\s   '
+    "'"
+    r'’]',
+  );
+
+  static String likeStore(
+    num amount,
+    String currency, {
+    required String? storeLabel,
+  }) {
+    final code = _codeOf(currency);
+    final label = storeLabel?.trim() ?? '';
+    final match = _numberPattern.firstMatch(label);
+    if (match == null) return forCurrency(_rounded(amount, code), code);
+
+    final number = match.group(0)!;
+    final separators = _separatorPattern
+        .allMatches(number)
+        .map((m) => m.group(0)!)
+        .toList();
+    final decimalSeparator = _decimalSeparatorOf(number, separators);
+    final groupCandidates = separators.where((s) => s != decimalSeparator);
+    final groupSeparator = groupCandidates.isNotEmpty
+        ? groupCandidates.first
+        : (decimalSeparator == ',' ? '.' : ',');
+    final decimals = _wholeUnitCurrencies.contains(code)
+        ? 0
+        : (decimalSeparator == null ? 0 : _centDigits);
+
+    final formatted = _formatNumber(
+      amount,
+      decimals: decimals,
+      groupSeparator: groupSeparator,
+      decimalSeparator: decimalSeparator ?? '.',
+      lakhGrouping: _lakhGroupedCurrencies.contains(code),
+    );
+
+    return '${label.substring(0, match.start)}$formatted'
+        '${label.substring(match.end)}';
+  }
+
+  static num _rounded(num amount, String code) =>
+      _wholeUnitCurrencies.contains(code) ? amount.round() : amount;
+
+  static String? _decimalSeparatorOf(String number, List<String> separators) {
+    if (separators.isEmpty) return null;
+    final last = separators.last;
+    if (last != '.' && last != ',') return null;
+    final tail = number.substring(number.lastIndexOf(last) + 1);
+    return tail.length <= _centDigits ? last : null;
+  }
+
+  static String _formatNumber(
+    num amount, {
+    required int decimals,
+    required String groupSeparator,
+    required String decimalSeparator,
+    required bool lakhGrouping,
+  }) {
+    final fixed = amount.abs().toStringAsFixed(decimals);
+    final parts = fixed.split('.');
+    final whole = _groupDigits(
+      parts.first,
+      groupSeparator,
+      lakhGrouping: lakhGrouping,
+    );
+    final sign = amount < 0 ? '-' : '';
+    if (decimals == 0) return '$sign$whole';
+    return '$sign$whole$decimalSeparator${parts.last}';
+  }
+
+  static String _groupDigits(
+    String digits,
+    String separator, {
+    required bool lakhGrouping,
+  }) {
+    if (digits.length <= 3) return digits;
+    final head = digits.substring(0, digits.length - 3);
+    final tail = digits.substring(digits.length - 3);
+    final step = lakhGrouping ? 2 : 3;
+    final groups = <String>[];
+    for (var end = head.length; end > 0; end -= step) {
+      groups.insert(0, head.substring(end - step < 0 ? 0 : end - step, end));
+    }
+    return '${groups.join(separator)}$separator$tail';
+  }
+
   static String forCurrency(num amount, String currency) {
     final symbol = _symbols[_codeOf(currency)];
     if (symbol != null) return '$symbol${amountLabel(amount)}';

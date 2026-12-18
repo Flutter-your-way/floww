@@ -1,84 +1,103 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
+import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
-import 'package:floww/config/widgets/cards/app_icon_tile.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
+import 'package:floww/core/premium/widgets/premium_crown_medallion.dart';
 import 'package:floww/core/premium/widgets/premium_feature_list.dart';
-import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumPlanOverviewCard extends StatelessWidget {
   const PremiumPlanOverviewCard({
     super.key,
+    required this.eyebrow,
     required this.title,
-    required this.subtitle,
     required this.features,
-    this.fill = false,
   });
 
-  static const IconData crownIcon = AppIcons.premium;
-
+  final String eyebrow;
   final String title;
-  final String subtitle;
   final List<PremiumFeature> features;
-  final bool fill;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      variant: AppCardVariant.accentOutline,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _OverviewHeader(eyebrow: eyebrow, title: title),
+          SizedBox(height: AppSpacing.xs),
+          PremiumFeatureList(features: features, dense: true),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverviewHeader extends StatelessWidget {
+  const _OverviewHeader({required this.eyebrow, required this.title});
+
+  final String eyebrow;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppCard(
-      variant: AppCardVariant.accentOutline,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              AppIconTile(
-                icon: crownIcon,
-                size: AppSizes.s52,
-                iconSize: AppIconSizes.md,
-                radius: AppRadius.md,
-                backgroundColor: colors.bgTinted,
-                borderColor: colors.borderGlow,
-                iconColor: colors.primary,
-              ),
-              SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.heading4SemiBold,
-                    ),
-                    SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      subtitle,
-                      style: AppTypography.bodySmallRegularTight.copyWith(
-                        color: colors.textSubtle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+      decoration: AppShapes.decoration(
+        color: colors.tintStrong,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: colors.borderAccent, width: AppSizes.s1),
+        shadows: [
+          BoxShadow(
+            color: colors.primary.withValues(alpha: AppOpacity.softGlow),
+            blurRadius: AppSizes.s24,
+            spreadRadius: -AppSizes.s4,
           ),
-          if (fill)
-            Expanded(
-              child: PremiumFeatureList(
-                features: features,
-                dense: true,
-                fill: true,
-              ),
-            )
-          else
-            PremiumFeatureList(features: features, dense: true),
+        ],
+      ),
+      child: Row(
+        children: [
+          const PremiumCrownMedallion(
+            size: AppSizes.s52,
+            iconSize: AppIconSizes.lg,
+          ),
+          SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  eyebrow,
+                  style: AppTypography.captionSemiBold.copyWith(
+                    color: colors.primary,
+                    letterSpacing: AppSizes.s2,
+                  ),
+                ),
+                SizedBox(height: AppSpacing.xxs),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.heading3SmallBold.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

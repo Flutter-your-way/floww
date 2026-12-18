@@ -54,6 +54,10 @@ class MoveLibraryLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final header = this.header;
     final onToggleSaved = this.onToggleSaved;
+    final focusKey = [
+      for (final item in focusItems)
+        if (item.isSelected) item.label,
+    ].join();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,7 +108,7 @@ class MoveLibraryLayout extends StatelessWidget {
         for (var i = 0; i < groups.length; i++) ...[
           if (i > 0) SizedBox(height: AppSpacing.xl3),
           AppPopReveal(
-            key: ValueKey(groups[i].id),
+            key: ValueKey('$focusKey/${groups[i].id}'),
             appearOnMount: true,
             child: ExerciseGroupBlock(
               group: groups[i],

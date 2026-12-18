@@ -43,38 +43,43 @@ class ExerciseInfoSectionCard extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppSpacing.xl,
-                vertical: AppSpacing.xl,
+                vertical: AppSpacing.lg,
               ),
-              child: Row(
-                children: [
-                  AppGlyph(
-                    section.icon,
-                    size: AppIconSizes.md,
-                    color: isExpanded ? colors.primary : colors.textSecondary,
-                  ),
-                  SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      section.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyLargeSemiBoldTight.copyWith(
-                        color: isExpanded ? colors.primary : colors.textPrimary,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSizes.s24),
+                child: Row(
+                  children: [
+                    AppGlyph(
+                      section.icon,
+                      size: AppIconSizes.sm,
+                      color: isExpanded ? colors.primary : colors.textSecondary,
+                    ),
+                    SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: Text(
+                        section.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelMediumSemiBold.copyWith(
+                          color: isExpanded
+                              ? colors.primary
+                              : colors.textPrimary,
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: AppSpacing.md),
-                  AnimatedRotation(
-                    turns: isExpanded ? AppMotion.halfTurn : 0,
-                    duration: AppMotion.expandSoft,
-                    curve: AppMotion.expandCurve,
-                    child: AppGlyph(
-                      AppIcons.arrowDown,
-                      size: AppIconSizes.md,
-                      color: colors.textSecondary,
+                    SizedBox(width: AppSpacing.md),
+                    AnimatedRotation(
+                      turns: isExpanded ? AppMotion.halfTurn : 0,
+                      duration: AppMotion.expandSoft,
+                      curve: AppMotion.expandCurve,
+                      child: AppGlyph(
+                        AppIcons.arrowDown,
+                        size: AppIconSizes.xs,
+                        color: colors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -89,7 +94,7 @@ class ExerciseInfoSectionCard extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
-                    vertical: AppSpacing.xl,
+                    vertical: AppSpacing.lg,
                   ),
                   child: _SectionBody(section: section),
                 ),
@@ -115,7 +120,9 @@ class _SectionBody extends StatelessWidget {
     if (section.items.isEmpty) {
       return Text(
         emptyMessage ?? '',
-        style: AppTypography.bodyLargeMedium.copyWith(color: colors.textFaint),
+        style: AppTypography.bodyMediumMediumTight.copyWith(
+          color: colors.textFaint,
+        ),
       );
     }
 
@@ -124,7 +131,7 @@ class _SectionBody extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < section.items.length; i++) ...[
-          if (i > 0) SizedBox(height: AppSpacing.lg),
+          if (i > 0) SizedBox(height: AppSpacing.md),
           _SectionRow(item: section.items[i], tone: section.tone),
         ],
       ],
@@ -150,21 +157,24 @@ class _SectionRow extends StatelessWidget {
       children: [
         AppGlyph(
           isNegative ? AppIcons.close : AppIcons.check,
-          size: AppIconSizes.md,
+          size: AppIconSizes.sm,
           color: markColor,
         ),
         SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Text.rich(
+            textHeightBehavior: const TextHeightBehavior(
+              leadingDistribution: TextLeadingDistribution.even,
+            ),
             TextSpan(
-              style: AppTypography.bodyLargeMedium.copyWith(
+              style: AppTypography.bodyMediumMediumTight.copyWith(
                 color: colors.textSubtle,
               ),
               children: [
                 if (label != null)
                   TextSpan(
                     text: '$label: ',
-                    style: AppTypography.bodyLargeBold.copyWith(
+                    style: AppTypography.bodyMediumBold.copyWith(
                       color: colors.textPrimary,
                     ),
                   ),

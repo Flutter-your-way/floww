@@ -22,6 +22,7 @@ class AppGlassSegmentedControl<T> extends StatefulWidget {
     required this.onSelected,
     this.height = AppSizes.s48,
     this.iconOf,
+    this.bouncy = true,
   });
 
   final List<T> items;
@@ -30,6 +31,7 @@ class AppGlassSegmentedControl<T> extends StatefulWidget {
   final ValueChanged<T> onSelected;
   final double height;
   final IconData Function(T item)? iconOf;
+  final bool bouncy;
 
   @override
   State<AppGlassSegmentedControl<T>> createState() =>
@@ -137,6 +139,7 @@ class _AppGlassSegmentedControlState<T>
                         count: widget.items.length,
                         width: _segmentWidth(trackWidth),
                         isDragging: isDragging,
+                        bouncy: widget.bouncy,
                       ),
                     ),
                     Row(
@@ -147,6 +150,7 @@ class _AppGlassSegmentedControlState<T>
                               label: widget.labelOf(widget.items[i]),
                               icon: widget.iconOf?.call(widget.items[i]),
                               isSelected: i == activeIndex,
+                              bouncy: widget.bouncy,
                             ),
                           ),
                       ],
@@ -168,6 +172,7 @@ class _GlassThumb extends StatelessWidget {
     required this.count,
     required this.width,
     required this.isDragging,
+    required this.bouncy,
   });
 
   static const double _dragSwell = 1.06;
@@ -176,6 +181,7 @@ class _GlassThumb extends StatelessWidget {
   final int count;
   final double width;
   final bool isDragging;
+  final bool bouncy;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +194,11 @@ class _GlassThumb extends StatelessWidget {
         final travel = value - value.floorToDouble();
         final wobble =
             1 + AppGlass.indicatorStretch * 4 * travel * (1 - travel);
-        final stretch = isDragging ? _dragSwell : wobble;
+        final stretch = isDragging
+            ? _dragSwell
+            : bouncy
+            ? wobble
+            : 1.0;
         final alignment = count <= 1 ? 0.0 : value / (count - 1) * 2 - 1;
         return Align(
           alignment: Alignment(alignment, 0),
@@ -245,11 +255,13 @@ class _GlassSegmentLabel extends StatelessWidget {
   const _GlassSegmentLabel({
     required this.label,
     required this.isSelected,
+    required this.bouncy,
     this.icon,
   });
 
   final String label;
   final bool isSelected;
+  final bool bouncy;
   final IconData? icon;
 
   @override
@@ -271,7 +283,7 @@ class _GlassSegmentLabel extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: AnimatedScale(
-            scale: isSelected ? AppGlass.iconPopScale : 1,
+            scale: isSelected && bouncy ? AppGlass.iconPopScale : 1,
             duration: AppGlass.indicatorTravel,
             curve: AppGlass.indicatorPopCurve,
             child: icon == null

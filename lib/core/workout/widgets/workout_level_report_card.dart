@@ -91,6 +91,7 @@ class WorkoutLevelReportCard extends StatelessWidget {
               height: AppSizes.s44,
               label: actionLabel,
               icon: AppIcons.trendUp,
+              iconSize: AppIconSizes.sm,
               onPressed: onLevelUp,
             ),
           ],

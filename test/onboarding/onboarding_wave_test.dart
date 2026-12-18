@@ -19,6 +19,7 @@ import 'package:floww/core/onboarding/providers/onboarding_wave_provider.dart';
 import 'package:floww/core/onboarding/models/onboarding_wave_request.dart';
 import 'package:floww/core/onboarding/views/onboarding_question_view.dart';
 import 'package:floww/core/onboarding/widgets/onboarding_intro_screen.dart';
+import 'package:floww/core/onboarding/widgets/onboarding_question_renderer.dart';
 import 'package:floww/core/safety/models/health_screening.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/config/widgets/wave/wave_hover_orb.dart';
@@ -501,7 +502,7 @@ void main() {
     final mixed = OnboardingWaveLines.lineFor(counts, {
       subs[0].id: 20.0,
       subs[1].id: 0.0,
-      subs[2].id: OnboardingQuestion.unsureAnswer,
+      subs[2].id: 5.0,
     })!;
     expect(mixed, contains('20 ${subs[0].title.toLowerCase()}'));
     expect(mixed, contains('no ${subs[1].title.toLowerCase()} yet'));
@@ -509,10 +510,6 @@ void main() {
       for (final sub in subs) sub.id: 0.0,
     })!;
     expect(zeros, contains('Zero'));
-    final unsure = OnboardingWaveLines.lineFor(counts, {
-      for (final sub in subs) sub.id: OnboardingQuestion.unsureAnswer,
-    })!;
-    expect(unsure, contains('day-1'));
     expect(
       OnboardingWaveLines.readFor(counts, {subs[0].id: 0.0}),
       contains('never call it strong'),
@@ -634,6 +631,58 @@ void main() {
     await _frames(tester, const Duration(seconds: 7));
     expect(find.byType(WaveSpeechBubble), findsNothing);
     await _save(tester, 'onboarding_wave_next_question');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('options appear where they settle after the reply bubble', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const TestApp(mode: AppThemeMode.flow, home: OnboardingQuestionView()),
+    );
+    await _frames(tester, const Duration(seconds: 2));
+    await tester.tap(
+      find.widgetWithText(CustomButton, OnboardingIntroScreen.startLabel),
+    );
+    await _frames(tester, const Duration(seconds: 2));
+    await tester.enterText(find.byType(TextFormField), 'Alex');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(CustomButton, 'Continue'));
+    final provider = Provider.of<OnboardingProvider>(
+      tester.element(find.byType(OnboardingWaveHover)),
+      listen: false,
+    );
+    final wave = provider.wave;
+    await _frames(tester, AppMotion.onboardingPageTurn);
+    expect(wave.line, isNotNull);
+    expect(find.byType(WaveSpeechBubble), findsOneWidget);
+
+    final currentId = provider.currentQuestion.id;
+    final options = find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) =>
+            widget is OnboardingQuestionRenderer &&
+            widget.question.id == currentId,
+      ),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(options, findsOneWidget);
+    final speakingTop = tester.getTopLeft(options).dy;
+
+    while (wave.line != null) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    for (var frame = 0; frame < 90; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getTopLeft(options).dy, speakingTop);
+    }
+    expect(find.byType(WaveSpeechBubble), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 10));

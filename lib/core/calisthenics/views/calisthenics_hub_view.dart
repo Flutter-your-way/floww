@@ -84,6 +84,7 @@ class CalisthenicsHubView extends StatelessWidget {
           title: section == null ? viewModel.title : _titles[section]!,
           onBack: () => NavigationService.instance.pop(),
           footer: _footerOf(context, viewModel, section),
+          opaqueFooter: true,
           children: [
             if (viewModel.isLoading)
               const AppSectionLoader()

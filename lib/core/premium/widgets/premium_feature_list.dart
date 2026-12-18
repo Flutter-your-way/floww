@@ -5,7 +5,6 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/cards/app_icon_tile.dart';
-import 'package:floww/config/widgets/layout/fill_width_fit.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/widgets/premium_feature_tone_color.dart';
 
@@ -14,12 +13,10 @@ class PremiumFeatureList extends StatelessWidget {
     super.key,
     required this.features,
     this.dense = false,
-    this.fill = false,
   });
 
   final List<PremiumFeature> features;
   final bool dense;
-  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +25,11 @@ class PremiumFeatureList extends StatelessWidget {
       children: [
         for (final feature in features) ...[
           Divider(
-            height: dense ? AppSpacing.lg : AppSpacing.xl2,
+            height: AppSpacing.xl2,
             thickness: AppSizes.s1,
             color: context.colors.borderSubtle,
           ),
-          if (fill)
-            Expanded(
-              child: FillWidthFit(
-                child: _PremiumFeatureRow(feature: feature, dense: dense),
-              ),
-            )
-          else
-            _PremiumFeatureRow(feature: feature, dense: dense),
+          _PremiumFeatureRow(feature: feature, dense: dense),
         ],
       ],
     );

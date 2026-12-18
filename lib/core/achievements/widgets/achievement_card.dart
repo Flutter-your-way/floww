@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/widgets/images/status_mark_badge.dart';
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -81,19 +82,7 @@ class _UnlockedCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      height: AppSizes.s24,
-      width: AppSizes.s24,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-      child: AppGlyph(
-        AppIcons.check,
-        size: AppIconSizes.sm,
-        color: colors.backgroundPrimary,
-      ),
-    );
+    return const StatusMarkBadge(size: AppSizes.s24);
   }
 }
 

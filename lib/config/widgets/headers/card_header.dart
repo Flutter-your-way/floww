@@ -6,6 +6,7 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
 import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/constants/app_opacity.dart';
 
 class CardHeader extends StatelessWidget {
   const CardHeader({
@@ -100,8 +101,10 @@ class CardHeader extends StatelessWidget {
           if (showChevron)
             AppGlyph(
               AppIcons.chevronRight,
-              color: context.colors.textSecondary,
-              size: AppIconSizes.md,
+              color: context.colors.textSecondary.withValues(
+                alpha: AppOpacity.fadedIcon,
+              ),
+              size: AppIconSizes.sm,
             ),
         ],
       ),

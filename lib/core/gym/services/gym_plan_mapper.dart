@@ -347,7 +347,7 @@ class GymPlanMapper {
       name: session.day.name,
       focus: gymProgram.split,
       goal: gymProgram.goal,
-      insight: notes.join('\n\n'),
+      insight: notes.join('\n'),
       durationMinutes: session.minutes,
       exercises: entries,
       programId: program.id,

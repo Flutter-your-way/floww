@@ -113,7 +113,10 @@ class _OrbHaloState extends State<_OrbHalo>
   }
 
   void _sync() {
-    final run = widget.animate && !MediaQuery.disableAnimationsOf(context);
+    final run =
+        !const bool.fromEnvironment('PERF_OFF_ORB') &&
+        widget.animate &&
+        !MediaQuery.disableAnimationsOf(context);
     if (run && !_breath.isAnimating) {
       _breath.repeat(reverse: true);
     } else if (!run && _breath.isAnimating) {

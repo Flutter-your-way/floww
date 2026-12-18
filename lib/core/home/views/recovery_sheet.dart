@@ -33,7 +33,12 @@ class RecoverySheet extends StatelessWidget {
 
   void _openInfo(BuildContext context, RecoveryInfo info) {
     HapticManager.light();
-    AppInfoSheet.show(context, title: info.title, message: info.message);
+    AppInfoSheet.show(
+      context,
+      title: info.title,
+      message: info.message,
+      icon: AppIcons.recovery,
+    );
   }
 
   VoidCallback? _infoTapOf(BuildContext context, RecoveryMetric metric) {

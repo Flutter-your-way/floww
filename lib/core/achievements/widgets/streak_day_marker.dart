@@ -17,8 +17,8 @@ class StreakDayMarker extends StatelessWidget {
   final StreakDayStatus status;
   final double size;
 
-  static const double _solidIconRatio = 0.5;
-  static const double _facedIconRatio = 0.4;
+  static const double _solidIconRatio = 0.66;
+  static const double _facedIconRatio = 0.5;
   static const double _faceScale = 0.7;
 
   @override
@@ -59,7 +59,6 @@ class StreakDayMarker extends StatelessWidget {
         ),
         icon: AppIcons.close,
         iconSize: size * _facedIconRatio,
-        iconColor: colors.destructiveBorder,
       ),
       StreakDayStatus.upcoming => _MarkerMedal(
         size: size,

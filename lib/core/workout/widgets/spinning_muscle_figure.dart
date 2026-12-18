@@ -35,10 +35,7 @@ class SpinningMuscleFigure extends StatelessWidget {
           );
 
     if (height == null) {
-      return AspectRatio(
-        aspectRatio: AnatomyFigure.aspectRatio,
-        child: figure,
-      );
+      return AspectRatio(aspectRatio: AnatomyFigure.aspectRatio, child: figure);
     }
 
     return SizedBox(

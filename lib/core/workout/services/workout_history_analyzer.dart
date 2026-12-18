@@ -104,10 +104,7 @@ class WorkoutHistoryAnalyzer {
       return WorkoutDayOutcome.completed;
     }
     final isPast = date.isBefore(today);
-    if (sessions.isNotEmpty) {
-      return isPast ? WorkoutDayOutcome.partial : WorkoutDayOutcome.pending;
-    }
-    if (plan == null) return WorkoutDayOutcome.rest;
+    if (plan == null && sessions.isEmpty) return WorkoutDayOutcome.rest;
     return isPast ? WorkoutDayOutcome.missed : WorkoutDayOutcome.pending;
   }
 
@@ -225,9 +222,6 @@ class WorkoutHistoryAnalyzer {
         case WorkoutDayOutcome.missed:
           if (missedOpen) missedInRow++;
           streakOpen = false;
-        case WorkoutDayOutcome.partial:
-          streakOpen = false;
-          missedOpen = false;
       }
       if (!streakOpen && !missedOpen) break;
     }

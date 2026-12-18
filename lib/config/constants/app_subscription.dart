@@ -25,6 +25,8 @@ class AppSubscription {
   static const String googleManageUrl =
       'https://play.google.com/store/account/subscriptions';
 
+  static const String websiteUrl = 'https://www.usefloww.app';
+
   static const String termsUrl = String.fromEnvironment(
     'TERMS_URL',
     defaultValue: 'https://www.usefloww.app/terms',

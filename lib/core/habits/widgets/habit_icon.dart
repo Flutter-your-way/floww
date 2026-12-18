@@ -10,11 +10,13 @@ class HabitIcon extends StatelessWidget {
     required this.kind,
     required this.size,
     required this.color,
+    this.alignment = Alignment.center,
   });
 
   final HabitIconKind kind;
   final double size;
   final Color color;
+  final AlignmentGeometry alignment;
 
   static IconData iconOf(HabitIconKind kind) => switch (kind) {
     HabitIconKind.clipboard => AppIcons.program,
@@ -37,6 +39,11 @@ class HabitIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppGlyph(iconOf(kind), size: size, color: color);
+    return AppGlyph(
+      iconOf(kind),
+      size: size,
+      color: color,
+      alignment: alignment,
+    );
   }
 }

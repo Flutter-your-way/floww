@@ -10,6 +10,7 @@ import 'package:floww/config/utils/effects/orb_shader.dart';
 import 'package:floww/core/app_update/providers/app_update_provider.dart';
 import 'package:floww/core/app_update/services/app_update_service.dart';
 import 'package:floww/core/app_update/widgets/app_update_gate.dart';
+import 'package:floww/core/auth/providers/account_removal_provider.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/auth/view_models/auth_view_model.dart';
 import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
@@ -81,6 +82,15 @@ class MainApp extends StatelessWidget {
           lazy: false,
         ),
         ChangeNotifierProvider(create: (_) => AuthViewModel(AuthService())),
+        Provider(
+          create: (context) => AccountRemovalProvider(
+            AuthService(),
+            context.read<AuthViewModel>(),
+            context.read<FlowModeController>(),
+          )..start(),
+          dispose: (_, provider) => provider.dispose(),
+          lazy: false,
+        ),
         ChangeNotifierProvider(
           create: (_) => HealthProvider(HealthService())..restore(),
         ),

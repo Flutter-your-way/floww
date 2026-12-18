@@ -364,7 +364,7 @@ class CalisthenicsPlanMapper {
                   week,
             },
           ),
-        ].join('\n\n'),
+        ].join('\n'),
       ),
       durationMinutes: session.minutes,
       exercises: entries,

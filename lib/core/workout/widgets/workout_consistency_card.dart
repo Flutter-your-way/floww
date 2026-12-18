@@ -79,14 +79,16 @@ class WorkoutConsistencyCard extends StatelessWidget {
                 days: consistency.days,
               ),
               SizedBox(height: AppSpacing.xl),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: AppSpacing.xl,
-                runSpacing: AppSpacing.md,
-                children: [
-                  for (final mark in consistency.legend)
-                    _LegendEntry(mark: mark),
-                ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.xl,
+                  children: [
+                    for (final mark in consistency.legend)
+                      _LegendEntry(mark: mark),
+                  ],
+                ),
               ),
             ],
           ),

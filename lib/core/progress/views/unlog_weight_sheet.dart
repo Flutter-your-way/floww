@@ -77,7 +77,6 @@ class _UnlogWeightSheetState extends State<UnlogWeightSheet> {
           return AppSheetPanel(
             title: viewModel.unlogWeightTitle,
             subtitle: viewModel.unlogWeightSubtitle,
-            titleStyle: AppTypography.heading3SemiBold,
             onClose: () => Navigator.of(context).maybePop(),
             body: Column(
               mainAxisSize: MainAxisSize.min,

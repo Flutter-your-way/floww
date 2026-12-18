@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_spacing.dart';
@@ -25,6 +27,7 @@ class StrengthLevelView extends StatelessWidget {
       context,
       title: viewModel.infoTitle,
       message: viewModel.infoMessage,
+      icon: AppIcons.trophy,
     );
   }
 

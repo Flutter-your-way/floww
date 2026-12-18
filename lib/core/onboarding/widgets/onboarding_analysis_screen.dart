@@ -305,17 +305,7 @@ class _AnalysisStepIndicator extends StatelessWidget {
             scale: done ? 1 : 0,
             duration: AppMotion.analysisStep,
             curve: done ? AppMotion.pop : AppMotion.collapseCurve,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primaryDeep,
-                shape: BoxShape.circle,
-              ),
-              child: AppGlyph(
-                AppIcons.check,
-                size: AppIconSizes.sm,
-                color: colors.backgroundPrimary,
-              ),
-            ),
+            child: AppGlyph(AppIcons.check, size: AppIconSizes.sm),
           ),
         ],
       ),

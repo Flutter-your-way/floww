@@ -15,29 +15,32 @@ class AppInfoSheet extends StatelessWidget {
     required this.title,
     required this.message,
     this.confirmLabel = 'Got it',
+    this.icon = AppIcons.help,
   });
 
   static Future<void> show(
     BuildContext context, {
     required String title,
     required String message,
+    IconData icon = AppIcons.help,
   }) {
     return showAppFloatingSheet<void>(
       context: context,
-      builder: (_) => AppInfoSheet(title: title, message: message),
+      builder: (_) => AppInfoSheet(title: title, message: message, icon: icon),
     );
   }
 
   final String title;
   final String message;
   final String confirmLabel;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return AppFloatingSheet(
       child: AppSheetPanel(
         title: title,
-        icon: AppIcons.help,
+        icon: icon,
         onClose: () => NavigationService.instance.pop(),
         body: Text(
           message,

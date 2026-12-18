@@ -158,6 +158,12 @@ class _BadgeGradients {
     end: _end,
   );
 
+  static const softGold = LinearGradient(
+    colors: [Color(0xFFFFE8A3), Color(0xFFF2C14E)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
   static const dayFire = LinearGradient(
     colors: [Color(0xFFFF9C82), Color(0xFFFF5A2E), Color(0xFFB23F20)],
     stops: [0.0, 0.5, 1.0],
@@ -350,6 +356,13 @@ class _OverlayGradients {
   static const waveShimmer = LinearGradient(
     colors: [_AppPalette.textDim, _AppPalette.textPrimary, _AppPalette.textDim],
     stops: [0.3, 0.5, 0.7],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
+
+  static const premiumSheen = LinearGradient(
+    colors: [Color(0x00FFFFFF), Color(0x40FFFFFF), Color(0x00FFFFFF)],
+    stops: [0.0, 0.5, 1.0],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
@@ -819,9 +832,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     this.glassIndicator = _OverlayGradients.glassIndicator,
     this.glassLens = _OverlayGradients.glassLens,
     this.waveShimmer = _OverlayGradients.waveShimmer,
+    this.premiumSheen = _OverlayGradients.premiumSheen,
     this.badgeBronze = _BadgeGradients.bronze,
     this.badgeSilver = _BadgeGradients.silver,
     this.badgeGold = _BadgeGradients.gold,
+    this.badgeSoftGold = _BadgeGradients.softGold,
     this.badgeEmber = _BadgeGradients.ember,
     this.badgePrism = _BadgeGradients.prism,
     this.badgeLocked = _BadgeGradients.locked,
@@ -869,9 +884,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   final Gradient glassIndicator;
   final Gradient glassLens;
   final Gradient waveShimmer;
+  final Gradient premiumSheen;
   final Gradient badgeBronze;
   final Gradient badgeSilver;
   final Gradient badgeGold;
+  final Gradient badgeSoftGold;
   final Gradient badgeEmber;
   final Gradient badgePrism;
   final Gradient badgeLocked;
@@ -882,6 +899,10 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   List<Color> get progressColors => barFill.colors.reversed.toList();
 
   LinearGradient get progressFill => LinearGradient(colors: progressColors);
+
+  LinearGradient get progressSettledFill => LinearGradient(
+    colors: progressColors.sublist(0, progressColors.length - 1),
+  );
 
   LinearGradient get proteinFill => _FillGradients.protein;
   LinearGradient get carbsFill => _FillGradients.carbs;
@@ -955,6 +976,35 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     stops: [0.0, 0.5, 1.0],
   );
 
+  static const List<double> _softFadeCurve = [0.0, 0.04, 0.14, 0.3, 0.5, 0.7, 0.86, 0.96, 1.0];
+
+  static LinearGradient softScrollFade({
+    required double topLength,
+    required double bottomLength,
+    required double topStrength,
+    required double bottomStrength,
+  }) {
+    final steps = _softFadeCurve.length - 1;
+    final colors = <Color>[];
+    final stops = <double>[];
+    for (var i = 0; i <= steps; i++) {
+      final alpha = 1 - topStrength * (1 - _softFadeCurve[i]);
+      colors.add(Colors.white.withValues(alpha: alpha));
+      stops.add(topLength * i / steps);
+    }
+    for (var i = steps; i >= 0; i--) {
+      final alpha = 1 - bottomStrength * (1 - _softFadeCurve[i]);
+      colors.add(Colors.white.withValues(alpha: alpha));
+      stops.add(1 - bottomLength * i / steps);
+    }
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: colors,
+      stops: stops,
+    );
+  }
+
   static const double topFadeExtent = 0.08;
   static const Color _maskSoft = Color(0x26FFFFFF);
   static const Color _maskMid = Color(0x8CFFFFFF);
@@ -965,10 +1015,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     double bottomEdge = 1,
     bool fadeBottom = false,
     double topExtent = topFadeExtent,
+    double bottomExtent = bottomFadeExtent,
   }) {
     final topSolid = math.min(topEdge + topExtent, bottomEdge);
     final bottomSolid = fadeBottom
-        ? math.max(bottomEdge - bottomFadeExtent, topSolid)
+        ? math.max(bottomEdge - bottomExtent, topSolid)
         : bottomEdge;
 
     final topSpan = topSolid - topEdge;
@@ -1281,9 +1332,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     Gradient? glassIndicator,
     Gradient? glassLens,
     Gradient? waveShimmer,
+    Gradient? premiumSheen,
     Gradient? badgeBronze,
     Gradient? badgeSilver,
     Gradient? badgeGold,
+    Gradient? badgeSoftGold,
     Gradient? badgeEmber,
     Gradient? badgePrism,
     Gradient? badgeLocked,
@@ -1331,9 +1384,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       glassIndicator: glassIndicator ?? this.glassIndicator,
       glassLens: glassLens ?? this.glassLens,
       waveShimmer: waveShimmer ?? this.waveShimmer,
+      premiumSheen: premiumSheen ?? this.premiumSheen,
       badgeBronze: badgeBronze ?? this.badgeBronze,
       badgeSilver: badgeSilver ?? this.badgeSilver,
       badgeGold: badgeGold ?? this.badgeGold,
+      badgeSoftGold: badgeSoftGold ?? this.badgeSoftGold,
       badgeEmber: badgeEmber ?? this.badgeEmber,
       badgePrism: badgePrism ?? this.badgePrism,
       badgeLocked: badgeLocked ?? this.badgeLocked,
@@ -1390,9 +1445,11 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
       glassIndicator: Gradient.lerp(glassIndicator, other.glassIndicator, t)!,
       glassLens: Gradient.lerp(glassLens, other.glassLens, t)!,
       waveShimmer: Gradient.lerp(waveShimmer, other.waveShimmer, t)!,
+      premiumSheen: Gradient.lerp(premiumSheen, other.premiumSheen, t)!,
       badgeBronze: Gradient.lerp(badgeBronze, other.badgeBronze, t)!,
       badgeSilver: Gradient.lerp(badgeSilver, other.badgeSilver, t)!,
       badgeGold: Gradient.lerp(badgeGold, other.badgeGold, t)!,
+      badgeSoftGold: Gradient.lerp(badgeSoftGold, other.badgeSoftGold, t)!,
       badgeEmber: Gradient.lerp(badgeEmber, other.badgeEmber, t)!,
       badgePrism: Gradient.lerp(badgePrism, other.badgePrism, t)!,
       badgeLocked: Gradient.lerp(badgeLocked, other.badgeLocked, t)!,

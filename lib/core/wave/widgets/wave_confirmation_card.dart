@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/widgets/images/status_mark_badge.dart';
 import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
@@ -173,6 +174,9 @@ class _WaveConfirmationBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = context.colors.backgroundPrimary;
+    if (tone == WaveConfirmationTone.success) {
+      return const StatusMarkBadge(size: _size, iconSize: AppIconSizes.sm);
+    }
 
     return Container(
       height: _size,
@@ -194,11 +198,7 @@ class _WaveConfirmationBadge extends StatelessWidget {
           AppIcons.hydrate,
           size: _iconSize,
         ),
-        WaveConfirmationTone.success => AppGlyph(
-          AppIcons.check,
-          color: foreground,
-          size: _iconSize,
-        ),
+        WaveConfirmationTone.success => const SizedBox.shrink(),
         WaveConfirmationTone.memory => AppGlyph(
           AppIcons.insight,
           color: foreground,

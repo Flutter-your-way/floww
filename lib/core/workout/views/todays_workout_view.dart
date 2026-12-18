@@ -171,6 +171,7 @@ class TodaysWorkoutView extends StatelessWidget {
                     locked: PremiumLockedCard(
                       capability: PremiumCapability.adaptiveEngine,
                       title: viewModel.shiftTitle,
+                      message: viewModel.shiftLockedMessage,
                     ),
                     child: WorkoutShiftCard(
                       title: viewModel.shiftTitle,

@@ -14,6 +14,8 @@ class HeaderBlurBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (const bool.fromEnvironment('PERF_OFF_HEADERBLUR'))
+      return const SizedBox.shrink();
     final sizes = context.sizes;
     final layers = sizes.topBlurLayers;
     final sigma = sizes.topBlurSigma / math.sqrt(layers);

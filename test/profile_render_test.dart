@@ -14,6 +14,7 @@ import 'package:floww/core/profile/models/profile_account.dart';
 import 'package:floww/core/profile/view_models/profile_view_model.dart';
 import 'package:floww/core/profile/views/profile_view.dart';
 import 'package:floww/core/profile/widgets/profile_log_out_button.dart';
+import 'package:floww/core/profile/widgets/profile_subscription_card.dart';
 import 'package:floww/navigation/app_router.dart';
 
 import 'support/test_app.dart';
@@ -71,7 +72,8 @@ void main() {
 
     expect(find.text('My Profile'), findsOneWidget);
     expect(find.text('Von Doe'), findsOneWidget);
-    expect(find.text('Lose Fat · Intermediate'), findsOneWidget);
+    expect(find.text('Lose Fat'), findsOneWidget);
+    expect(find.text('Intermediate'), findsOneWidget);
 
     expect(find.text('Personal Information'), findsOneWidget);
     expect(find.text('Height'), findsOneWidget);
@@ -141,7 +143,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Upgrade to Premium'), findsOneWidget);
-    expect(find.byType(AppStatusChip), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(ProfileSubscriptionCard),
+        matching: find.byType(AppStatusChip),
+      ),
+      findsNothing,
+    );
 
     expect(viewModel.summary.isPremium, isFalse);
     expect(viewModel.subscriptionRoute, AppRouter.premiumUpgrade);
@@ -187,7 +195,13 @@ void main() {
     expect(find.text('PREMIUM'), findsNothing);
     expect(find.byType(ProfilePremiumCrown), findsOneWidget);
     expect(find.text('ACTIVE'), findsOneWidget);
-    expect(find.byType(AppStatusChip), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ProfileSubscriptionCard),
+        matching: find.byType(AppStatusChip),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Upgrade to Premium'), findsNothing);
 
     expect(viewModel.summary.isPremium, isTrue);

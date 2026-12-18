@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:floww/core/home/services/daily_quote_service.dart';
 import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 import 'package:floww/config/entities/daily_flow_entity.dart';
+import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/habit_day_log_entity.dart';
 import 'package:floww/config/entities/health_day_entity.dart';
 import 'package:floww/core/flow_score/models/flow_check_in.dart';
@@ -104,6 +105,43 @@ void main() {
     expect(provider.todayMode, AppThemeMode.steady);
     expect(provider.needsCheckIn, isTrue);
     expect(provider.nutrition.totalCalories, 0);
+
+    provider.dispose();
+    service.dispose();
+  });
+
+  test('a catch-up added to today shows on the home workout card', () async {
+    final missed = AppDateUtils.addDays(today, -1);
+    final service = FakeHomeService(
+      HomeRecords(
+        account: ProfileAccount.empty,
+        habits: HabitRecords.empty,
+        nutrition: NutritionLogs.empty,
+        plan: null,
+        sessions: const [],
+        healthDays: const [],
+        flowHistory: const [],
+        catchUp: WorkoutPlanEntity(
+          id: 'missed',
+          date: missed,
+          name: 'Lower Body A',
+          focus: '',
+          goal: '',
+          insight: '',
+          durationMinutes: 60,
+          exercises: const [],
+        ),
+      ),
+    );
+    final provider = providerOf(service);
+    await pumpEventQueue();
+
+    final workout = provider.workout;
+    expect(workout?.title, 'Lower Body A');
+    expect(workout?.isCatchUp, isTrue);
+    expect(workout?.eyebrowLabel, 'CATCH-UP FOR TODAY');
+    expect(workout?.actionLabel, 'START CATCH-UP');
+    expect(provider.startArgs.catchUpFrom, missed);
 
     provider.dispose();
     service.dispose();

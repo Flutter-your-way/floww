@@ -11,6 +11,8 @@ import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/backgrounds/app_background.dart';
 import 'package:floww/config/widgets/animations/app_pop_reveal.dart';
+import 'package:floww/config/widgets/animations/tab_content_switcher.dart';
+import 'package:floww/config/utils/dates/date_change_direction.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/cards/app_empty_state_card.dart';
 import 'package:floww/config/widgets/cards/tip_card.dart';
@@ -19,7 +21,10 @@ import 'package:floww/config/widgets/headers/screen_date_header.dart';
 import 'package:floww/config/widgets/placeholders/app_error_card.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/sheets/app_date_sheet.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
+import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/view_models/habits_view_model.dart';
+import 'package:floww/core/habits/widgets/habit_icon.dart';
 import 'package:floww/core/habits/views/add_habit_sheet.dart';
 import 'package:floww/core/habits/widgets/habit_heatmap_card.dart';
 import 'package:floww/core/habits/widgets/habit_nudge_card.dart';
@@ -51,6 +56,7 @@ class _HabitsViewState extends State<HabitsView> {
     _tabController = context.read<MainTabController?>();
     _tabController?.addListener(_onTabChanged);
     _takePendingCreate();
+    AppGlyph.precache(HabitIconKind.values.map(HabitIcon.iconOf));
   }
 
   @override
@@ -193,242 +199,256 @@ class _HabitsViewState extends State<HabitsView> {
                             onRetry: viewModel.retry,
                           )
                         else
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              AppPopReveal(
-                                child: actionMessage != null
-                                    ? Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: AppSpacing.lg,
-                                        ),
-                                        child: AppErrorCard(
-                                          message: actionMessage,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                child: viewModel.isReadOnly
-                                    ? Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: AppSpacing.lg,
-                                        ),
-                                        child: TipCard.note(
-                                          title: viewModel.readOnlyLabel,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                child: viewModel.isFuture
-                                    ? AppEmptyStateCard(
-                                        title: viewModel.futureTitle,
-                                        message: viewModel.futureMessage,
-                                        icon: AppIcons.habits,
-                                      )
-                                    : null,
-                              ),
-                              AppPopReveal(
-                                trigger: revealTrigger,
-                                child:
-                                    viewModel.isFuture &&
-                                        viewModel.showPlannedHabits
-                                    ? Padding(
-                                        padding: EdgeInsets.only(
-                                          top: AppSpacing.lg,
-                                        ),
-                                        child: TodayHabitsCard(
-                                          title: viewModel.habitsTitle,
-                                          items: viewModel.habits,
-                                          onOpen: (item) =>
-                                              NavigationService.instance.push(
-                                                AppRouter.habitDetails,
-                                                arguments: item.id,
-                                              ),
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              LuminosityLayer(
-                                enabled: viewModel.isReadOnly,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    AppPopReveal(
-                                      trigger: revealTrigger,
-                                      child: showCurrentEmpty
-                                          ? Padding(
-                                              padding: EdgeInsets.only(
-                                                bottom: AppSpacing.lg,
-                                              ),
-                                              child: GuideTarget(
-                                                id: GuideTargetId.habitsEmpty,
-                                                child: HabitsEmptyStateCard(
-                                                  title: viewModel.emptyTitle,
-                                                  message:
-                                                      viewModel.emptyMessage,
-                                                  buttonLabel: viewModel
-                                                      .createFirstHabitLabel,
-                                                  onCreateHabit: () =>
-                                                      _addHabit(
-                                                        context,
-                                                        viewModel,
-                                                      ),
+                          TabContentSwitcher(
+                            reverse:
+                                viewModel.dateDirection ==
+                                DateChangeDirection.backward,
+                            child: Column(
+                              key: ValueKey(revealTrigger),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                AppPopReveal(
+                                  child: actionMessage != null
+                                      ? Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: AppSpacing.lg,
+                                          ),
+                                          child: AppErrorCard(
+                                            message: actionMessage,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  child: viewModel.isReadOnly
+                                      ? Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: AppSpacing.lg,
+                                          ),
+                                          child: TipCard.note(
+                                            title: viewModel.readOnlyLabel,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  child: viewModel.isFuture
+                                      ? AppEmptyStateCard(
+                                          title: viewModel.futureTitle,
+                                          message: viewModel.futureMessage,
+                                          icon: AppIcons.habits,
+                                        )
+                                      : null,
+                                ),
+                                AppPopReveal(
+                                  trigger: revealTrigger,
+                                  child:
+                                      viewModel.isFuture &&
+                                          viewModel.showPlannedHabits
+                                      ? Padding(
+                                          padding: EdgeInsets.only(
+                                            top: AppSpacing.lg,
+                                          ),
+                                          child: TodayHabitsCard(
+                                            title: viewModel.habitsTitle,
+                                            items: viewModel.habits,
+                                            onOpen: (item) =>
+                                                NavigationService.instance.push(
+                                                  AppRouter.habitDetails,
+                                                  arguments: item.id,
                                                 ),
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                    AppPopReveal(
-                                      trigger: revealTrigger,
-                                      child: showCurrentEmpty
-                                          ? Padding(
-                                              padding: EdgeInsets.only(
-                                                bottom: AppSpacing.lg,
-                                              ),
-                                              child: PopularHabitsCard(
-                                                items: viewModel.popularHabits,
-                                                onSelect: viewModel.canEdit
-                                                    ? (item) => viewModel
-                                                          .addSuggestedHabit(
-                                                            item.id,
-                                                          )
-                                                    : null,
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                    AppPopReveal(
-                                      child: showCurrentHabits && nudge != null
-                                          ? Padding(
-                                              padding: EdgeInsets.only(
-                                                bottom: AppSpacing.lg,
-                                              ),
-                                              child: HabitNudgeCard(
-                                                item: nudge,
-                                                onDismiss:
-                                                    viewModel.dismissNudge,
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                    AppPopReveal(
-                                      trigger: revealTrigger,
-                                      child: showCurrentHabits
-                                          ? Padding(
-                                              padding: EdgeInsets.only(
-                                                bottom: AppSpacing.lg,
-                                              ),
-                                              child: GuideTarget(
-                                                id: GuideTargetId.habitsScore,
-                                                child: HabitScoreCard(
-                                                  scoreLabel:
-                                                      viewModel.scoreLabel,
-                                                  scoreTotalLabel:
-                                                      viewModel.scoreTotalLabel,
-                                                  headline: viewModel.headline,
-                                                  message:
-                                                      viewModel.headlineMessage,
-                                                  dailyScoreLabel:
-                                                      viewModel.dailyScoreLabel,
-                                                  flowPointsLabel:
-                                                      viewModel.flowPointsLabel,
-                                                  progress:
-                                                      viewModel.dailyScore,
-                                                  stats: viewModel.stats,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                LuminosityLayer(
+                                  enabled: viewModel.isReadOnly,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      AppPopReveal(
+                                        trigger: revealTrigger,
+                                        child: showCurrentEmpty
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: AppSpacing.lg,
                                                 ),
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                    AppPopReveal(
-                                      trigger: revealTrigger,
-                                      child: showCurrentHabits
-                                          ? Padding(
-                                              padding: EdgeInsets.only(
-                                                bottom: AppSpacing.lg,
-                                              ),
-                                              child: GuideTarget(
-                                                id: GuideTargetId.habitsToday,
-                                                child: TodayHabitsCard(
-                                                  title: viewModel.habitsTitle,
-                                                  items: viewModel.habits,
-                                                  onToggle: viewModel.canEdit
+                                                child: GuideTarget(
+                                                  id: GuideTargetId.habitsEmpty,
+                                                  child: HabitsEmptyStateCard(
+                                                    title: viewModel.emptyTitle,
+                                                    message:
+                                                        viewModel.emptyMessage,
+                                                    buttonLabel: viewModel
+                                                        .createFirstHabitLabel,
+                                                    onCreateHabit: () =>
+                                                        _addHabit(
+                                                          context,
+                                                          viewModel,
+                                                        ),
+                                                  ),
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      AppPopReveal(
+                                        trigger: revealTrigger,
+                                        child: showCurrentEmpty
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: AppSpacing.lg,
+                                                ),
+                                                child: PopularHabitsCard(
+                                                  items:
+                                                      viewModel.popularHabits,
+                                                  onSelect: viewModel.canEdit
                                                       ? (item) => viewModel
-                                                            .toggleHabit(
+                                                            .addSuggestedHabit(
                                                               item.id,
                                                             )
                                                       : null,
-                                                  onOpen: (item) =>
-                                                      NavigationService.instance
-                                                          .push(
-                                                            AppRouter
-                                                                .habitDetails,
-                                                            arguments: item.id,
-                                                          ),
                                                 ),
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                    AppPopReveal(
-                                      trigger: revealTrigger,
-                                      child: showCurrentHabits
-                                          ? Padding(
-                                              padding: EdgeInsets.only(
-                                                bottom: AppSpacing.lg,
-                                              ),
-                                              child: GuideTarget(
-                                                id: GuideTargetId.habitsWeekly,
-                                                child: WeeklyProgressCard(
-                                                  days: viewModel.weekdays,
-                                                  legend: viewModel.legend,
-                                                  onTap: () => NavigationService
-                                                      .instance
-                                                      .push(
-                                                        AppRouter.habitCalendar,
-                                                        arguments: viewModel
-                                                            .selectedDate,
-                                                      ),
+                                              )
+                                            : null,
+                                      ),
+                                      AppPopReveal(
+                                        child:
+                                            showCurrentHabits && nudge != null
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: AppSpacing.lg,
                                                 ),
+                                                child: HabitNudgeCard(
+                                                  item: nudge,
+                                                  onDismiss:
+                                                      viewModel.dismissNudge,
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      AppPopReveal(
+                                        trigger: revealTrigger,
+                                        child: showCurrentHabits
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: AppSpacing.lg,
+                                                ),
+                                                child: GuideTarget(
+                                                  id: GuideTargetId.habitsScore,
+                                                  child: HabitScoreCard(
+                                                    scoreLabel:
+                                                        viewModel.scoreLabel,
+                                                    scoreTotalLabel: viewModel
+                                                        .scoreTotalLabel,
+                                                    headline:
+                                                        viewModel.headline,
+                                                    message: viewModel
+                                                        .headlineMessage,
+                                                    dailyScoreLabel: viewModel
+                                                        .dailyScoreLabel,
+                                                    flowPointsLabel: viewModel
+                                                        .flowPointsLabel,
+                                                    progress:
+                                                        viewModel.dailyScore,
+                                                    stats: viewModel.stats,
+                                                  ),
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      AppPopReveal(
+                                        trigger: revealTrigger,
+                                        child: showCurrentHabits
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: AppSpacing.lg,
+                                                ),
+                                                child: GuideTarget(
+                                                  id: GuideTargetId.habitsToday,
+                                                  child: TodayHabitsCard(
+                                                    title:
+                                                        viewModel.habitsTitle,
+                                                    items: viewModel.habits,
+                                                    onToggle: viewModel.canEdit
+                                                        ? (item) => viewModel
+                                                              .toggleHabit(
+                                                                item.id,
+                                                              )
+                                                        : null,
+                                                    onOpen: (item) =>
+                                                        NavigationService
+                                                            .instance
+                                                            .push(
+                                                              AppRouter
+                                                                  .habitDetails,
+                                                              arguments:
+                                                                  item.id,
+                                                            ),
+                                                  ),
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      AppPopReveal(
+                                        trigger: revealTrigger,
+                                        child: showCurrentHabits
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: AppSpacing.lg,
+                                                ),
+                                                child: GuideTarget(
+                                                  id: GuideTargetId
+                                                      .habitsWeekly,
+                                                  child: WeeklyProgressCard(
+                                                    days: viewModel.weekdays,
+                                                    legend: viewModel.legend,
+                                                    onTap: () => NavigationService
+                                                        .instance
+                                                        .push(
+                                                          AppRouter
+                                                              .habitCalendar,
+                                                          arguments: viewModel
+                                                              .selectedDate,
+                                                        ),
+                                                  ),
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      AppPopReveal(
+                                        trigger: revealTrigger,
+                                        child: showCurrentHabits
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: AppSpacing.lg,
+                                                ),
+                                                child: HabitHeatmapCard(
+                                                  title: viewModel.heatmapTitle,
+                                                  data: viewModel.heatmap,
+                                                  selectedDate:
+                                                      viewModel.selectedDate,
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      AppPopReveal(
+                                        trigger: revealTrigger,
+                                        child: viewModel.isFuture
+                                            ? null
+                                            : TipCard(
+                                                title: viewModel.noteTitle,
+                                                message: viewModel.noteMessage,
+                                                icon: AppIcons.streak,
                                               ),
-                                            )
-                                          : null,
-                                    ),
-                                    AppPopReveal(
-                                      trigger: revealTrigger,
-                                      child: showCurrentHabits
-                                          ? Padding(
-                                              padding: EdgeInsets.only(
-                                                bottom: AppSpacing.lg,
-                                              ),
-                                              child: HabitHeatmapCard(
-                                                title: viewModel.heatmapTitle,
-                                                data: viewModel.heatmap,
-                                                selectedDate:
-                                                    viewModel.selectedDate,
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                    AppPopReveal(
-                                      trigger: revealTrigger,
-                                      child: viewModel.isFuture
-                                          ? null
-                                          : TipCard(
-                                              title: viewModel.noteTitle,
-                                              message: viewModel.noteMessage,
-                                              icon: AppIcons.streak,
-                                            ),
-                                    ),
-                                  ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         SizedBox(
                           height: actionsBottom + AppSizes.s48 + AppSpacing.xl3,

@@ -12,7 +12,7 @@ import 'package:floww/core/habits/view_models/custom_habit_view_model.dart';
 import 'package:floww/core/habits/view_models/habit_rules_view_model.dart';
 import 'package:floww/core/habits/widgets/habit_rules_fields.dart';
 import 'package:floww/core/habits/widgets/habit_text_field.dart';
-import 'package:floww/core/habits/widgets/habit_unit_dropdown.dart';
+import 'package:floww/config/widgets/inputs/app_unit_selector.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 typedef CustomHabitCallback = Future<void> Function(HabitDraft draft);
@@ -90,9 +90,10 @@ class CustomHabitSheet extends StatelessWidget {
                       hint: viewModel.targetHint,
                       isNumeric: true,
                       onChanged: viewModel.updateTarget,
-                      trailing: HabitUnitDropdown(
-                        metric: viewModel.metric,
-                        metrics: viewModel.metrics,
+                      trailing: AppUnitSelector(
+                        value: viewModel.metric,
+                        values: viewModel.metrics,
+                        height: AppSizes.s32,
                         labelOf: viewModel.labelOf,
                         onSelected: viewModel.selectMetric,
                       ),

@@ -7,6 +7,7 @@ import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
+import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
@@ -41,19 +42,25 @@ class PremiumLockedRow extends StatelessWidget {
             ),
             SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Text(
-                label ?? capability.lockTitle,
-                style: AppTypography.labelLargeSemiBold.copyWith(
-                  color: colors.textPrimary,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label ?? capability.lockTitle,
+                  maxLines: 1,
+                  style: AppTypography.labelMediumSemiBold.copyWith(
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
             ),
             SizedBox(width: AppSpacing.md),
-            Text(
-              ctaLabel,
-              style: AppTypography.labelLargeSemiBold.copyWith(
-                color: colors.primary,
-              ),
+            PillButton(
+              onPressed: context.read<PremiumAccessProvider>().openUpgrade,
+              label: ctaLabel,
+              height: AppSizes.s32,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              labelStyle: AppTypography.labelSmallSemiBold,
             ),
           ],
         ),

@@ -66,13 +66,15 @@ class _SetChip extends StatelessWidget {
     final hasBadge = item.badge.isNotEmpty;
 
     final background = switch (item.status) {
-      ActiveSetStatus.completed => hasBadge ? colors.bgTinted : colors.primary,
+      ActiveSetStatus.completed => colors.bgTinted,
       ActiveSetStatus.current => colors.bgTinted,
       ActiveSetStatus.pending => colors.backgroundSecondary,
     };
     final border = switch (item.status) {
-      ActiveSetStatus.completed =>
-        hasBadge ? Border.all(color: colors.primary, width: AppSizes.s1) : null,
+      ActiveSetStatus.completed => Border.all(
+        color: colors.primary,
+        width: AppSizes.s1,
+      ),
       ActiveSetStatus.current => Border.all(
         color: colors.primary,
         width: AppSizes.s2,
@@ -94,11 +96,7 @@ class _SetChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
       child: isCompleted && !hasBadge
-          ? AppGlyph(
-              AppIcons.check,
-              size: AppIconSizes.md,
-              color: colors.backgroundPrimary,
-            )
+          ? AppGlyph(AppIcons.check, size: AppIconSizes.md)
           : Text(
               hasBadge ? item.badge : item.label,
               style: AppTypography.labelMediumSemiBold.copyWith(

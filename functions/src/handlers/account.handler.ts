@@ -20,6 +20,8 @@ import {
   wearableLinksCollection,
   wearableStatesCollection,
 } from "../constants/collections";
+import {revenueCatSecretKey} from "../constants/secrets";
+import {deleteCustomer} from "../helpers/revenuecat.helper";
 import {DELETION_FLAG} from "../helpers/user.clock.helper";
 
 const AUTH_USER_NOT_FOUND = "auth/user-not-found";
@@ -110,6 +112,15 @@ export const handleDeleteAccount = async (req: Request, res: Response) => {
   } catch (error) {
     logger.error("handleDeleteAccount: storage wipe failed", {uid, error});
     throw new ApiError("INTERNAL", "Could not delete your photos.");
+  }
+
+  try {
+    await deleteCustomer(uid, revenueCatSecretKey.value());
+  } catch (error) {
+    logger.error("handleDeleteAccount: store customer delete failed", {
+      uid,
+      error,
+    });
   }
 
   try {

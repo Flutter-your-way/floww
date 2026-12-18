@@ -276,7 +276,7 @@ class CalisthenicsProgression {
         isAdapted: true,
         insight: notes.isEmpty
             ? plan.insight
-            : '${plan.insight}\n\n${notes.join('\n')}',
+            : '${plan.insight}\n${notes.join('\n')}',
       ),
       stages: stages,
     );

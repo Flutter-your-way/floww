@@ -3,7 +3,9 @@ import 'package:floww/core/gym/services/gym_plan_mapper.dart';
 
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_plan_mapper.dart';
+import 'package:floww/core/gym/services/gym_library.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
 import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_images.dart';
@@ -106,6 +108,15 @@ enum WorkoutDiscipline {
       return WorkoutDiscipline.calisthenics;
     }
     return WorkoutDiscipline.gym;
+  }
+
+  static WorkoutDiscipline? ofCourse(String? course) {
+    if (YogaPlanMapper.isCourse(course)) return WorkoutDiscipline.yoga;
+    if (CalisthenicsLibrary.isCourse(course)) {
+      return WorkoutDiscipline.calisthenics;
+    }
+    if (GymLibrary.isCourse(course)) return WorkoutDiscipline.gym;
+    return null;
   }
 
   static WorkoutDiscipline fromAnswers(Map<String, dynamic> answers) {

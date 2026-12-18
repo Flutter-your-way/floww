@@ -325,7 +325,7 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
   }
 
   String? _imageOf(ExerciseCatalogEntry exercise) =>
-      exercise.imageUrl ?? WorkoutCatalogData.imageFor(exercise.id);
+      WorkoutCatalogData.imageOf(exercise.id, exercise.imageUrl);
 
   void search(String value) {
     if (value == _query) return;

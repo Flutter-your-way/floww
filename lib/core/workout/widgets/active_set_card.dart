@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/app_card_pop.dart';
@@ -11,31 +10,59 @@ import 'package:floww/config/widgets/animations/rolling_text.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/images/exercise_video_surface.dart';
-import 'package:floww/core/workout/models/active_workout_view_data.dart';
+import 'package:floww/config/entities/exercise_video_entity.dart';
+import 'package:floww/config/widgets/progress/app_progress_bar.dart';
+import 'package:floww/core/workout/widgets/active_chip_frame.dart';
 import 'package:floww/core/workout/widgets/active_metric_pill.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class ActiveSetCard extends StatelessWidget {
   const ActiveSetCard({
     super.key,
-    required this.exercise,
-    required this.setLabel,
+    required this.name,
+    required this.metricValue,
+    required this.metricDetail,
+    this.metricPrefix,
+    required this.statusLabel,
     required this.clockLabel,
+    required this.clockCaption,
     required this.isPaused,
-    required this.onOptions,
+    required this.onAction,
+    this.imageUrl,
+    this.video,
+    this.isVideoLoading = false,
+    this.fallbackIcon = AppIcons.workouts,
+    this.actionIcon = AppIcons.more,
+    this.eyebrow,
+    this.progress,
+    this.footer,
   });
 
   static const double _videoAspectRatio = 4 / 5;
 
-  final ActiveExerciseItem exercise;
-  final String setLabel;
+  final String name;
+  final String metricValue;
+  final String metricDetail;
+  final String? metricPrefix;
+  final String statusLabel;
   final String clockLabel;
+  final String clockCaption;
   final bool isPaused;
-  final VoidCallback onOptions;
+  final VoidCallback onAction;
+  final String? imageUrl;
+  final ExerciseVideo? video;
+  final bool isVideoLoading;
+  final IconData fallbackIcon;
+  final IconData actionIcon;
+  final String? eyebrow;
+  final double? progress;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final progress = this.progress;
+    final footer = this.footer;
 
     return AppCardPop(
       child: AppCard(
@@ -52,10 +79,10 @@ class ActiveSetCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     ExerciseVideoSurface(
-                      imageUrl: exercise.imageUrl,
-                      video: exercise.video,
-                      isLoading: exercise.isVideoLoading,
-                      fallbackIcon: AppIcons.workouts,
+                      imageUrl: imageUrl,
+                      video: video,
+                      isLoading: isVideoLoading,
+                      fallbackIcon: fallbackIcon,
                       fallbackIconSize: AppSizes.s64,
                     ),
                     Positioned(
@@ -64,33 +91,61 @@ class ActiveSetCard extends StatelessWidget {
                       right: AppSpacing.lg,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Flexible(
                             child: _SetStatusPill(
-                              setLabel: setLabel,
+                              setLabel: statusLabel,
                               isPaused: isPaused,
                             ),
                           ),
                           SizedBox(width: AppSpacing.md),
                           CircularHeaderButton(
-                            icon: AppIcons.more,
+                            icon: actionIcon,
                             iconColor: colors.textPrimary,
                             backgroundColor: colors.scrim,
                             borderColor: colors.borderMedium,
-                            onPressed: onOptions,
+                            onPressed: onAction,
                           ),
                         ],
                       ),
                     ),
+                    if (progress != null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: AppProgressBar(
+                          progress: progress,
+                          height: AppSizes.s4,
+                          trackColor: colors.scrim,
+                          smooth: true,
+                          flush: true,
+                        ),
+                      ),
                   ],
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.xl),
-                child: _ActiveSetPanel(
-                  exercise: exercise,
-                  clockLabel: clockLabel,
-                  isPaused: isPaused,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ActiveSetPanel(
+                      name: name,
+                      eyebrow: eyebrow,
+                      metricValue: metricValue,
+                      metricDetail: metricDetail,
+                      metricPrefix: metricPrefix,
+                      clockLabel: clockLabel,
+                      clockCaption: clockCaption,
+                      isPaused: isPaused,
+                    ),
+                    if (footer != null) ...[
+                      SizedBox(height: AppSpacing.xl),
+                      footer,
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -103,18 +158,29 @@ class ActiveSetCard extends StatelessWidget {
 
 class _ActiveSetPanel extends StatelessWidget {
   const _ActiveSetPanel({
-    required this.exercise,
+    required this.name,
+    required this.metricValue,
+    required this.metricDetail,
+    this.metricPrefix,
     required this.clockLabel,
+    required this.clockCaption,
     required this.isPaused,
+    this.eyebrow,
   });
 
-  final ActiveExerciseItem exercise;
+  final String name;
+  final String? eyebrow;
+  final String metricValue;
+  final String metricDetail;
+  final String? metricPrefix;
   final String clockLabel;
+  final String clockCaption;
   final bool isPaused;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final eyebrow = this.eyebrow;
 
     return Row(
       children: [
@@ -122,8 +188,19 @@ class _ActiveSetPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (eyebrow != null) ...[
+                Text(
+                  eyebrow,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmallMedium.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
+                SizedBox(height: AppSpacing.xxs),
+              ],
               Text(
-                exercise.name,
+                name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.heading4SemiBold.copyWith(
@@ -132,8 +209,9 @@ class _ActiveSetPanel extends StatelessWidget {
               ),
               SizedBox(height: AppSpacing.md),
               ActiveMetricPill(
-                value: exercise.targetValue,
-                label: exercise.targetLabel,
+                value: metricValue,
+                detail: metricDetail,
+                prefix: metricPrefix,
               ),
             ],
           ),
@@ -154,7 +232,7 @@ class _ActiveSetPanel extends StatelessWidget {
               ),
             ),
             Text(
-              'time in set',
+              clockCaption,
               style: AppTypography.bodySmallMedium.copyWith(
                 color: colors.textSecondary,
               ),
@@ -176,24 +254,13 @@ class _SetStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      decoration: AppShapes.decoration(
-        color: colors.scrim,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-        side: BorderSide(
-          color: isPaused ? colors.borderMedium : colors.borderGlow,
-          width: AppSizes.s1,
-        ),
-      ),
+    return ActiveChipFrame(
+      borderColor: isPaused ? colors.borderMedium : colors.borderGlow,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _LiveDot(isPaused: isPaused),
-          SizedBox(width: AppSpacing.md),
+          SizedBox(width: AppSpacing.sm),
           Flexible(
             child: Text(
               '${setLabel.toUpperCase()} · '
@@ -264,8 +331,8 @@ class _LiveDotState extends State<_LiveDot>
     return FadeTransition(
       opacity: Tween<double>(begin: _minOpacity, end: 1).animate(_controller),
       child: Container(
-        width: AppSizes.s10,
-        height: AppSizes.s10,
+        width: AppSizes.s8,
+        height: AppSizes.s8,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: widget.isPaused ? colors.textSecondary : colors.primary,

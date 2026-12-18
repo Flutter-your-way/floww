@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
@@ -56,8 +56,10 @@ class AnswersCatchUpCard extends StatelessWidget {
           children: [
             CardHeader(
               title: titleOf(safety.missingAnswers.length),
-              icon: AppIcons.wave,
-              iconColor: colors.primary,
+              leading: const WaveAvatarBadge(
+                size: AppSizes.s28,
+                contained: true,
+              ),
             ),
             SizedBox(height: AppSpacing.lg),
             Text(

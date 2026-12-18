@@ -27,19 +27,36 @@ class ProfileService {
   ProfileService();
 
   static const List<ProfileChoice> _goals = [
-    ProfileChoice(id: 'Lose Fat', label: 'Lose Fat', icon: AppIcons.streak),
-    ProfileChoice(id: 'Gain Muscle', label: 'Gain Muscle', icon: AppIcons.workouts),
+    ProfileChoice(
+      id: 'Lose Fat',
+      label: 'Lose Fat',
+      icon: AppIcons.streak,
+      description: 'Reduce body fat while keeping muscle',
+    ),
+    ProfileChoice(
+      id: 'Gain Muscle',
+      label: 'Gain Muscle',
+      icon: AppIcons.workouts,
+      description: 'Build strength and size step by step',
+    ),
     ProfileChoice(
       id: 'Recomposition',
       label: 'Recomposition',
-      icon: AppIcons.macros,
+      icon: AppIcons.sync,
+      description: 'Lose fat and gain muscle',
     ),
     ProfileChoice(
       id: 'Lifestyle',
       label: 'Lifestyle',
-      icon: AppIcons.heartRate,
+      icon: AppIcons.yoga,
+      description: 'Improve how you live and feel',
     ),
-    ProfileChoice(id: 'Maintain', label: 'Maintain', icon: AppIcons.habits),
+    ProfileChoice(
+      id: 'Maintain',
+      label: 'Maintain',
+      icon: AppIcons.steady,
+      description: 'Keep your current weight',
+    ),
   ];
 
   static const List<ProfileChoice> _diets = [
@@ -51,9 +68,21 @@ class ProfileService {
   ];
 
   static const List<ProfileChoice> _experiences = [
-    ProfileChoice(id: 'Beginner', label: 'Beginner'),
-    ProfileChoice(id: 'Intermediate', label: 'Intermediate'),
-    ProfileChoice(id: 'Advanced', label: 'Advanced'),
+    ProfileChoice(
+      id: 'Beginner',
+      label: 'Beginner',
+      description: 'New to training',
+    ),
+    ProfileChoice(
+      id: 'Intermediate',
+      label: 'Intermediate',
+      description: 'Train regularly',
+    ),
+    ProfileChoice(
+      id: 'Advanced',
+      label: 'Advanced',
+      description: 'Years of training',
+    ),
   ];
 
   static const double stepsMin = 2000;
@@ -150,9 +179,16 @@ class ProfileService {
     if (uid == null) return Stream.value(ProfileAccount.empty);
 
     return combineAccount(
-      user: _userDoc(uid).snapshots().map((doc) => doc.data()),
+      user: _userDoc(uid).snapshots().map((doc) => _withAuthEmail(doc.data())),
       onboarding: _onboardingDoc(uid).snapshots().map((doc) => doc.data()),
     );
+  }
+
+  Map<String, dynamic>? _withAuthEmail(Map<String, dynamic>? user) {
+    if (_string(user, 'email') != null) return user;
+    final email = _auth.currentUser?.email;
+    if (email == null || email.trim().isEmpty) return user;
+    return {...?user, 'email': email};
   }
 
   Future<ProfileAccount> loadAccount() async {
@@ -165,7 +201,10 @@ class ProfileService {
         _onboardingDoc(uid).get(),
       ]);
 
-      return accountOf(documents[0].data(), documents[1].data());
+      return accountOf(
+        _withAuthEmail(documents[0].data()),
+        documents[1].data(),
+      );
     } catch (e, stackTrace) {
       debugPrint('loadAccount failed: $e\n$stackTrace');
       throw ProfileException('Could not load your profile.');
@@ -188,19 +227,22 @@ class ProfileService {
       batch.set(_onboardingDoc(uid), {
         'uid': uid,
         'profile': {
-          'name': draft.name,
-          'heightCm': heightCm,
-          'weightKg': weightKg,
+          if (draft.name.isNotEmpty) 'name': draft.name,
+          if (heightCm > 0) 'heightCm': heightCm,
+          if (weightKg > 0) 'weightKg': weightKg,
           'unitSystem': draft.unitSystem.label,
         },
-        'goalsActivity': {'primaryGoal': draft.goalId},
-        'healthDiet': {'preferredDiet': draft.dietId},
-        'trainingSetup': {'experienceLevel': draft.experienceId},
+        if (draft.goalId.isNotEmpty)
+          'goalsActivity': {'primaryGoal': draft.goalId},
+        if (draft.dietId.isNotEmpty)
+          'healthDiet': {'preferredDiet': draft.dietId},
+        if (draft.experienceId.isNotEmpty)
+          'trainingSetup': {'experienceLevel': draft.experienceId},
         'updatedAt': now.toIso8601String(),
       }, SetOptions(merge: true));
 
       batch.set(_userDoc(uid), {
-        'displayName': draft.name,
+        if (draft.name.isNotEmpty) 'displayName': draft.name,
         'updatedAt': now.toIso8601String(),
       }, SetOptions(merge: true));
 

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_opacity.dart';
+import 'package:floww/config/constants/app_sizes.dart';
+
 class AppShapes {
   AppShapes._();
 
@@ -21,5 +24,17 @@ class AppShapes {
     image: image,
     shadows: shadows,
     shape: border(borderRadius: borderRadius, side: side),
+  );
+
+  static List<BoxShadow> highlightGlow(Color color) => [
+    BoxShadow(
+      color: color.withValues(alpha: AppOpacity.buttonGlow),
+      blurRadius: AppSizes.s24,
+    ),
+  ];
+
+  static BorderSide highlightSide(Color color) => BorderSide(
+    color: color.withValues(alpha: AppOpacity.accentCardBorder),
+    width: AppSizes.s1,
   );
 }

@@ -20,7 +20,6 @@ class CalPrinciplesSheet extends StatelessWidget {
     required String subtitle,
   }) => showAppFloatingSheet<void>(
     context: context,
-    flip: true,
     builder: (_) => CalPrinciplesSheet(title: title, subtitle: subtitle),
   );
 

@@ -5,6 +5,7 @@ import 'package:floww/core/onboarding/models/onboarding_models.dart';
 import 'package:floww/core/onboarding/providers/onboarding_provider.dart';
 import 'package:floww/core/settings/models/onboarding_answers_data.dart';
 import 'package:floww/core/settings/services/onboarding_answers_service.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 
 class OnboardingAnswerEditViewModel extends ChangeNotifier {
   OnboardingAnswerEditViewModel(this._service, OnboardingAnswerEditArgs args)
@@ -89,6 +90,10 @@ class OnboardingAnswerEditViewModel extends ChangeNotifier {
     return false;
   }
 
+  bool get _changesDiscipline =>
+      WorkoutDiscipline.fromAnswers(_initialAnswers) !=
+      WorkoutDiscipline.fromAnswers(answers.answers);
+
   static bool _isSame(Object? a, Object? b) {
     if (a is List && b is List) {
       return listEquals(
@@ -127,6 +132,9 @@ class OnboardingAnswerEditViewModel extends ChangeNotifier {
 
     try {
       await _service.saveAnswers(Map.of(answers.answers));
+      if (_changesDiscipline) {
+        return OnboardingAnswerEditResult.disciplineChanged;
+      }
       return _changesTraining
           ? OnboardingAnswerEditResult.trainingChanged
           : OnboardingAnswerEditResult.saved;

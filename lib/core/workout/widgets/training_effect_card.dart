@@ -31,7 +31,7 @@ class TrainingEffectCard extends StatelessWidget {
             titleStyle: AppTypography.heading4SemiBold.copyWith(
               color: colors.textPrimary,
             ),
-            titleTrailing: AppGlyph(
+            trailing: AppGlyph(
               AppIcons.info,
               size: AppIconSizes.sm,
               color: colors.textSecondary,

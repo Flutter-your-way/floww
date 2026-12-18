@@ -24,6 +24,7 @@ class WorkoutShiftCard extends StatelessWidget {
     this.errorMessage,
     this.onDismiss,
     this.child,
+    this.showAction = true,
   });
 
   final String title;
@@ -36,6 +37,7 @@ class WorkoutShiftCard extends StatelessWidget {
   final String? errorMessage;
   final VoidCallback? onDismiss;
   final Widget? child;
+  final bool showAction;
 
   @override
   Widget build(BuildContext context) {
@@ -100,14 +102,16 @@ class WorkoutShiftCard extends StatelessWidget {
             SizedBox(height: AppSpacing.lg),
             body,
           ],
-          SizedBox(height: AppSpacing.lg),
-          PillButton(
-            variant: PillButtonVariant.outline,
-            height: AppSizes.s44,
-            label: actionLabel,
-            isLoading: isLoading,
-            onPressed: isLoading ? null : onAction,
-          ),
+          if (showAction) ...[
+            SizedBox(height: AppSpacing.lg),
+            PillButton(
+              variant: PillButtonVariant.outline,
+              height: AppSizes.s44,
+              label: actionLabel,
+              isLoading: isLoading,
+              onPressed: isLoading ? null : onAction,
+            ),
+          ],
         ],
       ),
     );

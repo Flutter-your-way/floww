@@ -125,7 +125,7 @@ class _CustomButtonState extends State<CustomButton> {
                           AppGlyph(
                             widget.trailingIcon,
                             color: foregroundColor,
-                            size: AppIconSizes.lg,
+                            size: AppIconSizes.sm,
                           ),
                         ],
                       ],

@@ -5,8 +5,8 @@ import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/utils/backgrounds/app_background.dart';
-import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/config/widgets/headers/custom_header.dart';
+import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
 import 'package:floww/config/widgets/sheets/app_option_sheet.dart';
 import 'package:floww/core/health/providers/health_provider.dart';
@@ -17,6 +17,7 @@ import '../models/wearable_device.dart';
 import '../providers/wearable_setup_provider.dart';
 import '../services/onboarding_service.dart';
 import '../widgets/wearable_device_pill.dart';
+import '../widgets/wearable_setup_actions.dart';
 import '../widgets/wearable_setup_steps.dart';
 import '../widgets/wearable_troubleshoot_card.dart';
 
@@ -132,35 +133,21 @@ class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
                           onPickDevice: () => _pickDevice(setup),
                         ),
                 ),
-                if (message != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.colors.destructive,
-                    ),
-                  ),
-                ],
                 const SizedBox(height: AppSpacing.lg),
-                CustomButton(
-                  text: setup.primaryLabel,
-                  isLoading: _isSubmitting || setup.isConnecting,
-                  isDisabled: setup.isLoading,
-                  onPressed: () => _handlePrimary(setup),
+                WearableSetupActions(
+                  errorMessage: message,
+                  primaryLabel: setup.primaryLabel,
+                  isPrimaryLoading: _isSubmitting || setup.isConnecting,
+                  isPrimaryDisabled: setup.isLoading,
+                  onPrimary: () => _handlePrimary(setup),
+                  checkAgainLabel: setup.showCheckAgain
+                      ? setup.checkAgainLabel
+                      : null,
+                  isChecking: setup.isChecking,
+                  onCheckAgain: setup.checkAgain,
+                  skipLabel: setup.showSkip ? setup.skipLabel : null,
+                  onSkip: _isSubmitting ? null : () => _finishOnboarding(false),
                 ),
-                if (setup.showSkip)
-                  TextButton(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => _finishOnboarding(false),
-                    child: Text(
-                      setup.skipLabel,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        color: context.colors.textMuted,
-                      ),
-                    ),
-                  ),
                 SizedBox(
                   height: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
                 ),
@@ -203,22 +190,24 @@ class _WearableSetupContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xl3),
+          SectionLabel(label: setup.deviceSectionLabel),
+          const SizedBox(height: AppSpacing.md),
           WearableDevicePill(
             icon: setup.deviceIcon,
             label: setup.deviceLabel,
+            caption: setup.deviceCaption,
             actionLabel: setup.changeDeviceLabel,
             onTap: onPickDevice,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl2),
+          SectionLabel(label: setup.stepsSectionLabel),
+          const SizedBox(height: AppSpacing.md),
           WearableSetupSteps(steps: setup.steps),
           if (setup.showTroubleshoot) ...[
             const SizedBox(height: AppSpacing.xl),
             WearableTroubleshootCard(
               title: setup.troubleshootTitle,
               tips: setup.troubleshootTips,
-              checkAgainLabel: setup.checkAgainLabel,
-              isChecking: setup.isChecking,
-              onCheckAgain: setup.checkAgain,
               openSourceLabel: setup.canOpenSource
                   ? setup.openSourceLabel
                   : null,

@@ -16,6 +16,7 @@ class AppGlyph extends StatelessWidget {
     this.color,
     this.monochrome = false,
     this.glow = true,
+    this.alignment = Alignment.center,
   });
 
   final IconData? icon;
@@ -23,8 +24,21 @@ class AppGlyph extends StatelessWidget {
   final Color? color;
   final bool monochrome;
   final bool glow;
+  final AlignmentGeometry alignment;
 
   static const double _inkLuminance = 0.08;
+
+  static void precache(Iterable<IconData> icons) {
+    for (final icon in icons) {
+      final asset = AppIcons.assetOf(icon);
+      if (asset == null) continue;
+      final loader = SvgAssetLoader(asset);
+      svg.cache.putIfAbsent(
+        loader.cacheKey(null),
+        () => loader.loadBytes(null),
+      );
+    }
+  }
 
   static bool _isInk(Color? color) =>
       color != null && color.computeLuminance() < _inkLuminance;
@@ -34,7 +48,8 @@ class AppGlyph extends StatelessWidget {
     final asset = AppIcons.assetOf(icon);
     final color = this.color;
     if (asset == null) return Icon(icon, size: size, color: color);
-    final dimension = size ?? IconTheme.of(context).size ?? AppIconSizes.lg;
+    final box = size ?? IconTheme.of(context).size ?? AppIconSizes.lg;
+    final dimension = box * AppIconSizes.glyphScale;
     final tint = color != null && (monochrome || _isInk(color));
     final picture = SvgPicture.asset(
       asset,
@@ -42,11 +57,21 @@ class AppGlyph extends StatelessWidget {
       height: dimension,
       colorFilter: tint ? ColorFilter.mode(color, BlendMode.srcIn) : null,
     );
+    return SizedBox.square(
+      dimension: box,
+      child: Align(
+        alignment: alignment,
+        child: _decorate(picture, dimension, tint, color),
+      ),
+    );
+  }
+
+  Widget _decorate(Widget picture, double dimension, bool tint, Color? color) {
     if (tint) return picture;
     if (color != null && color.a < 1) {
       return Opacity(opacity: color.a, child: picture);
     }
-    if (!glow) return picture;
+    if (!glow || const bool.fromEnvironment('PERF_OFF_GLOW')) return picture;
     return _GlyphGlow(size: dimension, child: picture);
   }
 }

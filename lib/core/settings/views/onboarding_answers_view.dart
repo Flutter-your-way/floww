@@ -33,6 +33,11 @@ class OnboardingAnswersView extends StatelessWidget {
     );
     if (result is! OnboardingAnswerEditResult) return;
     await viewModel.load();
+    if (result == OnboardingAnswerEditResult.disciplineChanged) {
+      HapticManager.medium();
+      await viewModel.rebuildPlan(replaceUpcoming: true);
+      return;
+    }
     if (result != OnboardingAnswerEditResult.trainingChanged ||
         !context.mounted) {
       return;
@@ -67,12 +72,7 @@ class OnboardingAnswersView extends StatelessWidget {
               AppErrorCard(message: errorMessage, onRetry: viewModel.load)
             else ...[
               if (viewModel.rebuildMessage case final message?) ...[
-                TipCard.note(
-                  title: message,
-                  icon: viewModel.isRebuilding
-                      ? AppIcons.timer
-                      : AppIcons.insight,
-                ),
+                TipCard.note(title: message),
                 SizedBox(height: AppSpacing.xl),
               ],
               AppCard(

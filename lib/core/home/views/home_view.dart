@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
@@ -7,6 +9,7 @@ import 'package:floww/config/theme/app_theme.dart';
 import 'package:floww/config/theme/theme_controller.dart';
 import 'package:floww/config/widgets/animations/app_collapsible_section.dart';
 import 'package:floww/config/utils/backgrounds/app_background.dart';
+import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/sheets/app_info_sheet.dart';
 import 'package:floww/core/achievements/views/streak_achievements_sheet.dart';
@@ -20,7 +23,6 @@ import 'package:floww/core/flow_score/view_models/floww_labels.dart';
 import 'package:floww/core/flow_score/views/flow_check_in_sheet.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/core/guide/models/guide_step.dart';
-import 'package:floww/core/guide/widgets/guide_replay_button.dart';
 import 'package:floww/core/guide/widgets/guide_target.dart';
 import 'package:floww/core/home/providers/home_provider.dart';
 import 'package:floww/core/home/views/flow_mode_sheet.dart';
@@ -34,7 +36,6 @@ import 'package:floww/core/home/views/recovery_sheet.dart';
 import 'package:floww/core/home/services/daily_metrics_presenter.dart';
 import 'package:floww/core/home/widgets/daily_metrics_card.dart';
 import 'package:floww/core/home/widgets/daily_metrics_prompt_card.dart';
-import 'package:floww/core/home/widgets/health_source_badge.dart';
 import 'package:floww/core/home/widgets/flow_score_boost_card.dart';
 import 'package:floww/core/home/widgets/flow_score_card.dart';
 import 'package:floww/core/home/widgets/daily_quote_card.dart';
@@ -75,7 +76,10 @@ class HomeView extends StatelessWidget {
       controller.select(MainTabController.workoutTab);
       return;
     }
-    NavigationService.instance.push(AppRouter.todaysWorkout);
+    NavigationService.instance.push(
+      AppRouter.todaysWorkout,
+      arguments: home.startArgs,
+    );
   }
 
   void _openWorkoutSummary(CompletedWorkout? completed) {
@@ -199,6 +203,7 @@ class HomeView extends StatelessWidget {
       context,
       title: metrics.infoTitle,
       message: metrics.infoMessage,
+      icon: AppIcons.flowScore,
     );
   }
 
@@ -213,19 +218,6 @@ class HomeView extends StatelessWidget {
       AppRouter.healthMetricDetail,
       arguments: kind,
     );
-  }
-
-  void _openHealthBadge(HealthProvider health) {
-    HapticManager.light();
-    if (!health.isConnected) {
-      health.connect();
-      return;
-    }
-    if (health.canOpenSource) {
-      health.openSource();
-      return;
-    }
-    health.refresh();
   }
 
   void _openBodyComposition(BuildContext context, HealthProvider health) {
@@ -264,150 +256,181 @@ class HomeView extends StatelessWidget {
           data: AppTheme.buildTheme(activeMode),
           child: Builder(
             builder: (context) => Scaffold(
-              body: AppBackground.list(
-                safeAreaTop: false,
-                mode: AppBackgroundMode.of(activeMode),
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                children: [
-                  SizedBox(
-                    height: MediaQuery.paddingOf(context).top + AppSpacing.lg,
-                  ),
-                  HomeHeader(
-                    greeting: home.greeting,
-                    userName: home.userName,
-                    streakCount: home.streakCount,
-                    avatarUrl: context.watch<AuthViewModel>().avatarUrl,
-                    avatarInitial: context.watch<AuthViewModel>().avatarInitial,
-                    onAvatarTap: _openProfile,
-                    onStreakTap: () => _openStreak(context, home),
-                    action: const GuideReplayButton(),
-                    accessory: GuideTarget(
-                      id: GuideTargetId.homeHealth,
-                      child: HealthSourceBadge(
-                        iconAsset: health.sourceIcon,
-                        connected: health.isConnected,
-                        semanticLabel: health.badgeLabel,
-                        onTap: () => _openHealthBadge(health),
-                      ),
+              body: !home.isReady
+                  ? AppBackground(
+                      mode: AppBackgroundMode.of(activeMode),
+                      child: const Center(child: AppSectionLoader()),
+                    )
+                  : AppBackground.list(
+                      safeAreaTop: false,
+                      mode: AppBackgroundMode.of(activeMode),
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                      children: const bool.fromEnvironment('PERF_OFF_HOMEBODY')
+                          ? const []
+                          : [
+                              SizedBox(
+                                height:
+                                    MediaQuery.paddingOf(context).top +
+                                    AppSpacing.lg,
+                              ),
+                              HomeHeader(
+                                greeting: home.greeting,
+                                userName: home.userName,
+                                streakCount: home.streakCount,
+                                avatarUrl: context
+                                    .watch<AuthViewModel>()
+                                    .avatarUrl,
+                                avatarInitial: context
+                                    .watch<AuthViewModel>()
+                                    .avatarInitial,
+                                onAvatarTap: _openProfile,
+                                onStreakTap: () => _openStreak(context, home),
+                              ),
+                              SizedBox(height: AppSpacing.xl2),
+                              const SafetyLockCard(bottomGap: AppSpacing.lg),
+                              const HealthCheckCard(bottomGap: AppSpacing.lg),
+                              const AnswersCatchUpCard(
+                                bottomGap: AppSpacing.lg,
+                              ),
+                              GuideTarget(
+                                id: GuideTargetId.homeFlowScore,
+                                child: FlowModeDebugTrigger(
+                                  child: FlowScoreCard(
+                                    percent: home.displayFlowScorePercent,
+                                    isEmpty:
+                                        !home.hasFlowScore &&
+                                        !home.showsStartingPoint,
+                                    caption: home.flowCaption,
+                                    onCaptionTap: _captionActionOf(
+                                      context,
+                                      home,
+                                    ),
+                                    emptyMessage: FlowwLabels.checkInPrompt,
+                                    emptyActionLabel: FlowwLabels.checkInAction,
+                                    onEmptyAction: () =>
+                                        _openCheckIn(context, home),
+                                    recoveryLevel: home.recoveryLevel,
+                                    hasRecoveryData: home.hasRecoveryData,
+                                    recoveryMetrics:
+                                        home.recoveryDetail.displayMetrics,
+                                    todayMode: activeMode,
+                                    onStartWorkout: () =>
+                                        _startWorkout(context, home),
+                                    onBreakdownTap: () =>
+                                        _openBreakdown(context, home),
+                                    onRecoveryTap: () =>
+                                        _openRecovery(context, home),
+                                    onModeTap: () =>
+                                        _openFlowMode(context, home, flowMode),
+                                  ),
+                                ),
+                              ),
+                              AppCollapsibleSection(
+                                visible: home.dailyQuote != null,
+                                gap: AppSpacing.lg,
+                                animateIn: true,
+                                child: home.dailyQuote == null
+                                    ? const SizedBox.shrink()
+                                    : DailyQuoteCard(quote: home.dailyQuote!),
+                              ),
+                              SizedBox(height: AppSpacing.lg),
+                              GuideTarget(
+                                id: GuideTargetId.homeWorkout,
+                                child: TodayWorkoutCard(
+                                  workout: home.workout,
+                                  completed: home.completedWorkout,
+                                  onStartWorkout: () =>
+                                      _startWorkout(context, home),
+                                  onViewSummary: () => _openWorkoutSummary(
+                                    home.completedWorkout,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: AppSpacing.lg),
+                              GuideTarget(
+                                id: GuideTargetId.homeRecovery,
+                                child: MuscleRecoveryCard(
+                                  data: home.muscleRecovery,
+                                  mesh: home.muscleMap,
+                                  onTap: _openMuscleRecovery,
+                                ),
+                              ),
+                              SizedBox(height: AppSpacing.lg),
+                              GuideTarget(
+                                id: GuideTargetId.homeHabits,
+                                child: TodayHabitCard(
+                                  habits: home.habits,
+                                  onCreateFirstHabit: () =>
+                                      _createFirstHabit(context),
+                                  onTap: () => _openHabits(context),
+                                  onToggleHabit: (habit) =>
+                                      _toggleHabit(context, habit),
+                                ),
+                              ),
+                              SizedBox(height: AppSpacing.lg),
+                              GuideTarget(
+                                id: GuideTargetId.homeNutrition,
+                                child: NutritionSummaryCard(
+                                  nutrition: home.nutrition,
+                                  onTap: () => _openNutrition(context),
+                                ),
+                              ),
+                              AppCollapsibleSection(
+                                visible: home.flowScoreBoosts.isNotEmpty,
+                                gap: AppSpacing.lg,
+                                child: FlowScoreBoostCard(
+                                  boosts: home.flowScoreBoosts,
+                                  onBoostTap: (boost) =>
+                                      _openBoost(context, boost),
+                                ),
+                              ),
+                              SizedBox(height: AppSpacing.lg),
+                              GuideTarget(
+                                id: GuideTargetId.homeMetrics,
+                                child:
+                                    health.hasAllPermissions || metrics.hasData
+                                    ? DailyMetricsCard(
+                                        data: metrics,
+                                        onInfoTap: () =>
+                                            _openMetricsInfo(context, metrics),
+                                        onCustomizeTap: () =>
+                                            _openMetricsPicker(context),
+                                        onMetricTap: _openMetric,
+                                        onBodyCompositionTap: () =>
+                                            _openBodyComposition(
+                                              context,
+                                              health,
+                                            ),
+                                      )
+                                    : DailyMetricsPromptCard(
+                                        data: metrics,
+                                        onAllow: _openHealthPermissions,
+                                      ),
+                              ),
+                              SizedBox(height: AppSpacing.lg),
+                              TodayProgressCard(progress: home.todayProgress),
+                              if (home.waveInsight != null) ...[
+                                SizedBox(height: AppSpacing.lg),
+                                PremiumGate(
+                                  capability: PremiumCapability
+                                      .personalizedRecommendations,
+                                  placeholder: const SizedBox.shrink(),
+                                  locked: const PremiumLockedCard(
+                                    capability: PremiumCapability
+                                        .personalizedRecommendations,
+                                  ),
+                                  child: WaveInsightBanner(
+                                    message: home.waveInsight!,
+                                  ),
+                                ),
+                              ],
+                              SizedBox(
+                                height:
+                                    MediaQuery.viewPaddingOf(context).bottom +
+                                    AppSizes.s96,
+                              ),
+                            ],
                     ),
-                  ),
-                  SizedBox(height: AppSpacing.xl2),
-                  const SafetyLockCard(bottomGap: AppSpacing.lg),
-                  const HealthCheckCard(bottomGap: AppSpacing.lg),
-                  const AnswersCatchUpCard(bottomGap: AppSpacing.lg),
-                  GuideTarget(
-                    id: GuideTargetId.homeFlowScore,
-                    child: FlowModeDebugTrigger(
-                      child: FlowScoreCard(
-                        percent: home.displayFlowScorePercent,
-                        isEmpty: !home.hasFlowScore && !home.showsStartingPoint,
-                        caption: home.flowCaption,
-                        onCaptionTap: _captionActionOf(context, home),
-                        emptyMessage: FlowwLabels.checkInPrompt,
-                        emptyActionLabel: FlowwLabels.checkInAction,
-                        onEmptyAction: () => _openCheckIn(context, home),
-                        recoveryLevel: home.recoveryLevel,
-                        hasRecoveryData: home.hasRecoveryData,
-                        recoveryMetrics: home.recoveryDetail.displayMetrics,
-                        todayMode: activeMode,
-                        onStartWorkout: () => _startWorkout(context, home),
-                        onBreakdownTap: () => _openBreakdown(context, home),
-                        onRecoveryTap: () => _openRecovery(context, home),
-                        onModeTap: () => _openFlowMode(context, home, flowMode),
-                      ),
-                    ),
-                  ),
-                  AppCollapsibleSection(
-                    visible: home.dailyQuote != null,
-                    gap: AppSpacing.lg,
-                    animateIn: true,
-                    child: home.dailyQuote == null
-                        ? const SizedBox.shrink()
-                        : DailyQuoteCard(quote: home.dailyQuote!),
-                  ),
-                  SizedBox(height: AppSpacing.lg),
-                  GuideTarget(
-                    id: GuideTargetId.homeWorkout,
-                    child: TodayWorkoutCard(
-                      workout: home.workout,
-                      completed: home.completedWorkout,
-                      onStartWorkout: () => _startWorkout(context, home),
-                      onViewSummary: () =>
-                          _openWorkoutSummary(home.completedWorkout),
-                    ),
-                  ),
-                  SizedBox(height: AppSpacing.lg),
-                  GuideTarget(
-                    id: GuideTargetId.homeRecovery,
-                    child: MuscleRecoveryCard(
-                      data: home.muscleRecovery,
-                      mesh: home.muscleMap,
-                      onTap: _openMuscleRecovery,
-                    ),
-                  ),
-                  SizedBox(height: AppSpacing.lg),
-                  GuideTarget(
-                    id: GuideTargetId.homeHabits,
-                    child: TodayHabitCard(
-                      habits: home.habits,
-                      onCreateFirstHabit: () => _createFirstHabit(context),
-                      onTap: () => _openHabits(context),
-                      onToggleHabit: (habit) => _toggleHabit(context, habit),
-                    ),
-                  ),
-                  SizedBox(height: AppSpacing.lg),
-                  GuideTarget(
-                    id: GuideTargetId.homeNutrition,
-                    child: NutritionSummaryCard(
-                      nutrition: home.nutrition,
-                      onTap: () => _openNutrition(context),
-                    ),
-                  ),
-                  AppCollapsibleSection(
-                    visible: home.flowScoreBoosts.isNotEmpty,
-                    gap: AppSpacing.lg,
-                    child: FlowScoreBoostCard(
-                      boosts: home.flowScoreBoosts,
-                      onBoostTap: (boost) => _openBoost(context, boost),
-                    ),
-                  ),
-                  SizedBox(height: AppSpacing.lg),
-                  GuideTarget(
-                    id: GuideTargetId.homeMetrics,
-                    child: health.hasAllPermissions || metrics.hasData
-                        ? DailyMetricsCard(
-                            data: metrics,
-                            onInfoTap: () => _openMetricsInfo(context, metrics),
-                            onCustomizeTap: () => _openMetricsPicker(context),
-                            onMetricTap: _openMetric,
-                            onBodyCompositionTap: () =>
-                                _openBodyComposition(context, health),
-                          )
-                        : DailyMetricsPromptCard(
-                            data: metrics,
-                            onAllow: _openHealthPermissions,
-                          ),
-                  ),
-                  SizedBox(height: AppSpacing.lg),
-                  TodayProgressCard(progress: home.todayProgress),
-                  if (home.waveInsight != null) ...[
-                    SizedBox(height: AppSpacing.lg),
-                    PremiumGate(
-                      capability: PremiumCapability.personalizedRecommendations,
-                      placeholder: const SizedBox.shrink(),
-                      locked: const PremiumLockedCard(
-                        capability:
-                            PremiumCapability.personalizedRecommendations,
-                      ),
-                      child: WaveInsightBanner(message: home.waveInsight!),
-                    ),
-                  ],
-                  SizedBox(
-                    height:
-                        MediaQuery.viewPaddingOf(context).bottom + AppSizes.s96,
-                  ),
-                ],
-              ),
             ),
           ),
         );

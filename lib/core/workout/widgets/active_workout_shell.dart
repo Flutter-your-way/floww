@@ -24,6 +24,7 @@ class ActiveWorkoutShell extends StatelessWidget {
     required this.onClose,
     required this.onUnwell,
     required this.progress,
+    this.progressSegments,
     required this.exerciseLabel,
     required this.setLabel,
     required this.actionBar,
@@ -42,6 +43,7 @@ class ActiveWorkoutShell extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onUnwell;
   final double progress;
+  final List<double>? progressSegments;
   final String exerciseLabel;
   final String setLabel;
   final Widget actionBar;
@@ -103,6 +105,7 @@ class ActiveWorkoutShell extends StatelessWidget {
                       ),
                       ActiveWorkoutProgressHeader(
                         progress: progress,
+                        segments: progressSegments,
                         exerciseLabel: exerciseLabel,
                         setLabel: setLabel,
                       ),

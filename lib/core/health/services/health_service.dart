@@ -165,6 +165,24 @@ class HealthService {
     }
   }
 
+  Future<bool?> grantedStatus() async {
+    if (!Platform.isAndroid) return null;
+    if (!await isSupported()) return false;
+    await configure();
+    try {
+      final grants = await Future.wait([
+        for (final type in _coreTypes)
+          _health
+              .hasPermissions([type], permissions: _readAccessOf([type]))
+              .timeout(_readTimeout, onTimeout: () => false),
+      ]);
+      return grants.any((granted) => granted ?? false);
+    } catch (e, stackTrace) {
+      debugPrint('grantedStatus failed: $e\n$stackTrace');
+      return null;
+    }
+  }
+
   Future<bool> _isConnected() async {
     try {
       final prefs = await SharedPreferences.getInstance();

@@ -177,6 +177,9 @@ class WorkoutRecommendation {
     this.intensityLevel = 0,
     this.imageUrl,
     this.active,
+    this.catchUpFrom,
+    this.eyebrowLabel = "TODAY'S WORKOUT",
+    this.actionLabel = 'START WORKOUT',
   });
 
   final String title;
@@ -186,8 +189,13 @@ class WorkoutRecommendation {
   final List<String> reasons;
   final String? imageUrl;
   final ActiveWorkoutSummary? active;
+  final DateTime? catchUpFrom;
+  final String eyebrowLabel;
+  final String actionLabel;
 
   bool get isActive => active != null;
+
+  bool get isCatchUp => catchUpFrom != null;
 }
 
 class ActiveWorkoutSummary {
@@ -224,6 +232,13 @@ class CompletedWorkoutStat {
   final String unit;
 }
 
+class CompletedWorkoutExercise {
+  const CompletedWorkoutExercise({required this.name, required this.setsLabel});
+
+  final String name;
+  final String setsLabel;
+}
+
 class CompletedWorkout {
   const CompletedWorkout({
     required this.sessionId,
@@ -231,6 +246,7 @@ class CompletedWorkout {
     required this.completedLabel,
     required this.stats,
     required this.highlights,
+    this.exercises = const [],
     this.imageUrl,
   });
 
@@ -239,6 +255,7 @@ class CompletedWorkout {
   final String completedLabel;
   final List<CompletedWorkoutStat> stats;
   final List<String> highlights;
+  final List<CompletedWorkoutExercise> exercises;
   final String? imageUrl;
 }
 

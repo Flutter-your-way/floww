@@ -9,6 +9,7 @@ class EdgeFadeMask extends StatelessWidget {
     this.bottomInset = 0,
     this.fadeBottom = false,
     this.topFadeLength,
+    this.bottomFadeLength,
   });
 
   final Widget child;
@@ -16,9 +17,11 @@ class EdgeFadeMask extends StatelessWidget {
   final double bottomInset;
   final bool fadeBottom;
   final double? topFadeLength;
+  final double? bottomFadeLength;
 
   @override
   Widget build(BuildContext context) {
+    if (const bool.fromEnvironment('PERF_OFF_FADE')) return child;
     return ShaderMask(
       shaderCallback: (bounds) {
         final height = bounds.height;
@@ -33,6 +36,10 @@ class EdgeFadeMask extends StatelessWidget {
         final bottomEdge = height > 0
             ? (1 - bottomInset / height).clamp(0.0, 1.0)
             : 1.0;
+        final bottomLength = bottomFadeLength;
+        final bottomExtent = height > 0 && bottomLength != null
+            ? bottomLength / height
+            : AppGradientTokens.bottomFadeExtent;
         if (bottomEdge <= topEdge) {
           return AppGradientTokens.edgeFadeMask().createShader(bounds);
         }
@@ -42,6 +49,7 @@ class EdgeFadeMask extends StatelessWidget {
           bottomEdge: bottomEdge,
           fadeBottom: fadeBottom,
           topExtent: topExtent,
+          bottomExtent: bottomExtent,
         ).createShader(bounds);
       },
       child: child,

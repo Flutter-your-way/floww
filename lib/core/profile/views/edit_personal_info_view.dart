@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:floww/navigation/app_router.dart';
@@ -22,7 +24,7 @@ import 'package:floww/core/profile/widgets/profile_avatar_card.dart';
 import 'package:floww/core/profile/widgets/profile_avatar_source_sheet.dart';
 import 'package:floww/core/profile/widgets/profile_choice_card.dart';
 import 'package:floww/core/profile/widgets/profile_edit_field.dart';
-import 'package:floww/core/profile/widgets/profile_unit_dropdown.dart';
+import 'package:floww/config/widgets/inputs/app_unit_selector.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 class EditPersonalInfoView extends StatelessWidget {
@@ -105,6 +107,7 @@ class EditPersonalInfoView extends StatelessWidget {
       message: viewModel.unsavedMessage,
       confirmLabel: viewModel.saveLabel,
       alternateLabel: viewModel.discardLabel,
+      icon: AppIcons.edit,
     );
 
     switch (choice) {
@@ -146,39 +149,78 @@ class EditPersonalInfoView extends StatelessWidget {
                   AppErrorCard(message: errorMessage, onRetry: viewModel.load),
                   const SizedBox(height: AppSpacing.xl2),
                 ],
-                ProfileAvatarCard(
-                  title: viewModel.avatarTitle,
-                  hint: viewModel.avatarHint,
-                  actionLabel: viewModel.avatarActionLabel,
-                  initial: viewModel.avatarInitial,
-                  imageUrl: viewModel.avatarUrl,
-                  imageBytes: viewModel.avatarBytes,
-                  errorMessage: viewModel.avatarErrorMessage,
-                  isBusy: viewModel.isAvatarBusy,
-                  onTap: () => _changeAvatar(context, viewModel),
-                ),
-                const SizedBox(height: AppSpacing.xl2),
-                _PersonalDetailsCard(viewModel: viewModel),
-                const SizedBox(height: AppSpacing.xl2),
-                ProfileChoiceCard(
-                  group: viewModel.goalGroup,
-                  onSelected: viewModel.selectGoal,
-                ),
-                const SizedBox(height: AppSpacing.xl2),
-                ProfileChoiceCard(
-                  group: viewModel.dietGroup,
-                  onSelected: viewModel.selectDiet,
-                ),
-                const SizedBox(height: AppSpacing.xl2),
-                ProfileChoiceCard(
-                  group: viewModel.experienceGroup,
-                  onSelected: viewModel.selectExperience,
-                ),
+                if (viewModel.showsProfile) ...[
+                  ProfileAvatarCard(
+                    title: viewModel.avatarTitle,
+                    hint: viewModel.avatarHint,
+                    actionLabel: viewModel.avatarActionLabel,
+                    initial: viewModel.avatarInitial,
+                    imageUrl: viewModel.avatarUrl,
+                    imageBytes: viewModel.avatarBytes,
+                    errorMessage: viewModel.avatarErrorMessage,
+                    isBusy: viewModel.isAvatarBusy,
+                    onTap: () => _changeAvatar(context, viewModel),
+                  ),
+                  const SizedBox(height: AppSpacing.xl2),
+                  _ProfileNameCard(viewModel: viewModel),
+                  const SizedBox(height: AppSpacing.xl2),
+                  ProfileChoiceCard(
+                    group: viewModel.goalGroup,
+                    onSelected: viewModel.selectGoal,
+                  ),
+                  const SizedBox(height: AppSpacing.xl2),
+                  ProfileChoiceCard(
+                    group: viewModel.experienceGroup,
+                    onSelected: viewModel.selectExperience,
+                  ),
+                ] else ...[
+                  _PersonalDetailsCard(viewModel: viewModel),
+                  const SizedBox(height: AppSpacing.xl2),
+                  ProfileChoiceCard(
+                    group: viewModel.dietGroup,
+                    onSelected: viewModel.selectDiet,
+                  ),
+                ],
               ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _ProfileNameCard extends StatelessWidget {
+  const _ProfileNameCard({required this.viewModel});
+
+  final EditPersonalInfoViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CardHeader(
+            title: viewModel.nameLabel,
+            titleStyle: AppTypography.heading4SemiBold,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          ProfileEditField(
+            hint: viewModel.nameHint,
+            controller: viewModel.nameController,
+            onChanged: viewModel.updateName,
+            maxLength: AppLimits.displayNameMaxLength,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          ProfileEditField(
+            label: viewModel.emailLabel,
+            hint: viewModel.emailHint,
+            controller: viewModel.emailController,
+            readOnly: true,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -200,20 +242,12 @@ class _PersonalDetailsCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           ProfileEditField(
-            label: viewModel.nameLabel,
-            hint: viewModel.nameHint,
-            controller: viewModel.nameController,
-            onChanged: viewModel.updateName,
-            maxLength: AppLimits.displayNameMaxLength,
-          ),
-          const SizedBox(height: AppSpacing.xl2),
-          ProfileEditField(
             label: viewModel.heightLabel,
             hint: viewModel.heightHint,
             controller: viewModel.heightController,
             onChanged: viewModel.updateHeight,
             isNumeric: true,
-            trailing: ProfileUnitDropdown<HeightUnit>(
+            trailing: AppUnitSelector<HeightUnit>(
               value: viewModel.heightUnit,
               values: viewModel.heightUnits,
               labelOf: viewModel.heightUnitLabel,
@@ -227,7 +261,7 @@ class _PersonalDetailsCard extends StatelessWidget {
             controller: viewModel.weightController,
             onChanged: viewModel.updateWeight,
             isNumeric: true,
-            trailing: ProfileUnitDropdown<WeightUnit>(
+            trailing: AppUnitSelector<WeightUnit>(
               value: viewModel.weightUnit,
               values: viewModel.weightUnits,
               labelOf: viewModel.weightUnitLabel,

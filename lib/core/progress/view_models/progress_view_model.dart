@@ -379,14 +379,33 @@ class ProgressViewModel extends ChangeNotifier {
 
   List<String> get habitDayLabels => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  String habitDaysLabel(int done, int total) => '$done/$total days';
+  String habitCountLabel(int done, int total) => '$done/$total';
+
+  int get habitTodayIndex => DateTime.now().weekday - 1;
+
+  double get habitWeekProgress {
+    final target = _snapshot.habits.fold<int>(
+      0,
+      (sum, habit) => sum + habit.targetDays,
+    );
+    if (target == 0) return 0;
+    final done = _snapshot.habits.fold<int>(
+      0,
+      (sum, habit) => sum + habit.completedDays,
+    );
+    return (done / target).clamp(0.0, 1.0);
+  }
+
+  String get habitWeekPercentLabel => '${(habitWeekProgress * 100).round()}%';
+
+  String get habitWeekCaption => 'Weekly goal';
 
   bool get hasHabitData =>
       _snapshot.habits.any((habit) => habit.completedDays > 0);
 
   String get strongestHabitLabel => 'Strongest';
 
-  String get weakestHabitLabel => 'Weakest';
+  String get weakestHabitLabel => 'Needs focus';
 
   String? get strongestHabit => hasHabitData
       ? _snapshot.habits

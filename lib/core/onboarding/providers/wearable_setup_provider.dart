@@ -60,12 +60,19 @@ class WearableSetupProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   String get subtitle => WearableGuides.subtitleOf(_device, ios: _ios);
 
+  String get deviceSectionLabel => WearableGuides.deviceSectionLabel;
+
   String get deviceLabel => _device?.title ?? WearableGuides.pickDeviceLabel;
+
+  String get deviceCaption =>
+      WearableGuides.deviceCaptionOf(_device, ios: _ios);
 
   IconData get deviceIcon =>
       WearableGuides.iconOf(_device ?? WearableDevice.other);
 
   String get changeDeviceLabel => WearableGuides.changeDeviceLabel;
+
+  String get stepsSectionLabel => WearableGuides.stepsSectionLabel;
 
   String get deviceSheetTitle => WearableGuides.deviceSheetTitle;
 
@@ -87,7 +94,9 @@ class WearableSetupProvider extends ChangeNotifier with WidgetsBindingObserver {
       WearableSetupStep(
         number: 2,
         title: allow.title,
-        detail: allow.detail,
+        detail: _connected
+            ? WearableGuides.allowDoneDetail(ios: _ios)
+            : allow.detail,
         isDone: _connected,
       ),
       WearableSetupStep(
@@ -116,6 +125,8 @@ class WearableSetupProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get canOpenSource => _health.canOpenSource;
 
   String get openSourceLabel => 'Open $sourceName';
+
+  bool get showCheckAgain => _connected && !_hasData;
 
   String get checkAgainLabel => 'Check again';
 

@@ -3,6 +3,7 @@ import {logger} from "firebase-functions";
 import {sendData} from "../common/api.error";
 import {FOOD_IMAGE_DAILY_LIMIT} from "../constants/food.image.constants";
 import {
+  FoodImageUnavailableError,
   foodImageQueryOf,
   readCachedFoodImage,
   searchFoodImage,
@@ -30,6 +31,10 @@ export const handleFoodImage = async (req: Request, res: Response) => {
   } catch (error) {
     await releaseAiQuota(uid, "foodImage").catch((releaseError) =>
       logger.error("handleFoodImage: quota release failed", {releaseError}));
+    if (error instanceof FoodImageUnavailableError) {
+      sendData(res, {url: null});
+      return;
+    }
     throw error;
   }
 

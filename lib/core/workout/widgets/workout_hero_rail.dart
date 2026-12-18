@@ -55,6 +55,7 @@ class WorkoutHeroRail extends StatelessWidget {
             maxWidth: screenWidth,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(),
               padding: EdgeInsets.symmetric(horizontal: gutter),
               itemCount: rail.cards.length,

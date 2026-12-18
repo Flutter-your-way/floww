@@ -14,7 +14,6 @@ import 'package:floww/core/workout/widgets/flame_painter.dart';
 extension WorkoutDayMarkLabel on WorkoutDayMark {
   String get label => switch (this) {
     WorkoutDayMark.completed => 'Done',
-    WorkoutDayMark.partial => 'Unfinished',
     WorkoutDayMark.missed => 'Missed',
     WorkoutDayMark.rest => 'Rest',
     WorkoutDayMark.planned => 'Planned',
@@ -53,11 +52,6 @@ class WorkoutDayMarker extends StatelessWidget {
         colors.destructiveTint,
         colors.destructiveBorder,
         colors.destructiveBorder,
-      ),
-      WorkoutDayMark.partial => (
-        colors.tint,
-        colors.borderAccent,
-        colors.primaryAlt,
       ),
       WorkoutDayMark.planned => (
         colors.tint,

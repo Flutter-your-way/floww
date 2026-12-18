@@ -79,38 +79,56 @@ class _WearableSetupStepRow extends StatelessWidget {
 class _StepBadge extends StatelessWidget {
   const _StepBadge({required this.number, required this.isDone});
 
+  static const double _size = AppSizes.s28;
+  static const double _tickBox = AppSizes.s48;
+
   final int number;
   final bool isDone;
 
   @override
   Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: _size,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        switchInCurve: Curves.easeOut,
+        child: isDone
+            ? const OverflowBox(
+                key: ValueKey(true),
+                maxWidth: _tickBox,
+                maxHeight: _tickBox,
+                child: AppGlyph(AppIcons.habits, size: _tickBox),
+              )
+            : _StepNumber(key: const ValueKey(false), number: number),
+      ),
+    );
+  }
+}
+
+class _StepNumber extends StatelessWidget {
+  const _StepNumber({super.key, required this.number});
+
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      width: AppSizes.s28,
-      height: AppSizes.s28,
+    return Container(
+      width: _StepBadge._size,
+      height: _StepBadge._size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isDone ? colors.primary : colors.backgroundSurface,
-        border: Border.all(
-          color: isDone ? colors.primary : colors.borderMedium,
+        color: colors.backgroundSurface,
+        border: Border.all(color: colors.borderMedium),
+      ),
+      child: Text(
+        '$number',
+        style: context.textTheme.labelLarge?.copyWith(
+          color: colors.textPrimary,
         ),
       ),
-      child: isDone
-          ? AppGlyph(
-              AppIcons.check,
-              size: AppIconSizes.sm,
-              color: context.scheme.onPrimary,
-            )
-          : Text(
-              '$number',
-              style: context.textTheme.labelLarge?.copyWith(
-                color: colors.textPrimary,
-              ),
-            ),
     );
   }
 }

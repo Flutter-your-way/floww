@@ -56,6 +56,7 @@ class StreakAchievementsSheet extends StatelessWidget {
       create: (_) =>
           StreakHistoryViewModel(summary, progressService: progressService),
       child: AppFloatingSheet(
+        animateResize: false,
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * _maxHeightFactor,
@@ -63,6 +64,7 @@ class StreakAchievementsSheet extends StatelessWidget {
           child: AppSheetPanel(
             title: 'Streak & Achievements',
             onClose: () => NavigationService.instance.pop(),
+            clampScroll: true,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -132,6 +134,7 @@ class _StreakHistorySection extends StatelessWidget {
           selected: viewModel.period,
           labelOf: (period) => period.label,
           onSelected: viewModel.selectPeriod,
+          bouncy: false,
         ),
         SizedBox(height: AppSpacing.lg),
         FlowPeriodSwipeArea(
@@ -160,6 +163,7 @@ class _StreakHistorySection extends StatelessWidget {
           child: PeriodContentTransition(
             contentKey: ValueKey((viewModel.period, viewModel.rangeTitle)),
             movedBack: viewModel.movedBack,
+            slide: false,
             child: _PeriodContent(viewModel: viewModel),
           ),
         ),

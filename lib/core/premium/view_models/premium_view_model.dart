@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
@@ -10,6 +11,7 @@ import 'package:floww/config/utils/share/share_service.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/services/invoice_pdf_service.dart';
+import 'package:floww/core/premium/services/invoice_preview_service.dart';
 import 'package:floww/core/premium/services/premium_service.dart';
 
 class PremiumViewModel extends ChangeNotifier {
@@ -18,6 +20,7 @@ class PremiumViewModel extends ChangeNotifier {
     this._pdfService = const InvoicePdfService(),
     this._shareService = const ShareService(),
     this._access,
+    this._previewService = const InvoicePreviewService(),
   ]) {
     _access?.addListener(_notify);
     _subscription = _service.watchSnapshot().listen(
@@ -43,6 +46,7 @@ class PremiumViewModel extends ChangeNotifier {
   final InvoicePdfService _pdfService;
   final ShareService _shareService;
   final PremiumAccessProvider? _access;
+  final InvoicePreviewService _previewService;
 
   PremiumSnapshot _snapshot = PremiumService.catalog;
   StreamSubscription<PremiumSnapshot>? _subscription;
@@ -55,7 +59,13 @@ class PremiumViewModel extends ChangeNotifier {
   bool _awaitingStoreReturn = false;
   bool _disposed = false;
   String? _errorMessage;
-  String? _downloadingInvoiceId;
+  String? _busyInvoiceId;
+  PremiumInvoiceAction? _busyAction;
+  String? _previewId;
+  InvoiceDocument? _previewDocument;
+  List<Uint8List>? _previewPages;
+  bool _isPreviewLoading = false;
+  String? _previewError;
   String? _savedMessage;
   Timer? _savedNoticeTimer;
 
@@ -101,8 +111,6 @@ class PremiumViewModel extends ChangeNotifier {
 
   bool get hasPlan => subscription != null;
 
-  String? get statusBadgeLabel => isActive ? 'PREMIUM ACTIVE' : null;
-
   String get statusTitle => isActive
       ? "You're a Floww Pro!"
       : (hasPlan ? 'Premium Cancelled' : 'No Active Plan');
@@ -128,14 +136,23 @@ class PremiumViewModel extends ChangeNotifier {
 
   String? get statusActionLabel => isActive ? null : 'Upgrade to Premium';
 
-  String get planSummaryLabel {
+  String get planDetailLabel {
+    final plan = subscription;
+    if (plan == null) return 'Current plan';
+    if (isActive) return plan.planLabel;
+    return 'Access until';
+  }
+
+  String get planDetailValue {
     final plan = subscription;
     if (plan == null) return 'Free plan';
-    final price = subscriptionPriceLabel;
     if (isActive) {
-      return price.isEmpty ? plan.planLabel : '${plan.planLabel} · $price';
+      final price = subscriptionPriceLabel;
+      return price.isEmpty
+          ? 'Active till ${AppDateUtils.monthDayYear(plan.renewsOn)}'
+          : price;
     }
-    return 'Access until · ${AppDateUtils.monthDayYear(plan.renewsOn)}';
+    return AppDateUtils.monthDayYear(plan.renewsOn);
   }
 
   String get subscriptionPriceLabel {
@@ -179,6 +196,9 @@ class PremiumViewModel extends ChangeNotifier {
 
   bool get _isGooglePlay => Platform.isAndroid;
 
+  InvoiceStore get _invoiceStore =>
+      _isGooglePlay ? InvoiceStore.googlePlay : InvoiceStore.appStore;
+
   String get _storeName => _isGooglePlay ? 'Google Play' : 'the App Store';
 
   String get cancelConfirmLabel =>
@@ -212,7 +232,16 @@ class PremiumViewModel extends ChangeNotifier {
         : 'Since ${AppDateUtils.shortMonthYear(since)}';
   }
 
+  static const int recentInvoiceCount = 3;
+
   String get invoicesTitle => 'Payments & Invoice';
+
+  String get allInvoicesPageTitle => 'Payments & Invoices';
+
+  String get allInvoicesTitle => 'All Invoices';
+
+  List<PremiumInvoiceItem> get recentInvoices =>
+      invoices.take(recentInvoiceCount).toList();
 
   String get emptyPaymentsTitle => 'No payments yet';
 
@@ -230,21 +259,102 @@ class PremiumViewModel extends ChangeNotifier {
         subtitle:
             '${invoice.planLabel} · '
             '${AppDateUtils.monthDayYear(invoice.paidAt)}',
-        statusLabel: invoice.isRefunded
-            ? 'Refunded'
-            : invoice.isSimulated
-            ? 'Sandbox'
-            : (invoice.isPaid ? 'Paid' : 'Due'),
-        actionLabel: 'PDF',
-        isDownloading: _downloadingInvoiceId == invoice.id,
+        statusLabel: _statusOf(invoice),
+        actionLabel: invoiceViewLabel,
+        isDownloading: _busyInvoiceId == invoice.id,
       ),
   ];
+
+  String get invoiceViewLabel => 'View';
+
+  String _statusOf(SubscriptionInvoiceEntity invoice) => invoice.isRefunded
+      ? 'Refunded'
+      : invoice.isSimulated
+      ? 'Sandbox'
+      : (invoice.isPaid ? 'Paid' : 'Due');
+
+  SubscriptionInvoiceEntity? _invoiceById(String id) =>
+      _snapshot.invoices.where((entry) => entry.id == id).firstOrNull;
+
+  String invoiceTitle(String id) => InvoicePdfService.invoiceNumber(id);
+
+  String? invoiceCaption(String id) {
+    final invoice = _invoiceById(id);
+    if (invoice == null) return null;
+    return '${AppDateUtils.monthDayYear(invoice.paidAt)} · '
+        '${InvoicePdfService.amountLabel(invoice)}';
+  }
+
+  List<Uint8List>? invoicePreviewPages(String id) =>
+      _previewId == id ? _previewPages : null;
+
+  bool isInvoicePreviewLoading(String id) =>
+      _previewId == id && _isPreviewLoading;
+
+  String? invoicePreviewError(String id) =>
+      _previewId == id ? _previewError : null;
+
+  Future<void> loadInvoicePreview(String id) async {
+    if (_previewId == id && (_isPreviewLoading || _previewPages != null)) {
+      return;
+    }
+    final invoice = _invoiceById(id);
+    _previewId = id;
+    _previewDocument = null;
+    _previewPages = null;
+    _previewError = null;
+    if (invoice == null) {
+      _previewError = 'That invoice is no longer available.';
+      _notify();
+      return;
+    }
+    _isPreviewLoading = true;
+    _notify();
+
+    try {
+      final document = await _pdfService.buildInvoice(
+        invoice,
+        customer: _service.customer,
+        store: _invoiceStore,
+      );
+      final pages = await _previewService.rasterize(document.bytes);
+      if (_previewId != id) return;
+      _previewDocument = document;
+      _previewPages = pages;
+    } catch (e, stackTrace) {
+      debugPrint('invoice preview failed: $e\n$stackTrace');
+      if (_previewId != id) return;
+      _previewError =
+          'Could not preview this invoice. You can still '
+          'download it below.';
+    } finally {
+      if (_previewId == id) _isPreviewLoading = false;
+      _notify();
+    }
+  }
+
+  void clearInvoicePreview() {
+    _previewId = null;
+    _previewDocument = null;
+    _previewPages = null;
+    _previewError = null;
+    _isPreviewLoading = false;
+  }
+
+  String invoiceActionLabel(PremiumInvoiceAction action) => switch (action) {
+    PremiumInvoiceAction.download => 'Download PDF',
+    PremiumInvoiceAction.share => 'Share',
+    PremiumInvoiceAction.open => 'Open',
+  };
+
+  PremiumInvoiceAction? busyInvoiceAction(String id) =>
+      _busyInvoiceId == id ? _busyAction : null;
 
   String get exportInvoicesLabel => 'Export All Invoices';
 
   bool get isExportingAll => _isExportingAll;
 
-  bool get isBusyWithPdf => _isExportingAll || _downloadingInvoiceId != null;
+  bool get isBusyWithPdf => _isExportingAll || _busyInvoiceId != null;
 
   String? get savedMessage => _savedMessage;
 
@@ -255,34 +365,72 @@ class PremiumViewModel extends ChangeNotifier {
     SavedFileLocation.appFolder => 'Files › On My iPhone › Floww',
   };
 
-  Future<bool> downloadInvoice(String invoiceId) async {
+  Future<bool> downloadInvoice(String invoiceId) => _runInvoiceAction(
+    invoiceId,
+    PremiumInvoiceAction.download,
+    (document) => _saveOnly(document, label: 'Invoice'),
+  );
+
+  Future<bool> shareInvoice(String invoiceId) => _runInvoiceAction(
+    invoiceId,
+    PremiumInvoiceAction.share,
+    (document) => _shareService.shareFile(
+      document.bytes,
+      name: document.fileName,
+      extension: InvoicePdfService.fileExtension,
+      mimeType: InvoicePdfService.mimeType,
+    ),
+  );
+
+  Future<bool> openInvoice(String invoiceId) =>
+      _runInvoiceAction(invoiceId, PremiumInvoiceAction.open, (document) async {
+        final file = await _shareService.writeTempFile(
+          document.bytes,
+          name: document.fileName,
+          extension: InvoicePdfService.fileExtension,
+        );
+        await _shareService.openFile(
+          file.path,
+          mimeType: InvoicePdfService.mimeType,
+        );
+      });
+
+  Future<bool> _runInvoiceAction(
+    String invoiceId,
+    PremiumInvoiceAction action,
+    Future<void> Function(InvoiceDocument document) run,
+  ) async {
     if (isBusyWithPdf) return false;
 
-    final invoice = _snapshot.invoices
-        .where((entry) => entry.id == invoiceId)
-        .firstOrNull;
+    final invoice = _invoiceById(invoiceId);
     if (invoice == null) {
       _errorMessage = 'That invoice is no longer available.';
       _notify();
       return false;
     }
 
-    _downloadingInvoiceId = invoiceId;
+    _busyInvoiceId = invoiceId;
+    _busyAction = action;
     _errorMessage = null;
     _notify();
 
     try {
-      final document = await _pdfService.buildInvoice(
-        invoice,
-        customer: _service.customer,
-      );
-      await _save(document, label: 'Invoice');
+      final cached = _previewId == invoiceId ? _previewDocument : null;
+      final document =
+          cached ??
+          await _pdfService.buildInvoice(
+            invoice,
+            customer: _service.customer,
+            store: _invoiceStore,
+          );
+      await run(document);
       return true;
     } catch (e) {
       _errorMessage = _pdfErrorOf(e);
       return false;
     } finally {
-      _downloadingInvoiceId = null;
+      _busyInvoiceId = null;
+      _busyAction = null;
       _notify();
     }
   }
@@ -303,6 +451,7 @@ class PremiumViewModel extends ChangeNotifier {
       final document = await _pdfService.buildStatement(
         _snapshot.invoices,
         customer: _service.customer,
+        store: _invoiceStore,
       );
       await _save(document, label: 'Statement');
       return true;
@@ -313,6 +462,22 @@ class PremiumViewModel extends ChangeNotifier {
       _isExportingAll = false;
       _notify();
     }
+  }
+
+  Future<void> _saveOnly(
+    InvoiceDocument document, {
+    required String label,
+  }) async {
+    final saved = await _shareService.saveFile(
+      document.bytes,
+      name: document.fileName,
+      extension: InvoicePdfService.fileExtension,
+      failureMessage: 'Could not save the PDF. Please try again.',
+    );
+    _showSaved(
+      '$label saved to ${savedLocationLabel(saved.location)} · ${saved.name}',
+    );
+    _notify();
   }
 
   Future<void> _save(InvoiceDocument document, {required String label}) async {
@@ -362,12 +527,15 @@ class PremiumViewModel extends ChangeNotifier {
 
   bool get _isSandbox => subscription?.isSimulated ?? false;
 
-  String get paymentMethodLabel => switch ((_isGooglePlay, _isSandbox)) {
-    (true, true) => 'Google Play Test',
-    (true, false) => 'Google Play',
-    (false, true) => 'App Store Sandbox',
-    (false, false) => 'App Store',
-  };
+  String get paymentMethodLabel => _paymentMethodFor(sandbox: _isSandbox);
+
+  String _paymentMethodFor({required bool sandbox}) =>
+      switch ((_isGooglePlay, sandbox)) {
+        (true, true) => 'Google Play Test',
+        (true, false) => 'Google Play',
+        (false, true) => 'App Store Sandbox',
+        (false, false) => 'App Store',
+      };
 
   String get paymentMethodExpiryLabel => switch ((_isGooglePlay, _isSandbox)) {
     (true, true) =>

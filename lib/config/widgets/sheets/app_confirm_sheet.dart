@@ -10,6 +10,7 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 
 enum AppConfirmChoice { confirm, alternate }
 
@@ -58,7 +59,7 @@ class AppConfirmSheet extends StatelessWidget {
     return AppFloatingSheet(
       child: AppSheetPanel(
         title: title,
-        icon: icon,
+        leading: AppGlyph(icon, size: AppIconSizes.md),
         onClose: () => NavigationService.instance.pop(),
         body: Text(
           message,

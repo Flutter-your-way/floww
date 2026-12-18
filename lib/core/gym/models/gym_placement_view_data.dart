@@ -27,9 +27,15 @@ class GymPlacementSummary {
     required this.level,
     required this.program,
     required this.detail,
+    this.nextTitle,
+    this.progressLabel,
+    this.progress,
   });
 
   final String level;
   final String program;
   final String detail;
+  final String? nextTitle;
+  final String? progressLabel;
+  final double? progress;
 }

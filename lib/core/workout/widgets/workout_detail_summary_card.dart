@@ -29,32 +29,17 @@ class WorkoutDetailSummaryCard extends StatelessWidget {
         children: [
           _IdentityRow(detail: detail),
           SizedBox(height: AppSpacing.xl2),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _StatColumn(
-                    stats: [stats[0], if (stats.length > 2) stats[2]],
-                  ),
-                ),
-                SizedBox(width: AppSpacing.xl),
-                Container(
-                  width: AppSizes.s1,
-                  color: context.colors.borderMedium,
-                ),
-                SizedBox(width: AppSpacing.xl),
-                Expanded(
-                  child: _StatColumn(
-                    stats: [
-                      if (stats.length > 1) stats[1],
-                      if (stats.length > 3) stats[3],
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          _StatRow(
+            left: stats.isNotEmpty ? stats[0] : null,
+            right: stats.length > 1 ? stats[1] : null,
           ),
+          if (stats.length > 2) ...[
+            const _StatDivider(),
+            _StatRow(
+              left: stats[2],
+              right: stats.length > 3 ? stats[3] : null,
+            ),
+          ],
         ],
       ),
     );
@@ -113,29 +98,52 @@ class _IdentityRow extends StatelessWidget {
   }
 }
 
-class _StatColumn extends StatelessWidget {
-  const _StatColumn({required this.stats});
+class _StatRow extends StatelessWidget {
+  const _StatRow({this.left, this.right});
 
-  final List<WorkoutStatItem> stats;
+  final WorkoutStatItem? left;
+  final WorkoutStatItem? right;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < stats.length; i++) ...[
-          if (i > 0)
-            Container(height: AppSizes.s1, color: context.colors.borderMedium),
-          SizedBox(
-            height: WorkoutDetailSummaryCard._statRowHeight,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: WorkoutStatTile(stat: stats[i]),
-            ),
-          ),
+    return SizedBox(
+      height: WorkoutDetailSummaryCard._statRowHeight,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _StatCell(stat: left)),
+          SizedBox(width: AppSpacing.xl),
+          Container(width: AppSizes.s1, color: context.colors.borderMedium),
+          SizedBox(width: AppSpacing.xl),
+          Expanded(child: _StatCell(stat: right)),
         ],
-      ],
+      ),
     );
+  }
+}
+
+class _StatCell extends StatelessWidget {
+  const _StatCell({this.stat});
+
+  final WorkoutStatItem? stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final stat = this.stat;
+    if (stat == null) return const SizedBox.shrink();
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: WorkoutStatTile(stat: stat),
+    );
+  }
+}
+
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: AppSizes.s1, color: context.colors.borderMedium);
   }
 }

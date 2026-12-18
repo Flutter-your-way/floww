@@ -29,4 +29,4 @@ class OnboardingAnswerEditArgs {
   final Map<String, dynamic> answers;
 }
 
-enum OnboardingAnswerEditResult { saved, trainingChanged }
+enum OnboardingAnswerEditResult { saved, trainingChanged, disciplineChanged }

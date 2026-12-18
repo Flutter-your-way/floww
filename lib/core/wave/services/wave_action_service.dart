@@ -463,7 +463,7 @@ class WaveActionService {
       plan.copyWith(
         exercises: exercises,
         insight:
-            '${plan.insight}\n\n'
+            '${plan.insight}\n'
             '${lighter ? 'WAVE lightened today on request: one set fewer and about 10% less weight on each main lift.' : 'WAVE added one set to each main lift on request.'}',
       ),
     );

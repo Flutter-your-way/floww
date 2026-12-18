@@ -12,16 +12,22 @@ import 'package:floww/core/profile/services/profile_service.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class EditPersonalInfoViewModel extends ChangeNotifier {
-  EditPersonalInfoViewModel(this._service, this._avatarService) {
+  EditPersonalInfoViewModel(
+    this._service,
+    this._avatarService, {
+    this.section = ProfileEditSection.personal,
+  }) {
     load();
   }
 
+  final ProfileEditSection section;
   final ProfileService _service;
   final ProfileAvatarService _avatarService;
 
   final TextEditingController nameController = TextEditingController();
   final TextEditingController heightController = TextEditingController();
   final TextEditingController weightController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
 
   static const double _minHeightCm = 50;
   static const double _maxHeightCm = 272;
@@ -43,7 +49,12 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
   Uint8List? _avatarBytes;
   PersonalInformationDraft? _savedDraft;
 
-  String get title => 'Edit Personal Information';
+  bool get showsProfile => section == ProfileEditSection.profile;
+
+  bool get showsPersonal => section == ProfileEditSection.personal;
+
+  String get title =>
+      showsProfile ? 'Edit Profile' : 'Edit Personal Information';
 
   String get avatarTitle => 'Profile Photo';
 
@@ -59,6 +70,10 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
 
   String get nameHint => 'Your name';
 
+  String get emailLabel => 'Email';
+
+  String get emailHint => 'No email on this account';
+
   String get heightLabel => 'Height';
 
   String get heightHint => 'Enter height';
@@ -71,8 +86,9 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
 
   String get unsavedTitle => 'Unsaved changes';
 
-  String get unsavedMessage =>
-      'Your personal information has changed. Save it before leaving?';
+  String get unsavedMessage => showsProfile
+      ? 'Your profile has changed. Save it before leaving?'
+      : 'Your personal information has changed. Save it before leaving?';
 
   String get discardLabel => 'Discard';
 
@@ -153,6 +169,7 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
     title: 'Primary Goal',
     choices: _service.goals(),
     selectedId: _goalId ?? '',
+    layout: ProfileChoiceLayout.list,
   );
 
   ProfileChoiceGroup get dietGroup => ProfileChoiceGroup(
@@ -165,17 +182,23 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
     title: 'Training Experience',
     choices: _service.experiences(),
     selectedId: _experienceId ?? '',
+    layout: ProfileChoiceLayout.levels,
   );
 
   bool get canSave =>
       !_isLoading &&
       !_isSaving &&
+      (showsProfile ? _isProfileValid : _isPersonalValid);
+
+  bool get _isProfileValid =>
       nameController.text.trim().isNotEmpty &&
+      _goalId != null &&
+      _experienceId != null;
+
+  bool get _isPersonalValid =>
       _isValidHeight(_parse(heightController.text)) &&
       _isValidWeight(_parse(weightController.text)) &&
-      _goalId != null &&
-      _dietId != null &&
-      _experienceId != null;
+      _dietId != null;
 
   Future<void> load() async {
     _isLoading = true;
@@ -340,6 +363,7 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
     _avatarUrl = account.avatarUrl;
     _avatarBytes = null;
     nameController.text = account.name ?? '';
+    emailController.text = account.email?.trim() ?? '';
     heightController.text = _measurement(
       account.heightCm,
       isImperial ? MeasurementConverter.cmToInches : null,
@@ -405,6 +429,7 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
     nameController.dispose();
     heightController.dispose();
     weightController.dispose();
+    emailController.dispose();
     super.dispose();
   }
 }

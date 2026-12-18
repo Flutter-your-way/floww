@@ -176,6 +176,7 @@ export const waveQuota = onRequest(
 export const deleteAccount = onRequest(
   {
     cors: true,
+    secrets: [revenueCatSecretKey],
     memory: "256MiB",
     timeoutSeconds: 300,
   },

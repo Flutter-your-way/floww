@@ -124,10 +124,9 @@ class ProgressView extends StatelessWidget {
                   SizedBox(height: AppSpacing.lg),
                 ],
                 if (viewModel.isNewUser) ...[
-                  TipCard(
+                  TipCard.wave(
                     title: viewModel.welcomeTitle,
                     message: viewModel.welcomeMessage,
-                    icon: AppIcons.wave,
                   ),
                   SizedBox(height: AppSpacing.lg),
                 ],
@@ -205,7 +204,11 @@ class ProgressView extends StatelessWidget {
                           weakestLabel: viewModel.weakestHabitLabel,
                           periodLabel: viewModel.habitsPeriodLabel,
                           dayLabels: viewModel.habitDayLabels,
-                          daysLabelOf: viewModel.habitDaysLabel,
+                          countLabelOf: viewModel.habitCountLabel,
+                          todayIndex: viewModel.habitTodayIndex,
+                          weekProgress: viewModel.habitWeekProgress,
+                          weekPercentLabel: viewModel.habitWeekPercentLabel,
+                          weekCaption: viewModel.habitWeekCaption,
                           strongestHabit: viewModel.strongestHabit,
                           weakestHabit: viewModel.weakestHabit,
                         ),

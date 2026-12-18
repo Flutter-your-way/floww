@@ -17,11 +17,18 @@ class WorkoutEmptyState {
   final String? iconAsset;
 }
 
+class WorkoutMetaChipItem {
+  const WorkoutMetaChipItem({required this.label, required this.icon});
+
+  final String label;
+  final IconData icon;
+}
+
 class WorkoutSuggestionItem {
   const WorkoutSuggestionItem({
     required this.eyebrow,
     required this.title,
-    required this.metaLabels,
+    required this.metaChips,
     this.contextLabel,
     this.imageUrl,
     this.actionLabel,
@@ -29,7 +36,7 @@ class WorkoutSuggestionItem {
 
   final String eyebrow;
   final String title;
-  final List<String> metaLabels;
+  final List<WorkoutMetaChipItem> metaChips;
   final String? contextLabel;
   final String? actionLabel;
   final String? imageUrl;
@@ -91,12 +98,30 @@ class WorkoutPlanBuilderItem {
     required this.message,
     required this.actionLabel,
     this.errorMessage,
+    this.progress,
   });
 
   final String title;
   final String message;
   final String actionLabel;
   final String? errorMessage;
+  final WorkoutPlanBuildProgressItem? progress;
+}
+
+class WorkoutPlanBuildProgressItem {
+  const WorkoutPlanBuildProgressItem({
+    required this.fraction,
+    required this.stepLabel,
+    required this.stepCountLabel,
+    required this.percentLabel,
+    required this.timeLabel,
+  });
+
+  final double fraction;
+  final String stepLabel;
+  final String stepCountLabel;
+  final String percentLabel;
+  final String timeLabel;
 }
 
 enum WorkoutStatTone { neutral, accent, alert, ember, warning }
@@ -113,6 +138,10 @@ class WorkoutStatItem {
   final String title;
   final String value;
   final String unit;
+
+  bool get isWordValue => unit.isEmpty && _letters.hasMatch(value);
+
+  static final RegExp _letters = RegExp('[A-Za-z]');
 }
 
 class WorkoutSummaryItem {
@@ -275,7 +304,7 @@ class WorkoutHistoryItem {
   final bool isHighlighted;
 }
 
-enum WorkoutDayMark { completed, partial, missed, rest, planned, beforePlan }
+enum WorkoutDayMark { completed, missed, rest, planned, beforePlan }
 
 class WorkoutDayMarkItem {
   const WorkoutDayMarkItem({
@@ -507,18 +536,34 @@ class ActiveProgramItem {
   final bool isWave;
 }
 
+class ProgramSessionExerciseItem {
+  const ProgramSessionExerciseItem({
+    required this.id,
+    required this.name,
+    required this.targetLabel,
+    this.imageUrl,
+  });
+
+  final String id;
+  final String name;
+  final String targetLabel;
+  final String? imageUrl;
+}
+
 class ProgramScheduleItem {
   const ProgramScheduleItem({
     required this.dayIndex,
     required this.weekdayLabel,
     required this.name,
     required this.detail,
+    this.exercises = const [],
   });
 
   final int dayIndex;
   final String weekdayLabel;
   final String name;
   final String detail;
+  final List<ProgramSessionExerciseItem> exercises;
 }
 
 class ProgramDetailItem {

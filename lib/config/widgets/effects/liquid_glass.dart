@@ -176,6 +176,8 @@ class _GlassSurfaceState extends State<_GlassSurface> {
 
   @override
   Widget build(BuildContext context) {
+    if (const bool.fromEnvironment('PERF_OFF_GLASS'))
+      return const SizedBox.expand();
     return BackdropFilter(
       filter: _filterFor(MediaQuery.devicePixelRatioOf(context)),
       child: DecoratedBox(

@@ -6,14 +6,12 @@ import 'package:provider/provider.dart';
 import 'package:floww/config/constants/app_constants.dart';
 import 'package:floww/config/constants/app_glass.dart';
 import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
 import 'package:floww/core/wave/views/wave_voice_sheet.dart';
 import 'package:floww/config/widgets/buttons/radio_select_button/custom_radio_select_button.dart';
 import 'package:floww/config/widgets/buttons/select_buttons/custom_select_card_button.dart';
-import 'package:floww/config/widgets/buttons/select_buttons/custom_select_button.dart';
 import 'package:floww/config/widgets/text_field/custom_text_form_field.dart';
 import 'package:floww/config/widgets/text_field/max_length_notice.dart';
 import 'package:floww/config/widgets/animations/typewriter_text.dart';
@@ -26,9 +24,12 @@ import 'custom_progress_widget.dart';
 import 'custom_date_time_selector.dart';
 import 'goal_pace_sheet.dart';
 import 'height_input.dart';
+import 'onboarding_scroll_fade.dart';
+import 'onboarding_pill_grid.dart';
 import 'onboarding_wave_hover.dart';
 import 'onboarding_slider_row.dart';
 import 'onboarding_yes_no.dart';
+import 'other_entries_input.dart';
 import 'pain_areas_input.dart';
 import 'sleep_duration_summary.dart';
 import 'package:floww/config/constants/app_icons.dart';
@@ -157,52 +158,38 @@ class _OnboardingQuestionRendererState
             final current = _isCurrent;
             final line = current ? _wave.line : null;
             final speaking = line != null || (current && _wave.isHolding);
-            return AnimatedSize(
-              duration: speaking
-                  ? AppMotion.onboardingBubbleIn
-                  : AppMotion.onboardingSettle,
-              curve: speaking
-                  ? AppMotion.onboardingBubbleInCurve
-                  : AppMotion.onboardingSettleCurve,
+            return Stack(
               alignment: Alignment.topCenter,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Stack(
-                    alignment: Alignment.topCenter,
-                    clipBehavior: Clip.none,
-                    children: [
-                      AnimatedOpacity(
-                        opacity: speaking ? 0 : 1,
-                        duration: speaking
-                            ? AppMotion.onboardingBubbleOut
-                            : AppMotion.onboardingTitleReturn,
-                        curve: speaking
-                            ? Curves.easeOut
-                            : AppMotion.onboardingTitleReturnCurve,
-                        child: child,
-                      ),
-                      Transform.translate(
-                        offset: const Offset(0, -AppGlass.bubbleLift),
-                        child: IgnorePointer(
-                          ignoring: line == null,
-                          child: RepaintBoundary(
-                            child: OnboardingWaveBubble(
-                              line: line,
-                              turn: _wave.turn,
-                            ),
-                          ),
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedOpacity(
+                  opacity: speaking ? 0 : 1,
+                  duration: speaking
+                      ? AppMotion.onboardingBubbleOut
+                      : AppMotion.onboardingTitleReturn,
+                  curve: speaking
+                      ? Curves.easeOut
+                      : AppMotion.onboardingTitleReturnCurve,
+                  child: child,
+                ),
+                Positioned(
+                  top: -AppGlass.bubbleLift,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    ignoring: line == null,
+                    child: RepaintBoundary(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: OnboardingWaveBubble(
+                          line: line,
+                          turn: _wave.turn,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                  SizedBox(
-                    height: line == null
-                        ? AppSpacing.xl5
-                        : AppGlass.bubbleGap - AppGlass.bubbleLift,
-                  ),
-                ],
-              ),
+                ),
+              ],
             );
           },
           child: Column(
@@ -220,52 +207,50 @@ class _OnboardingQuestionRendererState
                 ),
               if (subtitle != null) ...[
                 SizedBox(height: AppSpacing.md),
-                if (_showSubtitle)
-                  TypewriterText(
-                    text: subtitle,
-                    textAlign: TextAlign.center,
-                    speed: AppMotion.onboardingSubtitleType,
-                    byWord: true,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w300,
-                      color: Color(0xFF919191),
-                      fontFamily: 'HankenGrotesk',
-                    ),
-                    onFinished: () {
-                      setState(() {
-                        _showOptions = true;
-                      });
-                      _finishAsking();
-                    },
-                  )
-                else
-                  // Invisible placeholder to maintain layout structure
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w300,
-                      color: Colors.transparent,
-                      fontFamily: 'HankenGrotesk',
-                    ),
+                TypewriterText(
+                  key: ValueKey(widget.question.id),
+                  text: subtitle,
+                  start: _showSubtitle,
+                  textAlign: TextAlign.center,
+                  speed: AppMotion.onboardingSubtitleType,
+                  byWord: true,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w300,
+                    color: Color(0xFF919191),
+                    fontFamily: 'HankenGrotesk',
                   ),
+                  onFinished: () {
+                    setState(() {
+                      _showOptions = true;
+                    });
+                    _finishAsking();
+                  },
+                ),
               ],
             ],
           ),
         ),
+        SizedBox(height: AppSpacing.xl3),
         Expanded(
           child: AnimatedOpacity(
             opacity: _showOptions ? 1.0 : 0.0,
             duration: AppMotion.onboardingOptionsIn,
-            child: SingleChildScrollView(
+            child: OnboardingScrollFade(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
               child: _buildInputWidget(context, widget.question),
             ),
           ),
         ),
       ],
     );
+  }
+
+  void _seedYesNo(OnboardingProvider provider, String id) {
+    if (provider.getAnswer(id) != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) provider.initAnswer(id, OnboardingYesNoSwitch.fallback);
+    });
   }
 
   Widget _buildInputWidget(BuildContext context, OnboardingQuestion q) {
@@ -286,6 +271,7 @@ class _OnboardingQuestionRendererState
                   subQ.inputType != InputType.inlineSlider &&
                   subQ.inputType != InputType.painAreas;
               if (subQ.inputType == InputType.yesNo) {
+                _seedYesNo(provider, subQ.id);
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                   child: OnboardingYesNoCard(
@@ -395,64 +381,71 @@ class _OnboardingQuestionRendererState
         );
 
       case InputType.singleSelect:
-        return Column(
-          children: (q.options ?? []).map((option) {
-            final isSelected = currentValue == option.title;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
-              child: CustomRadioSelectButton(
-                title: option.title,
-                description: option.description,
-                isSelected: isSelected,
-                onTap: () {
-                  provider.setAnswer(q.id, option.title);
-                },
-              ),
-            );
-          }).toList(),
+        return OtherEntriesInput(
+          questionId: q.id,
+          asRows: true,
+          child: Column(
+            children: (q.options ?? []).map((option) {
+              final isSelected = currentValue == option.title;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12.0),
+                child: CustomRadioSelectButton(
+                  title: option.title,
+                  description: option.description,
+                  isSelected: isSelected,
+                  onTap: () {
+                    provider.setAnswer(q.id, option.title);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
         );
 
       case InputType.multiSelectPill:
-        return Wrap(
-          spacing: 12.0,
-          runSpacing: 12.0,
-          alignment: WrapAlignment.center,
-          children: (q.options ?? []).map((option) {
-            final List<String> currentList =
-                (currentValue as List<dynamic>?)?.cast<String>() ?? [];
-            final isSelected = currentList.contains(option.title);
-            return CustomSelectButton(
-              text: option.title,
-              isSelected: isSelected,
-              onTap: () {
-                provider.toggleMultiSelectAnswer(q.id, option.title);
-              },
-            );
-          }).toList(),
+        return OtherEntriesInput(
+          questionId: q.id,
+          child: OnboardingPillGrid(
+            options: [
+              for (final option in q.options ?? const <QuestionOption>[])
+                option.title,
+            ],
+            selected: [
+              if (currentValue is List)
+                for (final item in currentValue) '$item',
+            ],
+            onTap: (option) => provider.toggleMultiSelectAnswer(q.id, option),
+            removable: provider.otherEntriesFor(q.id),
+            onRemove: (entry) => provider.removeOtherEntry(q.id, entry),
+          ),
         );
 
       case InputType.multiSelect:
-        return Column(
-          children: (q.options ?? []).map((option) {
-            final List<String> currentList =
-                (currentValue as List<dynamic>?)?.cast<String>() ?? [];
-            final isSelected = currentList.contains(option.title);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
-              child: CustomRadioSelectButton(
-                title: option.title,
-                description: option.description,
-                isSelected: isSelected,
-                onTap: () {
-                  // For multi-select, tap toggles it in the list
-                  provider.toggleMultiSelectAnswer(q.id, option.title);
-                },
-              ),
-            );
-          }).toList(),
+        return OtherEntriesInput(
+          questionId: q.id,
+          asRows: true,
+          child: Column(
+            children: (q.options ?? []).map((option) {
+              final List<String> currentList =
+                  (currentValue as List<dynamic>?)?.cast<String>() ?? [];
+              final isSelected = currentList.contains(option.title);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12.0),
+                child: CustomRadioSelectButton(
+                  title: option.title,
+                  description: option.description,
+                  isSelected: isSelected,
+                  onTap: () {
+                    provider.toggleMultiSelectAnswer(q.id, option.title);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
         );
 
       case InputType.yesNo:
+        _seedYesNo(provider, q.id);
         return Center(
           child: OnboardingYesNoSwitch(
             value: currentValue as String?,
@@ -461,7 +454,6 @@ class _OnboardingQuestionRendererState
         );
 
       case InputType.numberSlider:
-        final isUnsure = currentValue == OnboardingQuestion.unsureAnswer;
         final double val = currentValue is num
             ? currentValue.toDouble()
             : q.initialValue ?? q.min ?? 0.0;
@@ -469,42 +461,6 @@ class _OnboardingQuestionRendererState
           WidgetsBinding.instance.addPostFrameCallback((_) {
             provider.initAnswer(q.id, val);
           });
-        }
-        if (q.allowsUnsure) {
-          return Column(
-            children: [
-              Opacity(
-                opacity: isUnsure ? AppOpacity.disabled : 1,
-                child: CustomProgressWidget(
-                  value: val,
-                  min: q.min ?? 0.0,
-                  max: q.max ?? 100.0,
-                  mainText: val.toInt().toString(),
-                  suffixText: q.suffixText,
-                  mainTextStyle: _sliderValueStyle,
-                  suffixTextStyle: _sliderSuffixStyle,
-                  onChanged: (newVal) => provider.setAnswer(q.id, newVal),
-                  onDecrease: () => provider.setAnswer(
-                    q.id,
-                    (val - q.step).clamp(q.min ?? 0.0, q.max ?? 100.0),
-                  ),
-                  onIncrease: () => provider.setAnswer(
-                    q.id,
-                    (val + q.step).clamp(q.min ?? 0.0, q.max ?? 100.0),
-                  ),
-                ),
-              ),
-              SizedBox(height: AppSpacing.xl),
-              CustomSelectButton(
-                text: OnboardingQuestion.unsureAnswer,
-                isSelected: isUnsure,
-                onTap: () => provider.setAnswer(
-                  q.id,
-                  isUnsure ? val : OnboardingQuestion.unsureAnswer,
-                ),
-              ),
-            ],
-          );
         }
         if (q.allowsFeet) {
           return HeightInput(
@@ -534,7 +490,6 @@ class _OnboardingQuestionRendererState
         );
 
       case InputType.inlineSlider:
-        final isUnsureInline = currentValue == OnboardingQuestion.unsureAnswer;
         final double val = currentValue is num
             ? currentValue.toDouble()
             : q.min ?? 0.0;
@@ -554,8 +509,6 @@ class _OnboardingQuestionRendererState
           } else {
             formattedValue = str;
           }
-        } else if (isUnsureInline) {
-          formattedValue = OnboardingQuestion.unsureAnswer;
         } else {
           formattedValue = val.toInt().toString();
         }
@@ -570,7 +523,6 @@ class _OnboardingQuestionRendererState
               min: q.min ?? 0.0,
               max: q.max ?? 100.0,
               suffixText: q.suffixText,
-              dimmed: isUnsureInline,
               onChanged: (newVal) {
                 final snapped = q.step == 1
                     ? newVal.roundToDouble()
@@ -579,20 +531,6 @@ class _OnboardingQuestionRendererState
                 provider.setAnswer(q.id, snapped);
               },
             ),
-            if (q.allowsUnsure) ...[
-              SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: Alignment.centerRight,
-                child: CustomSelectButton(
-                  text: OnboardingQuestion.unsureAnswer,
-                  isSelected: isUnsureInline,
-                  onTap: () => provider.setAnswer(
-                    q.id,
-                    isUnsureInline ? val : OnboardingQuestion.unsureAnswer,
-                  ),
-                ),
-              ),
-            ],
           ],
         );
 

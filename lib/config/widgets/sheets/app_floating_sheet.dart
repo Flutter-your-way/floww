@@ -14,7 +14,6 @@ Future<T?> showAppFloatingSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool centered = false,
-  bool flip = false,
 }) {
   final forcedMode = SheetTheme.forcedModeOf(context);
 
@@ -23,9 +22,7 @@ Future<T?> showAppFloatingSheet<T>({
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.transparent,
-    transitionDuration: flip
-        ? AppMotion.sheetFlip
-        : AppFloatingSheet.transitionDuration,
+    transitionDuration: AppFloatingSheet.transitionDuration,
     pageBuilder: (context, animation, secondaryAnimation) => SheetTheme(
       forcedMode: forcedMode,
       child: Builder(builder: builder),
@@ -33,7 +30,7 @@ Future<T?> showAppFloatingSheet<T>({
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: flip ? AppMotion.sheetFlipCurve : Curves.easeOutCubic,
+        curve: Curves.easeOutCubic,
         reverseCurve: Curves.easeInCubic,
       );
       return SheetTheme(
@@ -41,18 +38,8 @@ Future<T?> showAppFloatingSheet<T>({
         child: Stack(
           fit: StackFit.expand,
           children: [
-            IgnorePointer(
-              child: FadeTransition(
-                opacity: curved,
-                child: const _SheetBackdrop(),
-              ),
-            ),
-            if (flip)
-              FadeTransition(
-                opacity: curved,
-                child: _FlipOpenTransition(animation: curved, child: child),
-              )
-            else if (centered)
+            IgnorePointer(child: _SheetBackdrop(progress: curved)),
+            if (centered)
               FadeTransition(
                 opacity: curved,
                 child: ScaleTransition(
@@ -84,6 +71,7 @@ class AppFloatingSheet extends StatelessWidget {
     required this.child,
     this.frosted = false,
     this.alignment = Alignment.bottomCenter,
+    this.animateResize = true,
   });
 
   static const transitionDuration = Duration(milliseconds: 320);
@@ -93,6 +81,7 @@ class AppFloatingSheet extends StatelessWidget {
   final Widget child;
   final bool frosted;
   final AlignmentGeometry alignment;
+  final bool animateResize;
 
   @override
   Widget build(BuildContext context) {
@@ -140,19 +129,21 @@ class AppFloatingSheet extends StatelessWidget {
                   sigmaX: _frostBlurSigma,
                   sigmaY: _frostBlurSigma,
                 ),
-                child: AnimatedSize(
-                  duration: _resizeDuration,
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.bottomCenter,
-                  child: AnimatedSwitcher(
-                    duration: _resizeDuration,
-                    layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.bottomCenter,
-                      children: [...previous, ?current],
-                    ),
-                    child: child,
-                  ),
-                ),
+                child: !animateResize
+                    ? child
+                    : AnimatedSize(
+                        duration: _resizeDuration,
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.bottomCenter,
+                        child: AnimatedSwitcher(
+                          duration: _resizeDuration,
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.bottomCenter,
+                            children: [...previous, ?current],
+                          ),
+                          child: child,
+                        ),
+                      ),
               ),
             ),
           ),
@@ -162,42 +153,27 @@ class AppFloatingSheet extends StatelessWidget {
   }
 }
 
-class _FlipOpenTransition extends AnimatedWidget {
-  const _FlipOpenTransition({
-    required Animation<double> animation,
-    required this.child,
-  }) : super(listenable: animation);
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = (listenable as Animation<double>).value;
-    final closed = 1 - progress;
-    final scale =
-        AppMotion.sheetFlipScale + (1 - AppMotion.sheetFlipScale) * progress;
-
-    return Transform(
-      alignment: Alignment.bottomCenter,
-      transform: Matrix4.identity()
-        ..setEntry(3, 2, AppMotion.sheetFlipPerspective)
-        ..rotateX(AppMotion.sheetFlipAngle * closed)
-        ..scaleByDouble(scale, scale, 1, 1),
-      child: child,
-    );
-  }
-}
-
 class _SheetBackdrop extends StatelessWidget {
-  const _SheetBackdrop();
+  const _SheetBackdrop({required this.progress});
 
   static const double _blurSigma = 10;
 
+  final Animation<double> progress;
+
   @override
   Widget build(BuildContext context) {
-    return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: _blurSigma, sigmaY: _blurSigma),
-      child: ColoredBox(color: context.colors.scrim),
+    final scrim = context.colors.scrim;
+    return AnimatedBuilder(
+      animation: progress,
+      builder: (context, child) {
+        final t = progress.value.clamp(0.0, 1.0);
+        final sigma = _blurSigma * t;
+        return BackdropFilter(
+          enabled: t > 0,
+          filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+          child: ColoredBox(color: scrim.withValues(alpha: scrim.a * t)),
+        );
+      },
     );
   }
 }

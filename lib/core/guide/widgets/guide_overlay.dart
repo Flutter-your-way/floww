@@ -309,8 +309,16 @@ class _GuideLayerState extends State<_GuideLayer>
     return null;
   }
 
+  void _adoptLateTarget() {
+    if (!_ready || !_hasLanded || _entry != null) return;
+    final targets = widget.view.step.targets;
+    if (targets.isEmpty || _firstMounted(targets) == null) return;
+    _resolve();
+  }
+
   void _track(Duration elapsed) {
     if (!mounted) return;
+    _adoptLateTarget();
     final dt = math.min(
       (elapsed - _lastTick).inMicroseconds / Duration.microsecondsPerSecond,
       AppMotion.guideSpringMaxStep,

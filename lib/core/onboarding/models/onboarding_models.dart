@@ -41,11 +41,8 @@ class OnboardingQuestion {
   final bool allowsFeet;
   final int minSelections;
   final bool isOptional;
-  final bool allowsUnsure;
   final bool isLongText;
   final double step;
-
-  static const String unsureAnswer = 'Not sure';
 
   const OnboardingQuestion({
     required this.id,
@@ -61,7 +58,6 @@ class OnboardingQuestion {
     this.allowsFeet = false,
     this.minSelections = 1,
     this.isOptional = false,
-    this.allowsUnsure = false,
     this.isLongText = false,
     this.step = 1,
   });

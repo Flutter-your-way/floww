@@ -75,7 +75,7 @@ class AppImages {
   static const String legExtension =
       '${_photoBase}1646495001290-39103b31873a$_photoQuery';
   static const String standingCalfRaise =
-      '${_photoBase}1534438327276-14e5300c3a48$_photoQuery';
+      '$_pexelsBase/18066197/pexels-photo-18066197.jpeg$_pexelsQuery';
 
   static const String barbellBenchPress =
       '${_photoBase}1652363722856-214ce6a06a44$_photoQuery';
@@ -88,7 +88,7 @@ class AppImages {
   static const String pullUp =
       '${_photoBase}1605296867424-35fc25c9212a$_photoQuery';
   static const String barbellRow =
-      '${_photoBase}1781191063031-32b88452afc3$_photoQuery';
+      '$_pexelsBase/4944006/pexels-photo-4944006.jpeg$_pexelsQuery';
   static const String latPulldown =
       '${_photoBase}1646072508097-0c8b3cbe44bc$_photoQuery';
   static const String seatedCableRow =
@@ -126,7 +126,7 @@ class AppImages {
   static const String parallelBarDip =
       '${_photoBase}1790697497661-0aef6d2b2313$_photoQuery';
   static const String invertedRow =
-      '${_photoBase}1530021356476-0a6375ffe73b$_photoQuery';
+      '$_pexelsBase/13993510/pexels-photo-13993510.jpeg$_pexelsQuery';
   static const String pikePushUp =
       '${_photoBase}1589955791915-526198ae4ee9$_photoQuery';
   static const String gluteBridge =
@@ -136,7 +136,7 @@ class AppImages {
   static const String burpee =
       '${_photoBase}1470468969717-61d5d54fd036$_photoQuery';
   static const String deadBug =
-      '${_photoBase}1599577512901-b102425705cd$_photoQuery';
+      '$_pexelsBase/14591562/pexels-photo-14591562.jpeg$_pexelsQuery';
   static const String gobletSquat =
       '${_photoBase}1635863823065-6188cb5c2358$_photoQuery';
   static const String dumbbellRow =
@@ -166,41 +166,64 @@ class AppImages {
   static const String seatedMeditation =
       '${_photoBase}1506126613408-eca07ce68773$_photoQuery';
 
-  static const String _yogaBase = '$_imagesBase/yoga';
-  static const String yogaNeckTurns = '$_yogaBase/neck_turns.png';
-  static const String yogaShoulderRolls = '$_yogaBase/shoulder_rolls.png';
+  static const String _pexelsBase = 'https://images.pexels.com/photos';
+  static const String _pexelsQuery = '?auto=compress&cs=tinysrgb&w=900';
+  static const String yogaNeckTurns =
+      '$_pexelsBase/9004772/pexels-photo-9004772.jpeg$_pexelsQuery';
+  static const String yogaShoulderRolls =
+      '$_pexelsBase/7592375/pexels-photo-7592375.jpeg$_pexelsQuery';
   static const String yogaWristAnkleCircles =
-      '$_yogaBase/wrist_ankle_circles.png';
-  static const String yogaSeatedSideBend = '$_yogaBase/seated_side_bend.png';
-  static const String yogaSeatedCatCow = '$_yogaBase/seated_cat_cow.png';
+      '$_pexelsBase/7592349/pexels-photo-7592349.jpeg$_pexelsQuery';
+  static const String yogaSeatedSideBend =
+      '$_pexelsBase/6454083/pexels-photo-6454083.jpeg$_pexelsQuery';
+  static const String yogaSeatedCatCow =
+      '$_pexelsBase/6246203/pexels-photo-6246203.jpeg$_pexelsQuery';
   static const String yogaStandingArmSpine =
-      '$_yogaBase/standing_arm_spine.png';
-  static const String yogaTadasana = '$_yogaBase/tadasana.png';
-  static const String yogaUrdhvaHastasana = '$_yogaBase/urdhva_hastasana.png';
-  static const String yogaParsvaTadasana = '$_yogaBase/parsva_tadasana.png';
-  static const String yogaTrikonasana = '$_yogaBase/trikonasana.png';
+      '$_pexelsBase/6453460/pexels-photo-6453460.jpeg$_pexelsQuery';
+  static const String yogaTadasana =
+      '$_pexelsBase/6975250/pexels-photo-6975250.jpeg$_pexelsQuery';
+  static const String yogaUrdhvaHastasana =
+      '$_pexelsBase/4793313/pexels-photo-4793313.jpeg$_pexelsQuery';
+  static const String yogaParsvaTadasana =
+      '$_pexelsBase/7593040/pexels-photo-7593040.jpeg$_pexelsQuery';
+  static const String yogaTrikonasana =
+      '$_pexelsBase/6454137/pexels-photo-6454137.jpeg$_pexelsQuery';
   static const String yogaPrasaritaPadottanasana =
-      '$_yogaBase/prasarita_padottanasana.png';
-  static const String yogaBirdDog = '$_yogaBase/bird_dog.png';
-  static const String yogaAnahatasana = '$_yogaBase/anahatasana.png';
-  static const String yogaVajrasana = '$_yogaBase/vajrasana.png';
-  static const String yogaDandasana = '$_yogaBase/dandasana.png';
-  static const String yogaSukhasana = '$_yogaBase/sukhasana.png';
-  static const String yogaBaddhaKonasana = '$_yogaBase/baddha_konasana.png';
+      '$_pexelsBase/6454194/pexels-photo-6454194.jpeg$_pexelsQuery';
+  static const String yogaBirdDog =
+      '$_pexelsBase/6454196/pexels-photo-6454196.jpeg$_pexelsQuery';
+  static const String yogaAnahatasana =
+      '$_pexelsBase/6303722/pexels-photo-6303722.jpeg$_pexelsQuery';
+  static const String yogaVajrasana =
+      '$_pexelsBase/4498216/pexels-photo-4498216.jpeg$_pexelsQuery';
+  static const String yogaDandasana =
+      '$_pexelsBase/9004786/pexels-photo-9004786.jpeg$_pexelsQuery';
+  static const String yogaSukhasana =
+      '$_pexelsBase/6454159/pexels-photo-6454159.jpeg$_pexelsQuery';
+  static const String yogaBaddhaKonasana =
+      '$_pexelsBase/7592487/pexels-photo-7592487.jpeg$_pexelsQuery';
   static const String yogaPaschimottanasana =
-      '$_yogaBase/paschimottanasana.png';
-  static const String yogaJanuSirsasana = '$_yogaBase/janu_sirsasana.png';
-  static const String yogaBharadvajasana = '$_yogaBase/bharadvajasana.png';
-  static const String yogaApanasana = '$_yogaBase/apanasana.png';
+      '$_pexelsBase/7592480/pexels-photo-7592480.jpeg$_pexelsQuery';
+  static const String yogaJanuSirsasana =
+      '$_pexelsBase/6454092/pexels-photo-6454092.jpeg$_pexelsQuery';
+  static const String yogaBharadvajasana =
+      '$_pexelsBase/6454123/pexels-photo-6454123.jpeg$_pexelsQuery';
+  static const String yogaApanasana =
+      '$_pexelsBase/7592445/pexels-photo-7592445.jpeg$_pexelsQuery';
   static const String yogaSuptaMatsyendrasana =
-      '$_yogaBase/supta_matsyendrasana.png';
-  static const String yogaSetuBandha = '$_yogaBase/setu_bandha.png';
-  static const String yogaPelvicTilts = '$_yogaBase/pelvic_tilts.png';
+      '$_pexelsBase/7592444/pexels-photo-7592444.jpeg$_pexelsQuery';
+  static const String yogaSetuBandha =
+      '$_pexelsBase/4534632/pexels-photo-4534632.jpeg$_pexelsQuery';
+  static const String yogaPelvicTilts =
+      '$_pexelsBase/7662437/pexels-photo-7662437.jpeg$_pexelsQuery';
   static const String yogaSuptaBaddhaKonasana =
-      '$_yogaBase/supta_baddha_konasana.png';
-  static const String yogaPavanamuktasana = '$_yogaBase/pavanamuktasana.png';
-  static const String yogaMakarasana = '$_yogaBase/makarasana.png';
-  static const String yogaSavasana = '$_yogaBase/savasana.png';
+      '$_pexelsBase/7663038/pexels-photo-7663038.jpeg$_pexelsQuery';
+  static const String yogaPavanamuktasana =
+      '$_pexelsBase/7592451/pexels-photo-7592451.jpeg$_pexelsQuery';
+  static const String yogaMakarasana =
+      '$_pexelsBase/3757372/pexels-photo-3757372.jpeg$_pexelsQuery';
+  static const String yogaSavasana =
+      '$_pexelsBase/4498188/pexels-photo-4498188.jpeg$_pexelsQuery';
 
   static const String programStrengthPhoto =
       '${_photoBase}1517836357463-d25dfeac3438$_photoQuery';

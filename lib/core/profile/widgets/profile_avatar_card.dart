@@ -157,12 +157,9 @@ class _ProfileAvatarPreview extends StatelessWidget {
               width: _badgeSize,
               alignment: Alignment.center,
               decoration: AppShapes.decoration(
-                color: colors.primary,
+                color: colors.backgroundElevated,
                 borderRadius: BorderRadius.circular(AppRadius.full),
-                side: BorderSide(
-                  color: colors.backgroundSecondary,
-                  width: AppSizes.s2,
-                ),
+                side: BorderSide(color: colors.primary, width: AppSizes.s2),
                 shadows: [
                   BoxShadow(
                     color: colors.primary.withValues(
@@ -173,9 +170,9 @@ class _ProfileAvatarPreview extends StatelessWidget {
                 ],
               ),
               child: AppGlyph(
-                AppIcons.camera,
+                AppIcons.edit,
                 size: AppIconSizes.sm,
-                color: colors.backgroundPrimary,
+                glow: false,
               ),
             ),
           ),

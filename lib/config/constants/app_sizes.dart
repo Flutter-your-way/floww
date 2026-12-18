@@ -21,6 +21,8 @@ class AppIconSizes {
   static const double lg = AppSizes.s32;
   static const double xl = AppSizes.s36;
   static const double xl2 = AppSizes.s40;
+  static const double glyphScale = 0.8;
+  static const double badgeRatio = 0.72;
 }
 
 class AppSizes {

@@ -58,6 +58,17 @@ class HomeRecords {
   final AppThemeMode? flowModeOverride;
   final bool isRestDay;
   final WorkoutPlanEntity? catchUp;
+
+  WorkoutPlanEntity? get todayCatchUp {
+    final catchUp = this.catchUp;
+    if (plan != null || catchUp == null) return null;
+    final done = sessions.any(
+      (session) => session.fulfillsPlanOn(catchUp.date) && session.isCompleted,
+    );
+    return done ? null : catchUp;
+  }
+
+  WorkoutPlanEntity? get todayPlan => plan ?? todayCatchUp;
 }
 
 class HomeService {

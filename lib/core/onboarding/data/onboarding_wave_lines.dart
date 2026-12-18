@@ -111,9 +111,6 @@ class OnboardingWaveLines {
           ? "No problem. We'll build toward it, step by step."
           : '$value, noted. Day 1 tests the right holds for you.';
     }
-    if (value == OnboardingQuestion.unsureAnswer) {
-      return "That's fine. Your day-1 session tests it properly.";
-    }
     if (id.startsWith('pain_') && value is num) {
       return value >= 5
           ? "${_n(value)}/10. I'll keep that area fully off-limits for now."
@@ -723,10 +720,6 @@ class OnboardingWaveLines {
     if (readsWholeScreen(answered)) return _screenRead(answered, answers);
     final value = answers[id];
     if (value == null) return null;
-    if (value == OnboardingQuestion.unsureAnswer) {
-      return 'They are not sure of this. That is fine, day 1 tests it. '
-          'Do not guess a level.';
-    }
     if (id == OnboardingData.gymPushupsId && value is num) {
       return _pushupRead(value, answers);
     }
@@ -829,9 +822,7 @@ class OnboardingWaveLines {
       for (final sub in page.subQuestions!)
         if (answers[sub.id] case final num value) _countText(sub, value),
     ];
-    if (counts.isEmpty) {
-      return "That's fine. Your day-1 session tests it properly.";
-    }
+    if (counts.isEmpty) return null;
     if (counts.every((text) => text.startsWith('no '))) {
       return "Zero is a fine starting point. We'll build from the ground up.";
     }
@@ -851,8 +842,8 @@ class OnboardingWaveLines {
                 'This only sets day-1 warm-ups, never their level.';
     }
     return 'Their max strict reps or hold time for each exercise. 0 means they '
-        'cannot do it yet: encourage, never call it strong. Not sure means '
-        'day 1 tests it. Mention only what they entered.';
+        'cannot do it yet: encourage, never call it strong. Mention only what '
+        'they entered.';
   }
 
   static String _capital(String text) =>

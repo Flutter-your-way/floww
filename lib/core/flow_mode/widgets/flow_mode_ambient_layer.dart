@@ -56,6 +56,7 @@ class _FlowModeAmbientLayerState extends State<FlowModeAmbientLayer> {
 
   bool get _shouldAnimate {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (const bool.fromEnvironment('PERF_OFF_AMBIENT')) return false;
     return !_reducedMotion &&
         (_tickerMode?.value.enabled ?? true) &&
         (lifecycle == null || lifecycle == AppLifecycleState.resumed);
@@ -89,6 +90,7 @@ class _FlowModeAmbientLayerState extends State<FlowModeAmbientLayer> {
 
   @override
   Widget build(BuildContext context) {
+    if (const bool.fromEnvironment('PERF_OFF_AMBIENTPAINT')) return const SizedBox.shrink();
     final intensity = context.intensity;
     _period = intensity.ambientDriftPeriod;
 

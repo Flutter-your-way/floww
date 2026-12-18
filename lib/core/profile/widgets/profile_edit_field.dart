@@ -11,43 +11,50 @@ import 'package:floww/config/widgets/text_field/max_length_notice.dart';
 class ProfileEditField extends StatelessWidget {
   const ProfileEditField({
     super.key,
-    required this.label,
+    this.label,
     required this.hint,
     required this.controller,
-    required this.onChanged,
+    this.onChanged,
     this.isNumeric = false,
     this.trailing,
     this.maxLength,
+    this.readOnly = false,
   });
 
-  final String label;
+  final String? label;
   final String hint;
   final TextEditingController controller;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
   final bool isNumeric;
   final Widget? trailing;
   final int? maxLength;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final trailing = this.trailing;
     final maxLength = this.maxLength;
+    final label = this.label;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label,
-          style: AppTypography.bodySmallMediumTight.copyWith(
-            color: colors.textSubtle,
+        if (label != null) ...[
+          Text(
+            label,
+            style: AppTypography.bodySmallMediumTight.copyWith(
+              color: colors.textSubtle,
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.md),
+        ],
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.md,
+          padding: EdgeInsetsDirectional.only(
+            start: AppSpacing.xl,
+            end: trailing == null ? AppSpacing.xl : AppSpacing.sm,
+            top: AppSpacing.md,
+            bottom: AppSpacing.md,
           ),
           decoration: AppShapes.decoration(
             color: colors.backgroundSurface,
@@ -60,7 +67,12 @@ class ProfileEditField extends StatelessWidget {
                 child: TextField(
                   controller: controller,
                   onChanged: onChanged,
-                  style: context.textTheme.bodyLarge,
+                  readOnly: readOnly,
+                  style: readOnly
+                      ? context.textTheme.bodyLarge?.copyWith(
+                          color: colors.textSubtle,
+                        )
+                      : context.textTheme.bodyLarge,
                   cursorColor: colors.primary,
                   maxLength: maxLength,
                   keyboardType: isNumeric

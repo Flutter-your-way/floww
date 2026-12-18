@@ -12,7 +12,10 @@ class _FakeHealthService extends HealthService {
     this.granted = true,
     this.snapshot = HealthSnapshot.empty,
     this.fetchFails = false,
+    this.liveGrant,
   });
+
+  bool? liveGrant;
 
   final bool supported;
   final bool granted;
@@ -27,6 +30,9 @@ class _FakeHealthService extends HealthService {
 
   @override
   Future<bool> needsHealthConnectInstall() async => false;
+
+  @override
+  Future<bool?> grantedStatus() async => liveGrant;
 
   @override
   Future<HealthVitals> fetchVitals() async => HealthVitals.empty;
@@ -162,4 +168,42 @@ void main() {
     expect(service.requestCount, 0);
     expect(service.fetchCount, 1);
   });
+
+  test('syncStatus connects when access was granted outside the app', () async {
+    final service = _FakeHealthService(liveGrant: true);
+    final provider = HealthProvider(service, ageLoader: () async => null);
+
+    await provider.syncStatus();
+
+    expect(provider.isConnected, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(HealthProvider.connectedKey), isTrue);
+  });
+
+  test('syncStatus disconnects when access was revoked', () async {
+    SharedPreferences.setMockInitialValues({HealthProvider.connectedKey: true});
+    final service = _FakeHealthService(liveGrant: false);
+    final provider = HealthProvider(service, ageLoader: () async => null);
+    await provider.connect();
+    expect(provider.isConnected, isTrue);
+
+    await provider.syncStatus();
+
+    expect(provider.isConnected, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(HealthProvider.connectedKey), isFalse);
+  });
+
+  test(
+    'syncStatus keeps the stored state when the live status is unknown',
+    () async {
+      final service = _FakeHealthService();
+      final provider = HealthProvider(service, ageLoader: () async => null);
+      await provider.connect();
+
+      await provider.syncStatus();
+
+      expect(provider.isConnected, isTrue);
+    },
+  );
 }

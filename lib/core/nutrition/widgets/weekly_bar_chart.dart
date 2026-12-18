@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/widgets/animations/tab_reveal_scope.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -39,10 +38,9 @@ class WeeklyBarChart extends StatelessWidget {
         SizedBox(
           height: hasBadges ? barAreaHeight + badgeHeight : barAreaHeight,
           child: TweenAnimationBuilder<double>(
-            key: ValueKey((
-              TabRevealScope.epochOf(context),
+            key: ValueKey(
               Object.hashAll(bars.map((bar) => bar.value)),
-            )),
+            ),
             tween: Tween<double>(begin: 0, end: 1),
             duration: AppMotion.chartRise,
             curve: AppMotion.chartRiseCurve,

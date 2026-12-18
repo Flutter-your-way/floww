@@ -91,7 +91,7 @@ class _FlowScoreProgress extends StatelessWidget {
             SizedBox(width: AppSpacing.md),
             AppGlyph(
               AppIcons.arrowRight,
-              size: AppIconSizes.md,
+              size: AppIconSizes.sm,
               color: colors.primary,
             ),
             SizedBox(width: AppSpacing.md),

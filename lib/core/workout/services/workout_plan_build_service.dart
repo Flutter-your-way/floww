@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/onboarding/data/onboarding_data.dart';
 import 'package:floww/core/settings/services/onboarding_answers_service.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
+import 'package:floww/core/workout/models/workout_plan_build_step.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_plan_generator_service.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
@@ -27,6 +30,10 @@ class WorkoutPlanBuildService {
   static const int longPlanDays = 90;
 
   static Future<bool>? _renewal;
+
+  static Future<WorkoutProgramEntity>? _building;
+
+  static bool get isBuilding => _building != null;
 
   final WorkoutPlanGeneratorService _generatorService;
   final WorkoutProgramService _programService;
@@ -55,13 +62,30 @@ class WorkoutPlanBuildService {
   static bool isLoggingMode(Map<String, dynamic> answers) =>
       OnboardingData.isCoachLed(answers);
 
-  Future<WorkoutProgramEntity> build({Map<String, dynamic>? answers}) async {
+  Future<WorkoutProgramEntity> build({
+    Map<String, dynamic>? answers,
+    ValueChanged<WorkoutPlanBuildStep>? onStep,
+    bool replaceUpcoming = false,
+  }) => _building ??= _build(
+    answers: answers,
+    onStep: onStep,
+    replaceUpcoming: replaceUpcoming,
+  ).whenComplete(() => _building = null);
+
+  Future<WorkoutProgramEntity> _build({
+    Map<String, dynamic>? answers,
+    ValueChanged<WorkoutPlanBuildStep>? onStep,
+    required bool replaceUpcoming,
+  }) async {
     final loaded = answers ?? await _answers();
     if (isLoggingMode(loaded)) throw WorkoutException(loggingModeMessage);
+    onStep?.call(WorkoutPlanBuildStep.generating);
     final generated = await _generatorService.generate();
+    onStep?.call(WorkoutPlanBuildStep.scheduling);
     final program = await _sizedPlanOf(generated, loaded);
     final today = AppDateUtils.dateOnly(DateTime.now());
     final active = _programService.activeEntryFor(program, startDate: today);
+    if (replaceUpcoming) await _planService.clearUpcoming(today);
     await _planService.scheduleProgram(
       program,
       active,
@@ -69,6 +93,18 @@ class WorkoutPlanBuildService {
       saveActive: true,
     );
     return program;
+  }
+
+  Future<bool> needsRealign() async {
+    if (_building != null) return false;
+    final state = await _programService.loadState();
+    final generatedId = state.generatedProgramId;
+    if (generatedId == null || !isGeneratedActive(state)) return false;
+    final answers = await _answers();
+    if (answers.isEmpty || isLoggingMode(answers)) return false;
+    final program = await _catalogService.programById(generatedId);
+    final planned = WorkoutDiscipline.ofCourse(program?.course);
+    return planned != null && planned != WorkoutDiscipline.fromAnswers(answers);
   }
 
   Future<bool> renewIfEnded() =>

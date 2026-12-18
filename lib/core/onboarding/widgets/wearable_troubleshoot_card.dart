@@ -10,18 +10,12 @@ class WearableTroubleshootCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.tips,
-    required this.checkAgainLabel,
-    required this.isChecking,
-    required this.onCheckAgain,
     this.openSourceLabel,
     this.onOpenSource,
   });
 
   final String title;
   final List<String> tips;
-  final String checkAgainLabel;
-  final bool isChecking;
-  final VoidCallback onCheckAgain;
   final String? openSourceLabel;
   final VoidCallback? onOpenSource;
 
@@ -33,27 +27,10 @@ class WearableTroubleshootCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppBulletCard(title: title, icon: AppIcons.insight, items: tips),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
-          children: [
-            if (openSourceLabel != null) ...[
-              Expanded(
-                child: CustomOutlinedButton(
-                  text: openSourceLabel,
-                  onPressed: onOpenSource,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
-            ],
-            Expanded(
-              child: CustomOutlinedButton(
-                text: checkAgainLabel,
-                isLoading: isChecking,
-                onPressed: onCheckAgain,
-              ),
-            ),
-          ],
-        ),
+        if (openSourceLabel != null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          CustomOutlinedButton(text: openSourceLabel, onPressed: onOpenSource),
+        ],
       ],
     );
   }

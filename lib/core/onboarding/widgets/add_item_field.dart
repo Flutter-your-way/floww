@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:floww/config/constants/app_constants.dart';
 import 'package:floww/config/constants/app_icons.dart';
@@ -49,7 +50,11 @@ class _AddItemFieldState extends State<AddItemField> {
     if (text.isEmpty) return;
     widget.onAdd(text);
     _controller.clear();
-    _focus.requestFocus();
+  }
+
+  void _showKeyboard() {
+    if (!_focus.hasFocus) return;
+    SystemChannels.textInput.invokeMethod<void>('TextInput.show');
   }
 
   @override
@@ -61,7 +66,8 @@ class _AddItemFieldState extends State<AddItemField> {
       textCapitalization: TextCapitalization.words,
       textInputAction: TextInputAction.done,
       maxLength: AppLimits.displayNameMaxLength,
-      onFieldSubmitted: (_) => _add(),
+      onEditingComplete: _add,
+      onTap: _showKeyboard,
       suffixIcon: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: CircularHeaderButton(
