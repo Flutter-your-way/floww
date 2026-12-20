@@ -2,6 +2,8 @@ import {DocumentData} from "firebase-admin/firestore";
 import {logger} from "firebase-functions";
 import {onDocumentWritten} from "firebase-functions/firestore";
 import {dayKeyOfIso, isDayKey, numberOf} from "../common/utils";
+import {openAiApiKey} from "../constants/secrets";
+import {fillFoodLogMicros} from "../helpers/food.micros.helper";
 import {COMPLETED_STATUS} from "../helpers/flow.score.helper";
 import {syncActivityDays} from "../helpers/flow.sync.helper";
 import {clockOf, loadActiveUser} from "../helpers/user.clock.helper";
@@ -38,6 +40,24 @@ export const onFoodLogWritten = onDocumentWritten(
     if (sameLog(before, after)) return;
     const uid = event.params.uid;
     await syncActivityDays(uid, await loggedDaysOf(uid, [before, after]));
+  },
+);
+
+export const onFoodLogMicros = onDocumentWritten(
+  {
+    document: `${USER_PATH}/food_logs/{logId}`,
+    secrets: [openAiApiKey],
+    timeoutSeconds: 150,
+  },
+  async (event) => {
+    const after = event.data?.after;
+    if (!after?.exists) return;
+    const {uid, logId} = event.params;
+    try {
+      await fillFoodLogMicros(uid, after.ref, after.data());
+    } catch (error) {
+      logger.error("onFoodLogMicros: fill failed", {uid, logId, error});
+    }
   },
 );
 

@@ -64,6 +64,8 @@ export const foodSearchCacheCollection =
   firestore.collection("food_search_cache");
 export const foodDescribeCacheCollection =
   firestore.collection("food_describe_cache");
+export const foodMicrosCacheCollection =
+  firestore.collection("food_micros_cache");
 export const foodImageCacheCollection =
   firestore.collection("food_image_cache");
 export const exerciseVideoCacheCollection =

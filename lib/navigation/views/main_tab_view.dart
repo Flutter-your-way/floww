@@ -219,7 +219,9 @@ class _MainTabViewState extends State<MainTabView> {
           Positioned.fill(
             child: AppBackgroundAmbient(
               layer: const FlowModeAmbientLayer(),
-              child: const bool.fromEnvironment('PERF_OFF_TABS') ? const SizedBox.expand() : LazyTabStack(index: controller.index, children: _screens),
+              child: const bool.fromEnvironment('PERF_OFF_TABS')
+                  ? const SizedBox.expand()
+                  : LazyTabStack(index: controller.index, children: _screens),
             ),
           ),
           Positioned(
@@ -234,7 +236,8 @@ class _MainTabViewState extends State<MainTabView> {
               onTrailingSelected: () => _openWave(context),
             ),
           ),
-          if (!const bool.fromEnvironment('PERF_OFF_GUIDE')) Positioned.fill(child: const GuideOverlay()),
+          if (!const bool.fromEnvironment('PERF_OFF_GUIDE'))
+            Positioned.fill(child: const GuideOverlay()),
         ],
       ),
     );

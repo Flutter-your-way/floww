@@ -22,12 +22,16 @@ class TodayWorkoutCard extends StatelessWidget {
     super.key,
     this.workout,
     this.completed,
+    this.restDay,
+    this.hasTrainedBefore = false,
     this.onStartWorkout,
     this.onViewSummary,
   });
 
   final WorkoutRecommendation? workout;
   final CompletedWorkout? completed;
+  final RestDaySummary? restDay;
+  final bool hasTrainedBefore;
   final VoidCallback? onStartWorkout;
   final VoidCallback? onViewSummary;
 
@@ -43,6 +47,11 @@ class TodayWorkoutCard extends StatelessWidget {
       );
     }
 
+    final restDay = this.restDay;
+    if (workout == null && restDay != null) {
+      return _RestDayCard(restDay: restDay, onStartWorkout: onStartWorkout);
+    }
+
     if (workout == null) {
       return AppCard(
         child: Column(
@@ -52,7 +61,9 @@ class TodayWorkoutCard extends StatelessWidget {
             SizedBox(height: AppSpacing.xl),
             HomeCardEmptyState(
               icon: AppIcons.running,
-              message: 'No workout planned yet. Start your first session now.',
+              message: hasTrainedBefore
+                  ? 'No workout planned today. Start one whenever you are ready.'
+                  : 'No workout planned yet. Start your first session now.',
               buttonText: 'START WORKOUT',
               buttonIcon: AppIcons.play,
               onPressed: onStartWorkout,
@@ -93,6 +104,34 @@ class TodayWorkoutCard extends StatelessWidget {
         label: workout.actionLabel,
         icon: AppIcons.play,
         onPressed: onStartWorkout,
+      ),
+    );
+  }
+}
+
+class _RestDayCard extends StatelessWidget {
+  const _RestDayCard({required this.restDay, this.onStartWorkout});
+
+  final RestDaySummary restDay;
+  final VoidCallback? onStartWorkout;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CardHeader(title: "Today's Workout"),
+          SizedBox(height: AppSpacing.xl),
+          HomeCardEmptyState(
+            icon: AppIcons.sleep,
+            title: 'Rest day',
+            message: restDay.message,
+            buttonText: restDay.actionLabel,
+            isSecondaryAction: true,
+            onPressed: onStartWorkout,
+          ),
+        ],
       ),
     );
   }

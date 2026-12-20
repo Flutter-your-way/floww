@@ -82,6 +82,7 @@ class _AuthViewState extends State<AuthView>
                     padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                     child: Column(
                       children: [
+                        SizedBox(height: AppSpacing.xl3),
                         const CustomHeader(title: "Account Setup"),
                         SizedBox(height: AppSpacing.xl),
                         StepRevealItem(
@@ -169,7 +170,6 @@ class _AuthViewState extends State<AuthView>
                             ),
                           ),
                         ),
-                        SizedBox(height: AppSpacing.lg),
                         StepRevealItem(
                           presence: presence(5),
                           child: TextButton(
@@ -198,7 +198,6 @@ class _AuthViewState extends State<AuthView>
                             ),
                           ),
                         ),
-                        SizedBox(height: AppSpacing.lg),
                         StepRevealItem(
                           presence: presence(6),
                           child: Text.rich(
@@ -230,7 +229,6 @@ class _AuthViewState extends State<AuthView>
                             textAlign: TextAlign.center,
                           ),
                         ),
-                        SizedBox(height: AppSpacing.xl),
                       ],
                     ),
                   ),

@@ -75,7 +75,7 @@ class WorkoutPlanService extends WorkoutFirestore {
   static const String _saveFailure =
       'Could not update this workout. Please try again.';
   static const int _scheduleAheadDays = 28;
-  static const String _restField = 'isRest';
+  static const String restField = 'isRest';
   static const String _idField = 'id';
   static const String _movedToField = 'movedTo';
   static const String _sessionField = 'sessionId';
@@ -145,7 +145,7 @@ class WorkoutPlanService extends WorkoutFirestore {
   }
 
   static WorkoutPlanEntity? _storedPlanOf(Map<String, dynamic>? data) {
-    if (data == null || data[_restField] == true) return null;
+    if (data == null || data[restField] == true) return null;
     return WorkoutPlanEntity.fromJson(data);
   }
 
@@ -462,7 +462,7 @@ class WorkoutPlanService extends WorkoutFirestore {
   Future<WorkoutPlanEntity?> postponedPlanOf(DateTime date) async {
     final document = await _documentOf(date);
     if (document == null ||
-        document[_restField] != true ||
+        document[restField] != true ||
         document[_skippedField] == true) {
       return null;
     }
@@ -573,7 +573,7 @@ class WorkoutPlanService extends WorkoutFirestore {
 
   Map<String, dynamic> _restOf(DateTime date) => {
     'date': AppDateUtils.dateKey(date),
-    _restField: true,
+    restField: true,
   };
 
   Future<WorkoutPlanEntity?> buildPlan({

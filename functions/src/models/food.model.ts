@@ -53,6 +53,12 @@ export const foodNutritionSchema = z.object({
   minerals: mineralsSchema,
 });
 
+export const foodMicrosSchema = foodNutritionSchema.omit({macros: true});
+
+export const foodMicrosEstimateSchema = foodMicrosSchema.extend({
+  isFood: z.boolean(),
+});
+
 export const foodIngredientSchema = z.object({
   name: z.string(),
   quantity: z.string(),
@@ -90,6 +96,7 @@ export type MacroNutrients = z.infer<typeof macroNutrientsSchema>;
 export type Vitamins = z.infer<typeof vitaminsSchema>;
 export type Minerals = z.infer<typeof mineralsSchema>;
 export type FoodNutrition = z.infer<typeof foodNutritionSchema>;
+export type FoodMicros = z.infer<typeof foodMicrosSchema>;
 export type FoodIngredient = z.infer<typeof foodIngredientSchema>;
 export type FoodAnalysis = z.infer<typeof foodAnalysisSchema>;
 export type FoodSource = z.infer<typeof foodSourceSchema>;

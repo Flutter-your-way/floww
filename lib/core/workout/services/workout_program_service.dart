@@ -4,6 +4,7 @@ import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/streams/combine_latest.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
+import 'package:floww/core/workout/services/workout_plan_service.dart';
 
 class WorkoutProgramService extends WorkoutFirestore {
   WorkoutProgramService();
@@ -28,16 +29,17 @@ class WorkoutProgramService extends WorkoutFirestore {
         .startAt([AppDateUtils.dateKey(start)])
         .snapshots();
     return combineLatest([plans, stateDoc(uid).snapshots()]).map((values) {
-      final planned = {
-        for (final doc
-            in (values[0]! as QuerySnapshot<Map<String, dynamic>>).docs)
-          doc.id,
+      final docs = (values[0]! as QuerySnapshot<Map<String, dynamic>>).docs;
+      final planned = {for (final doc in docs) doc.id};
+      final markedRest = {
+        for (final doc in docs)
+          if (doc.data()[WorkoutPlanService.restField] == true) doc.id,
       };
       final state = values[1]! as DocumentSnapshot<Map<String, dynamic>>;
       final program = WorkoutStateEntity.fromJson(
         state.data() ?? const {},
       ).activeProgram;
-      return restDaysOf(program, planned, start, end);
+      return restDaysOf(program, planned, start, end, markedRest: markedRest);
     });
   }
 
@@ -45,22 +47,28 @@ class WorkoutProgramService extends WorkoutFirestore {
     ActiveProgramEntry? program,
     Set<String> plannedDays,
     DateTime from,
-    DateTime to,
-  ) {
+    DateTime to, {
+    Set<String> markedRest = const {},
+  }) {
     final lastPlanned = plannedDays.isEmpty
         ? null
         : plannedDays.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
-    if (program == null || lastPlanned == null) return const {};
+    bool isProgramRest(DateTime date, String key) =>
+        program != null &&
+        lastPlanned != null &&
+        !plannedDays.contains(key) &&
+        key.compareTo(lastPlanned) < 0 &&
+        program.isActiveOn(date);
+
     return {
       for (
         var date = AppDateUtils.dateOnly(from);
         !date.isAfter(to);
         date = AppDateUtils.addDays(date, 1)
       )
-        if (!plannedDays.contains(AppDateUtils.dateKey(date)) &&
-            AppDateUtils.dateKey(date).compareTo(lastPlanned) < 0 &&
-            program.isActiveOn(date))
-          AppDateUtils.dateKey(date),
+        if (AppDateUtils.dateKey(date) case final key
+            when markedRest.contains(key) || isProgramRest(date, key))
+          key,
     };
   }
 

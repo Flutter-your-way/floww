@@ -67,6 +67,12 @@ export const FOOD_DESCRIBE_DAILY_LIMIT = {premium: 30, free: 5};
 export const MIN_FOOD_DESCRIPTION_LENGTH = 2;
 export const MAX_FOOD_DESCRIPTION_LENGTH = 300;
 
+export const FOOD_MICROS_MODEL = "gpt-5.4-mini";
+export const FOOD_MICROS_REASONING_EFFORT = "low";
+export const FOOD_MICROS_PROMPT_VERSION = "food-micros-v1";
+export const FOOD_MICROS_DAILY_LIMIT = {premium: 100, free: 100};
+export const QUICK_LOG_SERVING = "1 entry";
+
 export const ONBOARDING_ANALYSIS_MODEL = "gpt-5.4-mini";
 export const ONBOARDING_ANALYSIS_REASONING_EFFORT = "low";
 export const ONBOARDING_ANALYSIS_PROMPT_VERSION = "onboarding-analysis-v1";

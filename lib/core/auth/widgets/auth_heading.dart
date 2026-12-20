@@ -1,24 +1,24 @@
-import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/widgets/animations/tab_content_switcher.dart';
 import 'package:flutter/material.dart';
 
 class AuthHeading extends StatelessWidget {
-  const AuthHeading({super.key, required this.title, required this.subtitle});
+  const AuthHeading({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.reverse = false,
+  });
 
   final String title;
   final String subtitle;
+  final bool reverse;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: AppMotion.expand,
-      switchInCurve: AppMotion.expandCurve,
-      switchOutCurve: AppMotion.collapseCurve,
-      layoutBuilder: (current, previous) => Stack(
-        alignment: Alignment.topCenter,
-        children: [...previous, ?current],
-      ),
+    return TabContentSwitcher(
+      reverse: reverse,
       child: Column(
         key: ValueKey(title),
         children: [

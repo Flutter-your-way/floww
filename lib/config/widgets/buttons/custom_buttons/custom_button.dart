@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/widgets/animations/animated_value_text.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
+import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
 
@@ -18,6 +20,7 @@ class CustomButton extends StatefulWidget {
     this.width,
     this.backgroundColor,
     this.foregroundColor,
+    this.animateLabel = false,
   });
 
   final String text;
@@ -30,6 +33,7 @@ class CustomButton extends StatefulWidget {
   final double? width;
   final Color? backgroundColor;
   final Color? foregroundColor;
+  final bool animateLabel;
 
   @override
   State<CustomButton> createState() => _CustomButtonState();
@@ -114,12 +118,22 @@ class _CustomButtonState extends State<CustomButton> {
                           ),
                           const SizedBox(width: 8),
                         ],
-                        Text(
-                          widget.text,
-                          style: context.textTheme.titleLarge?.copyWith(
-                            color: foregroundColor,
+                        if (widget.animateLabel)
+                          AnimatedValueText(
+                            value: widget.text,
+                            duration: AppMotion.tabSwitch,
+                            alignment: Alignment.center,
+                            style: context.textTheme.titleLarge?.copyWith(
+                              color: foregroundColor,
+                            ),
+                          )
+                        else
+                          Text(
+                            widget.text,
+                            style: context.textTheme.titleLarge?.copyWith(
+                              color: foregroundColor,
+                            ),
                           ),
-                        ),
                         if (widget.trailingIcon != null) ...[
                           const SizedBox(width: AppSizes.s12),
                           AppGlyph(

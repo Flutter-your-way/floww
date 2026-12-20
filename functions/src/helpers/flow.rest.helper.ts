@@ -60,7 +60,8 @@ export const readRestDay = async (
       userCollection(uid, USER_COLLECTIONS.workoutState).doc(STATE_DOC),
     ),
   ]);
-  if (plan.exists || later.empty) return false;
+  if (plan.exists) return plan.get("isRest") === true;
+  if (later.empty) return false;
   const activeProgram = state.get("activeProgram");
   return isProgramActiveOn(activeProgram, day, clock.offsetMinutes);
 };

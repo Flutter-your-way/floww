@@ -198,6 +198,16 @@ class WorkoutRecommendation {
   bool get isCatchUp => catchUpFrom != null;
 }
 
+class RestDaySummary {
+  const RestDaySummary({
+    required this.message,
+    this.actionLabel = 'TRAIN ANYWAY',
+  });
+
+  final String message;
+  final String actionLabel;
+}
+
 class ActiveWorkoutSummary {
   const ActiveWorkoutSummary({
     required this.statusLabel,
@@ -339,6 +349,8 @@ class HomeSnapshot {
     required this.habits,
     required this.workout,
     required this.completedWorkout,
+    this.restDay,
+    this.hasTrainedBefore = false,
     required this.nutrition,
     required this.todayProgress,
     required this.muscleRecovery,
@@ -385,6 +397,8 @@ class HomeSnapshot {
   final List<HabitItem> habits;
   final WorkoutRecommendation? workout;
   final CompletedWorkout? completedWorkout;
+  final RestDaySummary? restDay;
+  final bool hasTrainedBefore;
   final NutritionSummary nutrition;
   final TodayProgress todayProgress;
   final MuscleRecoveryData muscleRecovery;
@@ -406,6 +420,8 @@ class HomeSnapshot {
     habits: habits,
     workout: workout,
     completedWorkout: completedWorkout,
+    restDay: restDay,
+    hasTrainedBefore: hasTrainedBefore,
     nutrition: nutrition,
     todayProgress: todayProgress,
     muscleRecovery: muscleRecovery,

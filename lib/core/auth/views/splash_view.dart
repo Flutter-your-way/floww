@@ -1,11 +1,11 @@
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/utils/frames/frame_settle.dart';
 import 'package:flutter/material.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/core/auth/view_models/auth_view_model.dart';
+import 'package:floww/core/auth/widgets/splash_logo.dart';
 import 'package:provider/provider.dart';
 
 class SplashView extends StatefulWidget {
@@ -17,15 +17,11 @@ class SplashView extends StatefulWidget {
 
 class _SplashViewState extends State<SplashView>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _logo = AnimationController(
+  late final AnimationController _entrance = AnimationController(
     vsync: this,
     duration: AppMotion.splashLogoIn,
-  )..forward();
-
-  late final Animation<double> _logoCurve = CurvedAnimation(
-    parent: _logo,
-    curve: AppMotion.splashLogoCurve,
   );
+  late final Future<void> _intro = _playIntro();
 
   @override
   void initState() {
@@ -33,28 +29,39 @@ class _SplashViewState extends State<SplashView>
     _navigateToNext();
   }
 
+  Future<void> _playIntro() async {
+    await FrameSettle.wait(AppMotion.splashStartLimit);
+    if (!mounted) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entrance.value = 1;
+    } else {
+      _entrance.forward();
+    }
+    await Future<void>.delayed(AppMotion.splashHold);
+  }
+
   @override
   void dispose() {
-    _logo.dispose();
+    _entrance.dispose();
     super.dispose();
   }
 
   void _navigateToNext() async {
     final viewModel = context.read<AuthViewModel>();
-    final hold = Future<void>.delayed(AppMotion.splashHold);
+    final intro = _intro;
     final userFuture = viewModel.restoreSession();
     final introFuture = viewModel.hasSeenIntro();
     final user = await userFuture;
     final hasSeenIntro = await introFuture;
-    await hold;
+    await intro;
     if (!mounted) return;
 
     if (user == null) {
-      NavigationService.instance.fadeToRoot(
+      NavigationService.instance.zoomToRoot(
         hasSeenIntro ? AppRouter.accountSetup : AppRouter.meetWaves,
       );
     } else {
-      NavigationService.instance.fadeToRoot(AppRouter.routeAfterAuth(user));
+      NavigationService.instance.zoomToRoot(AppRouter.routeAfterAuth(user));
     }
   }
 
@@ -62,24 +69,21 @@ class _SplashViewState extends State<SplashView>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.colors.backgroundSurface,
-      body: Center(
-        child: FadeTransition(
-          opacity: _logoCurve,
-          child: ScaleTransition(
-            scale: Tween<double>(
-              begin: AppMotion.splashLogoStartScale,
-              end: 1,
-            ).animate(_logoCurve),
-            child: ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              child: Image.asset(
-                AppImages.appIcon,
-                width: AppSizes.s120,
-                height: AppSizes.s120,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          FadeTransition(
+            opacity: _entrance.drive(
+              CurveTween(curve: AppMotion.splashBackdropIn),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: context.gradients.mainBackground,
               ),
             ),
           ),
-        ),
+          Center(child: SplashLogo(entrance: _entrance)),
+        ],
       ),
     );
   }

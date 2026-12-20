@@ -97,7 +97,8 @@ class AppBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (const bool.fromEnvironment('PERF_OFF_NAVBAR')) return SizedBox(height: height);
+    if (const bool.fromEnvironment('PERF_OFF_NAVBAR'))
+      return SizedBox(height: height);
     final trailing = this.trailing;
     final shadows = [
       BoxShadow(

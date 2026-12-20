@@ -280,9 +280,9 @@ class NutritionViewModel extends ChangeNotifier {
   String? get micronutrientsNote {
     final missing = _day.foodsWithoutMicronutrients;
     if (missing == 0) return null;
-    return '${NutritionLabels.count(missing, 'food', 'foods')} from the food '
-        'database only include fiber, sugar and sodium. Scan or describe a '
-        'meal to track its vitamins and minerals.';
+    return 'No vitamin or mineral data for '
+        '${NutritionLabels.count(missing, 'food', 'foods')} yet. New foods can '
+        'take a moment to fill in, and quick entries only count macros.';
   }
 
   MicronutrientRowItem _micronutrientRow(Micronutrient nutrient) {

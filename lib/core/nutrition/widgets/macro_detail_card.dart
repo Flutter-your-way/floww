@@ -8,6 +8,7 @@ import 'package:floww/config/widgets/progress/app_progress_bar.dart';
 import 'package:floww/core/nutrition/models/macro_nutrient.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/widgets/macro_split_bar.dart';
+import 'package:floww/core/nutrition/widgets/macro_split_labels.dart';
 import 'package:floww/core/nutrition/widgets/nutrition_colors.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
@@ -31,18 +32,7 @@ class MacroSplitCard extends StatelessWidget {
           SizedBox(height: AppSpacing.md),
           MacroSplitBar(shares: shares),
           SizedBox(height: AppSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final item in shares)
-                Text(
-                  '${item.macro.label} ${item.shareLabel}',
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: item.macro.colorOf(context),
-                  ),
-                ),
-            ],
-          ),
+          MacroSplitLabels(shares: shares),
         ],
       ),
     );

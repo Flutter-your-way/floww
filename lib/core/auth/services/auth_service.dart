@@ -253,7 +253,6 @@ class AuthService {
 
   static const String _deletionFlag = 'deletionRequestedAt';
 
-
   Stream<String?> watchUserId() =>
       _auth.authStateChanges().map((user) => user?.uid);
 

@@ -6,12 +6,63 @@ class AppMotion {
   AppMotion._();
 
   static const Duration press = Duration(milliseconds: 120);
-  static const Duration splashHold = Duration(milliseconds: 900);
-  static const Duration splashLogoIn = Duration(milliseconds: 520);
-  static const Curve splashLogoCurve = Curves.easeOutCubic;
-  static const double splashLogoStartScale = 0.92;
-  static const Duration splashExit = Duration(milliseconds: 420);
-  static const Curve splashExitCurve = Curves.easeOutCubic;
+  static const Duration splashHold = Duration(milliseconds: 600);
+  static const Duration splashLogoIn = Duration(milliseconds: 550);
+  static const Duration splashStartLimit = Duration(milliseconds: 120);
+  static const Duration splashPageLimit = Duration(milliseconds: 400);
+  static const Duration splashReducedFade = Duration(milliseconds: 420);
+  static const Duration steadyFrame = Duration(milliseconds: 24);
+  static const int steadyFrameCount = 3;
+  static const Interval splashBackdropIn = Interval(
+    0,
+    0.7,
+    curve: Curves.easeInOut,
+  );
+  static const Interval splashMarkFade = Interval(
+    0.05,
+    0.5,
+    curve: Curves.easeOut,
+  );
+  static const Interval splashMarkGrow = Interval(
+    0.05,
+    0.9,
+    curve: Cubic(0.16, 1, 0.3, 1),
+  );
+  static const double splashMarkStartScale = 0.72;
+  static const Interval splashGlowIn = Interval(
+    0.25,
+    1,
+    curve: Curves.easeInOutSine,
+  );
+  static const double splashGlowOpacity = 0.5;
+  static const Duration splashExit = Duration(milliseconds: 650);
+  static const Interval splashZoomDip = Interval(
+    0,
+    0.26,
+    curve: Curves.easeInOut,
+  );
+  static const double splashZoomDipScale = 0.88;
+  static const Interval splashZoom = Interval(
+    0.24,
+    1,
+    curve: Curves.easeInQuad,
+  );
+  static const Interval splashZoomRim = Interval(
+    0.3,
+    0.6,
+    curve: Curves.easeOut,
+  );
+  static const double splashPageStartScale = 1.14;
+  static const Interval splashPageSettle = Interval(
+    0.55,
+    1,
+    curve: Curves.easeOutCubic,
+  );
+  static const Interval splashZoomReveal = Interval(
+    0.6,
+    0.95,
+    curve: Curves.easeInOut,
+  );
   static const Duration premiumCrownPulse = Duration(milliseconds: 2400);
   static const double premiumCrownScale = 1.1;
   static const double premiumCrownTilt = 0.03;
@@ -466,6 +517,7 @@ class AppMotion {
   static const Duration anatomyTether = Duration(milliseconds: 1800);
   static const double anatomyTurnPerPixel = 0.011;
   static const double anatomySpinSpeed = 0.55;
+  static const Duration anatomySpinTurn = Duration(milliseconds: 11424);
   static const Duration anatomyCloseUp = Duration(milliseconds: 950);
   static const Curve anatomyCloseUpCurve = Curves.easeInOutCubic;
   static const Duration anatomyCardSwap = Duration(milliseconds: 320);
@@ -494,11 +546,7 @@ class AppMotion {
   static const Curve typeMenuCurve = Curves.easeOutCubic;
   static const Curve typeMenuSpring = Cubic(0.28, 1.46, 0.4, 1);
   static const Curve typeMenuFadeIn = Interval(0, 0.45, curve: Curves.easeOut);
-  static const Curve typeMenuFadeOut = Interval(
-    0.35,
-    1,
-    curve: Curves.easeIn,
-  );
+  static const Curve typeMenuFadeOut = Interval(0.35, 1, curve: Curves.easeIn);
   static const Curve typeMenuPhotoCurve = Curves.easeOutCubic;
   static const Curve typeMenuBlurCurve = Interval(
     0,

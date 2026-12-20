@@ -11,6 +11,7 @@ import {hasPremiumAccess} from "./premium.helper";
 export type AiFeature =
   | "foodScan"
   | "foodDescribe"
+  | "foodMicros"
   | "foodSearch"
   | "foodImage"
   | "waveChat"

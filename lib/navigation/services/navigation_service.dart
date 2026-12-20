@@ -1,4 +1,5 @@
 import 'package:floww/config/constants/app_motion.dart';
+import 'package:floww/core/auth/widgets/splash_zoom_transition.dart';
 import 'package:floww/navigation/router_config.dart';
 import 'package:flutter/material.dart';
 
@@ -25,8 +26,11 @@ class NavigationService {
   void popToRoot() =>
       navigatorKey.currentState!.popUntil((route) => route.isFirst);
 
-  Future<dynamic> fadeToRoot(String routeName, {Object? arguments}) {
+  Future<dynamic> zoomToRoot(String routeName, {Object? arguments}) {
     final settings = RouteSettings(name: routeName, arguments: arguments);
+    final reduced = MediaQuery.disableAnimationsOf(
+      navigatorKey.currentContext!,
+    );
     final route = AppRouterConfig.generateRoute(settings);
     if (route is! MaterialPageRoute) {
       return navigatorKey.currentState!.pushAndRemoveUntil(
@@ -37,15 +41,13 @@ class NavigationService {
     return navigatorKey.currentState!.pushAndRemoveUntil(
       PageRouteBuilder<dynamic>(
         settings: settings,
-        transitionDuration: AppMotion.splashExit,
+        transitionDuration: reduced
+            ? AppMotion.splashReducedFade
+            : Duration.zero,
         pageBuilder: (context, _, _) => route.builder(context),
-        transitionsBuilder: (_, animation, _, child) => FadeTransition(
-          opacity: CurvedAnimation(
-            parent: animation,
-            curve: AppMotion.splashExitCurve,
-          ),
-          child: child,
-        ),
+        transitionsBuilder: (_, animation, _, child) => reduced
+            ? FadeTransition(opacity: animation, child: child)
+            : SplashZoomTransition(child: child),
       ),
       (route) => false,
     );

@@ -339,6 +339,8 @@ class HomeView extends StatelessWidget {
                                 child: TodayWorkoutCard(
                                   workout: home.workout,
                                   completed: home.completedWorkout,
+                                  restDay: home.restDay,
+                                  hasTrainedBefore: home.hasTrainedBefore,
                                   onStartWorkout: () =>
                                       _startWorkout(context, home),
                                   onViewSummary: () => _openWorkoutSummary(

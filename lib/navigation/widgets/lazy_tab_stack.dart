@@ -97,10 +97,7 @@ class _TabSlotState extends State<_TabSlot>
             excluding: !isActive,
             child: FadeTransition(
               opacity: _opacity,
-              child: ScaleTransition(
-                scale: _scale,
-                child: widget.child,
-              ),
+              child: ScaleTransition(scale: _scale, child: widget.child),
             ),
           ),
         ),

@@ -36,6 +36,8 @@ class HomeSnapshotBuilder {
   static const int startingPointDays = 3;
 
   static const int _secondsPerMinute = 60;
+  static const String _restDayMessage =
+      'Walk, stretch and sleep well so your next session counts.';
 
   static const int _highIntensitySets = 20;
   static const String _autoStatus = 'Active today · Set by WAVE AI';
@@ -169,6 +171,8 @@ class HomeSnapshotBuilder {
       habits: [for (final habit in habits) habitItemOf(habit)],
       workout: _workoutOf(records: records, recovery: recovery, today: today),
       completedWorkout: _completedWorkoutOf(completedToday),
+      restDay: _restDayOf(records, today),
+      hasTrainedBefore: _lastCompletedSession(records.sessions, today) != null,
       nutrition: NutritionSummary(
         totalCalories: nutritionDay.calories.round(),
         calorieGoal: goal.calories,
@@ -464,6 +468,15 @@ class HomeSnapshotBuilder {
       statusLabel: override != null ? _overrideStatus : _autoStatus,
       reasons: reasons,
       tips: _modeTips[mode] ?? const [],
+    );
+  }
+
+  static RestDaySummary? _restDayOf(HomeRecords records, DateTime today) {
+    if (!records.isRestDay || records.todayPlan != null) return null;
+    final isTraining = activeSessionOn(records.sessions, today) != null;
+    return RestDaySummary(
+      message: _restDayMessage,
+      actionLabel: isTraining ? 'RESUME WORKOUT' : 'TRAIN ANYWAY',
     );
   }
 

@@ -172,6 +172,10 @@ class HomeProvider extends ChangeNotifier {
 
   CompletedWorkout? get completedWorkout => _snapshot.completedWorkout;
 
+  RestDaySummary? get restDay => _snapshot.restDay;
+
+  bool get hasTrainedBefore => _snapshot.hasTrainedBefore;
+
   TodaysWorkoutArgs get startArgs =>
       TodaysWorkoutArgs(date: _date, catchUpFrom: workout?.catchUpFrom);
 

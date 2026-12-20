@@ -61,8 +61,13 @@ class NutritionDay {
     (total, log) => total + nutrient.amountIn(log.food.nutrition),
   );
 
-  int get foodsWithoutMicronutrients =>
-      foodLogs.where((log) => log.food.source == FoodSource.manual).length;
+  int get foodsWithoutMicronutrients => foodLogs
+      .where(
+        (log) => Micronutrient.values.every(
+          (nutrient) => nutrient.amountIn(log.food.nutrition) <= 0,
+        ),
+      )
+      .length;
 
   double get drinkWaterMl =>
       waterLogs.fold(0, (total, log) => total + log.amountMl);

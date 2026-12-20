@@ -43,6 +43,7 @@ import {
 } from "./src/middlewares/error.middleware";
 
 export {
+  onFoodLogMicros,
   onFoodLogWritten,
   onHabitLogWritten,
   onHabitWritten,
