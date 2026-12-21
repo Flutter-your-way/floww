@@ -44,10 +44,12 @@ class NavigationService {
         transitionDuration: reduced
             ? AppMotion.splashReducedFade
             : Duration.zero,
-        pageBuilder: (context, _, _) => route.builder(context),
+        pageBuilder: (context, _, _) => reduced
+            ? route.builder(context)
+            : SplashZoomTransition(child: route.builder(context)),
         transitionsBuilder: (_, animation, _, child) => reduced
             ? FadeTransition(opacity: animation, child: child)
-            : SplashZoomTransition(child: child),
+            : child,
       ),
       (route) => false,
     );
