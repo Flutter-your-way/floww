@@ -11,6 +11,21 @@ class NumberFormatter {
     return buffer.toString();
   }
 
+  static String compact(double value, {int groupedBelow = 10000}) {
+    final rounded = value.round();
+    if (rounded.abs() < groupedBelow) return grouped(rounded);
+    const suffixes = ['k', 'M', 'B', 'T'];
+    var scaled = value / 1000;
+    var index = 0;
+    while (index < suffixes.length - 1 &&
+        double.parse(scaled.abs().toStringAsFixed(1)) >= 1000) {
+      scaled /= 1000;
+      index++;
+    }
+    return '${trimmed(double.parse(scaled.toStringAsFixed(1)))}'
+        '${suffixes[index]}';
+  }
+
   static String clock(int seconds) {
     final minutes = seconds ~/ Duration.secondsPerMinute;
     final remainder = seconds % Duration.secondsPerMinute;

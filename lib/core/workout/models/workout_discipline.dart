@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:floww/core/gym/services/gym_plan_mapper.dart';
 
+import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
@@ -89,6 +90,19 @@ enum WorkoutDiscipline {
     WorkoutDiscipline.gym =>
       GymPlanMapper.isCourse(program.course) ||
           (program.course == null && program.isStandard),
+  };
+
+  bool lists(WorkoutProgramEntity program) => switch (this) {
+    WorkoutDiscipline.gym =>
+      GymPlanMapper.isCourse(program.course) ||
+          (program.course == null && program.isStandard && program.isCustom),
+    _ => matches(program),
+  };
+
+  bool offers(ExerciseCatalogEntry exercise) => switch (this) {
+    WorkoutDiscipline.gym =>
+      exercise.isCustom || GymLibrary.exercise(exercise.id) != null,
+    _ => exercise.isAvailable,
   };
 
   static WorkoutDiscipline ofProgram(WorkoutProgramEntity program) {

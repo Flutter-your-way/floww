@@ -13,6 +13,7 @@ import 'package:floww/core/workout/models/active_workout_view_data.dart';
 import 'package:floww/core/workout/models/exercise.dart';
 import 'package:floww/core/workout/models/exercise_view_data.dart';
 import 'package:floww/core/workout/models/muscle_group_artwork.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/services/exercise_insights.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
@@ -108,7 +109,7 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
   List<ExerciseFocusItem> get focusItems {
     final available = [
       for (final exercise in _exercises)
-        if (_isAvailable(exercise)) exercise,
+        if (_isListed(exercise)) exercise,
     ];
     return [
       ExerciseFocusItem(
@@ -174,8 +175,8 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool _isAvailable(ExerciseCatalogEntry exercise) =>
-      exercise.isAvailable || _lastEntries.containsKey(exercise.id);
+  bool _isListed(ExerciseCatalogEntry exercise) =>
+      WorkoutDiscipline.gym.offers(exercise);
 
   List<ProgramFilterItem<Equipment?>> get equipmentFilters => [
     ProgramFilterItem(
@@ -197,7 +198,7 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
     final query = _query.trim().toLowerCase();
     return [
       for (final exercise in _exercises)
-        if (_isAvailable(exercise) &&
+        if (_isListed(exercise) &&
             (_focus == null || exercise.group == _focus) &&
             (query.isEmpty || exercise.name.toLowerCase().contains(query)) &&
             (_equipment == null || exercise.equipment == _equipment) &&

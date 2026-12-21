@@ -703,13 +703,16 @@ class OnboardingDetailsEntity {
     }
 
     OnboardingHealthDietDetails? healthDiet;
-    if (answers['preferred_diet'] != null) {
+    if (answers['preferred_diet'] != null ||
+        answers[OnboardingData.eatingNowId] != null) {
       healthDiet = OnboardingHealthDietDetails(
         healthConditions: OnboardingData.withOtherEntries(
           answers,
           HealthScreening.conditionsId,
         ),
-        preferredDiet: _dietText(answers['preferred_diet']),
+        preferredDiet: answers['preferred_diet'] == null
+            ? ''
+            : _dietText(answers['preferred_diet']),
         foodAllergies: _stringList(answers['food_allergies']),
         dietaryRestrictions: OnboardingData.withOtherEntries(
           answers,

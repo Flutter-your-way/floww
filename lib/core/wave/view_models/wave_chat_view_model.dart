@@ -3,12 +3,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:floww/config/constants/app_features.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/core/nutrition/models/diet_plan.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
 import 'package:floww/core/wave/data/wave_intro_lines.dart';
+import 'package:floww/core/wave/services/wave_intro_service.dart';
 import 'package:floww/core/wave/models/wave_action.dart';
 import 'package:floww/core/wave/models/wave_action_outcome.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
@@ -57,8 +59,7 @@ class WaveChatViewModel extends ChangeNotifier {
     _context = _contextService.cached ?? WaveContext.empty;
     _days.addAll(_transcriptService.cachedDays ?? const []);
     _seedDay();
-    _introPlaying = _shouldPlayIntro();
-    _introVisible = _introPlaying;
+    _resolveIntro();
     _watchContext();
     _watchTranscript();
     _watchDays();
@@ -92,7 +93,6 @@ class WaveChatViewModel extends ChangeNotifier {
   final DateTime _welcomeTimestamp;
   final int _introSeed;
   static const int _introSeedRange = 1 << 16;
-  static DateTime? _introDay;
   bool _introPlaying = false;
   bool _introVisible = false;
   Timer? _introTimer;
@@ -113,6 +113,7 @@ class WaveChatViewModel extends ChangeNotifier {
   String? _thinkingQuestion;
   bool _canSend = false;
   bool _isLoaded = false;
+  bool _introResolved = false;
   bool _isBusy = false;
   bool _disposed = false;
   WaveQuota? _quota;
@@ -123,7 +124,7 @@ class WaveChatViewModel extends ChangeNotifier {
 
   bool get isBusy => _isBusy;
 
-  bool get isLoaded => _isLoaded;
+  bool get isLoaded => _isLoaded && _introResolved;
 
   List<WaveQuickAction> get quickActions => WaveQuickAction.values;
 
@@ -167,16 +168,25 @@ class WaveChatViewModel extends ChangeNotifier {
     random: math.Random(_introSeed),
   );
 
-  bool _shouldPlayIntro() {
-    final introDay = _introDay;
-    return isViewingToday &&
-        (introDay == null || !AppDateUtils.isSameDay(introDay, DateTime.now()));
+  Future<void> _resolveIntro() async {
+    final play = isViewingToday && !await WaveIntroService.isSeen();
+    if (_disposed) return;
+    _introPlaying = play;
+    _introVisible = play;
+    _introResolved = true;
+    _messages = null;
+    notifyListeners();
+    _maybeRevealIntro();
+  }
+
+  void _maybeRevealIntro() {
+    if (_isLoaded && _introResolved && _introPlaying) _revealIntro();
   }
 
   void completeIntro() {
     if (!_introPlaying) return;
     _introPlaying = false;
-    _introDay = DateTime.now();
+    WaveIntroService.markSeen();
     notifyListeners();
     _introTimer?.cancel();
     _introTimer = Timer(AppMotion.waveIntroHold, _hideIntro);
@@ -773,14 +783,14 @@ class WaveChatViewModel extends ChangeNotifier {
       case WaveCardKind.checkIn:
         await _append(_entry(WaveMessageKind.checkIn));
       case WaveCardKind.dietPlan:
-        await _respondWithDietPlan();
+        if (AppFeatures.dietPlan) await _respondWithDietPlan();
       case WaveCardKind.injurySwap:
         await _respondToInjury(reply.injuryArea);
     }
   }
 
   Future<void> _respondOffline(String text, String failure) async {
-    if (_service.asksForDietPlan(text)) {
+    if (AppFeatures.dietPlan && _service.asksForDietPlan(text)) {
       await _respondWithDietPlan();
       return;
     }
@@ -998,6 +1008,7 @@ class WaveChatViewModel extends ChangeNotifier {
       isPlanApproval: entry.pendingAction?.changesPlan ?? false,
       replacesPlan: entry.pendingAction?.kind == WaveActionKind.regeneratePlan,
     ),
+    WaveMessageKind.dietPlan when !AppFeatures.dietPlan => null,
     WaveMessageKind.dietPlan => WaveDietPlanMessage(
       id: entry.id,
       timestamp: entry.createdAt,
@@ -1047,22 +1058,34 @@ class WaveChatViewModel extends ChangeNotifier {
           (entries) {
             if (_transcriptService.userId == null) {
               if (_isLoaded) return;
-              _isLoaded = true;
-              notifyListeners();
+              _markLoaded();
               return;
             }
             _entries
               ..clear()
               ..addAll(entries);
-            _isLoaded = true;
-            notifyListeners();
+            _markLoaded();
           },
           onError: (Object error) {
             debugPrint('wave transcript failed: $error');
-            _isLoaded = true;
-            notifyListeners();
+            _markLoaded();
           },
         );
+  }
+
+  void _markLoaded() {
+    final firstLoad = !_isLoaded;
+    _isLoaded = true;
+    notifyListeners();
+    if (firstLoad) _maybeRevealIntro();
+  }
+
+  void _revealIntro() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_disposed || !scrollController.hasClients) return;
+      final position = scrollController.position;
+      position.jumpTo(position.maxScrollExtent);
+    });
   }
 
   void _setBusy(bool value) {

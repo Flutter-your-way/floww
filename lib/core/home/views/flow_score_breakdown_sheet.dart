@@ -32,9 +32,6 @@ class FlowScoreBreakdownSheet extends StatelessWidget {
     return AppFloatingSheet(
       child: AppSheetPanel(
         title: 'FLOWW Score Breakdown',
-        titleStyle: context.textTheme.titleLarge,
-        closeButtonSize: AppSizes.s32,
-        closeIconSize: AppIconSizes.sm,
         onClose: () => NavigationService.instance.pop(),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

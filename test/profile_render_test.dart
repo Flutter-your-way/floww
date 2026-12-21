@@ -1,3 +1,4 @@
+import 'package:floww/config/constants/app_features.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -81,8 +82,14 @@ void main() {
     expect(find.text('cm'), findsOneWidget);
     expect(find.text('Weight'), findsOneWidget);
     expect(find.text('76'), findsOneWidget);
-    expect(find.text('Diet'), findsOneWidget);
-    expect(find.text('Flexible'), findsOneWidget);
+    expect(
+      find.text('Diet'),
+      AppFeatures.dietPlan ? findsOneWidget : findsNothing,
+    );
+    expect(
+      find.text('Flexible'),
+      AppFeatures.dietPlan ? findsOneWidget : findsNothing,
+    );
 
     expect(find.text('Daily Targets'), findsOneWidget);
     expect(find.text('Steps'), findsOneWidget);
@@ -108,7 +115,7 @@ void main() {
 
     expect(find.text('Your Profile'), findsOneWidget);
     expect(find.text('Complete your onboarding'), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(6));
+    expect(find.text('—'), findsNWidgets(AppFeatures.dietPlan ? 6 : 5));
     expect(viewModel.summary.initial, '?');
   });
 

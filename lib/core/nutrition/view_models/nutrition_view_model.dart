@@ -20,6 +20,7 @@ import 'package:floww/core/nutrition/services/meal_schedule_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_goal_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/nutrition_labels.dart';
+import 'package:floww/config/constants/app_features.dart';
 import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_motion.dart';
 
@@ -120,7 +121,10 @@ class NutritionViewModel extends ChangeNotifier {
   bool get showFlowImpact => dayStatus == NutritionDayStatus.past;
 
   bool get showDietPlan =>
-      dayStatus == NutritionDayStatus.today && _day.hasFood && _dietPlanLoaded;
+      AppFeatures.dietPlan &&
+      dayStatus == NutritionDayStatus.today &&
+      _day.hasFood &&
+      _dietPlanLoaded;
 
   String get titlePrefix => _statusOf(_selectedDate) == NutritionDayStatus.today
       ? 'Today\'s'
@@ -464,6 +468,7 @@ class NutritionViewModel extends ChangeNotifier {
   void selectDate(DateTime date) => _setDate(AppDateUtils.dateOnly(date));
 
   Future<void> loadDietPlan() async {
+    if (!AppFeatures.dietPlan) return;
     try {
       _dietPlan = await _dietPlanService.loadProgress(
         targetCalories: goal.calories,

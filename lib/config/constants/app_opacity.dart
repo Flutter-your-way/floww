@@ -42,7 +42,5 @@ class AppOpacity {
   static const double dayFireGlowMin = 0.3;
   static const double dayFireGlowMax = 0.65;
   static const double menuScrim = 0.45;
-  static const double glintPeak = 0.85;
-  static const double glintEcho = 0.35;
   static const double chevronDisc = 0.2;
 }

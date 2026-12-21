@@ -64,6 +64,7 @@ class WorkoutDetailsView extends StatelessWidget {
       context: context,
       sections: viewModel.sectionOptions,
       initialSectionId: viewModel.expandedSectionId,
+      discipline: viewModel.discipline,
       onAdd: viewModel.addExercise,
     );
   }

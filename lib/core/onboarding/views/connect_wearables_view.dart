@@ -148,9 +148,7 @@ class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
                   skipLabel: setup.showSkip ? setup.skipLabel : null,
                   onSkip: _isSubmitting ? null : () => _finishOnboarding(false),
                 ),
-                SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
-                ),
+                const SizedBox(height: AppSpacing.xl),
               ],
             ),
           ),

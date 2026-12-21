@@ -10,7 +10,6 @@ import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
 import 'package:floww/core/recovery/models/muscle_recovery_status.dart';
 import 'package:floww/core/recovery/widgets/anatomy/anatomy_figure.dart';
-import 'package:floww/core/recovery/widgets/orbiting_glint_border.dart';
 import 'package:floww/core/recovery/widgets/muscle_status_palette.dart';
 
 class MuscleRecoveryCard extends StatelessWidget {
@@ -34,27 +33,16 @@ class MuscleRecoveryCard extends StatelessWidget {
       onTap: onTap,
       haptic: true,
       child: AppCard(
-        borderColor: Colors.transparent,
-        padding: EdgeInsets.zero,
-        child: Stack(
-          fit: StackFit.passthrough,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CardHeader(
-                    title: 'Muscle Recovery',
-                    showChevron: true,
-                    onTap: onTap,
-                  ),
-                  SizedBox(height: AppSpacing.xl),
-                  _MuscleDiagram(mesh: mesh, statuses: data.statuses),
-                ],
-              ),
+            CardHeader(
+              title: 'Muscle Recovery',
+              showChevron: true,
+              onTap: onTap,
             ),
-            const Positioned.fill(child: OrbitingGlintBorder()),
+            SizedBox(height: AppSpacing.xl),
+            _MuscleDiagram(mesh: mesh, statuses: data.statuses),
           ],
         ),
       ),

@@ -13,6 +13,7 @@ import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/core/workout/view_models/program_editor_view_model.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/views/add_exercise_sheet.dart';
 import 'package:floww/core/workout/views/program_exercise_sheet.dart';
 import 'package:floww/core/workout/widgets/program_editor_day_card.dart';
@@ -36,6 +37,7 @@ class ProgramEditorView extends StatelessWidget {
       sections: viewModel.sections,
       initialSectionId: viewModel.defaultSectionId,
       submitLabel: 'Add to Program',
+      discipline: WorkoutDiscipline.gym,
       onAdd: (sectionId, exercise) =>
           viewModel.addExercise(weekday, sectionId, exercise),
     );

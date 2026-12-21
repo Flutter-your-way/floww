@@ -95,16 +95,39 @@ class WorkoutPlanBuildService {
     return program;
   }
 
+  static bool isLegacyGymProgram(WorkoutProgramEntity program) =>
+      program.course == null &&
+      program.isStandard &&
+      !program.isCustom &&
+      !program.isGenerated;
+
+  static bool needsRealignFor({
+    required WorkoutStateEntity state,
+    required WorkoutProgramEntity program,
+    required Map<String, dynamic> answers,
+  }) {
+    if (answers.isEmpty || isLoggingMode(answers)) return false;
+    final wanted = WorkoutDiscipline.fromAnswers(answers);
+    if (isGeneratedActive(state)) {
+      final planned = WorkoutDiscipline.ofCourse(program.course);
+      if (planned == null) return wanted == WorkoutDiscipline.gym;
+      return planned != wanted;
+    }
+    return wanted == WorkoutDiscipline.gym && isLegacyGymProgram(program);
+  }
+
   Future<bool> needsRealign() async {
     if (_building != null) return false;
     final state = await _programService.loadState();
-    final generatedId = state.generatedProgramId;
-    if (generatedId == null || !isGeneratedActive(state)) return false;
-    final answers = await _answers();
-    if (answers.isEmpty || isLoggingMode(answers)) return false;
-    final program = await _catalogService.programById(generatedId);
-    final planned = WorkoutDiscipline.ofCourse(program?.course);
-    return planned != null && planned != WorkoutDiscipline.fromAnswers(answers);
+    final activeId = state.activeProgram?.id;
+    if (activeId == null) return false;
+    final program = await _catalogService.programById(activeId);
+    if (program == null) return false;
+    return needsRealignFor(
+      state: state,
+      program: program,
+      answers: await _answers(),
+    );
   }
 
   Future<bool> renewIfEnded() =>

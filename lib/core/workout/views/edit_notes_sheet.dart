@@ -5,7 +5,7 @@ import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
-import 'package:floww/config/widgets/buttons/custom_buttons/circular_header_button.dart';
+import 'package:floww/config/widgets/sheets/app_sheet_header.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/constants/app_icons.dart';
@@ -85,7 +85,7 @@ class _EditNotesSheetState extends State<EditNotesSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _SheetHeader(title: widget.title, subtitle: widget.subtitle),
+              AppSheetHeader(title: widget.title, subtitle: widget.subtitle),
               SizedBox(height: AppSpacing.xl2),
               _NotesField(controller: _controller, hint: widget.hint),
               SizedBox(height: AppSpacing.xl2),
@@ -98,46 +98,6 @@ class _EditNotesSheetState extends State<EditNotesSheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(title, style: context.textTheme.displaySmall),
-              SizedBox(height: AppSpacing.xxs),
-              Text(
-                subtitle,
-                style: context.textTheme.bodyLarge?.copyWith(
-                  color: context.colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(width: AppSpacing.md),
-        CircularHeaderButton(
-          icon: AppIcons.close,
-          size: AppSizes.s40,
-          iconSize: AppIconSizes.md,
-          backgroundColor: context.colors.backgroundPrimary,
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-      ],
     );
   }
 }

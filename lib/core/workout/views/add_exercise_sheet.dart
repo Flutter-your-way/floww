@@ -12,6 +12,7 @@ import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/core/workout/models/add_exercise_view_data.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/view_models/add_exercise_view_model.dart';
@@ -37,6 +38,7 @@ class AddExerciseSheet extends StatelessWidget {
     String? initialSectionId,
     String? submitLabel,
     bool isLogging = false,
+    WorkoutDiscipline? discipline,
   }) {
     return showAppFloatingSheet<void>(
       context: context,
@@ -47,6 +49,7 @@ class AddExerciseSheet extends StatelessWidget {
           initialSectionId: initialSectionId,
           submitLabel: submitLabel ?? 'Add to Workout',
           isLogging: isLogging,
+          discipline: discipline,
         )..load(),
         child: AddExerciseSheet(onAdd: onAdd),
       ),

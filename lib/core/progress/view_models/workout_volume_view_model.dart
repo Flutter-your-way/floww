@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/core/progress/models/progress_view_data.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
 
@@ -63,7 +64,7 @@ class WorkoutVolumeViewModel extends ChangeNotifier {
       '${_sessions.fold<int>(0, (total, session) => total + session.totalSets)}';
 
   String get liftedValue =>
-      '${_sessions.fold<double>(0, (total, session) => total + session.volumeKg).round()} kg';
+      '${NumberFormatter.compact(_sessions.fold<double>(0, (total, session) => total + session.volumeKg))} kg';
 
   List<WorkoutSessionEntity> get _chartPoints =>
       _sessions.take(_chartSessions).toList().reversed.toList();
@@ -91,7 +92,7 @@ class WorkoutVolumeViewModel extends ChangeNotifier {
         title: session.name,
         dateLabel: AppDateUtils.relativeDay(session.date),
         setsLabel: '${session.totalSets} sets',
-        volumeLabel: '${session.volumeKg.round()} kg',
+        volumeLabel: '${NumberFormatter.compact(session.volumeKg)} kg',
       ),
   ];
 

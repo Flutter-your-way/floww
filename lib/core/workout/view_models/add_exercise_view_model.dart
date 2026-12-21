@@ -4,6 +4,7 @@ import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/core/workout/models/add_exercise_view_data.dart';
 import 'package:floww/core/workout/models/exercise.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
@@ -15,6 +16,7 @@ class AddExerciseViewModel extends ChangeNotifier {
     String? initialSectionId,
     this.submitLabel = 'Add to Workout',
     this.isLogging = false,
+    this.discipline,
   }) : _sections = sections {
     _sectionId =
         initialSectionId ?? (sections.isEmpty ? '' : sections.first.id);
@@ -38,6 +40,7 @@ class AddExerciseViewModel extends ChangeNotifier {
   final List<AddExerciseSectionOption> _sections;
   final String submitLabel;
   final bool isLogging;
+  final WorkoutDiscipline? discipline;
 
   List<ExerciseCatalogEntry> _catalog = const [];
   bool _isLoading = true;
@@ -109,9 +112,9 @@ class AddExerciseViewModel extends ChangeNotifier {
     final query = _query.trim().toLowerCase();
     final ordered = [
       for (final exercise in _catalog)
-        if (exercise.isAdded) exercise,
+        if (exercise.isAdded && _isOffered(exercise)) exercise,
       for (final exercise in _catalog)
-        if (!exercise.isAdded && exercise.isAvailable) exercise,
+        if (!exercise.isAdded && _isOffered(exercise)) exercise,
     ];
     return [
       for (final exercise in ordered)
@@ -127,6 +130,9 @@ class AddExerciseViewModel extends ChangeNotifier {
           ),
     ];
   }
+
+  bool _isOffered(ExerciseCatalogEntry exercise) =>
+      discipline?.offers(exercise) ?? exercise.isAvailable;
 
   bool get hasResults => results.isNotEmpty;
 

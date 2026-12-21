@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/program_artwork.dart';
 import 'package:flutter/material.dart';
 
@@ -39,6 +40,9 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   bool get hasDetail => _session != null;
+
+  WorkoutDiscipline get discipline =>
+      WorkoutDiscipline.ofEntries(_session?.exercises ?? const []);
 
   String get title => 'Workout Details';
 

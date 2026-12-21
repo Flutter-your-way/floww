@@ -1,3 +1,4 @@
+import 'package:floww/config/constants/app_features.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_draft.dart';
@@ -146,15 +147,22 @@ class WaveAction {
         WaveFlowModeChoice.none,
     reminder: _reminderOf(json['reminder']),
     enabled: json['enabled'] as bool? ?? false,
-    destination:
-        WaveDestination.values.asNameMap()[json['screen']] ??
-        WaveDestination.none,
+    destination: _destinationOf(json['screen']),
     targets: WaveTargetsDraft.fromJson(json['targets']),
     foodDraft: _foodDraftOf(json['foodDraft']),
     habitDraft: _habitDraftOf(json['habitDraft']),
   );
 
   static const String _noReminder = 'none';
+
+  static WaveDestination _destinationOf(Object? value) {
+    final destination =
+        WaveDestination.values.asNameMap()[value] ?? WaveDestination.none;
+    if (destination == WaveDestination.dietPlan && !AppFeatures.dietPlan) {
+      return WaveDestination.nutrition;
+    }
+    return destination;
+  }
 
   final WaveActionKind kind;
   final String target;

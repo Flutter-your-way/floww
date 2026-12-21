@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/onboarding_models.dart';
 import 'wearable_guides.dart';
+import 'package:floww/config/constants/app_features.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class OnboardingData {
@@ -274,7 +275,7 @@ class OnboardingData {
       title: _healthPhaseTitle,
       chapter: fuelChapter,
       questions: [
-        ..._dietQuestions,
+        if (AppFeatures.dietPlan) ..._dietQuestions,
         eatingNowQuestion,
         healthCheckOne,
         healthCheckTwo,

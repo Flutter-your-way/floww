@@ -9,6 +9,7 @@ import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/core/profile/models/profile_photo_args.dart';
 import 'package:floww/core/profile/services/profile_avatar_service.dart';
 import 'package:floww/core/profile/services/profile_service.dart';
+import 'package:floww/config/constants/app_features.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class EditPersonalInfoViewModel extends ChangeNotifier {
@@ -198,7 +199,9 @@ class EditPersonalInfoViewModel extends ChangeNotifier {
   bool get _isPersonalValid =>
       _isValidHeight(_parse(heightController.text)) &&
       _isValidWeight(_parse(weightController.text)) &&
-      _dietId != null;
+      (!showsDiet || _dietId != null);
+
+  bool get showsDiet => AppFeatures.dietPlan;
 
   Future<void> load() async {
     _isLoading = true;

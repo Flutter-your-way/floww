@@ -38,7 +38,6 @@ class BodyCompositionSheet extends StatelessWidget {
       child: AppSheetPanel(
         title: data.title,
         subtitle: data.subtitle,
-        titleStyle: AppTypography.heading3SemiBold,
         onClose: () => NavigationService.instance.pop(),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

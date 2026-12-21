@@ -153,7 +153,7 @@ class CalisthenicsHubView extends StatelessWidget {
       CalHubSection.retest => PillButton(
         variant: PillButtonVariant.primary,
         label: 'Save test and update my plan',
-        icon: AppIcons.program,
+        icon: AppIcons.trendUp,
         isLoading: viewModel.isSaving,
         onPressed: () async {
           HapticManager.success();

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
@@ -71,9 +70,6 @@ class _AppDateSheetState extends State<AppDateSheet> {
       alignment: Alignment.center,
       child: AppSheetPanel(
         title: widget.title,
-        titleStyle: AppTypography.heading4SemiBold.copyWith(
-          color: context.colors.textPrimary,
-        ),
         subtitle: AppDateUtils.relativeDay(_selected),
         leading: const AppGlyph(AppIcons.calendar, size: AppIconSizes.xl),
         onClose: () => NavigationService.instance.pop(),

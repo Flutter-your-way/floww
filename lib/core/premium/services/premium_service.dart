@@ -12,6 +12,7 @@ import 'package:floww/config/utils/streams/switch_map.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/models/store_offer.dart';
 import 'package:floww/core/premium/services/store_purchase_service.dart';
+import 'package:floww/config/constants/app_features.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class PremiumException implements Exception {
@@ -64,7 +65,9 @@ class PremiumService {
     PremiumFeature(
       icon: AppIcons.insight,
       title: 'Personalized Recommendations',
-      description: 'Suggested workouts, habits, insights and diet plans',
+      description: AppFeatures.dietPlan
+          ? 'Suggested workouts, habits, insights and diet plans'
+          : 'Suggested workouts, habits and insights',
       tone: PremiumFeatureTone.success,
     ),
     PremiumFeature(

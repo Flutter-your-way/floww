@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_mode_intensity.dart';
 import 'package:flutter/material.dart';
-import 'package:floww/config/constants/app_opacity.dart';
 
 extension FlowwThemeContext on BuildContext {
   ThemeData get theme => Theme.of(this);
@@ -937,17 +936,6 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     );
     final blend = (end - _fullBlendStart) / (1 - _fullBlendStart);
     return SweepGradient.lerp(partial, full, blend)!;
-  }
-
-  Gradient glintSweep(Color glint, double angle) {
-    final clear = glint.withValues(alpha: 0);
-    final echo = glint.withValues(alpha: AppOpacity.glintEcho);
-    final peak = glint.withValues(alpha: AppOpacity.glintPeak);
-    return SweepGradient(
-      colors: [echo, clear, clear, peak, clear, clear, echo],
-      stops: const [0.0, 0.12, 0.34, 0.5, 0.66, 0.88, 1.0],
-      transform: GradientRotation(angle - math.pi),
-    );
   }
 
   static const defaultBackground = LinearGradient(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
@@ -44,7 +43,6 @@ class GoalPaceSheet extends StatelessWidget {
     return AppFloatingSheet(
       child: AppSheetPanel(
         title: option,
-        titleStyle: AppTypography.heading4SemiBold,
         icon: projection.config.icon,
         onClose: () => NavigationService.instance.pop(),
         body: GoalPacePanel(

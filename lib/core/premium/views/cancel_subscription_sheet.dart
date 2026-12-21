@@ -39,7 +39,6 @@ class CancelSubscriptionSheet extends StatelessWidget {
     return AppFloatingSheet(
       child: AppSheetPanel(
         title: viewModel.cancelTitle,
-        titleStyle: AppTypography.heading3SemiBold,
         onClose: () => Navigator.of(context).maybePop(),
         body: Text(
           viewModel.cancelMessage,

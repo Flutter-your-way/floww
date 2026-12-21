@@ -62,6 +62,7 @@ class _WaveIntroGreeting extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        const SizedBox(height: AppSpacing.xl4),
         Center(child: WaveHoverOrb(speaking: playing)),
         const SizedBox(height: AppSpacing.xs),
         Padding(

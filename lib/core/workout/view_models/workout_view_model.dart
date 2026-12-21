@@ -265,7 +265,10 @@ class WorkoutViewModel extends ChangeNotifier {
 
   List<WorkoutProgramEntity> get _programs => [
     for (final program in _allPrograms)
-      if (selectedDiscipline.matches(program)) program,
+      if (selectedDiscipline.lists(program) ||
+          (program.id == _state.activeProgram?.id &&
+              selectedDiscipline.matches(program)))
+        program,
   ];
 
   WorkoutProgramEntity? get _activeProgramEntity {

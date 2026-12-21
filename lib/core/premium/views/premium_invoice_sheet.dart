@@ -77,7 +77,8 @@ class PremiumInvoiceSheet extends StatelessWidget {
                         children: [
                           Text(
                             viewModel.invoiceTitle(invoiceId),
-                            style: AppTypography.heading4SemiBold.copyWith(
+                            style: context.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
                               color: colors.textPrimary,
                             ),
                           ),
@@ -124,7 +125,7 @@ class PremiumInvoiceSheet extends StatelessWidget {
                   label: viewModel.invoiceActionLabel(
                     PremiumInvoiceAction.download,
                   ),
-                  labelStyle: AppTypography.heading4SemiBold,
+                  labelStyle: AppTypography.labelLargeSemiBold,
                   isLoading: busy == PremiumInvoiceAction.download,
                   onPressed: locked || missing
                       ? null

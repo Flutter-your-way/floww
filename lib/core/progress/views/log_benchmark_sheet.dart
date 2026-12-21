@@ -79,7 +79,6 @@ class _LogBenchmarkSheetState extends State<LogBenchmarkSheet> {
       child: AppSheetPanel(
         title: viewModel.benchmarkTitleOf(widget.group),
         subtitle: viewModel.benchmarkSubtitle,
-        titleStyle: AppTypography.heading3SemiBold,
         onClose: () => Navigator.of(context).maybePop(),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,17 +129,12 @@ class _LogBenchmarkSheetState extends State<LogBenchmarkSheet> {
             ],
           ],
         ),
-        footer: Center(
-          child: IntrinsicWidth(
-            child: PillButton(
-              height: AppSizes.s52,
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl4),
-              icon: AppIcons.check,
-              label: viewModel.saveBenchmarkLabel,
-              labelStyle: AppTypography.heading4SemiBold,
-              onPressed: canSave ? _save : null,
-            ),
-          ),
+        footer: PillButton(
+          height: AppSizes.s44,
+          icon: AppIcons.check,
+          label: viewModel.saveBenchmarkLabel,
+          isLoading: _isSaving,
+          onPressed: canSave ? _save : null,
         ),
       ),
     );

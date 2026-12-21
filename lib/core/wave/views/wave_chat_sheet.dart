@@ -103,7 +103,7 @@ class _WaveSheetRoute extends PopupRoute<void> {
           IgnorePointer(
             child: FadeTransition(
               opacity: animation,
-              child: const WaveBackdrop(blur: false),
+              child: const _WaveSheetBackdrop(),
             ),
           ),
           SlideTransition(
@@ -122,6 +122,30 @@ class _WaveSheetRoute extends PopupRoute<void> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _WaveSheetBackdrop extends StatelessWidget {
+  const _WaveSheetBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    final top =
+        MediaQuery.viewPaddingOf(context).top + AppSizes.s48 + AppRadius.xl4;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const WaveBackdrop(blur: false),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top,
+          child: const ClipRect(child: WaveBackdrop()),
+        ),
+      ],
     );
   }
 }

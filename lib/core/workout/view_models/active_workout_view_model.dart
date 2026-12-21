@@ -20,6 +20,7 @@ import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/recovery/models/anatomy_mesh.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
 import 'package:floww/core/recovery/services/muscle_targeting.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/muscle_targets_item.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
 import 'package:floww/config/utils/formatters/number_formatter.dart';
@@ -1087,9 +1088,12 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     notifyListeners();
     try {
       if (_catalog.isEmpty) _catalog = await _catalogService.loadExercises();
+      final discipline = WorkoutDiscipline.ofEntries(
+        _session?.exercises ?? const [],
+      );
       _alternatives = WorkoutPlanService.alternativesOf(exercise, [
         for (final entry in _catalog)
-          if (entry.isAvailable) entry,
+          if (discipline.offers(entry)) entry,
       ]);
     } on WorkoutException catch (error) {
       _errorMessage = error.message;

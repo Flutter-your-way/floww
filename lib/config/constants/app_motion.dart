@@ -517,7 +517,6 @@ class AppMotion {
   static const Duration anatomyTether = Duration(milliseconds: 1800);
   static const double anatomyTurnPerPixel = 0.011;
   static const double anatomySpinSpeed = 0.55;
-  static const Duration anatomySpinTurn = Duration(milliseconds: 11424);
   static const Duration anatomyCloseUp = Duration(milliseconds: 950);
   static const Curve anatomyCloseUpCurve = Curves.easeInOutCubic;
   static const Duration anatomyCardSwap = Duration(milliseconds: 320);

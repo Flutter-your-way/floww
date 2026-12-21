@@ -175,11 +175,13 @@ class EditPersonalInfoView extends StatelessWidget {
                   ),
                 ] else ...[
                   _PersonalDetailsCard(viewModel: viewModel),
-                  const SizedBox(height: AppSpacing.xl2),
-                  ProfileChoiceCard(
-                    group: viewModel.dietGroup,
-                    onSelected: viewModel.selectDiet,
-                  ),
+                  if (viewModel.showsDiet) ...[
+                    const SizedBox(height: AppSpacing.xl2),
+                    ProfileChoiceCard(
+                      group: viewModel.dietGroup,
+                      onSelected: viewModel.selectDiet,
+                    ),
+                  ],
                 ],
               ],
             ],

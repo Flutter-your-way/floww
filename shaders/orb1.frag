@@ -39,9 +39,9 @@ float fbm(vec2 p) {
     for (int i = 0; i < 5; i++) {
         v += a * n(p);
         p = p * 2.03 + vec2(1.7, 9.2);
-        a *= 0.5;
+        a *= 0.35;
     }
-    return v;
+    return v * 1.2655;
 }
 
 mat2 rot(float a) {
@@ -78,8 +78,8 @@ void main() {
     vec2 b2 = vec2(-0.4, 0.35) * rot(-t * 0.55);
     float blobs = exp(-dot(N.xy - b1, N.xy - b1) * 5.0)
                 + 0.7 * exp(-dot(N.xy - b2, N.xy - b2) * 6.0);
-    float body = 0.12 + 0.75 * f + 0.55 * blobs;
-    body *= 1.0 - 0.85 * hole * (1.0 - 0.35 * uSpeak);
+    float body = 0.26 + 0.45 * f + 0.4 * blobs;
+    body *= 1.0 - 0.22 * hole * (1.0 - 0.35 * uSpeak);
 
     float fres = pow(1.0 - z, 2.2);
     float bottom = smoothstep(-0.2, -0.9, N.y);

@@ -1,3 +1,4 @@
+import 'package:floww/config/constants/app_features.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -98,7 +99,10 @@ void main() {
     expect(find.text('Current Weight'), findsOneWidget);
     expect(find.text('76'), findsOneWidget);
     expect(find.text('kg'), findsOneWidget);
-    expect(find.text('Diet Preference'), findsOneWidget);
+    expect(
+      find.text('Diet Preference'),
+      AppFeatures.dietPlan ? findsOneWidget : findsNothing,
+    );
     expect(find.text('Save Changes'), findsOneWidget);
 
     expect(find.text('Your Name'), findsNothing);

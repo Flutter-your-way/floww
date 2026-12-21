@@ -14,6 +14,7 @@ import 'package:floww/core/profile/models/profile_photo_args.dart';
 import 'package:floww/core/profile/models/profile_view_data.dart';
 import 'package:floww/core/profile/services/profile_service.dart';
 import 'package:floww/navigation/app_router.dart';
+import 'package:floww/config/constants/app_features.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class ProfileViewModel extends ChangeNotifier {
@@ -89,11 +90,12 @@ class ProfileViewModel extends ChangeNotifier {
         value: _weightValue,
         unit: _account.weightKg == null ? null : _weightUnitLabel,
       ),
-      ProfileMetricItem(
-        icon: AppIcons.meal,
-        label: 'Diet',
-        value: _account.diet ?? _emptyValue,
-      ),
+      if (AppFeatures.dietPlan)
+        ProfileMetricItem(
+          icon: AppIcons.meal,
+          label: 'Diet',
+          value: _account.diet ?? _emptyValue,
+        ),
     ],
   );
 
