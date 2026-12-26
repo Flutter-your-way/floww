@@ -7,6 +7,8 @@ import 'package:floww/config/entities/subscription_entity.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/formatters/measurement_converter.dart';
 import 'package:floww/config/utils/formatters/number_formatter.dart';
+import 'package:floww/core/achievements/models/achievement.dart';
+import 'package:floww/core/achievements/services/achievements_data.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/profile/models/profile_account.dart';
@@ -215,7 +217,16 @@ class ProfileViewModel extends ChangeNotifier {
       subtitle: 'Export data · Delete account',
       route: AppRouter.privacyData,
     ),
+    const ProfileSettingItem(
+      icon: AppIcons.trophy,
+      title: 'Test Achievement Popup',
+      subtitle: 'Play 3 sample unlocks',
+      route: AppRouter.achievements,
+      playsUnlockSamples: true,
+    ),
   ];
+
+  List<Achievement> get unlockSamples => AchievementsData.unlockSamples;
 
   String get premiumBadgeLabel => 'PREMIUM';
 

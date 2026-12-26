@@ -249,7 +249,7 @@ void main() {
   testWidgets('every settings row carries a route target', (tester) async {
     final viewModel = await pumpProfile(tester, buildAccount());
 
-    expect(viewModel.settings.length, 7);
+    expect(viewModel.settings.length, 8);
     for (final item in viewModel.settings) {
       expect(item.route, startsWith('/'));
     }

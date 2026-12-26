@@ -5,15 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 
-class PremiumConfetti extends StatelessWidget {
-  const PremiumConfetti({
+class ConfettiBurst extends StatelessWidget {
+  const ConfettiBurst({
     super.key,
     required this.animation,
     required this.origin,
+    this.palette,
   });
 
   final Animation<double> animation;
   final Alignment origin;
+  final List<Color>? palette;
 
   @override
   Widget build(BuildContext context) {
@@ -23,17 +25,19 @@ class PremiumConfetti extends StatelessWidget {
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
-          painter: _ConfettiPainter(
+          painter: ConfettiPainter(
             progress: animation,
             origin: origin,
-            palette: [
-              colors.primary,
-              colors.primaryAlt,
-              colors.textPrimary,
-              colors.accentOrange,
-              colors.accentViolet,
-              colors.hydrationAccent,
-            ],
+            palette:
+                palette ??
+                [
+                  colors.primary,
+                  colors.primaryAlt,
+                  colors.textPrimary,
+                  colors.accentOrange,
+                  colors.accentViolet,
+                  colors.hydrationAccent,
+                ],
           ),
         ),
       ),
@@ -67,14 +71,16 @@ class _ConfettiPiece {
   final bool round;
 }
 
-class _ConfettiPainter extends CustomPainter {
-  _ConfettiPainter({
+class ConfettiPainter extends CustomPainter {
+  ConfettiPainter({
     required this.progress,
     required this.origin,
     required this.palette,
+    this.count = defaultCount,
   }) : super(repaint: progress);
 
-  static const int _count = 72;
+  static const int defaultCount = 72;
+  static const int maxCount = 130;
   static const int _seed = 7;
   static const double _fan = math.pi * 1.15;
   static const double _flight = 1.7;
@@ -92,11 +98,12 @@ class _ConfettiPainter extends CustomPainter {
   final Animation<double> progress;
   final Alignment origin;
   final List<Color> palette;
+  final int count;
 
   static List<_ConfettiPiece> _generate() {
     final random = math.Random(_seed);
     return [
-      for (var i = 0; i < _count; i++)
+      for (var i = 0; i < maxCount; i++)
         _ConfettiPiece(
           angle: -math.pi / 2 + (random.nextDouble() - 0.5) * _fan,
           speed: 0.45 + random.nextDouble() * 0.85,
@@ -121,7 +128,7 @@ class _ConfettiPainter extends CustomPainter {
     final unit = size.shortestSide;
     final paint = Paint();
 
-    for (final piece in _pieces) {
+    for (final piece in _pieces.take(count)) {
       final local = ((t - piece.delay) / (1 - piece.delay)).clamp(0.0, 1.0);
       if (local <= 0) continue;
 
@@ -168,6 +175,8 @@ class _ConfettiPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
-      oldDelegate.origin != origin || oldDelegate.palette != palette;
+  bool shouldRepaint(covariant ConfettiPainter oldDelegate) =>
+      oldDelegate.origin != origin ||
+      oldDelegate.palette != palette ||
+      oldDelegate.count != count;
 }

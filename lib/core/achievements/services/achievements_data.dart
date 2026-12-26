@@ -16,6 +16,7 @@ class AchievementsData {
       badgeLabel: '3',
       title: 'First Flame',
       description: 'Complete a 3-day streak',
+      praise: '3 days in a row. This is how it starts.',
       xp: 50,
       category: AchievementCategory.streaks,
       isUnlocked: false,
@@ -38,6 +39,7 @@ class AchievementsData {
       badgeLabel: '14',
       title: 'Fortnight Force',
       description: '14-day streak',
+      praise: '14 days without a miss. Pure discipline.',
       xp: 350,
       category: AchievementCategory.streaks,
       isUnlocked: false,
@@ -89,6 +91,7 @@ class AchievementsData {
       rarity: BadgeRarity.prism,
       title: 'Century Lifter',
       description: 'Complete 100 workouts',
+      praise: '100 workouts done. You never gave up.',
       xp: 1200,
       category: AchievementCategory.fitness,
       isUnlocked: false,
@@ -341,6 +344,19 @@ class AchievementsData {
       category: AchievementCategory.nutrition,
       isUnlocked: false,
     ),
+  ];
+
+  static const List<String> _unlockSampleIds = [
+    'first_flame',
+    'fortnight_force',
+    'century_lifter',
+  ];
+
+  static List<Achievement> get unlockSamples => [
+    for (final id in _unlockSampleIds)
+      achievements
+          .firstWhere((achievement) => achievement.id == id)
+          .unlocked(true),
   ];
 
   static const List<StreakMilestone> milestones = [

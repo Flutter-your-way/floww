@@ -9,6 +9,7 @@ import 'package:floww/config/widgets/placeholders/app_error_card.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
 import 'package:floww/config/widgets/sheets/app_confirm_sheet.dart';
+import 'package:floww/core/achievements/views/achievement_unlock_view.dart';
 import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
 import 'package:floww/core/guide/providers/guide_controller.dart';
 import 'package:floww/core/profile/models/profile_view_data.dart';
@@ -43,8 +44,19 @@ class ProfileView extends StatelessWidget {
     NavigationService.instance.push(route);
   }
 
-  void _openSetting(BuildContext context, ProfileSettingItem item) {
+  void _openSetting(
+    BuildContext context,
+    ProfileViewModel viewModel,
+    ProfileSettingItem item,
+  ) {
     HapticManager.light();
+    if (item.playsUnlockSamples) {
+      AchievementUnlockView.show(
+        context,
+        achievements: viewModel.unlockSamples,
+      );
+      return;
+    }
     if (item.replaysGuide) {
       context.read<GuideController>().replay();
       NavigationService.instance.popToRoot();
@@ -129,7 +141,7 @@ class ProfileView extends StatelessWidget {
               ProfileSettingsCard(
                 title: viewModel.settingsTitle,
                 items: viewModel.settings,
-                onItemTap: (item) => _openSetting(context, item),
+                onItemTap: (item) => _openSetting(context, viewModel, item),
               ),
               SizedBox(height: AppSpacing.xl2),
               ProfileLogOutButton(

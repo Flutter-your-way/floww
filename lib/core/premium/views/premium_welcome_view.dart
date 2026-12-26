@@ -12,12 +12,12 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/effects/animated_orb.dart';
+import 'package:floww/config/widgets/effects/confetti_burst.dart';
 import 'package:floww/config/widgets/layout/fill_width_fit.dart';
 import 'package:floww/config/widgets/theme/forced_theme_mode.dart';
 import 'package:floww/config/widgets/theme/sheet_theme.dart';
 import 'package:floww/core/premium/models/premium_view_data.dart';
 import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
-import 'package:floww/core/premium/widgets/premium_confetti.dart';
 import 'package:floww/core/premium/widgets/premium_member_card.dart';
 import 'package:floww/core/premium/widgets/premium_unlock_chip.dart';
 import 'package:floww/navigation/app_router.dart';
@@ -272,7 +272,7 @@ class _PremiumWelcomeViewState extends State<PremiumWelcomeView>
                   ),
                 ),
               ),
-              PremiumConfetti(
+              ConfettiBurst(
                 animation: _confetti,
                 origin: PremiumWelcomeView.confettiOrigin,
               ),

@@ -15,6 +15,7 @@ class Achievement {
     required this.isUnlocked,
     this.badgeLabel,
     this.iconTurns = 0,
+    this.praise,
   });
 
   final String id;
@@ -24,6 +25,7 @@ class Achievement {
   final String? badgeLabel;
   final String title;
   final String description;
+  final String? praise;
   final int xp;
   final AchievementCategory category;
   final bool isUnlocked;
@@ -38,6 +40,7 @@ class Achievement {
     badgeLabel: badgeLabel,
     title: title,
     description: description,
+    praise: praise,
     xp: xp,
     category: category,
     isUnlocked: value,

@@ -31,7 +31,7 @@ class AchievementBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final gradients = context.gradients;
-    final metal = isEarned ? _metalOf(gradients) : null;
+    final metal = isEarned ? metalOf(gradients, rarity) : null;
     final label = this.label;
     final showIcon = label == null || size >= _stackedMinSize;
 
@@ -39,7 +39,7 @@ class AchievementBadge extends StatelessWidget {
       dimension: size,
       child: CustomPaint(
         painter: MedalPainter(
-          shape: _shapeOf(rarity),
+          shape: shapeOf(rarity),
           rimGradient: metal ?? gradients.badgeLocked,
           face: isEarned
               ? colors.backgroundSecondary
@@ -61,7 +61,7 @@ class AchievementBadge extends StatelessWidget {
     );
   }
 
-  MedalShape _shapeOf(BadgeRarity rarity) => switch (rarity) {
+  static MedalShape shapeOf(BadgeRarity rarity) => switch (rarity) {
     BadgeRarity.bronze => MedalShape.circle,
     BadgeRarity.silver => MedalShape.hexagon,
     BadgeRarity.gold => MedalShape.shield,
@@ -69,13 +69,14 @@ class AchievementBadge extends StatelessWidget {
     BadgeRarity.prism => MedalShape.star,
   };
 
-  Gradient _metalOf(AppGradientTokens gradients) => switch (rarity) {
-    BadgeRarity.bronze => gradients.badgeBronze,
-    BadgeRarity.silver => gradients.badgeSilver,
-    BadgeRarity.gold => gradients.badgeGold,
-    BadgeRarity.ember => gradients.badgeEmber,
-    BadgeRarity.prism => gradients.badgePrism,
-  };
+  static Gradient metalOf(AppGradientTokens gradients, BadgeRarity rarity) =>
+      switch (rarity) {
+        BadgeRarity.bronze => gradients.badgeBronze,
+        BadgeRarity.silver => gradients.badgeSilver,
+        BadgeRarity.gold => gradients.badgeGold,
+        BadgeRarity.ember => gradients.badgeEmber,
+        BadgeRarity.prism => gradients.badgePrism,
+      };
 }
 
 class _BadgeGlyph extends StatelessWidget {

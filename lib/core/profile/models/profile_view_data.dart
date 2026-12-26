@@ -71,6 +71,7 @@ class ProfileSettingItem {
     required this.subtitle,
     required this.route,
     this.replaysGuide = false,
+    this.playsUnlockSamples = false,
   });
 
   final IconData icon;
@@ -78,4 +79,5 @@ class ProfileSettingItem {
   final String subtitle;
   final String route;
   final bool replaysGuide;
+  final bool playsUnlockSamples;
 }

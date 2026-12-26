@@ -42,7 +42,7 @@ class MedalPainter extends CustomPainter {
     final center = bounds.center;
     final stroke = size.shortestSide * _strokeRatio;
     final radius = size.shortestSide / 2 - stroke / 2;
-    final outer = _shapeOf(center, radius);
+    final outer = pathOf(shape, center, radius);
 
     final glow = this.glow;
     if (glow != null) {
@@ -80,7 +80,7 @@ class MedalPainter extends CustomPainter {
     final face = this.face;
     if (face == null) return;
 
-    final inner = _shapeOf(center, radius * faceScale);
+    final inner = pathOf(shape, center, radius * faceScale);
     canvas.drawPath(
       inner,
       Paint()
@@ -104,22 +104,23 @@ class MedalPainter extends CustomPainter {
     );
   }
 
-  Path _shapeOf(Offset center, double radius) => switch (shape) {
-    MedalShape.circle =>
-      Path()..addOval(Rect.fromCircle(center: center, radius: radius)),
-    MedalShape.hexagon => _polygon(center, radius, _hexSides),
-    MedalShape.shield => _shield(center, radius),
-    MedalShape.rosette => _rosette(center, radius),
-    MedalShape.star => _star(center, radius),
-  };
+  static Path pathOf(MedalShape shape, Offset center, double radius) =>
+      switch (shape) {
+        MedalShape.circle =>
+          Path()..addOval(Rect.fromCircle(center: center, radius: radius)),
+        MedalShape.hexagon => _polygon(center, radius, _hexSides),
+        MedalShape.shield => _shield(center, radius),
+        MedalShape.rosette => _rosette(center, radius),
+        MedalShape.star => _star(center, radius),
+      };
 
-  Offset _polar(Offset center, double radius, double angle) =>
+  static Offset _polar(Offset center, double radius, double angle) =>
       center + Offset(math.cos(angle), math.sin(angle)) * radius;
 
-  double _angleOf(int index, int count) =>
+  static double _angleOf(int index, int count) =>
       -math.pi / 2 + 2 * math.pi * index / count;
 
-  Path _polygon(Offset center, double radius, int sides) {
+  static Path _polygon(Offset center, double radius, int sides) {
     final path = Path();
     for (var i = 0; i < sides; i++) {
       final point = _polar(center, radius, _angleOf(i, sides));
@@ -130,7 +131,7 @@ class MedalPainter extends CustomPainter {
     return path..close();
   }
 
-  Path _shield(Offset center, double radius) {
+  static Path _shield(Offset center, double radius) {
     Offset at(double x, double y) => center + Offset(x, y) * radius;
     final top = at(0, -1);
     final topRight = at(0.86, -0.7);
@@ -151,7 +152,7 @@ class MedalPainter extends CustomPainter {
       ..close();
   }
 
-  Path _rosette(Offset center, double radius) {
+  static Path _rosette(Offset center, double radius) {
     final path = Path();
     for (var i = 0; i <= _rosetteLobes; i++) {
       final point = _polar(
@@ -173,7 +174,7 @@ class MedalPainter extends CustomPainter {
     return path..close();
   }
 
-  Path _star(Offset center, double radius) {
+  static Path _star(Offset center, double radius) {
     final path = Path();
     final count = _starPoints * 2;
     for (var i = 0; i < count; i++) {

@@ -556,4 +556,76 @@ class AppMotion {
   static const Curve typeMenuSheenCurve = Curves.easeInOutCubic;
   static const Curve typeMenuChevronCurve = Curves.easeInOutCubic;
   static const Duration unitMenu = Duration(milliseconds: 220);
+
+  static const Duration unlockIntro = Duration(milliseconds: 2800);
+  static const Duration unlockSettle = Duration(milliseconds: 120);
+  static const Duration unlockSkip = Duration(milliseconds: 400);
+  static const Curve unlockSkipCurve = Curves.easeOutCubic;
+  static const Duration unlockBurst = Duration(milliseconds: 3400);
+  static const Duration unlockExit = Duration(milliseconds: 280);
+  static const Curve unlockExitCurve = Curves.easeInOut;
+  static const Duration unlockClose = Duration(milliseconds: 320);
+  static const double unlockCloseScale = 1.04;
+  static const double unlockLand = 0.36;
+  static const double unlockQueuedStart = 0.12;
+  static const double unlockXpLand = 0.85;
+  static const Interval unlockDim = Interval(0, 0.146, curve: Curves.easeOut);
+  static const Interval unlockLight = Interval(
+    0.137,
+    0.326,
+    curve: Curves.easeInOut,
+  );
+  static const Interval unlockTurn = Interval(
+    0.086,
+    0.583,
+    curve: Cubic(0.2, 0.7, 0.2, 1),
+  );
+  static const Interval unlockGrow = Interval(
+    0.103,
+    0.446,
+    curve: Cubic(0.2, 1.2, 0.4, 1),
+  );
+  static const Interval unlockGlow = Interval(
+    0.223,
+    0.514,
+    curve: Curves.easeOut,
+  );
+  static const Interval unlockRing = Interval(
+    0,
+    0.28,
+    curve: Curves.easeOutCubic,
+  );
+  static const double unlockConfettiStart = 0.1;
+  static const Interval unlockBounce = Interval(0, 0.13);
+  static const Interval unlockFlash = Interval(
+    0,
+    0.24,
+    curve: Curves.easeOutCubic,
+  );
+  static const Interval unlockHeadlineIn = Interval(unlockLand, 0.514);
+  static const Curve unlockHeadlineCurve = Cubic(0.2, 1.5, 0.4, 1);
+  static const Interval unlockBadgeIn = Interval(
+    0.446,
+    0.583,
+    curve: Curves.easeOutCubic,
+  );
+  static const Interval unlockMessageIn = Interval(
+    0.489,
+    0.626,
+    curve: Curves.easeOutCubic,
+  );
+  static const Interval unlockXpIn = Interval(
+    0.53,
+    0.64,
+    curve: Curves.easeOutCubic,
+  );
+  static const Interval unlockXpCount = Interval(0.55, unlockXpLand);
+  static const Curve unlockXpReelCurve = Cubic(0.3, 0.6, 0.3, 1);
+  static const Interval unlockXpDone = Interval(unlockXpLand, 1);
+  static const Curve unlockXpPunchCurve = Curves.easeOutCubic;
+  static const Interval unlockActionIn = Interval(
+    0.86,
+    1,
+    curve: Curves.easeOutCubic,
+  );
 }
