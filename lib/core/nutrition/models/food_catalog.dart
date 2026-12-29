@@ -57,22 +57,6 @@ class CatalogFood {
   final int healthScore;
   final FoodNutrition? nutrition;
 
-  String get displayName => '$name ($serving)';
-
-  bool get supportsGrams => weightG > 0;
-
-  bool matches(FoodModel food) =>
-      food.name.trim().toLowerCase() == name.trim().toLowerCase();
-
-  double servingsOf(FoodModel food) {
-    if (weightG > 0 && food.servingWeightG > 0) {
-      return food.servingWeightG / weightG;
-    }
-    final loggedCalories = food.nutrition.macros.calories;
-    if (calories > 0 && loggedCalories > 0) return loggedCalories / calories;
-    return 1;
-  }
-
   CatalogFood scaled(double factor, {required String serving}) => CatalogFood(
     name: name,
     serving: serving,
@@ -540,12 +524,4 @@ class FoodCatalog {
       healthScore: 4,
     ),
   ];
-
-  static List<CatalogFood> search(String query) {
-    final term = query.trim().toLowerCase();
-    if (term.isEmpty) return items;
-    return items
-        .where((food) => food.name.toLowerCase().contains(term))
-        .toList();
-  }
 }

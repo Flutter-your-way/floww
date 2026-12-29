@@ -35,10 +35,7 @@ class WorkoutDetailSummaryCard extends StatelessWidget {
           ),
           if (stats.length > 2) ...[
             const _StatDivider(),
-            _StatRow(
-              left: stats[2],
-              right: stats.length > 3 ? stats[3] : null,
-            ),
+            _StatRow(left: stats[2], right: stats.length > 3 ? stats[3] : null),
           ],
         ],
       ),

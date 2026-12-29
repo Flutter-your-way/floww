@@ -6,37 +6,34 @@ import 'package:floww/core/nutrition/models/custom_food.dart';
 import 'package:floww/core/nutrition/models/food_catalog.dart';
 import 'package:floww/core/nutrition/models/food_log.dart';
 import 'package:floww/core/nutrition/models/food_model.dart';
-import 'package:floww/core/nutrition/models/food_portion_result.dart';
-import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/models/nutrition_goal.dart';
-import 'package:floww/core/nutrition/services/meal_schedule_service.dart';
+import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/services/custom_food_service.dart';
 import 'package:floww/core/nutrition/services/food_scan_service.dart';
+import 'package:floww/core/nutrition/services/meal_schedule_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_goal_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/nutrition_labels.dart';
+import 'package:floww/core/nutrition/view_models/portion_selection.dart';
 
 class LogFoodViewModel extends ChangeNotifier {
   LogFoodViewModel(
     this._logService,
-    this._date,
-    this._meal, [
-    this._query = '',
+    DateTime date,
+    this._meal, {
     CustomFoodService? customFoodService,
     FoodScanService? foodService,
     NutritionGoalService? goalService,
-  ]) : _customFoodService = customFoodService ?? CustomFoodService(),
+  }) : _date = AppDateUtils.dateOnly(date),
        _foodService = foodService ?? FoodScanService(),
-       _goalService = goalService ?? NutritionGoalService() {
-    _scheduleRemoteSearch();
-    _customSubscription = _customFoodService.watchFoods().listen(
-      (foods) {
-        _customFoods = foods;
-        notifyListeners();
-      },
-      onError: (Object error) =>
-          debugPrint('custom foods watch failed: $error'),
-    );
+       goal = (goalService ?? NutritionGoalService()).load() {
+    _customSubscription = (customFoodService ?? CustomFoodService())
+        .watchFoods()
+        .listen(
+          (foods) => _customFoods = foods,
+          onError: (Object error) =>
+              debugPrint('custom foods watch failed: $error'),
+        );
     _subscription = _logService
         .watchLogs(_date, AppDateUtils.addDays(_date, 1))
         .listen(
@@ -49,149 +46,72 @@ class LogFoodViewModel extends ChangeNotifier {
         );
   }
 
-  static const Duration _searchDebounce = Duration(milliseconds: 450);
-  static const int _minRemoteQueryLength = 2;
-  static const String _searchFailedMessage = "Couldn't load more foods.";
-  static const String _describeFailedMessage =
-      'WAVE could not estimate this meal. Please try again.';
+  static const int maxLength = 300;
+  static const int _minLength = 2;
+  static const String _failedMessage =
+      'WAVE could not read this. Please try again.';
+  static final RegExp _servingsPattern = RegExp(
+    r'^(\d+(?:\.\d+)?)\s*[x×]?\s+(.+)$',
+    caseSensitive: false,
+  );
 
   final NutritionLogService _logService;
-  final CustomFoodService _customFoodService;
   final FoodScanService _foodService;
-  final NutritionGoalService _goalService;
   final DateTime _date;
+  final Future<NutritionGoal> goal;
   MealType _meal;
-  String _query;
+  String _text = '';
+  int _inputRevision = 0;
   List<FoodLog> _dayLogs = const [];
   List<CustomFood> _customFoods = const [];
+  final List<String> _loggedIds = [];
   StreamSubscription<List<CustomFood>>? _customSubscription;
-  final Set<String> _saving = {};
-  String? _errorMessage;
   StreamSubscription<NutritionLogs>? _subscription;
+  bool _isEstimating = false;
+  bool _isQuotaReached = false;
+  String? _errorMessage;
   bool _disposed = false;
-  Timer? _searchTimer;
-  List<CatalogFood> _remoteFoods = const [];
-  bool _isSearching = false;
-  String? _searchNotice;
-  bool _isDescribing = false;
-
-  MealType get meal => _meal;
 
   DateTime get date => _date;
 
-  bool get showsEmptyMessage => results.isEmpty && !_isSearching;
+  NutritionLogService get logService => _logService;
 
-  String get searchingLabel => 'Searching the USDA food database...';
+  MealType get meal => _meal;
 
   List<MealType> get meals =>
       MealScheduleService.instance.current.mealsWith([_meal]);
 
+  int get inputRevision => _inputRevision;
+
+  bool get isEstimating => _isEstimating;
+
+  bool get isQuotaReached => _isQuotaReached;
+
   String? get errorMessage => _errorMessage;
 
-  List<CustomFood> get customFoods => _customFoods;
+  bool get canSubmit => !_isEstimating && _text.trim().length >= _minLength;
 
-  List<CatalogFood> get results {
-    final query = _query.trim().toLowerCase();
-    final custom = [
-      for (final food in _customFoods)
-        if (query.isEmpty || food.name.toLowerCase().contains(query))
-          food.catalog,
-    ];
-    final local = [...custom, ...FoodCatalog.search(_query)];
-    final seen = {for (final food in local) food.displayName.toLowerCase()};
-    return [
-      ...local,
-      for (final food in _remoteFoods)
-        if (seen.add(food.displayName.toLowerCase())) food,
-    ];
-  }
+  List<FoodLog> get logged => [
+    for (final id in _loggedIds.reversed)
+      ..._dayLogs.where((log) => log.id == id),
+  ];
 
-  String get emptyMessage => 'No foods match "${_query.trim()}".';
+  String detailLabelOf(FoodLog log) =>
+      '${log.mealType.label} · ${log.food.servingDescription}';
 
-  bool get isSearching => _isSearching;
-
-  String? get searchNotice => _searchNotice;
-
-  bool get isDescribing => _isDescribing;
-
-  bool get canDescribe =>
-      _query.trim().length >= _minRemoteQueryLength && !_isDescribing;
-
-  String get describeLabel => 'Estimate "${_query.trim()}" with WAVE';
-
-  FoodLog? loggedEntryOf(CatalogFood food) {
-    for (final log in _dayLogs.reversed) {
-      if (log.mealType == _meal && food.matches(log.food)) return log;
-    }
-    return null;
-  }
-
-  bool isAdded(CatalogFood food) => loggedEntryOf(food) != null;
-
-  bool isSaving(CatalogFood food) => _saving.contains(food.displayName);
-
-  String caloriesLabelOf(CatalogFood food) => NutritionLabels.kcal(
-    loggedEntryOf(food)?.macros.calories ?? food.calories,
+  String macrosLabelOf(FoodLog log) => NutritionLabels.macroLine(
+    log.macros.proteinG,
+    log.macros.carbsG,
+    log.macros.fatG,
   );
 
-  String macrosLabelOf(CatalogFood food) {
-    final logged = loggedEntryOf(food);
-    if (logged == null) {
-      return NutritionLabels.macroLine(food.proteinG, food.carbsG, food.fatG);
-    }
-    final macros = logged.macros;
-    return 'Logged ${logged.food.servingDescription} · '
-        '${NutritionLabels.macroLine(macros.proteinG, macros.carbsG, macros.fatG)}';
-  }
+  String caloriesLabelOf(FoodLog log) =>
+      NutritionLabels.kcal(log.macros.calories);
 
-  void search(String query) {
-    _query = query;
-    _scheduleRemoteSearch();
-    notifyListeners();
-  }
-
-  void _scheduleRemoteSearch() {
-    _searchTimer?.cancel();
-    _remoteFoods = const [];
-    _searchNotice = null;
-    final query = _query.trim();
-    _isSearching = query.length >= _minRemoteQueryLength;
-    if (!_isSearching) return;
-    _searchTimer = Timer(_searchDebounce, () => _searchRemote(query));
-  }
-
-  Future<void> _searchRemote(String query) async {
-    try {
-      final foods = await _foodService.searchFoods(query);
-      if (_query.trim() != query) return;
-      _remoteFoods = foods;
-    } catch (e) {
-      if (_query.trim() != query) return;
-      _searchNotice = e is FoodScanException ? e.message : _searchFailedMessage;
-    }
-    _isSearching = false;
-    notifyListeners();
-  }
-
-  Future<({FoodModel food, NutritionGoal goal})?> describe() async {
-    if (!canDescribe) return null;
-    _isDescribing = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final goal = _goalService.load();
-      final food = await _foodService.describeFood(_query);
-      return (food: food, goal: await goal);
-    } catch (e) {
-      _errorMessage = e is FoodScanException
-          ? e.message
-          : _describeFailedMessage;
-      return null;
-    } finally {
-      _isDescribing = false;
-      notifyListeners();
-    }
+  void updateText(String text) {
+    final couldSubmit = canSubmit;
+    _text = text;
+    if (canSubmit != couldSubmit) notifyListeners();
   }
 
   void selectMeal(MealType meal) {
@@ -199,57 +119,93 @@ class LogFoodViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> applyPortion(CatalogFood food, FoodPortionResult result) {
-    final portion = result.portion;
-    return portion == null ? remove(food) : savePortion(food, portion);
-  }
-
-  Future<void> savePortion(CatalogFood food, CatalogFood portion) async {
-    if (isSaving(food)) return;
-    final logged = loggedEntryOf(food);
-
-    return _save(food, () async {
-      final userId = _logService.userId;
-      if (userId == null) {
-        throw NutritionLogException('Please sign in again.');
-      }
-      final now = DateTime.now();
-      await _logService.addFoodLog(
-        FoodLog(
-          food: portion.toFoodModel(
-            id: logged?.id ?? _logService.newFoodLogId(),
-            userId: userId,
-            createdAt: logged?.food.createdAt ?? now,
-          ),
-          mealType: _meal,
-          loggedAt: logged?.loggedAt ?? AppDateUtils.atTimeOf(_date, now),
-        ),
-      );
-    });
-  }
-
-  Future<void> remove(CatalogFood food) async {
-    final logged = loggedEntryOf(food);
-    if (logged == null || isSaving(food)) return;
-
-    return _save(food, () => _logService.deleteFoodLog(logged.id));
-  }
-
-  Future<void> _save(CatalogFood food, Future<void> Function() action) async {
-    final key = food.displayName;
-    _saving.add(key);
+  Future<FoodModel?> estimate() async {
+    if (!canSubmit) return null;
+    final text = _text.trim();
+    _isEstimating = true;
+    _isQuotaReached = false;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      await action();
+      return _savedFoodOf(text) ??
+          (await _foodService.describeFood(
+            text,
+          )).copyWith(id: _logService.newFoodLogId());
+    } on FoodScanException catch (e) {
+      _isQuotaReached = e.code == FoodScanErrorCode.quotaExceeded;
+      _errorMessage = e.message;
     } on NutritionLogException catch (e) {
       _errorMessage = e.message;
+    } catch (e, stackTrace) {
+      debugPrint('describe food failed: $e\n$stackTrace');
+      _errorMessage = _failedMessage;
     } finally {
-      _saving.remove(key);
+      _isEstimating = false;
+      notifyListeners();
+    }
+    return null;
+  }
+
+  void markLogged(String id) {
+    _loggedIds.add(id);
+    _text = '';
+    _inputRevision++;
+    notifyListeners();
+  }
+
+  Future<void> remove(String id) async {
+    _errorMessage = null;
+    try {
+      await _logService.deleteFoodLog(id);
+    } on NutritionLogException catch (e) {
+      _errorMessage = e.message;
       notifyListeners();
     }
   }
+
+  FoodModel? _savedFoodOf(String text) {
+    final serving = _savedServingOf(text);
+    if (serving == null) return null;
+    final userId = _logService.userId;
+    if (userId == null) throw NutritionLogException('Please sign in again.');
+    return serving.toFoodModel(
+      id: _logService.newFoodLogId(),
+      userId: userId,
+      createdAt: DateTime.now(),
+    );
+  }
+
+  CatalogFood? _savedServingOf(String text) {
+    final exact = _createdFoodNamed(text);
+    if (exact != null) return exact;
+
+    final match = _servingsPattern.firstMatch(text);
+    if (match == null) return null;
+    final servings = double.parse(match.group(1)!);
+    final food = _createdFoodNamed(match.group(2)!);
+    if (food == null || servings <= 0) return null;
+    final portion = PortionSelection(
+      serving: food.serving,
+      weightG: food.weightG,
+      servings: servings,
+    );
+    return food.scaled(portion.factor, serving: portion.servingLabel);
+  }
+
+  CatalogFood? _createdFoodNamed(String name) {
+    final wanted = _nameKey(name);
+    for (final food in _customFoods) {
+      if (!CustomFoodService.isEstimate(food) &&
+          _nameKey(food.name) == wanted) {
+        return food.catalog;
+      }
+    }
+    return null;
+  }
+
+  static String _nameKey(String name) =>
+      name.trim().toLowerCase().replaceFirst(RegExp(r's$'), '');
 
   @override
   void notifyListeners() {
@@ -259,7 +215,6 @@ class LogFoodViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _searchTimer?.cancel();
     _subscription?.cancel();
     _customSubscription?.cancel();
     super.dispose();

@@ -192,6 +192,42 @@ class WorkoutHistoryAnalyzer {
     return earliest;
   }
 
+  static List<WorkoutStreakLink> streakLinksOf(List<WorkoutHistoryDay> days) {
+    final links = List.filled(days.length, WorkoutStreakLink.none);
+    int? first;
+    int? last;
+
+    void close({required bool isCurrent}) {
+      final start = first;
+      final end = last;
+      if (start == null || end == null) return;
+      for (var i = start; i <= end; i++) {
+        links[i] = WorkoutStreakLink(
+          joinsPrevious: i > start,
+          joinsNext: i < end,
+          isCurrent: isCurrent,
+          heat: isCurrent && end > start ? (i - start) / (end - start) : 0,
+        );
+      }
+      first = null;
+      last = null;
+    }
+
+    for (var i = 0; i < days.length; i++) {
+      switch (days[i].outcome) {
+        case WorkoutDayOutcome.completed:
+          first ??= i;
+          last = i;
+        case WorkoutDayOutcome.missed:
+          close(isCurrent: false);
+        case WorkoutDayOutcome.rest || WorkoutDayOutcome.pending:
+          continue;
+      }
+    }
+    close(isCurrent: true);
+    return links;
+  }
+
   static WorkoutConsistency _consistencyOf(
     List<WorkoutHistoryDay> window,
     List<WorkoutHistoryDay> all,

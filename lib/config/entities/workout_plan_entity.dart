@@ -131,9 +131,9 @@ class WorkoutEntryEntity {
     repsInReserve: repsInReserve ?? exercise.defaultRepsInReserve,
     met: exercise.met,
     muscleShares: exercise.muscleShares,
-    targetWeightKg: exercise.isBodyweight
-        ? null
-        : weightKg ?? exercise.defaultWeightKg,
+    targetWeightKg:
+        weightKg ??
+        (exercise.isBodyweight ? null : exercise.defaultWeightKg),
     imageUrl: exercise.imageUrl,
     mistakes: exercise.mistakes,
     guidelines: exercise.guidelines,

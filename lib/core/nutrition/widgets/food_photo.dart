@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,12 +14,14 @@ class FoodPhoto extends StatelessWidget {
   const FoodPhoto({
     super.key,
     required this.name,
+    this.bytes,
     this.size = AppSizes.s40,
     this.radius = AppRadius.md,
     this.onTap,
   });
 
   final String name;
+  final Uint8List? bytes;
   final double size;
   final double radius;
   final VoidCallback? onTap;
@@ -25,7 +29,7 @@ class FoodPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = context.select<FoodPhotoProvider, String?>(
-      (provider) => provider.urlFor(name),
+      (provider) => bytes == null ? provider.urlFor(name) : null,
     );
     final isUpdating = context.select<FoodPhotoProvider, bool>(
       (provider) => provider.isUpdating(name),
@@ -36,6 +40,7 @@ class FoodPhoto extends StatelessWidget {
       children: [
         AppPhotoTile(
           url: url,
+          bytes: bytes,
           fallbackIcon: AppIcons.meal,
           size: size,
           radius: radius,

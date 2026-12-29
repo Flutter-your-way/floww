@@ -1,5 +1,6 @@
 import {createHash} from "crypto";
 import {zodTextFormat} from "openai/helpers/zod";
+import {withoutDashes} from "../common/text";
 import {ApiError} from "../common/api.error";
 import {
   MAX_WAVE_ACTIONS,
@@ -14,10 +15,12 @@ import {
   WaveAnswer,
   WaveFoodDraft,
   WaveHabitDraft,
+  WaveLoggedExercise,
   WaveModelAnswer,
   WaveTargets,
   waveModelAnswerSchema,
 } from "../models/wave.model";
+import {EMPTY_PLAN_REQUEST} from "../models/workout.plan.request.model";
 import {
   WAVE_CHAT_INSTRUCTIONS,
   WaveMemoryContext,
@@ -34,6 +37,7 @@ import {WaveAccess} from "./wave.access.helper";
 import {WaveProfile} from "./wave.digest.helper";
 import {sanitizeMemoryUpdate} from "./wave.memory.helper";
 import {WaveRouteConfig} from "./wave.route.helper";
+import {sanitizePlanRequest} from "./workout.plan.request.helper";
 
 export interface WaveChatInput {
   uid: string;
@@ -45,6 +49,7 @@ export interface WaveChatInput {
   memory: WaveMemoryContext;
   access: WaveAccess;
   route: WaveRouteConfig;
+  legacyApp?: boolean;
 }
 
 export interface WaveChatResult {
@@ -57,6 +62,11 @@ const MAX_SERVINGS = 20;
 const MAX_MACRO = 5000;
 const MAX_REPS = 200;
 const MAX_LIFT_KG = 500;
+const MAX_SETS = 20;
+const MAX_SET_SECONDS = 14400;
+const MAX_WORKOUT_MINUTES = 600;
+const MAX_HABIT_AMOUNT = 100000;
+const MAX_LOGGED_EXERCISES = 15;
 const MIN_BODY_WEIGHT_KG = 25;
 const MAX_BODY_WEIGHT_KG = 350;
 const MAX_SLEEP_HOURS = 16;
@@ -67,15 +77,16 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TARGETED_ACTIONS = new Set<WaveAction>([
   "completeHabit",
   "uncompleteHabit",
+  "logHabit",
   "editHabit",
   "deleteHabit",
   "logFood",
   "unlogFood",
   "logSet",
+  "logWorkout",
   "swapExercise",
+  "undoLast",
 ]);
-
-const FOOD_ACTIONS = new Set<WaveAction>(["logFood", "createFood"]);
 
 const HABIT_DRAFT_ACTIONS = new Set<WaveAction>(["addHabit", "editHabit"]);
 
@@ -139,6 +150,19 @@ const sanitizeTargets = (targets: WaveTargets): WaveTargets => ({
   sleepHours: clampDecimal(targets.sleepHours, 3, MAX_SLEEP_HOURS),
 });
 
+const sanitizeExercises = (
+  exercises: WaveLoggedExercise[],
+): WaveLoggedExercise[] => exercises
+  .map((exercise) => ({
+    name: textOf(exercise.name),
+    sets: Math.max(clampAmount(exercise.sets, MAX_SETS), 1),
+    reps: clampAmount(exercise.reps, MAX_REPS),
+    seconds: clampAmount(exercise.seconds, MAX_SET_SECONDS),
+    weightKg: clampDecimal(exercise.weightKg, 0, MAX_LIFT_KG),
+  }))
+  .filter((exercise) => exercise.name.length > 0)
+  .slice(0, MAX_LOGGED_EXERCISES);
+
 const valueOf = (item: WaveActionItem): number => {
   switch (item.action) {
   case "logWater":
@@ -146,6 +170,10 @@ const valueOf = (item: WaveActionItem): number => {
     return clampAmount(item.value, MAX_WATER_ML);
   case "logSet":
     return clampAmount(item.value, MAX_REPS);
+  case "logHabit":
+    return clampDecimal(item.value, 0, MAX_HABIT_AMOUNT);
+  case "logWorkout":
+    return clampAmount(item.value, MAX_WORKOUT_MINUTES);
   case "logWeight":
     return clampDecimal(item.value, MIN_BODY_WEIGHT_KG, MAX_BODY_WEIGHT_KG);
   case "logSleep":
@@ -166,6 +194,11 @@ const isUsable = (item: WaveActionItem): boolean => {
   case "unlogFood":
   case "swapExercise":
     return item.target.length > 0;
+  case "logHabit":
+    return item.target.length > 0 && item.value > 0;
+  case "logWorkout":
+    return item.exercises.length > 0 ||
+      (item.target.length > 0 && item.value > 0);
   case "editHabit":
     return item.target.length > 0 && item.habitDraft.title.length > 0;
   case "addHabit":
@@ -229,6 +262,12 @@ const sanitizeActionItem = (item: WaveActionItem): WaveActionItem => {
         metric: item.habitDraft.metric,
       } :
       EMPTY_HABIT_DRAFT,
+    exercises: action === "logWorkout" ?
+      sanitizeExercises(item.exercises) :
+      [],
+    planRequest: action === "regeneratePlan" ?
+      sanitizePlanRequest(item.planRequest) :
+      EMPTY_PLAN_REQUEST,
   };
 };
 
@@ -248,7 +287,7 @@ const chunksOf = (chunks: string[]): string[] => {
 };
 
 export const sanitizeWaveAnswer = (answer: WaveModelAnswer): WaveAnswer => {
-  const chunks = chunksOf(answer.chunks);
+  const chunks = chunksOf(answer.chunks.map(withoutDashes));
   const reply = chunks.join(WAVE_CHUNK_SEPARATOR);
   const card = reply.length === 0 ? "none" : answer.card;
   const actions = reply.length === 0 ?
@@ -258,14 +297,11 @@ export const sanitizeWaveAnswer = (answer: WaveModelAnswer): WaveAnswer => {
       .filter(isUsable)
       .slice(0, MAX_WAVE_ACTIONS);
 
-  const logsFood = actions.some((item) => FOOD_ACTIONS.has(item.action));
-  const shownCard = card === "mealLog" && logsFood ? "none" : card;
-
   return {
     chunks,
     reply,
-    card: shownCard,
-    injuryArea: shownCard === "injurySwap" ? answer.injuryArea : "none",
+    card,
+    injuryArea: card === "injurySwap" ? answer.injuryArea : "none",
     actions,
     memory: sanitizeMemoryUpdate(answer.memory),
   };
@@ -280,6 +316,7 @@ export const answerWaveChat = async (
     input.today,
     input.history,
     input.memory,
+    input.legacyApp,
   );
   const identifier = createHash("sha256").update(input.uid).digest("hex");
 

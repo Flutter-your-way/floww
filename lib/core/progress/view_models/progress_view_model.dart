@@ -137,13 +137,13 @@ class ProgressViewModel extends ChangeNotifier {
 
   String get welcomeMessage =>
       'This is where all your hard work shows up. Log workouts, track habits '
-      'and weigh in — your charts will fill in as you go.';
+      'and weigh in, and your charts will fill in as you go.';
 
   String get encouragementTitle => 'Every expert was once a beginner';
 
   String get encouragementMessage =>
       'Your progress charts will look amazing once you get going. Start small '
-      '— one workout, one habit, one meal — and watch this page transform.';
+      'with one workout, one habit, one meal, and watch this page transform.';
 
   FlowScoreSummary get flowScore => _snapshot.flowScore;
 

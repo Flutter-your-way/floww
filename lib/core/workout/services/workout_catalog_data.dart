@@ -68,7 +68,7 @@ class WorkoutCatalogData {
       guidelines: [
         ExerciseCueEntry(text: 'Feet shoulder-width, toes slightly out'),
         ExerciseCueEntry(text: 'Brace the core before descending'),
-        ExerciseCueEntry(text: 'Sit back and down — chest up'),
+        ExerciseCueEntry(text: 'Sit back and down, chest up'),
         ExerciseCueEntry(text: 'Drive through full foot'),
       ],
       equipmentItems: [

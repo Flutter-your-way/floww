@@ -109,7 +109,7 @@ void main() {
                 ],
                 tip:
                     'Hitting your protein goal every day is the fastest way to '
-                    'grow your nutrition Flow contribution — worth up to '
+                    'grow your nutrition Flow contribution, worth up to '
                     '+35 pts/week.',
               ),
             ],

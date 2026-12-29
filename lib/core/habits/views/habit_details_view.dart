@@ -79,6 +79,8 @@ class HabitDetailsView extends StatelessWidget {
               ],
               HabitDetailHeaderCard(
                 icon: viewModel.habitIcon,
+                color: viewModel.habitColor,
+                emoji: viewModel.habitEmoji,
                 title: viewModel.habitTitle,
                 description: viewModel.habitDescription,
                 editLabel: viewModel.editLabel,

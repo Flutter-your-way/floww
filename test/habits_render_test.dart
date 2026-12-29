@@ -13,6 +13,7 @@ import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_definition.dart';
 import 'package:floww/core/habits/view_models/habits_view_model.dart';
 import 'package:floww/core/habits/views/habits_view.dart';
+import 'package:floww/core/habits/widgets/habit_emoji_option.dart';
 
 import 'fakes/fake_habit_service.dart';
 
@@ -173,6 +174,8 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'Morning Run');
     await tester.enterText(find.byType(TextField).last, '30');
+    await tester.tap(find.bySemanticsLabel('Running'));
+    await tester.tap(find.bySemanticsLabel('Blue'));
     await settle(tester);
 
     await tester.tap(find.text('Add Habit'));
@@ -180,6 +183,74 @@ void main() {
 
     expect(viewModel.showEmptyState, isFalse);
     expect(viewModel.habits.single.title, 'Morning Run');
+    expect(viewModel.habits.single.icon, HabitIconKind.running);
+    expect(viewModel.habits.single.color, HabitColorKind.blue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    viewModel.dispose();
+  });
+
+  testWidgets('a custom habit takes an emoji typed on the keyboard', (
+    tester,
+  ) async {
+    final service = FakeHabitService();
+    final viewModel = await pumpHabits(tester, service);
+
+    await tester.tap(find.text('CREATE FIRST HABIT'));
+    await settle(tester);
+    await tester.tap(find.text('Create Custom Habit'));
+    await settle(tester);
+
+    await tester.enterText(find.byType(TextField).first, 'Guitar');
+    await tester.enterText(find.byType(TextField).last, '30');
+
+    final emojiField = find.descendant(
+      of: find.byType(HabitEmojiOption),
+      matching: find.byType(TextField),
+    );
+    await tester.tap(emojiField);
+    await settle(tester);
+    expect(find.text('Pick an emoji on your keyboard'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    tester.testTextInput.enterText('g');
+    await settle(tester);
+    expect(find.text('Pick an emoji on your keyboard'), findsOneWidget);
+
+    tester.testTextInput.enterText('🎸');
+    await settle(tester);
+    expect(find.text('Pick an emoji on your keyboard'), findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('🎸'), findsNWidgets(2));
+
+    await tester.tap(find.text('Add Habit'));
+    await settle(tester);
+
+    expect(viewModel.habits.single.emoji, '🎸');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    viewModel.dispose();
+  });
+
+  testWidgets('the habits list shows the emoji of a habit', (tester) async {
+    final service = FakeHabitService(
+      habits: [
+        HabitDefinition(
+          id: 'guitar',
+          title: 'Guitar',
+          target: 1,
+          metric: HabitMetric.sessions,
+          icon: HabitIconKind.music,
+          emoji: '🎸',
+          createdAt: AppDateUtils.dateOnly(DateTime.now()),
+          sortOrder: 0,
+        ),
+      ],
+    );
+    final viewModel = await pumpHabits(tester, service);
+    await settle(tester);
+
+    expect(find.text('🎸'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     viewModel.dispose();

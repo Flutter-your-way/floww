@@ -14,7 +14,7 @@ class WaveReplyFrame extends StatelessWidget {
   });
 
   static const double maxWidthFactor = 0.88;
-  static const double footerHeight = AppSizes.s28;
+  static const double footerHeight = AppSizes.s24;
   static const double avatarSize = AppSizes.s24;
 
   final Widget child;

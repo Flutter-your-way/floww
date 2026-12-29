@@ -1,75 +1,81 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/config/widgets/tabs/app_chip_tabs.dart';
-import 'package:floww/core/nutrition/models/food_catalog.dart';
+import 'package:floww/config/widgets/text_field/compact_text_field.dart';
+import 'package:floww/core/nutrition/models/food_log_method.dart';
+import 'package:floww/core/nutrition/models/food_model.dart';
+import 'package:floww/core/nutrition/models/food_review_kind.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/log_food_view_model.dart';
-import 'package:floww/core/nutrition/views/create_food_sheet.dart';
-import 'package:floww/core/nutrition/views/food_portion_sheet.dart';
 import 'package:floww/core/nutrition/views/food_scan_result_sheet.dart';
-import 'package:floww/core/nutrition/widgets/catalog_food_row.dart';
-import 'package:floww/core/nutrition/widgets/food_search_status.dart';
-import 'package:floww/config/widgets/text_field/compact_text_field.dart';
+import 'package:floww/core/nutrition/widgets/logged_food_row.dart';
+import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
-import 'package:floww/config/constants/app_icons.dart';
 
 class LogFoodSheet extends StatelessWidget {
-  const LogFoodSheet({super.key, this.query = ''});
-
-  final String query;
+  const LogFoodSheet({super.key});
 
   static Future<void> show(
     BuildContext context, {
     required DateTime date,
     required MealType meal,
-    String query = '',
   }) {
     return showAppFloatingSheet<void>(
       context: context,
       builder: (_) => ChangeNotifierProvider(
-        create: (_) =>
-            LogFoodViewModel(NutritionLogService(), date, meal, query),
-        child: LogFoodSheet(query: query),
+        create: (_) => LogFoodViewModel(NutritionLogService(), date, meal),
+        child: const LogFoodSheet(),
       ),
     );
   }
 
-  Future<void> _describe(
-    BuildContext context,
-    LogFoodViewModel viewModel,
-  ) async {
-    final result = await viewModel.describe();
-    if (result == null || !context.mounted) return;
-    await FoodScanResultSheet.show(
-      context,
-      food: result.food,
-      goal: result.goal,
-      date: viewModel.date,
-      meal: viewModel.meal,
-    );
+  Future<void> _submit(BuildContext context, LogFoodViewModel viewModel) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final food = await viewModel.estimate();
+    if (!context.mounted) return;
+    if (food != null) {
+      final logged = await _review(
+        context,
+        viewModel,
+        food,
+        viewModel.meal,
+        FoodReviewKind.typed,
+      );
+      if (logged) viewModel.markLogged(food.id);
+      return;
+    }
+    if (!viewModel.isQuotaReached) return;
+    final access = context.read<PremiumAccessProvider>();
+    if (!access.hasAccess) access.openUpgrade();
   }
 
-  Future<void> _openPortion(
+  Future<bool> _review(
     BuildContext context,
     LogFoodViewModel viewModel,
-    CatalogFood food,
+    FoodModel food,
+    MealType meal,
+    FoodReviewKind kind,
   ) async {
-    final result = await FoodPortionSheet.show(
+    final goal = await viewModel.goal;
+    if (!context.mounted) return false;
+    return FoodScanResultSheet.show(
       context,
       food: food,
-      meal: viewModel.meal,
-      logged: viewModel.loggedEntryOf(food),
+      goal: goal,
+      date: viewModel.date,
+      meal: meal,
+      kind: kind,
+      logService: viewModel.logService,
     );
-    if (result == null) return;
-    await viewModel.applyPortion(food, result);
   }
 
   @override
@@ -77,36 +83,39 @@ class LogFoodSheet extends StatelessWidget {
     return Consumer<LogFoodViewModel>(
       builder: (context, viewModel, child) {
         final errorMessage = viewModel.errorMessage;
-        final results = viewModel.results;
-        final searchNotice = viewModel.searchNotice;
+        final logged = viewModel.logged;
 
         return AppFloatingSheet(
           child: AppSheetPanel(
-            title: 'Log Food',
+            title: FoodLogMethod.describe.label,
+            subtitle: 'Type what you ate. You see a summary before it logs.',
             onClose: () => NavigationService.instance.pop(),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CompactTextField(
-                  hintText: 'Search foods...',
-                  initialText: query,
-                  icon: AppIcons.search,
-                  onChanged: viewModel.search,
-                ),
-                SizedBox(height: AppSpacing.lg),
-                PillButton(
-                  variant: PillButtonVariant.neutral,
-                  label: 'Create Food',
-                  height: AppSizes.s44,
-                  labelColor: context.colors.primary,
-                  onPressed: () => CreateFoodSheet.show(context),
-                ),
-                SizedBox(height: AppSpacing.lg),
                 AppChipTabs<MealType>(
                   items: viewModel.meals,
                   selected: viewModel.meal,
                   labelOf: (meal) => meal.shortLabel,
                   onSelected: viewModel.selectMeal,
+                ),
+                SizedBox(height: AppSpacing.lg),
+                IgnorePointer(
+                  ignoring: viewModel.isEstimating,
+                  child: CompactTextField(
+                    key: ValueKey(viewModel.inputRevision),
+                    hintText: 'e.g. 2 eggs and toast',
+                    icon: AppIcons.insight,
+                    autofocus: viewModel.inputRevision == 0,
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        LogFoodViewModel.maxLength,
+                      ),
+                    ],
+                    onChanged: viewModel.updateText,
+                    onSubmitted: (_) => _submit(context, viewModel),
+                  ),
                 ),
                 if (errorMessage != null) ...[
                   SizedBox(height: AppSpacing.md),
@@ -117,56 +126,39 @@ class LogFoodSheet extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (viewModel.canDescribe || viewModel.isDescribing) ...[
-                  SizedBox(height: AppSpacing.lg),
-                  PillButton(
-                    variant: PillButtonVariant.neutral,
-                    label: viewModel.describeLabel,
-                    icon: AppIcons.insight,
-                    height: AppSizes.s44,
-                    labelColor: context.colors.primary,
-                    isLoading: viewModel.isDescribing,
-                    onPressed: viewModel.canDescribe
-                        ? () => _describe(context, viewModel)
-                        : null,
-                  ),
-                ],
-                SizedBox(height: AppSpacing.sm),
-                if (viewModel.showsEmptyMessage)
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: AppSpacing.xl3),
-                    child: Text(
-                      viewModel.emptyMessage,
-                      textAlign: TextAlign.center,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        color: context.colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                for (var i = 0; i < results.length; i++) ...[
-                  if (i > 0)
+                SizedBox(height: AppSpacing.lg),
+                PillButton(
+                  label: 'Log Food',
+                  icon: AppIcons.plus,
+                  isLoading: viewModel.isEstimating,
+                  onPressed: viewModel.canSubmit || viewModel.isEstimating
+                      ? () => _submit(context, viewModel)
+                      : null,
+                ),
+                if (logged.isNotEmpty) SizedBox(height: AppSpacing.sm),
+                for (final log in logged) ...[
+                  if (log != logged.first)
                     Divider(
                       height: 1,
                       thickness: 1,
                       color: context.colors.borderSubtle,
                     ),
-                  CatalogFoodRow(
-                    name: results[i].displayName,
-                    photoName: results[i].name,
-                    macrosLabel: viewModel.macrosLabelOf(results[i]),
-                    caloriesLabel: viewModel.caloriesLabelOf(results[i]),
-                    isAdded: viewModel.isAdded(results[i]),
-                    isSaving: viewModel.isSaving(results[i]),
-                    onTap: () => _openPortion(context, viewModel, results[i]),
+                  LoggedFoodRow(
+                    key: ValueKey(log.id),
+                    name: log.food.name,
+                    detailLabel: viewModel.detailLabelOf(log),
+                    macrosLabel: viewModel.macrosLabelOf(log),
+                    caloriesLabel: viewModel.caloriesLabelOf(log),
+                    onTap: () => _review(
+                      context,
+                      viewModel,
+                      log.food,
+                      log.mealType,
+                      FoodReviewKind.logged,
+                    ),
+                    onRemove: () => viewModel.remove(log.id),
                   ),
                 ],
-                if (viewModel.isSearching)
-                  FoodSearchStatus(
-                    message: viewModel.searchingLabel,
-                    isLoading: true,
-                  )
-                else if (searchNotice != null)
-                  FoodSearchStatus(message: searchNotice),
               ],
             ),
           ),

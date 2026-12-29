@@ -34,7 +34,11 @@ class AnatomyFigure extends StatefulWidget {
     this.onSideChanged,
     this.glow = false,
     this.intro = false,
+    this.introTurn = AppMotion.anatomyIntroTurn,
     this.spin = false,
+    this.returnsHome = true,
+    this.yaw,
+    this.floorRing,
   });
 
   static const double aspectRatio = 0.5;
@@ -52,7 +56,11 @@ class AnatomyFigure extends StatefulWidget {
   final ValueChanged<MuscleBodySide>? onSideChanged;
   final bool glow;
   final bool intro;
+  final double introTurn;
   final bool spin;
+  final bool returnsHome;
+  final ValueNotifier<double>? yaw;
+  final AnatomyFloorRing? floorRing;
 
   @override
   State<AnatomyFigure> createState() => _AnatomyFigureState();
@@ -78,6 +86,9 @@ class _AnatomyFigureState extends State<AnatomyFigure>
   AnatomyHit? _pin;
   final _CalloutGeometry _callout = _CalloutGeometry();
   bool _calloutRight = true;
+  ScrollPosition? _scroll;
+  bool _onScreen = true;
+  bool _checkQueued = false;
   final AnatomySilhouette _silhouette = AnatomySilhouette();
 
   double get _restYaw => AnatomyCamera.yawOf(widget.side) + widget.turn;
@@ -85,11 +96,9 @@ class _AnatomyFigureState extends State<AnatomyFigure>
   @override
   void initState() {
     super.initState();
+    _motion.addListener(_reportYaw);
     if (widget.intro) {
-      _motion.intro(
-        turn: AppMotion.anatomyIntroTurn,
-        duration: AppMotion.anatomyIntro,
-      );
+      _motion.intro(turn: widget.introTurn, duration: AppMotion.anatomyIntro);
       _wake();
     }
     _syncPulse();
@@ -99,11 +108,52 @@ class _AnatomyFigureState extends State<AnatomyFigure>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _followScroll();
+    _syncSpin();
+  }
+
+  void _reportYaw() => widget.yaw?.value = _motion.yaw;
+
+  void _followScroll() {
+    final scroll = widget.spin ? Scrollable.maybeOf(context)?.position : null;
+    if (identical(scroll, _scroll)) return;
+    _scroll?.removeListener(_queueOnScreenCheck);
+    _scroll = scroll?..addListener(_queueOnScreenCheck);
+    _queueOnScreenCheck();
+  }
+
+  void _queueOnScreenCheck() {
+    if (_checkQueued) return;
+    _checkQueued = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _checkQueued = false;
+        _checkOnScreen();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _checkOnScreen() {
+    if (!mounted || !widget.spin) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final bounds = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    final screen = Offset.zero & MediaQuery.sizeOf(context);
+    final onScreen =
+        bounds.isFinite &&
+        !bounds.isEmpty &&
+        bounds.overlaps(screen.inflate(AppSizes.s48));
+    if (onScreen == _onScreen) return;
+    _onScreen = onScreen;
     _syncSpin();
   }
 
   void _syncSpin() {
-    final spinning = widget.spin && !MediaQuery.disableAnimationsOf(context);
+    final spinning =
+        widget.spin && _onScreen && !MediaQuery.disableAnimationsOf(context);
     _motion.spin = spinning ? AppMotion.anatomySpinSpeed : 0;
     if (spinning) _wake();
   }
@@ -111,7 +161,10 @@ class _AnatomyFigureState extends State<AnatomyFigure>
   @override
   void didUpdateWidget(AnatomyFigure oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.spin != widget.spin) _syncSpin();
+    if (oldWidget.spin != widget.spin) {
+      _followScroll();
+      _syncSpin();
+    }
     if (oldWidget.mesh != widget.mesh) {
       _renderer = AnatomyRenderer.of(widget.mesh);
     }
@@ -152,6 +205,7 @@ class _AnatomyFigureState extends State<AnatomyFigure>
 
   @override
   void dispose() {
+    _scroll?.removeListener(_queueOnScreenCheck);
     _ticker.dispose();
     _pulse?.dispose();
     _focus.dispose();
@@ -262,7 +316,7 @@ class _AnatomyFigureState extends State<AnatomyFigure>
     _motion.release(
       yawVelocity:
           details.velocity.pixelsPerSecond.dx * AppMotion.anatomyTurnPerPixel,
-      home: widget.spin ? null : _restYaw,
+      home: widget.spin || !widget.returnsHome ? null : _restYaw,
     );
     _wake();
   }
@@ -320,6 +374,7 @@ class _AnatomyFigureState extends State<AnatomyFigure>
                 pulse: _pulse,
                 focus: widget.glow ? _focus : null,
                 silhouette: widget.label == null ? null : _silhouette,
+                floorRing: widget.floorRing,
                 shading: AnatomyShading(
                   palette: widget.palette,
                   glass: colors.anatomyGlass,

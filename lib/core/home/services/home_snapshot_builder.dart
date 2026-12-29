@@ -83,6 +83,10 @@ class HomeSnapshotBuilder {
     final nutritionDay = _nutritionDayOf(records, today, goal);
 
     final completedToday = _completedSessionsOn(records.sessions, today);
+    final plannedToday = [
+      for (final session in completedToday)
+        if (!session.isReplaced) session,
+    ];
     final workoutSets = completedToday.fold<int>(
       0,
       (total, session) => total + session.totalSets,
@@ -170,8 +174,12 @@ class HomeSnapshotBuilder {
       ),
       habits: [for (final habit in habits) habitItemOf(habit)],
       workout: _workoutOf(records: records, recovery: recovery, today: today),
-      completedWorkout: _completedWorkoutOf(completedToday),
+      completedWorkout: _completedWorkoutOf(plannedToday),
       restDay: _restDayOf(records, today),
+      needsProgram:
+          records.hasStoppedProgram &&
+          records.todayPlan == null &&
+          activeSessionOn(records.sessions, today) == null,
       hasTrainedBefore: _lastCompletedSession(records.sessions, today) != null,
       nutrition: NutritionSummary(
         totalCalories: nutritionDay.calories.round(),
@@ -186,7 +194,7 @@ class HomeSnapshotBuilder {
       todayProgress: _progressOf(
         habits: habits,
         hasPlan: records.todayPlan != null,
-        completedWorkouts: completedToday.length,
+        completedWorkouts: plannedToday.length,
         mealCount: mealCount,
         recovery: recovery,
       ),

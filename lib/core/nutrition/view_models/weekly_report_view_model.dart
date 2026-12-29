@@ -72,7 +72,7 @@ class WeeklyReportViewModel extends ChangeNotifier {
   DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
 
   String get rangeLabel =>
-      '${AppDateUtils.dayMonth(_weekStart)} — '
+      '${AppDateUtils.dayMonth(_weekStart)} - '
       '${AppDateUtils.dayMonth(AppDateUtils.addDays(_weekStart, _daysInWeek - 1))}';
 
   int get totalPoints =>
@@ -214,10 +214,10 @@ class WeeklyReportViewModel extends ChangeNotifier {
       }
     }
     if (weakest == null) {
-      return 'A perfect week — every nutrition FLOWW Point earned. Keep it up!';
+      return 'A perfect week, every nutrition FLOWW Point earned. Keep it up!';
     }
     return '${weakest.habit} every day is the fastest way to grow your '
-        'nutrition FLOWW contribution — worth up to '
+        'nutrition FLOWW contribution, worth up to '
         '+${weakest.maxPerDay * _daysInWeek} pts/week.';
   }
 

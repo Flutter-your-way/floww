@@ -23,6 +23,8 @@ class HabitDetail {
     this.startDate,
     this.endDate,
     this.quit,
+    this.color,
+    this.emoji,
   });
 
   final String id;
@@ -44,4 +46,6 @@ class HabitDetail {
   final DateTime? startDate;
   final DateTime? endDate;
   final HabitQuitProgress? quit;
+  final HabitColorKind? color;
+  final String? emoji;
 }

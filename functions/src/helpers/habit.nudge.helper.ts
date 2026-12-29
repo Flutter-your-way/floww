@@ -1,5 +1,6 @@
 import {createHash} from "crypto";
 import {zodTextFormat} from "openai/helpers/zod";
+import {withoutDashes} from "../common/text";
 import {ApiError} from "../common/api.error";
 import {
   HABIT_NUDGE_MAX_OUTPUT_TOKENS,
@@ -22,10 +23,8 @@ export interface HabitNudgeResult {
 }
 
 const sanitizeMessage = (message: string): string =>
-  message
-    .replace(/\s*[—–]\s*/g, ", ")
+  withoutDashes(message)
     .replace(/\s+/g, " ")
-    .replace(/,\s*([.!?])/g, "$1")
     .trim()
     .slice(0, MAX_HABIT_NUDGE_LENGTH);
 

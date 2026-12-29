@@ -202,6 +202,13 @@ class AppMotion {
 
   static const Duration waveThinkingShimmer = Duration(milliseconds: 1600);
   static const Duration waveThinkingStep = Duration(milliseconds: 1900);
+  static const Duration wavePlanBuildStep = Duration(milliseconds: 1000);
+  static const Duration wavePlanBuildMapping = Duration(milliseconds: 2200);
+  static const Duration wavePlanBuildDone = Duration(milliseconds: 700);
+  static const Duration wavePlanBuildTile = Duration(milliseconds: 1500);
+  static const double wavePlanBuildTileSpan = 0.4;
+  static const double wavePlanBuildTileScale = 0.7;
+  static const Duration wavePlanBuildPoll = Duration(milliseconds: 80);
   static const Duration waveThinkingSwap = Duration(milliseconds: 360);
   static const Duration waveThinkingBreath = Duration(milliseconds: 1400);
   static const Curve waveThinkingBreathCurve = Curves.easeInOutSine;
@@ -401,6 +408,9 @@ class AppMotion {
   static const double workoutFinishLoadingFill = 0.86;
   static const double workoutFinishRowRise = 0.4;
 
+  static const Duration streakSweep = Duration(milliseconds: 1100);
+  static const Curve streakSweepCurve = Curves.easeInOutCubic;
+
   static const Duration dayFireGlow = Duration(milliseconds: 1800);
   static const Curve dayFireGlowCurve = Curves.easeInOutSine;
 
@@ -508,6 +518,23 @@ class AppMotion {
   static const double modeCopyScale = 0.94;
   static const double modeReleaseScale = 1.06;
 
+  static const Duration bodyHeroIntro = Duration(milliseconds: 1900);
+  static const Duration bodyHeroFill = Duration(milliseconds: 1500);
+  static const Curve bodyHeroFillCurve = Interval(
+    0.18,
+    1,
+    curve: Curves.easeInOutCubic,
+  );
+  static const double bodyHeroStartScale = 0.94;
+  static const Interval bodyHeroGlowIn = Interval(
+    0.12,
+    0.6,
+    curve: Curves.easeOut,
+  );
+  static const double bodyHeroMarkStart = 0.36;
+  static const double bodyHeroMarkStep = 0.07;
+  static const double bodyHeroMarkSpan = 0.24;
+  static const double bodyHeroPinLag = 0.12;
   static const Duration anatomyIntro = Duration(milliseconds: 900);
   static const double anatomyIntroTurn = 0.9;
   static const Duration anatomyPulse = Duration(milliseconds: 1500);
@@ -555,6 +582,16 @@ class AppMotion {
   static const Curve typeMenuSelectCurve = Curves.easeOutCubic;
   static const Curve typeMenuSheenCurve = Curves.easeInOutCubic;
   static const Curve typeMenuChevronCurve = Curves.easeInOutCubic;
+  static const Duration foodMenuOpen = Duration(milliseconds: 640);
+  static const Duration foodMenuClose = Duration(milliseconds: 340);
+  static const double foodMenuStep = 0.07;
+  static const double foodMenuRiseSpan = 0.56;
+  static const double foodMenuStretchDelay = 0.3;
+  static const double foodMenuStretchSpan = 0.54;
+  static const double foodMenuTurns = 0.25;
+  static const Curve foodMenuRiseCurve = Curves.easeOutCubic;
+  static const Curve foodMenuStretchCurve = Cubic(0.3, 1.2, 0.4, 1);
+  static const Curve foodMenuCloseCurve = Curves.easeInOutSine;
   static const Duration unitMenu = Duration(milliseconds: 220);
 
   static const Duration unlockIntro = Duration(milliseconds: 2800);

@@ -25,6 +25,7 @@ import {
   WavePremiumFeature,
   WaveRoute,
 } from "../models/wave.model";
+import {PlanRequest} from "../models/workout.plan.request.model";
 import {
   WaveHistoryTurn,
   waveTodayValidator,
@@ -40,6 +41,8 @@ interface EvalExpectation {
   forbid?: WaveAction[];
   rejected?: WaveAction[];
   noActions?: boolean;
+  plan?: Partial<Record<keyof PlanRequest, unknown>>;
+  says?: string;
   card?: WaveCard;
   locked?: WavePremiumFeature[];
 }
@@ -71,6 +74,7 @@ interface EvalResult {
   actions: WaveAction[];
   rejected: WaveAction[];
   reply: string;
+  plan?: PlanRequest;
 }
 
 const sourceDir = (): string =>
@@ -81,6 +85,26 @@ const loadSuite = (): EvalSuite =>
 
 const missing = <T>(expected: T[] | undefined, actual: T[]): T[] =>
   (expected ?? []).filter((item) => !actual.includes(item));
+
+const matches = (expected: unknown, actual: unknown): boolean => {
+  if (Array.isArray(expected)) {
+    if (expected.some((item) => typeof item === "string")) {
+      return Array.isArray(actual) && expected.every((item) =>
+        actual.some((found) => matches(item, found)));
+    }
+    return Array.isArray(actual) && expected.length === actual.length &&
+      expected.every((item, index) => matches(item, actual[index]));
+  }
+  if (typeof expected === "string" && expected !== "") {
+    return `${actual}`.toLowerCase().includes(expected.toLowerCase());
+  }
+  if (typeof expected === "object" && expected !== null) {
+    return typeof actual === "object" && actual !== null &&
+      Object.entries(expected).every(([key, value]) =>
+        matches(value, (actual as Record<string, unknown>)[key]));
+  }
+  return expected === actual;
+};
 
 const failuresOf = (
   expect: EvalExpectation,
@@ -105,6 +129,16 @@ const failuresOf = (
   if (expect.noActions && result.actions.length > 0) {
     failures.push(`expected no actions, got ${result.actions.join(", ")}`);
   }
+  for (const [key, value] of Object.entries(expect.plan ?? {})) {
+    const actual = result.plan?.[key as keyof PlanRequest];
+    if (!matches(value, actual)) {
+      failures.push(`plan ${key} ${JSON.stringify(actual)}, ` +
+        `expected ${JSON.stringify(value)}`);
+    }
+  }
+  if (expect.says && !result.reply.includes(expect.says)) {
+    failures.push(`reply does not say "${expect.says}"`);
+  }
   const notRejected = missing(expect.rejected, result.rejected);
   if (notRejected.length > 0) {
     failures.push(`not rejected ${notRejected.join(", ")}`);
@@ -125,7 +159,10 @@ const runCase = async (
     waveTodayValidator.parse({...suite.today, ...item.today}),
     facts,
   );
-  const intent = classifyWaveIntent(item.message);
+  const intent = classifyWaveIntent(
+    item.message,
+    item.turns?.filter((turn) => turn.role === "wave").at(-1)?.text,
+  );
   const route = routeOf(intent, access.premium);
 
   try {
@@ -161,6 +198,8 @@ const runCase = async (
       actions: grounding.actions.map((action) => action.action),
       rejected: grounding.rejected.map((action) => action.action),
       reply: answer.reply,
+      plan: grounding.actions
+        .find((action) => action.action === "regeneratePlan")?.planRequest,
       locked,
     };
     const failures = failuresOf(item.expect, outcome);

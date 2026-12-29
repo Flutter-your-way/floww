@@ -67,7 +67,6 @@ class FakeHabitService implements HabitService {
   Future<String> createHabit(
     HabitDraft draft, {
     String? id,
-    HabitIconKind icon = HabitIconKind.clipboard,
     String? about,
   }) async {
     _throwOnError();
@@ -78,7 +77,9 @@ class FakeHabitService implements HabitService {
         title: draft.title,
         target: draft.target,
         metric: draft.metric,
-        icon: icon,
+        icon: draft.icon,
+        color: draft.color,
+        emoji: draft.emoji,
         createdAt: AppDateUtils.dateOnly(DateTime.now()),
         sortOrder: _habits.length,
         description: draft.description,
@@ -98,10 +99,10 @@ class FakeHabitService implements HabitService {
       title: suggestion.title,
       target: suggestion.target,
       metric: suggestion.metric,
+      icon: suggestion.icon,
       description: suggestion.description,
     ),
     id: suggestion.id,
-    icon: suggestion.icon,
     about: suggestion.about,
   );
 
@@ -116,7 +117,9 @@ class FakeHabitService implements HabitService {
       title: draft.title,
       target: draft.target,
       metric: draft.metric,
-      icon: habit.icon,
+      icon: draft.icon,
+      color: draft.color,
+      emoji: draft.emoji,
       createdAt: habit.createdAt,
       sortOrder: habit.sortOrder,
       description: draft.description,

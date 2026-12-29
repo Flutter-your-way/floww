@@ -231,6 +231,7 @@ class AppIcons {
   static const IconData workouts = IconData(0xE0DC, fontFamily: _family);
   static const IconData yoga = IconData(0xE0DD, fontFamily: _family);
   static const IconData zinc = IconData(0xE0DE, fontFamily: _family);
+  static const IconData foodLog = IconData(0xE0DF, fontFamily: _family);
 
   static const IconData appleLogo = Icons.apple_rounded;
 
@@ -458,6 +459,7 @@ class AppIcons {
     'workouts',
     'yoga',
     'zinc',
+    'food-log',
   ];
 
   static String? assetOf(IconData? icon) {

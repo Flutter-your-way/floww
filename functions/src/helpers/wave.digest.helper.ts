@@ -45,6 +45,11 @@ const line = (label: string, parts: (string | undefined)[]): string | null => {
   return body.length > 0 ? `${label}: ${body}` : null;
 };
 
+const daysOf = (value: unknown): string =>
+  [`${list(value).length} days/week`, joined(value) && `(${joined(value)})`]
+    .filter((part) => part)
+    .join(" ");
+
 const trainingLine = (details: DocumentData): string | null => {
   const gym = map(details.gymDetails);
   const cal = map(details.calisthenicsDetails);
@@ -54,7 +59,7 @@ const trainingLine = (details: DocumentData): string | null => {
     return line("Gym", [
       text(gym.experienceLevel),
       joined(gym.goals),
-      `${list(gym.trainingDays).length} days/week`,
+      daysOf(gym.trainingDays),
       text(gym.workoutDuration),
       text(gym.equipment),
       text(gym.preferredSplit) && `${text(gym.preferredSplit)} split`,
@@ -74,7 +79,7 @@ const trainingLine = (details: DocumentData): string | null => {
       amount(cal.maxDips) && `${amount(cal.maxDips)} dips`,
       joined(cal.skillGoals) && `working toward ${joined(cal.skillGoals)}`,
       joined(cal.equipment),
-      `${list(cal.trainingDays).length} days/week`,
+      daysOf(cal.trainingDays),
       joined(cal.injuries) && `injuries ${joined(cal.injuries)}`,
     ]);
   }
@@ -87,7 +92,7 @@ const trainingLine = (details: DocumentData): string | null => {
       text(yoga.flexibilityLevel) &&
         `${text(yoga.flexibilityLevel)} flexibility`,
       text(yoga.practiceDuration),
-      `${list(yoga.practiceDays).length} days/week`,
+      daysOf(yoga.practiceDays),
       joined(yoga.injuries) && `injuries ${joined(yoga.injuries)}`,
     ]);
   }

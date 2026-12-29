@@ -19,10 +19,14 @@ class HabitDetailHeaderCard extends StatelessWidget {
     required this.description,
     required this.editLabel,
     required this.stats,
+    this.color,
+    this.emoji,
     this.onEdit,
   });
 
   final HabitIconKind icon;
+  final HabitColorKind? color;
+  final String? emoji;
   final String title;
   final String description;
   final String editLabel;
@@ -39,7 +43,7 @@ class HabitDetailHeaderCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              HabitIconTile(icon: icon),
+              HabitIconTile(icon: icon, color: color, emoji: emoji),
               SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(

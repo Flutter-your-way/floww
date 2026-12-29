@@ -36,7 +36,12 @@ class WorkoutHistorySection extends StatelessWidget {
         if (consistency != null) ...[
           AppPopReveal(
             appearOnMount: true,
-            child: WorkoutConsistencyCard(consistency: consistency),
+            child: WorkoutConsistencyCard(
+              consistency: consistency,
+              onOpenMissed: onOpenMissed,
+              onCatchUp: onCatchUp,
+              isCatchingUp: isCatchingUp,
+            ),
           ),
           SizedBox(height: AppSpacing.xl3),
         ],

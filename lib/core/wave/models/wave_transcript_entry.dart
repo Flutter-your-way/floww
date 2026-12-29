@@ -1,6 +1,8 @@
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/config/utils/text/wave_text.dart';
 import 'package:floww/core/wave/models/wave_action.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
+import 'package:floww/core/wave/models/wave_plan_preview.dart';
 import 'package:floww/core/wave/models/wave_rating.dart';
 import 'package:floww/core/wave/models/wave_undo.dart';
 
@@ -32,6 +34,7 @@ class WaveTranscriptEntry {
     this.action,
     this.tone,
     this.pendingAction,
+    this.planPreview,
     this.undo,
     this.destination,
     this.promptVersion,
@@ -47,7 +50,7 @@ class WaveTranscriptEntry {
             WaveMessageKind.values.asNameMap()[json['kind']] ??
             WaveMessageKind.reply,
         createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
-        text: json['text'] as String?,
+        text: _textOf(json),
         title: json['title'] as String?,
         detail: json['detail'] as String?,
         isResolved: json['isResolved'] as bool? ?? false,
@@ -60,6 +63,7 @@ class WaveTranscriptEntry {
                 Map<String, dynamic>.from(json['pendingAction'] as Map),
               )
             : null,
+        planPreview: WavePlanPreview.fromJson(json['planPreview']),
         undo: WaveUndo.fromJson(json['undo']),
         destination: WaveDestination.values.asNameMap()[json['destination']],
         promptVersion: json['promptVersion'] as String?,
@@ -80,6 +84,7 @@ class WaveTranscriptEntry {
   final WaveConfirmationAction? action;
   final WaveConfirmationTone? tone;
   final WaveAction? pendingAction;
+  final WavePlanPreview? planPreview;
   final WaveUndo? undo;
   final WaveDestination? destination;
   final String? promptVersion;
@@ -106,6 +111,7 @@ class WaveTranscriptEntry {
     action: action,
     tone: tone,
     pendingAction: pendingAction,
+    planPreview: planPreview,
     undo: undo,
     destination: destination,
     promptVersion: promptVersion,
@@ -127,6 +133,7 @@ class WaveTranscriptEntry {
     if (action != null) 'action': action!.name,
     if (tone != null) 'tone': tone!.name,
     if (pendingAction != null) 'pendingAction': pendingAction!.toJson(),
+    if (planPreview != null) 'planPreview': planPreview!.toJson(),
     if (undo != null) 'undo': undo!.toJson(),
     if (destination != null) 'destination': destination!.name,
     'promptVersion': ?promptVersion,
@@ -134,6 +141,12 @@ class WaveTranscriptEntry {
     'route': ?route,
     if (rating != null) 'rating': rating!.name,
   };
+
+  static String? _textOf(Map<String, dynamic> json) {
+    final text = json['text'] as String?;
+    if (text == null || json['kind'] == WaveMessageKind.user.name) return text;
+    return WaveText.withoutDashes(text);
+  }
 
   static WaveInjurySwap? _swapOf(Object? value) {
     if (value is! Map) return null;

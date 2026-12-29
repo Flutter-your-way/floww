@@ -83,14 +83,23 @@ enum WorkoutDiscipline {
 
   String countLabel(int count) => '$count ${count == 1 ? itemNoun : itemsNoun}';
 
-  bool matches(WorkoutProgramEntity program) => switch (this) {
-    WorkoutDiscipline.yoga => YogaPlanMapper.isCourse(program.course),
-    WorkoutDiscipline.calisthenics =>
-      program.isSkill || CalisthenicsPlanMapper.isCourse(program.course),
-    WorkoutDiscipline.gym =>
-      GymPlanMapper.isCourse(program.course) ||
-          (program.course == null && program.isStandard),
-  };
+  static WorkoutDiscipline? _ofCustomised(WorkoutProgramEntity program) =>
+      program.isCustom && program.course == null
+      ? ofCourse(program.basedOn)
+      : null;
+
+  bool matches(WorkoutProgramEntity program) {
+    final customised = _ofCustomised(program);
+    if (customised != null) return customised == this;
+    return switch (this) {
+      WorkoutDiscipline.yoga => YogaPlanMapper.isCourse(program.course),
+      WorkoutDiscipline.calisthenics =>
+        program.isSkill || CalisthenicsPlanMapper.isCourse(program.course),
+      WorkoutDiscipline.gym =>
+        GymPlanMapper.isCourse(program.course) ||
+            (program.course == null && program.isStandard),
+    };
+  }
 
   bool lists(WorkoutProgramEntity program) => switch (this) {
     WorkoutDiscipline.gym =>
@@ -106,6 +115,8 @@ enum WorkoutDiscipline {
   };
 
   static WorkoutDiscipline ofProgram(WorkoutProgramEntity program) {
+    final customised = _ofCustomised(program);
+    if (customised != null) return customised;
     if (YogaPlanMapper.isCourse(program.course)) return WorkoutDiscipline.yoga;
     if (program.isSkill || CalisthenicsPlanMapper.isCourse(program.course)) {
       return WorkoutDiscipline.calisthenics;
@@ -118,7 +129,11 @@ enum WorkoutDiscipline {
 
   static WorkoutDiscipline ofEntries(List<WorkoutEntryEntity> entries) {
     if (YogaPlanMapper.isClass(entries)) return WorkoutDiscipline.yoga;
-    if (CalisthenicsPlanMapper.isEntries(entries)) {
+    if (CalisthenicsPlanMapper.isEntries(entries) ||
+        (entries.isNotEmpty &&
+            entries.every(
+              (entry) => CalisthenicsLibrary.exercise(entry.exerciseId) != null,
+            ))) {
       return WorkoutDiscipline.calisthenics;
     }
     return WorkoutDiscipline.gym;

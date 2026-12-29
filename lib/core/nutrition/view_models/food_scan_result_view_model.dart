@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/core/nutrition/models/custom_food.dart';
+import 'package:floww/core/nutrition/models/food_ingredient_item.dart';
 import 'package:floww/core/nutrition/models/food_log.dart';
 import 'package:floww/core/nutrition/models/food_model.dart';
 import 'package:floww/core/nutrition/models/food_photo_source.dart';
+import 'package:floww/core/nutrition/models/food_review_kind.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/models/micronutrient_progress.dart';
 import 'package:floww/core/nutrition/models/nutrient_input.dart';
@@ -16,6 +18,7 @@ import 'package:floww/core/nutrition/providers/food_photo_provider.dart';
 import 'package:floww/core/nutrition/services/custom_food_service.dart';
 import 'package:floww/core/nutrition/services/food_image_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
+import 'package:floww/core/nutrition/view_models/nutrition_labels.dart';
 import 'package:floww/core/nutrition/view_models/portion_selection.dart';
 
 class FoodScanResultViewModel extends ChangeNotifier {
@@ -25,11 +28,11 @@ class FoodScanResultViewModel extends ChangeNotifier {
     this._logService,
     this._date, {
     this._meal,
-    CustomFoodService? customFoodService,
+    this._customFoodService,
     this._photo,
     this._photos,
-  }) : _customFoodService = customFoodService ?? CustomFoodService(),
-       _baseFood = food,
+    this.kind = FoodReviewKind.scan,
+  }) : _baseFood = food,
        _food = food,
        portion = PortionSelection(
          serving: food.servingDescription,
@@ -54,12 +57,13 @@ class FoodScanResultViewModel extends ChangeNotifier {
 
   final NutritionGoal _goal;
   final NutritionLogService _logService;
-  final CustomFoodService _customFoodService;
+  final CustomFoodService? _customFoodService;
   final DateTime _date;
   final MealType? _meal;
   final Uint8List? _photo;
   final FoodPhotoProvider? _photos;
 
+  final FoodReviewKind kind;
   final PortionSelection portion;
   FoodModel _baseFood;
   FoodModel _food;
@@ -74,6 +78,8 @@ class FoodScanResultViewModel extends ChangeNotifier {
 
   FoodModel get food => _food;
 
+  Uint8List? get photo => _photo;
+
   bool get isEditing => _isEditing;
 
   bool get isSaving => _isSaving;
@@ -87,21 +93,48 @@ class FoodScanResultViewModel extends ChangeNotifier {
 
   String get portionHint => 'WAVE estimated ${portion.baseLabel}';
 
-  String get servingLabel => portion.summaryLabel;
+  String get servingLabel =>
+      hasPortion ? portion.summaryLabel : _food.servingDescription;
 
   String get editSubtitle => 'Values for ${portion.summaryLabel}';
 
   MacroNutrients get _macros => _food.nutrition.macros;
 
-  bool get _isDescribed => _food.source == FoodSource.described;
+  bool get hasPortion => kind == FoodReviewKind.scan;
 
-  String get title => _isDescribed ? 'WAVE Estimate' : 'AI Food Scan';
+  String get title => kind.title;
 
-  String get subtitle => _isDescribed
-      ? 'WAVE estimated your meal from its description'
-      : 'WAVE analyses your meal photo';
+  String get subtitle => switch (kind) {
+    FoodReviewKind.scan => 'WAVE analyses your meal photo',
+    FoodReviewKind.typed =>
+      'Check the details. This goes to ${_mealType.label}.',
+    FoodReviewKind.logged => 'Logged to ${_mealType.label}',
+  };
 
-  String get mealName => _isEdited ? _food.name : '${_food.name} (estimated)';
+  MealType get _mealType =>
+      _meal ?? MealType.forTime(AppDateUtils.atTimeOf(_date, DateTime.now()));
+
+  bool get _isEstimate =>
+      !_isEdited &&
+      kind != FoodReviewKind.logged &&
+      _food.source != FoodSource.manual;
+
+  String get mealName => _isEstimate ? '${_food.name} (estimated)' : _food.name;
+
+  String? get description =>
+      hasPortion || _food.description.isEmpty ? null : _food.description;
+
+  List<FoodIngredientItem> get ingredients =>
+      hasPortion || _isEdited || _food.ingredients.length < 2
+      ? const []
+      : [
+          for (final item in _food.ingredients)
+            FoodIngredientItem(
+              name: item.name,
+              quantity: item.quantity,
+              calories: NutritionLabels.kcal(item.calories),
+            ),
+        ];
 
   String get caloriesLabel => NumberFormatter.grouped(_macros.calories.round());
 
@@ -194,13 +227,9 @@ class FoodScanResultViewModel extends ChangeNotifier {
     try {
       final loggedAt = AppDateUtils.atTimeOf(_date, DateTime.now());
       await _logService.addFoodLog(
-        FoodLog(
-          food: _food,
-          mealType: _meal ?? MealType.forTime(loggedAt),
-          loggedAt: loggedAt,
-        ),
+        FoodLog(food: _food, mealType: _mealType, loggedAt: loggedAt),
       );
-      unawaited(_saveToMyFoods());
+      if (kind == FoodReviewKind.scan) unawaited(_saveToMyFoods());
       unawaited(_savePhoto());
       return true;
     } on NutritionLogException catch (e) {
@@ -214,7 +243,7 @@ class FoodScanResultViewModel extends ChangeNotifier {
 
   Future<void> _saveToMyFoods() async {
     try {
-      await _customFoodService.saveEstimate(
+      await (_customFoodService ?? CustomFoodService()).saveEstimate(
         CustomFoodDraft.fromFood(_baseFood),
       );
     } catch (e) {

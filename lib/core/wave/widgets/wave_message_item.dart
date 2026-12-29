@@ -15,8 +15,8 @@ import 'package:floww/core/wave/widgets/wave_daily_brief_card.dart';
 import 'package:floww/core/wave/widgets/wave_diet_plan_card.dart';
 import 'package:floww/core/wave/widgets/wave_intro_brief.dart';
 import 'package:floww/core/wave/widgets/wave_injury_swap_card.dart';
-import 'package:floww/core/wave/widgets/wave_meal_log_card.dart';
 import 'package:floww/core/wave/widgets/wave_plan_card.dart';
+import 'package:floww/core/wave/widgets/wave_plan_preview_card.dart';
 import 'package:floww/core/wave/widgets/wave_reply_card.dart';
 import 'package:floww/core/wave/widgets/wave_reply_frame.dart';
 import 'package:floww/core/wave/widgets/wave_score_report_card.dart';
@@ -141,17 +141,6 @@ class WaveMessageItem extends StatelessWidget {
         onLogMeal: () => viewModel.sendQuickAction(WaveQuickAction.logMeal),
         onLogWater: viewModel.logWater,
       ),
-      WaveMealLogMessage() => WaveMealLogCard(
-        title: message.title,
-        subtitle: message.subtitle,
-        foods: message.foods,
-        selectedSlot: viewModel.mealSlotFor(message.id),
-        totals: viewModel.mealTotals(message),
-        isSelected: (food) => viewModel.isFoodSelected(message.id, food),
-        onSlotSelected: (slot) => viewModel.selectMealSlot(message.id, slot),
-        onFoodToggled: (food) => viewModel.toggleFood(message.id, food),
-        onLogMeal: () => viewModel.logMeal(message),
-      ),
       WaveDietPlanMessage() => WaveDietPlanCard(
         plan: message.plan,
         onViewInNutrition: onOpenNutrition,
@@ -250,6 +239,19 @@ class _ActionPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final preview = message.planPreview;
+    if (preview != null) {
+      return WavePlanPreviewCard(
+        title: message.title,
+        detail: message.detail,
+        preview: preview,
+        approveLabel: WaveChatViewModel.approvePlanLabel,
+        dismissLabel: WaveChatViewModel.notNowLabel,
+        isResolved: viewModel.isResolved(message.id),
+        onApprove: () => _confirm(context),
+        onDismiss: () => viewModel.dismissPending(message.id),
+      );
+    }
     return WaveActionPromptCard(
       title: message.title,
       detail: message.detail,

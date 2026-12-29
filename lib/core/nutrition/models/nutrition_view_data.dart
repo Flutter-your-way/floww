@@ -160,8 +160,6 @@ class FoodLogHistoryItem {
   final String timeLabel;
 
   String get id => log.id;
-
-  MealType get meal => log.mealType;
 }
 
 class FoodLogHistoryGroup {

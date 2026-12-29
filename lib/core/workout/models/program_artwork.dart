@@ -26,6 +26,25 @@ class ProgramArtwork {
     'nyasp-hatha-foundations': AppImages.seatedMeditation,
   };
 
+  static const Map<String, String> _byCourse = {
+    'gym-gub-01': AppImages.chestGroupPhoto,
+    'gym-gbg-01': AppImages.barbellBackSquat,
+    'gym-gbg-02': AppImages.inclineDumbbellPress,
+    'gym-gbi-01': AppImages.barbellRow,
+    'gym-gbi-02': AppImages.overheadPress,
+    'gym-gia-01': AppImages.programSplitPhoto,
+    'gym-gia-02': AppImages.dumbbellShoulderPress,
+    'gym-gad-01': AppImages.programLegsPhoto,
+    'gym-gad-02': AppImages.barbellCurl,
+    'calisthenics-ub-01': AppImages.pushUp,
+    'calisthenics-ub-02': AppImages.plank,
+    'calisthenics-ub-03': AppImages.hangingLegRaise,
+    'calisthenics-bg-01': AppImages.invertedRow,
+    'calisthenics-bi-01': AppImages.pullUp,
+    'calisthenics-ia-01': AppImages.parallelBarDip,
+    'calisthenics-ad-01': AppImages.backGroupPhoto,
+  };
+
   static const Map<ProgramGoal, String> _byGoal = {
     ProgramGoal.strength: AppImages.programStrengthPhoto,
     ProgramGoal.muscle: AppImages.programHypertrophyPhoto,
@@ -62,6 +81,8 @@ class ProgramArtwork {
   static String of(WorkoutProgramEntity program) =>
       _byProgram[program.id] ??
       _byProgram[program.basedOn] ??
+      _byCourse[program.course] ??
+      _byCourse[program.basedOn] ??
       _byGoal[program.goal] ??
       AppImages.programStrengthPhoto;
 

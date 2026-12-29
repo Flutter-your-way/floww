@@ -13,7 +13,7 @@ class ProgramSectionHeading extends StatelessWidget {
     return Text(
       label,
       style: AppTypography.bodyLargeRegular.copyWith(
-        color: context.colors.textSecondary,
+        color: context.colors.textPrimary,
       ),
     );
   }

@@ -91,12 +91,15 @@ class WorkoutSessionEntity {
     this.currentEntryId,
     this.planDate,
     this.isManual = false,
+    this.isReplaced = false,
     this.rpe,
     this.rating,
     this.state,
   });
 
   static const String manualSource = 'manual';
+  static const String sourceField = 'source';
+  static const String replacedField = 'isReplaced';
 
   factory WorkoutSessionEntity.fromJson(Map<String, dynamic> json) =>
       WorkoutSessionEntity(
@@ -140,7 +143,8 @@ class WorkoutSessionEntity {
         planDate: json['planDate'] is String
             ? DateTime.tryParse(json['planDate'] as String)
             : null,
-        isManual: json['source'] == manualSource,
+        isManual: json[sourceField] == manualSource,
+        isReplaced: json[replacedField] as bool? ?? false,
         rpe: (json['rpe'] as num?)?.toInt(),
         rating: SessionRating.of(json['rating']),
         state: json['state'] as String?,
@@ -188,6 +192,7 @@ class WorkoutSessionEntity {
   final String? currentEntryId;
   final DateTime? planDate;
   final bool isManual;
+  final bool isReplaced;
   final int? rpe;
   final SessionRating? rating;
   final String? state;
@@ -335,6 +340,7 @@ class WorkoutSessionEntity {
         : currentEntryId ?? this.currentEntryId,
     planDate: planDate,
     isManual: isManual,
+    isReplaced: isReplaced,
     rpe: rpe ?? this.rpe,
     rating: rating ?? this.rating,
     state: state ?? this.state,
@@ -375,7 +381,8 @@ class WorkoutSessionEntity {
     if (metricsVersion > 0) 'metricsVersion': metricsVersion,
     'durationSeconds': durationSeconds,
     if (planDate != null) 'planDate': AppDateUtils.dateKey(planDate!),
-    if (isManual) 'source': manualSource,
+    if (isManual) sourceField: manualSource,
+    if (isReplaced) replacedField: true,
     if (rpe != null) 'rpe': rpe,
     if (rating != null) 'rating': rating!.name,
     if (state != null) 'state': state,

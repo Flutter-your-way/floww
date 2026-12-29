@@ -39,6 +39,24 @@ class WorkoutHistoryDay {
   bool get isPlanned => plan != null;
 }
 
+class WorkoutStreakLink {
+  const WorkoutStreakLink({
+    this.joinsPrevious = false,
+    this.joinsNext = false,
+    this.isCurrent = false,
+    this.heat = 0,
+  });
+
+  static const WorkoutStreakLink none = WorkoutStreakLink();
+
+  final bool joinsPrevious;
+  final bool joinsNext;
+  final bool isCurrent;
+  final double heat;
+
+  bool get isJoined => joinsPrevious || joinsNext;
+}
+
 class WorkoutConsistency {
   const WorkoutConsistency({
     required this.planned,

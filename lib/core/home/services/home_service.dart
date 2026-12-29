@@ -36,6 +36,7 @@ class HomeRecords {
     this.flowModeOverride,
     this.isRestDay = false,
     this.catchUp,
+    this.hasStoppedProgram = false,
   });
 
   static const empty = HomeRecords(
@@ -58,6 +59,7 @@ class HomeRecords {
   final AppThemeMode? flowModeOverride;
   final bool isRestDay;
   final WorkoutPlanEntity? catchUp;
+  final bool hasStoppedProgram;
 
   WorkoutPlanEntity? get todayCatchUp {
     final catchUp = this.catchUp;
@@ -150,6 +152,11 @@ class HomeService {
         'rest day',
       ),
       _guarded<WorkoutPlanEntity?>(_watchCatchUp(day), null, 'catch-up'),
+      _guarded<bool>(
+        _programService.watchState().map((state) => state.hasStoppedProgram),
+        false,
+        'program state',
+      ),
     ]).map(
       (values) => HomeRecords(
         account: values[0]! as ProfileAccount,
@@ -162,6 +169,7 @@ class HomeService {
         flowModeOverride: values[7] as AppThemeMode?,
         isRestDay: values[8]! as bool,
         catchUp: values[9] as WorkoutPlanEntity?,
+        hasStoppedProgram: values[10]! as bool,
       ),
     );
   }

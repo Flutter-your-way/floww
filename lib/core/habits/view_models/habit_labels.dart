@@ -26,6 +26,14 @@ class HabitLabels {
         : rounded.toStringAsFixed(1);
   }
 
+  static String kind(Enum value) {
+    final words = value.name.replaceAllMapped(
+      RegExp('[A-Z]'),
+      (match) => ' ${match[0]!.toLowerCase()}',
+    );
+    return '${words[0].toUpperCase()}${words.substring(1)}';
+  }
+
   static String percent(double ratio) => '${(ratio * 100).round()}%';
 
   static String points(int value) => '+$value FLOWW pts';
@@ -162,7 +170,7 @@ class HabitLabels {
       : 'Health Connect';
 
   static String source(HabitSource source) => switch (source) {
-    HabitSource.manual => 'Off — log manually',
+    HabitSource.manual => 'Off, log manually',
     HabitSource.water => 'Nutrition water log',
     HabitSource.workout => 'Completed workouts',
     HabitSource.steps => '${_healthName()} steps',

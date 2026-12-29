@@ -8,7 +8,6 @@ enum GuideTargetId {
   homeFlowScore,
   homeMode,
   homeWorkout,
-  homeRecovery,
   homeHabits,
   homeNutrition,
   homeMetrics,

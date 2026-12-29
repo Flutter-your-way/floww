@@ -16,6 +16,8 @@ class HabitRowItem {
     this.sourceLabel,
     this.isRest = false,
     this.isAuto = false,
+    this.color,
+    this.emoji,
   });
 
   final String id;
@@ -30,6 +32,8 @@ class HabitRowItem {
   final String? sourceLabel;
   final bool isRest;
   final bool isAuto;
+  final HabitColorKind? color;
+  final String? emoji;
 }
 
 class WeekdayProgressItem {

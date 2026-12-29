@@ -32,6 +32,7 @@ class HomeHeader extends StatelessWidget {
       eyebrow: '$greeting,',
       title: userName,
       scaleTitleToFit: true,
+      compactTitle: true,
       streakCount: streakCount,
       avatarUrl: avatarUrl,
       avatarInitial: avatarInitial,

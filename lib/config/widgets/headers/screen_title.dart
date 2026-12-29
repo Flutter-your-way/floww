@@ -12,12 +12,14 @@ class ScreenTitle extends StatelessWidget {
     required this.title,
     this.eyebrowDirection,
     this.scaleTitleToFit = false,
+    this.compact = false,
   });
 
   final String eyebrow;
   final String title;
   final DateChangeDirection? eyebrowDirection;
   final bool scaleTitleToFit;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -25,16 +27,22 @@ class ScreenTitle extends StatelessWidget {
       title,
       maxLines: AppLimits.displayNameMaxLines,
       overflow: TextOverflow.ellipsis,
-      style: AppTypography.heading3ExtraBoldItalic.copyWith(
-        color: context.colors.textPrimary,
-      ),
+      style:
+          (compact
+                  ? AppTypography.heading3SmallExtraBoldItalic
+                  : AppTypography.heading3ExtraBoldItalic)
+              .copyWith(color: context.colors.textPrimary),
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ScreenEyebrow(text: eyebrow, direction: eyebrowDirection),
+        ScreenEyebrow(
+          text: eyebrow,
+          direction: eyebrowDirection,
+          compact: compact,
+        ),
         if (scaleTitleToFit)
           FittedBox(
             fit: BoxFit.scaleDown,

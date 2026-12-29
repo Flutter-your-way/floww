@@ -19,7 +19,7 @@ class SuryaNamaskarStep {
 
   String get title {
     final sanskrit = sanskritName;
-    return sanskrit == null ? name : '$sanskrit — $name';
+    return sanskrit == null ? name : '$sanskrit: $name';
   }
 
   bool isSkippedFor(Set<YogaCaution> userCautions) =>

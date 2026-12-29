@@ -36,6 +36,7 @@ import 'package:floww/core/workout/models/program_start_config.dart';
 import 'package:floww/core/workout/models/workout_course_view_data.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/workout_hero_card.dart';
+import 'package:floww/core/workout/models/workout_tab.dart';
 import 'package:floww/core/workout/widgets/workout_type_title_button.dart';
 import 'package:floww/core/workout/widgets/discipline_today_panel.dart';
 import 'package:floww/core/workout/widgets/tab_swipe_detector.dart';
@@ -65,6 +66,7 @@ import 'package:floww/core/workout/widgets/workout_content_height_hold.dart';
 import 'package:floww/core/workout/widgets/exercise_library_section.dart';
 import 'package:floww/core/workout/models/program_list_args.dart';
 import 'package:floww/core/workout/widgets/program_explore_section.dart';
+import 'package:floww/core/workout/widgets/program_prompt_panel.dart';
 import 'package:floww/core/workout/widgets/program_section_heading.dart';
 import 'package:floww/core/workout/widgets/workout_level_report_card.dart';
 import 'package:floww/core/workout/widgets/today_workout_hero_card.dart';
@@ -282,14 +284,14 @@ class WorkoutView extends StatelessWidget {
       isLocked: isPremiumLocked,
       onStart: () {
         if (isLocked()) {
-          Navigator.of(context).maybePop();
+          Navigator.of(context).pop();
           access.openUpgrade();
           return;
         }
         _setUpProgram(context, viewModel, id);
       },
       onCustomize: () {
-        Navigator.of(context).maybePop();
+        Navigator.of(context).pop();
         if (isLocked()) {
           access.openUpgrade();
           return;
@@ -306,16 +308,16 @@ class WorkoutView extends StatelessWidget {
       onStop: () => _confirmStop(context, viewModel, id),
       onCourse: detail.isCourse
           ? () {
-              Navigator.of(context).maybePop();
+              Navigator.of(context).pop();
               NavigationService.instance.push(AppRouter.yogaCourse);
             }
           : null,
       onRetest: () {
-        Navigator.of(context).maybePop();
+        Navigator.of(context).pop();
         _openCalHub(viewModel, section: CalHubSection.retest);
       },
       onAddToday: (dayIndex) {
-        Navigator.of(context).maybePop();
+        Navigator.of(context).pop();
         if (isLocked()) {
           access.openUpgrade();
           return;
@@ -386,6 +388,10 @@ class WorkoutView extends StatelessWidget {
         );
       case WorkoutHeroTarget.skill:
         _openSkill(viewModel, card.id);
+      case WorkoutHeroTarget.waveBuild:
+        _buildPlan(context, viewModel);
+      case WorkoutHeroTarget.waveChat:
+        showWaveChatSheet(context);
     }
   }
 
@@ -411,6 +417,11 @@ class WorkoutView extends StatelessWidget {
     _openWorkoutDetails(session.id);
   }
 
+  void _openPrograms(WorkoutViewModel viewModel) {
+    HapticManager.selection();
+    viewModel.selectTab(WorkoutTab.programs);
+  }
+
   void _goToPlanDiscipline(WorkoutViewModel viewModel) {
     HapticManager.selection();
     viewModel.selectPlanDiscipline();
@@ -426,7 +437,10 @@ class WorkoutView extends StatelessWidget {
     ProgramStartSheet.show(
       context: context,
       setup: setup,
-      onStart: (config) => viewModel.startProgram(id, config),
+      onStart: (config) {
+        NavigationService.instance.popToRoot();
+        viewModel.startProgram(id, config);
+      },
     );
   }
 
@@ -524,7 +538,7 @@ class WorkoutView extends StatelessWidget {
       AppRouter.programEditor,
       arguments: args,
     );
-    if (result is String) {
+    if (result is String && result != viewModel.activeProgramId) {
       _showProgramList(
         exerciseLibrary,
         viewModel,
@@ -556,7 +570,7 @@ class WorkoutView extends StatelessWidget {
     WorkoutViewModel viewModel,
     ProgramDetailItem detail,
   ) async {
-    Navigator.of(context).maybePop();
+    Navigator.of(context).pop();
     final choice = await AppConfirmSheet.show(
       context,
       title: viewModel.deleteProgramTitle(detail),
@@ -623,6 +637,9 @@ class WorkoutView extends StatelessWidget {
               .watch<PremiumAccessProvider>()
               .canUse(PremiumCapability.multiModeWorkouts);
           final disciplineToday = viewModel.disciplineToday(
+            isUnlocked: isProgramsUnlocked,
+          );
+          final programPrompt = viewModel.programPrompt(
             isUnlocked: isProgramsUnlocked,
           );
           final isPlanView = viewModel.isPlanDiscipline;
@@ -1030,15 +1047,6 @@ class WorkoutView extends StatelessWidget {
                                           message: resetLabel,
                                           icon: AppIcons.sync,
                                         ),
-                                        SizedBox(height: AppSpacing.md),
-                                        PillButton(
-                                          variant: PillButtonVariant.outline,
-                                          label: viewModel.historyToggleLabel,
-                                          onPressed: () {
-                                            HapticManager.selection();
-                                            viewModel.toggleEarlierHistory();
-                                          },
-                                        ),
                                         SizedBox(height: AppSpacing.xl),
                                       ],
                                       if (viewModel.showHistory &&
@@ -1062,22 +1070,56 @@ class WorkoutView extends StatelessWidget {
                                         child: viewModel.showEmptyState
                                             ? GuideTarget(
                                                 id: GuideTargetId.workoutEmpty,
-                                                child: WorkoutEmptyStateCard(
-                                                  icon:
-                                                      viewModel.emptyState.icon,
-                                                  iconAsset: viewModel
-                                                      .emptyState
-                                                      .iconAsset,
-                                                  title: viewModel
-                                                      .emptyState
-                                                      .title,
-                                                  message: viewModel
-                                                      .emptyState
-                                                      .message,
-                                                ),
+                                                child: programPrompt == null
+                                                    ? WorkoutEmptyStateCard(
+                                                        icon: viewModel
+                                                            .emptyState
+                                                            .icon,
+                                                        iconAsset: viewModel
+                                                            .emptyState
+                                                            .iconAsset,
+                                                        title: viewModel
+                                                            .emptyState
+                                                            .title,
+                                                        message: viewModel
+                                                            .emptyState
+                                                            .message,
+                                                        actionLabel: viewModel
+                                                            .emptyState
+                                                            .actionLabel,
+                                                        onAction: () =>
+                                                            _openPrograms(
+                                                              viewModel,
+                                                            ),
+                                                      )
+                                                    : ProgramPromptPanel(
+                                                        key: ValueKey(
+                                                          programPrompt.id,
+                                                        ),
+                                                        prompt: programPrompt,
+                                                        onOpenCard: (card) =>
+                                                            _openHeroCard(
+                                                              context,
+                                                              viewModel,
+                                                              card,
+                                                            ),
+                                                      ),
                                               )
                                             : null,
                                       ),
+                                      if (viewModel.historyToggleLabel
+                                          case final toggleLabel?) ...[
+                                        SizedBox(height: AppSpacing.xl),
+                                        PillButton(
+                                          variant: PillButtonVariant.outline,
+                                          height: AppSizes.s44,
+                                          label: toggleLabel,
+                                          onPressed: () {
+                                            HapticManager.selection();
+                                            viewModel.toggleFullHistory();
+                                          },
+                                        ),
+                                      ],
                                       if (viewModel.showExercises) ...[
                                         switch (viewModel.selectedDiscipline) {
                                           WorkoutDiscipline.gym =>

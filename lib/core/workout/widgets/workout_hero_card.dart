@@ -112,7 +112,7 @@ class _HeroCardBody extends StatelessWidget {
             maxLines: subtitleLines,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.bodyMediumRegular.copyWith(
-              color: colors.textSecondary,
+              color: colors.textPrimary,
             ),
           ),
         ],

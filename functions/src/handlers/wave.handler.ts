@@ -13,6 +13,10 @@ import {
   mergeWaveToday,
 } from "../helpers/wave.facts.helper";
 import {WaveGrounding, groundWaveActions} from "../helpers/wave.ground.helper";
+import {
+  answerForClient,
+  isLegacyClient,
+} from "../helpers/wave.client.helper";
 import {loadWaveHistory} from "../helpers/wave.history.helper";
 import {
   WaveMemory,
@@ -76,7 +80,11 @@ export const handleWaveChat = async (req: Request, res: Response) => {
 
   const quota = await reserveAiQuota(uid, "waveChat", WAVE_CHAT_DAILY_LIMIT);
   const access: WaveAccess = {premium: quota.premium};
-  const intent = classifyWaveIntent(body.message);
+  const lastTurn = body.history[body.history.length - 1];
+  const intent = classifyWaveIntent(
+    body.message,
+    lastTurn && lastTurn.role !== "user" ? lastTurn.text : "",
+  );
   const route = routeOf(intent, access.premium);
 
   let result;
@@ -125,6 +133,7 @@ export const handleWaveChat = async (req: Request, res: Response) => {
       },
       access,
       route: routeConfigOf(route),
+      legacyApp: isLegacyClient(body.clientVersion),
     });
   } catch (error) {
     await releaseAiQuota(uid, "waveChat").catch((releaseError) =>
@@ -135,9 +144,10 @@ export const handleWaveChat = async (req: Request, res: Response) => {
   await recordAiTokens(uid, "waveChat", result.usage).catch((usageError) =>
     logger.error("handleWaveChat: token usage write failed", {usageError}));
 
+  const answer = answerForClient(result.answer, body.clientVersion);
   const grounding = facts ?
-    groundWaveActions(result.answer.actions, facts, access) :
-    ungrounded(result.answer.actions);
+    groundWaveActions(answer.actions, facts, access) :
+    ungrounded(answer.actions);
   if (grounding.rejected.length > 0) {
     logger.info("handleWaveChat: actions rejected", {
       rejected: grounding.rejected,
@@ -149,20 +159,20 @@ export const handleWaveChat = async (req: Request, res: Response) => {
     uid,
     memory,
     labeled,
-    result.answer.memory,
+    answer.memory,
   ).catch((memoryError) => {
     logger.error("handleWaveChat: memory write failed", {memoryError});
     return NO_CHANGES;
   });
 
   const reply: WaveReply = waveReplySchema.parse({
-    ...result.answer,
+    ...answer,
     actions: grounding.actions,
     rejected: grounding.rejected,
     locked: lockedOf(
       access,
       grounding,
-      result.answer,
+      answer,
       intentFeatureOf(intent),
       asksToRemember(body.message),
     ),

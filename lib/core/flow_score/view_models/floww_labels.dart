@@ -25,6 +25,19 @@ class FlowwLabels {
     null => unknownRecovery,
   };
 
+  static const String _noteBreak = ' · ';
+  static const String _noBreakSpace = '\u00A0';
+  static final RegExp _lastSpace = RegExp(r' (?=\S+$)');
+
+  static String stackedNote(String note) {
+    final at = note.indexOf(_noteBreak);
+    if (at < 0) return note;
+    final lead = note.substring(0, at).replaceFirst(_lastSpace, _noBreakSpace);
+    final detail = note.substring(at + _noteBreak.length);
+    return '$lead\n'
+        '${detail[0].toUpperCase()}${detail.substring(1)}';
+  }
+
   static String learning(int day) =>
       'WAVE is learning you · day $day of ${FlowwRules.learningDays}';
 

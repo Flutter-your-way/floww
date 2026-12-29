@@ -20,6 +20,7 @@ class LiquidGlass extends StatelessWidget {
     this.brightness = AppGlass.brightness,
     this.fillOpacity = AppGlass.fillOpacity,
     this.shadows,
+    this.samplesBackdrop = true,
   });
 
   final BorderRadius borderRadius;
@@ -32,6 +33,7 @@ class LiquidGlass extends StatelessWidget {
   final double brightness;
   final double fillOpacity;
   final List<BoxShadow>? shadows;
+  final bool samplesBackdrop;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class LiquidGlass extends StatelessWidget {
                     glare: glare,
                     brightness: brightness,
                     fillOpacity: fillOpacity,
+                    samplesBackdrop: samplesBackdrop,
                   ),
                 ),
               ),
@@ -89,6 +92,7 @@ class _GlassSurface extends StatefulWidget {
     required this.glare,
     required this.brightness,
     required this.fillOpacity,
+    required this.samplesBackdrop,
   });
 
   final Size size;
@@ -100,6 +104,7 @@ class _GlassSurface extends StatefulWidget {
   final double glare;
   final double brightness;
   final double fillOpacity;
+  final bool samplesBackdrop;
 
   @override
   State<_GlassSurface> createState() => _GlassSurfaceState();
@@ -178,17 +183,19 @@ class _GlassSurfaceState extends State<_GlassSurface> {
   Widget build(BuildContext context) {
     if (const bool.fromEnvironment('PERF_OFF_GLASS'))
       return const SizedBox.expand();
+    final fill = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: context.gradients.glassFill,
+        color: context.colors.backgroundSurface.withValues(
+          alpha: widget.fillOpacity,
+        ),
+      ),
+      child: const SizedBox.expand(),
+    );
+    if (!widget.samplesBackdrop) return fill;
     return BackdropFilter(
       filter: _filterFor(MediaQuery.devicePixelRatioOf(context)),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: context.gradients.glassFill,
-          color: context.colors.backgroundSurface.withValues(
-            alpha: widget.fillOpacity,
-          ),
-        ),
-        child: const SizedBox.expand(),
-      ),
+      child: fill,
     );
   }
 }

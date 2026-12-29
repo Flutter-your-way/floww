@@ -14,6 +14,7 @@ class AppGlyph extends StatelessWidget {
     super.key,
     this.size,
     this.color,
+    this.tone,
     this.monochrome = false,
     this.glow = true,
     this.alignment = Alignment.center,
@@ -22,11 +23,15 @@ class AppGlyph extends StatelessWidget {
   final IconData? icon;
   final double? size;
   final Color? color;
+  final Color? tone;
   final bool monochrome;
   final bool glow;
   final AlignmentGeometry alignment;
 
   static const double _inkLuminance = 0.08;
+  static const double _toneGain = 1.5;
+  static const double _toneLift = 0.25;
+  static const double _toneChannels = 3;
 
   static void precache(Iterable<IconData> icons) {
     for (final icon in icons) {
@@ -43,10 +48,29 @@ class AppGlyph extends StatelessWidget {
   static bool _isInk(Color? color) =>
       color != null && color.computeLuminance() < _inkLuminance;
 
+  static ColorFilter _toneFilter(Color tone) {
+    List<double> row(double channel) {
+      final weight = (channel * _toneGain + _toneLift) / _toneChannels;
+      return [weight, weight, weight, 0, 0];
+    }
+
+    return ColorFilter.matrix([
+      ...row(tone.r),
+      ...row(tone.g),
+      ...row(tone.b),
+      0,
+      0,
+      0,
+      1,
+      0,
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final asset = AppIcons.assetOf(icon);
     final color = this.color;
+    final tone = this.tone;
     if (asset == null) return Icon(icon, size: size, color: color);
     final box = size ?? IconTheme.of(context).size ?? AppIconSizes.lg;
     final dimension = box * AppIconSizes.glyphScale;
@@ -55,7 +79,9 @@ class AppGlyph extends StatelessWidget {
       asset,
       width: dimension,
       height: dimension,
-      colorFilter: tint ? ColorFilter.mode(color, BlendMode.srcIn) : null,
+      colorFilter: tint
+          ? ColorFilter.mode(color, BlendMode.srcIn)
+          : (tone == null ? null : _toneFilter(tone)),
     );
     return SizedBox.square(
       dimension: box,

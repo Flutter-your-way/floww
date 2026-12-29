@@ -67,6 +67,9 @@ class CustomFoodService {
   Future<CustomFood> saveEstimate(CustomFoodDraft draft) =>
       _save(draft, _estimateIdOf(draft.name));
 
+  static bool isEstimate(CustomFood food) =>
+      food.id.startsWith(_estimateIdPrefix);
+
   static String? _estimateIdOf(String name) {
     final slug = name
         .trim()

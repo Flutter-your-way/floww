@@ -237,7 +237,7 @@ class _StepOneContent extends StatelessWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            "A new kind of AI fitness coach — built around\nhow you actually feel, every single day.",
+                            "A new kind of AI fitness coach, built around\nhow you actually feel, every single day.",
                             textAlign: TextAlign.center,
                             style: AppTypography.bodyLargeRegular.copyWith(
                               color: context.colors.textSecondary,

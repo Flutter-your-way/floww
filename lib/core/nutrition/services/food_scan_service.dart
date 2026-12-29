@@ -6,7 +6,6 @@ import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:floww/config/constants/app_api.dart';
-import 'package:floww/core/nutrition/models/food_catalog.dart';
 import 'package:floww/core/nutrition/models/food_model.dart';
 
 enum FoodScanErrorCode {
@@ -80,16 +79,6 @@ class FoodScanService {
       if (trimmedNote != null && trimmedNote.isNotEmpty) 'note': trimmedNote,
     });
     return FoodModel.fromJson(data as Map<String, dynamic>);
-  }
-
-  Future<List<CatalogFood>> searchFoods(String query) async {
-    final data = await _post(AppApi.foodSearch, AppApi.searchResponseTimeout, {
-      'query': query.trim(),
-    });
-    return [
-      for (final item in data as List<dynamic>)
-        CatalogFood.fromJson(item as Map<String, dynamic>),
-    ];
   }
 
   Future<String?> lookupFoodImage(String name) async {

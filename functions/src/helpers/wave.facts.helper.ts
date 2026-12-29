@@ -42,6 +42,7 @@ export const WORKOUT_CATCH_UP = "catch-up, not started";
 export const WORKOUT_NONE = "no session planned";
 
 const IN_PROGRESS_STATUS = "inProgress";
+const EXTRA_SOURCE = "manual";
 
 export type WaveWorkoutStatus =
   | typeof WORKOUT_IN_PROGRESS
@@ -106,7 +107,7 @@ const habitFactsOf = (
     progress: `${amount(entry.value)}/${amount(entry.target)} ${entry.metric}`,
   }));
 
-const workoutStatusOf = (
+export const workoutStatusOf = (
   sessions: DocumentData[],
   planExercises: string[],
   hasCatchUp: boolean,
@@ -115,10 +116,13 @@ const workoutStatusOf = (
     return WORKOUT_IN_PROGRESS;
   }
   if (hasCatchUp) return WORKOUT_CATCH_UP;
-  if (sessions.some((session) => session.status === COMPLETED_STATUS)) {
+  const completed = sessions.filter((session) =>
+    session.status === COMPLETED_STATUS);
+  if (completed.some((session) => session.source !== EXTRA_SOURCE)) {
     return WORKOUT_COMPLETED;
   }
-  return planExercises.length > 0 ? WORKOUT_PLANNED : WORKOUT_NONE;
+  if (planExercises.length > 0) return WORKOUT_PLANNED;
+  return completed.length > 0 ? WORKOUT_COMPLETED : WORKOUT_NONE;
 };
 
 const exerciseNamesOf = (value: unknown): string[] =>
@@ -196,7 +200,7 @@ export const loadWaveFacts = async (
     collection(USER_COLLECTIONS.workoutState).doc(WORKOUT_STATE_DOC).get(),
     collection(USER_COLLECTIONS.workoutSessions)
       .where("date", "==", today)
-      .select("status", "exercises", "planDate")
+      .select("status", "exercises", "planDate", "source")
       .get(),
     collection(USER_COLLECTIONS.dailyFlow).doc(today).get(),
     statsDoc(uid).get(),

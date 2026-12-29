@@ -1,5 +1,6 @@
 import {createHash} from "crypto";
 import {zodTextFormat} from "openai/helpers/zod";
+import {withoutDashes} from "../common/text";
 import {ApiError} from "../common/api.error";
 import {
   MAX_ONBOARDING_REPLY_LENGTH,
@@ -22,10 +23,8 @@ export interface OnboardingReplyResult {
 }
 
 const sanitizeReply = (reply: string): string =>
-  reply
-    .replace(/\s*[\u2014\u2013]\s*/g, ", ")
+  withoutDashes(reply)
     .replace(/\s+/g, " ")
-    .replace(/,\s*([.!?])/g, "$1")
     .trim()
     .slice(0, MAX_ONBOARDING_REPLY_LENGTH);
 

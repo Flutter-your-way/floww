@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:floww/core/workout/services/custom_plan_builder.dart';
 import 'package:floww/core/gym/services/gym_catalog.dart';
 import 'package:floww/core/gym/services/gym_library.dart';
 
@@ -159,6 +160,7 @@ class WorkoutViewModel extends ChangeNotifier {
   static const String _loadFailure = 'Could not load your workouts.';
   static const int _historyMinWeeks = 8;
   static const int _historyMaxDays = 182;
+  static const int _recentHistoryWeeks = 2;
   static const int _percent = 100;
   static const double _strongAdherence = 0.8;
   static const int _strongAdherenceMinPlanned = 3;
@@ -208,7 +210,7 @@ class WorkoutViewModel extends ChangeNotifier {
   List<WorkoutSessionEntity> _sessions = const [];
   List<WorkoutProgramEntity> _allPrograms = const [];
   Map<String, dynamic> _answers = const {};
-  WorkoutDiscipline _discipline = WorkoutDiscipline.gym;
+  WorkoutDiscipline _answersDiscipline = WorkoutDiscipline.gym;
   WorkoutStateEntity _state = WorkoutStateEntity.empty;
   WorkoutPlanEntity? _plan;
   List<WorkoutPlanEntity> _catchUps = const [];
@@ -234,13 +236,15 @@ class WorkoutViewModel extends ChangeNotifier {
   String? _levelFilter;
   WorkoutDiscipline? _selectedDiscipline;
   bool _isStartingExtra = false;
+  String? _startingProgramId;
   bool _isBrowsingPrograms = true;
   List<WorkoutPlanEntity> _historyPlans = const [];
   List<Object?>? _historyCacheInputs;
   WorkoutHistoryOverviewItem? _historyCache;
   DateTime? _historyFrom;
   bool _historyLoaded = false;
-  bool _showEarlierHistory = false;
+  bool _showsFullHistory = false;
+  List<WorkoutSessionEntity> _olderSessions = const [];
   bool _isHealingPlan = false;
   bool _metricsRefreshed = false;
   String? _healedProgramKey;
@@ -256,9 +260,20 @@ class WorkoutViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   bool get showSectionLoader =>
-      (_isLoading && !_isBuildingPlan) || isHistoryLoading;
+      (_isLoading && !_isBuildingPlan) ||
+      isHistoryLoading ||
+      (_isStartingProgram && isOverviewTab);
+
+  bool get _isStartingProgram => _startingProgramId != null;
 
   WorkoutDiscipline get discipline => _discipline;
+
+  WorkoutDiscipline get _discipline {
+    final program = _activeProgramEntity;
+    return program == null || program.isGenerated || _isChatPlanActive
+        ? _answersDiscipline
+        : WorkoutDiscipline.ofProgram(program);
+  }
 
   WorkoutDiscipline get selectedDiscipline =>
       _selectedDiscipline ?? _discipline;
@@ -267,7 +282,8 @@ class WorkoutViewModel extends ChangeNotifier {
     for (final program in _allPrograms)
       if (selectedDiscipline.lists(program) ||
           (program.id == _state.activeProgram?.id &&
-              selectedDiscipline.matches(program)))
+              (selectedDiscipline.matches(program) ||
+                  (_isChatPlanActive && selectedDiscipline == _discipline))))
         program,
   ];
 
@@ -480,8 +496,8 @@ class WorkoutViewModel extends ChangeNotifier {
       (answers) {
         _answers = answers;
         final discipline = WorkoutDiscipline.fromAnswers(answers);
-        if (discipline != _discipline) {
-          _discipline = discipline;
+        if (discipline != _answersDiscipline) {
+          _answersDiscipline = discipline;
           _contentGeneration++;
           _realignTried = false;
           unawaited(_realignPlan());
@@ -524,9 +540,15 @@ class WorkoutViewModel extends ChangeNotifier {
 
     _stateSubscription = _programService.watchState().listen((state) {
       _state = state;
+      if (state.activeProgram?.id == _startingProgramId) {
+        _startingProgramId = null;
+      }
       _arrived(_WorkoutFeed.state);
       notifyListeners();
-      if (!_autoBuildTried && !state.hasGeneratedPlan) {
+      if (!_autoBuildTried &&
+          !state.hasGeneratedPlan &&
+          !state.hasStoppedProgram &&
+          state.activeProgram == null) {
         _autoBuildTried = true;
         unawaited(buildPlan(showResult: false));
       }
@@ -616,6 +638,7 @@ class WorkoutViewModel extends ChangeNotifier {
     if (plan == null ||
         active == null ||
         program == null ||
+        program.isCustom ||
         _isHealingPlan ||
         _isBuildingPlan ||
         WorkoutPlanBuildService.isBuilding) {
@@ -691,11 +714,12 @@ class WorkoutViewModel extends ChangeNotifier {
       AppDateUtils.startOfWeek(today),
       -DateTime.daysPerWeek * (_historyMinWeeks - 1),
     );
-    for (final session in _sessions) {
+    for (final session in _historySessions) {
       if (session.date.isBefore(start)) {
         start = AppDateUtils.startOfWeek(session.date);
       }
     }
+    if (_showsFullHistory) return start;
     final floor = AppDateUtils.startOfWeek(
       AppDateUtils.addDays(today, -_historyMaxDays),
     );
@@ -730,8 +754,15 @@ class WorkoutViewModel extends ChangeNotifier {
 
   List<WorkoutSessionEntity> get _daySessions => [
     for (final session in _sessions)
-      if (AppDateUtils.isSameDay(session.date, _selectedDate)) session,
+      if (AppDateUtils.isSameDay(session.date, _selectedDate) &&
+          !_isLeftBehind(session))
+        session,
   ];
+
+  bool _isLeftBehind(WorkoutSessionEntity session) =>
+      session.isReplaced &&
+      dayStatus == WorkoutDayStatus.today &&
+      session.id != _focusedSessionId;
 
   WorkoutSessionEntity? get _selectedSession {
     final sessions = _daySessions;
@@ -832,11 +863,14 @@ class WorkoutViewModel extends ChangeNotifier {
     if (dayStatus != WorkoutDayStatus.today) return null;
     if (_activeSession != null) return WorkoutPrimaryAction.resume;
     if (_nextPending != null) return WorkoutPrimaryAction.start;
+    if (needsProgram) return null;
     return _daySessions.isEmpty ? WorkoutPrimaryAction.start : null;
   }
 
   bool get canLogWorkout =>
-      dayStatus == WorkoutDayStatus.today && _activeSession == null;
+      dayStatus == WorkoutDayStatus.today &&
+      _activeSession == null &&
+      (_state.activeProgram != null || isLoggingMode);
 
   bool get isLogWorkoutPrimary =>
       canLogWorkout && primaryAction != WorkoutPrimaryAction.start;
@@ -845,6 +879,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   bool get showStartActions =>
       !_isLoading &&
+      !_isStartingProgram &&
       isOverviewTab &&
       isPlanDiscipline &&
       (canLogWorkout || primaryAction == WorkoutPrimaryAction.start);
@@ -1184,7 +1219,12 @@ class WorkoutViewModel extends ChangeNotifier {
   bool get canDismissPlanBanner => !_isBuildingPlan;
 
   String? get planRebuildLabel {
-    if (_isLoading || !_isPlanBannerHidden || isLoggingMode) return null;
+    if (_isLoading ||
+        !_isPlanBannerHidden ||
+        isLoggingMode ||
+        _isChatPlanActive) {
+      return null;
+    }
     return _state.generatedProgramId == null
         ? 'Build my plan'
         : 'Rebuild my plan';
@@ -1205,6 +1245,8 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get _isChatPlanActive => _isFromChatPlan(_state.activeProgram?.id);
+
   bool get isLoggingMode => WorkoutPlanBuildService.isLoggingMode(_answers);
 
   WorkoutPlanBuilderItem? get planBuilder {
@@ -1216,13 +1258,14 @@ class WorkoutViewModel extends ChangeNotifier {
       WorkoutTab.overview =>
         _isBuildingPlan ||
             _hasActiveEnded ||
-            ((active == null || !_activeMatchesDiscipline) &&
+            (!needsProgram &&
+                (active == null || !_activeMatchesDiscipline) &&
                 dayStatus != WorkoutDayStatus.past),
       WorkoutTab.programs =>
         _isBuildingPlan ||
             _hasActiveEnded ||
             _planBuildError != null ||
-            !isGeneratedActive ||
+            (!isGeneratedActive && !_isChatPlanActive) ||
             !_activeMatchesDiscipline,
       _ => false,
     };
@@ -1527,7 +1570,24 @@ class WorkoutViewModel extends ChangeNotifier {
           'next session counts.',
   };
 
+  bool get _hasNoProgram =>
+      _state.hasStoppedProgram && !_isBuildingPlan && !_isStartingProgram;
+
+  bool get needsProgram =>
+      !_isLoading &&
+      isOverviewTab &&
+      _hasNoProgram &&
+      dayStatus == WorkoutDayStatus.today &&
+      _dayWorkouts.isEmpty;
+
   WorkoutEmptyState get emptyState => switch (_selectedTab) {
+    WorkoutTab.overview when needsProgram => const WorkoutEmptyState(
+      icon: AppIcons.running,
+      title: 'No program running',
+      message:
+          'Go to Programs and start one. Today\'s workout will show up here.',
+      actionLabel: 'GO TO PROGRAMS',
+    ),
     WorkoutTab.overview when _isRestDay => WorkoutEmptyState(
       icon: AppIcons.sleep,
       title: 'Rest day',
@@ -1603,12 +1663,14 @@ class WorkoutViewModel extends ChangeNotifier {
   bool get _hasEarlierHistory {
     final start = _planStart;
     if (start == null) return false;
-    return _sessions.any((session) => session.scheduledDate.isBefore(start)) ||
+    return _historySessions.any(
+          (session) => session.scheduledDate.isBefore(start),
+        ) ||
         _historyPlans.any((plan) => plan.date.isBefore(start));
   }
 
   DateTime? get _historyCutoff =>
-      _showEarlierHistory || !_hasEarlierHistory ? null : _planStart;
+      _showsFullHistory || !_hasEarlierHistory ? null : _planStart;
 
   String? get historyResetLabel {
     final start = _planStart;
@@ -1618,27 +1680,73 @@ class WorkoutViewModel extends ChangeNotifier {
       return null;
     }
     final name = _activeProgramName ?? 'current plan';
-    return _showEarlierHistory
+    return _showsFullHistory
         ? 'Showing everything, including sessions from before $name started '
               'on ${AppDateUtils.dayMonth(start)}.'
         : 'History restarted on ${AppDateUtils.dayMonth(start)} when $name '
               'began. Earlier sessions are saved, not deleted.';
   }
 
-  String get historyToggleLabel =>
-      _showEarlierHistory ? 'Show current plan only' : 'Show earlier history';
+  List<WorkoutSessionEntity> get _historySessions =>
+      _showsFullHistory ? [..._sessions, ..._olderSessions] : _sessions;
 
-  void toggleEarlierHistory() {
-    _showEarlierHistory = !_showEarlierHistory;
-    notifyListeners();
+  bool get _hasUnloadedSessions =>
+      _sessions.length >= WorkoutSessionService.recentLimit;
+
+  String? get historyToggleLabel {
+    if (_selectedTab != WorkoutTab.history || !_historyLoaded) return null;
+    if (_showsFullHistory) return 'Show recent history';
+    final hasMore =
+        _hasEarlierHistory ||
+        _hasUnloadedSessions ||
+        (history?.hasOlderWeeks ?? false);
+    return hasMore ? 'Show full history' : null;
   }
 
-  bool _isPlanOfSelected(WorkoutPlanEntity plan) => plan.exercises.isEmpty
+  void toggleFullHistory() {
+    _showsFullHistory = !_showsFullHistory;
+    notifyListeners();
+    if (_showsFullHistory) unawaited(_loadFullHistory());
+  }
+
+  Future<void> _loadFullHistory() async {
+    if (_hasUnloadedSessions) {
+      final oldest = _sessions
+          .map((session) => session.startedAt)
+          .reduce((a, b) => a.isBefore(b) ? a : b);
+      try {
+        _olderSessions = await _sessionService.loadSessionsBefore(oldest);
+      } on WorkoutException catch (error) {
+        _onError(error);
+        return;
+      }
+    }
+    if (_showsFullHistory && !_disposed) await _loadHistory();
+  }
+
+  static bool _isFromChatPlan(String? programId) =>
+      programId == CustomPlanBuilder.programId;
+
+  WorkoutDiscipline? _customDisciplineOf(String? programId) {
+    final program = programId == null ? null : _programById(programId);
+    return program == null || !program.isCustom
+        ? null
+        : WorkoutDiscipline.ofProgram(program);
+  }
+
+  bool _isPlanOfSelected(WorkoutPlanEntity plan) =>
+      plan.exercises.isEmpty || _isFromChatPlan(plan.programId)
       ? isPlanDiscipline
-      : WorkoutDiscipline.ofPlan(plan) == selectedDiscipline;
+      : (_customDisciplineOf(plan.programId) ??
+                WorkoutDiscipline.ofPlan(plan)) ==
+            selectedDiscipline;
 
   bool _isSessionOfSelected(WorkoutSessionEntity session) =>
-      WorkoutDiscipline.ofEntries(session.exercises) == selectedDiscipline;
+      _isFromChatPlan(session.programId)
+      ? isPlanDiscipline
+      : (_customDisciplineOf(session.programId) ??
+                WorkoutDiscipline.ofEntries(session.exercises)) ==
+            selectedDiscipline;
 
   WorkoutHistoryAnalysis? get _historyAnalysis {
     final from = _historyFrom;
@@ -1655,7 +1763,7 @@ class WorkoutViewModel extends ChangeNotifier {
             plan,
       ],
       sessions: [
-        for (final session in _sessions)
+        for (final session in _historySessions)
           if ((cutoff == null || !session.scheduledDate.isBefore(cutoff)) &&
               _isSessionOfSelected(session))
             session,
@@ -1671,8 +1779,9 @@ class WorkoutViewModel extends ChangeNotifier {
       _today,
       _historyPlans,
       _sessions,
+      _olderSessions,
       _state.activeProgram,
-      _showEarlierHistory,
+      _showsFullHistory,
       selectedDiscipline,
     ];
     final cachedInputs = _historyCacheInputs;
@@ -1696,7 +1805,14 @@ class WorkoutViewModel extends ChangeNotifier {
     final weeks = _historyWeeksOf(analysis.days);
     final consistency = _consistencyOf(analysis);
     if (weeks.isEmpty && consistency == null) return null;
-    return WorkoutHistoryOverviewItem(consistency: consistency, weeks: weeks);
+    final hasOlderWeeks = weeks.length > _recentHistoryWeeks;
+    return WorkoutHistoryOverviewItem(
+      consistency: consistency,
+      weeks: _showsFullHistory
+          ? weeks
+          : weeks.take(_recentHistoryWeeks).toList(),
+      hasOlderWeeks: hasOlderWeeks,
+    );
   }
 
   List<WorkoutHistoryWeekItem> _historyWeeksOf(List<WorkoutHistoryDay> days) {
@@ -1947,7 +2063,7 @@ class WorkoutViewModel extends ChangeNotifier {
         return (
           title: 'Let it go',
           message:
-              'Too far back to make up — your program has already moved on. '
+              'Too far back to make up. Your program has already moved on. '
               'Focus on hitting this week\'s sessions.',
           tone: WorkoutStatTone.neutral,
         );
@@ -1986,6 +2102,7 @@ class WorkoutViewModel extends ChangeNotifier {
             ? WorkoutDayMark.beforePlan
             : _markOf(day),
     ];
+    final links = WorkoutHistoryAnalyzer.streakLinksOf(days);
 
     return WorkoutConsistencyItem(
       periodLabel: 'Last ${WorkoutHistoryAnalyzer.consistencyWeeks} weeks',
@@ -2016,6 +2133,7 @@ class WorkoutViewModel extends ChangeNotifier {
           value: '${consistency.streak}',
           label: 'Streak',
           tone: WorkoutStatTone.neutral,
+          isBurning: consistency.streak > 0,
         ),
       ],
       weekdayLabels: [
@@ -2028,13 +2146,14 @@ class WorkoutViewModel extends ChangeNotifier {
             label: '${days[i].date.day}',
             mark: marks[i],
             isToday: AppDateUtils.isSameDay(days[i].date, today),
+            link: links[i],
+            missed: _missedItemOf(days[i]),
           ),
       ],
       legend: [
         WorkoutDayMark.completed,
         WorkoutDayMark.missed,
         if (marks.contains(WorkoutDayMark.planned)) WorkoutDayMark.planned,
-        if (marks.contains(WorkoutDayMark.rest)) WorkoutDayMark.rest,
       ],
       insight: _consistencyInsightOf(consistency),
     );
@@ -2053,7 +2172,7 @@ class WorkoutViewModel extends ChangeNotifier {
     final weekday = consistency.mostMissedWeekday;
     if (consistency.missedInRow >= WorkoutHistoryAnalyzer.patternThreshold) {
       return '${consistency.missedInRow} sessions missed in a row. A shorter '
-          'version of your next workout keeps the habit alive — momentum '
+          'version of your next workout keeps the habit alive. Momentum '
           'beats perfection.';
     }
     if (weekday != null) {
@@ -2070,7 +2189,7 @@ class WorkoutViewModel extends ChangeNotifier {
     if (adherence != null &&
         adherence >= _strongAdherence &&
         consistency.planned >= _strongAdherenceMinPlanned) {
-      return 'Strong consistency — ${(adherence * _percent).round()}% of '
+      return 'Strong consistency: ${(adherence * _percent).round()}% of '
           'planned sessions done. Keep this rhythm going.';
     }
     if (consistency.missed > 0) {
@@ -2521,7 +2640,7 @@ class WorkoutViewModel extends ChangeNotifier {
         : distance <= _weekdayReferenceDays
         ? AppDateUtils.weekdayName(_selectedDate)
         : AppDateUtils.dayMonth(_selectedDate);
-    return '$reference\'s session — historical data (read-only)';
+    return '$reference\'s session: historical data (read-only)';
   }
 
   String get suggestionTitle => _nextPending?.isCatchUp ?? false
@@ -2622,7 +2741,8 @@ class WorkoutViewModel extends ChangeNotifier {
 
   List<WorkoutDiscipline> get disciplines => WorkoutDiscipline.values;
 
-  bool get isPlanDiscipline => selectedDiscipline == _discipline;
+  bool get isPlanDiscipline =>
+      selectedDiscipline == _discipline || (isOverviewTab && _hasNoProgram);
 
   WorkoutDiscipline get planDiscipline => _discipline;
 
@@ -2630,6 +2750,7 @@ class WorkoutViewModel extends ChangeNotifier {
     if (discipline == selectedDiscipline) return;
     _tabReverse = discipline.index < selectedDiscipline.index;
     _selectedDiscipline = discipline;
+    _showsFullHistory = false;
     _goalFilter = _allFilter;
     _levelFilter = null;
     _isBrowsingPrograms = true;
@@ -2689,6 +2810,18 @@ class WorkoutViewModel extends ChangeNotifier {
         gymLevel: _userProgramLevel,
         isUnlocked: isUnlocked,
       );
+
+  ProgramPromptItem? programPrompt({required bool isUnlocked}) => needsProgram
+      ? WorkoutHeroPresenter.promptOf(
+          programRails(isUnlocked: isUnlocked),
+          waveTarget: isLoggingMode
+              ? null
+              : selectedDiscipline == _discipline
+              ? WorkoutHeroTarget.waveBuild
+              : WorkoutHeroTarget.waveChat,
+          errorMessage: _planBuildError,
+        )
+      : null;
 
   bool get _activeMatchesSelected {
     final program = _activeProgramEntity;
@@ -2852,10 +2985,11 @@ class WorkoutViewModel extends ChangeNotifier {
         WorkoutCatalogData.entryOf(entry.exerciseId);
     final sets = entry.sets ?? catalog?.defaultSets ?? _fallbackSets;
     final reps = entry.reps ?? catalog?.defaultReps ?? _fallbackReps;
-    final isTimed = catalog?.trackingMode == TrackingMode.duration;
+    final isTimed =
+        entry.isTimed || catalog?.trackingMode == TrackingMode.duration;
     return ProgramSessionExerciseItem(
       id: entry.exerciseId,
-      name: catalog?.name ?? entry.exerciseId,
+      name: entry.name ?? catalog?.name ?? entry.exerciseId,
       targetLabel: '$sets × $reps${isTimed ? 's' : ''}',
       imageUrl: WorkoutCatalogData.imageOf(entry.exerciseId, catalog?.imageUrl),
     );
@@ -2870,7 +3004,10 @@ class WorkoutViewModel extends ChangeNotifier {
     final canStart = !program.isChallenge && calWarning == null;
     final isOwnType = _discipline.matches(program);
     final canAddToday =
-        !isActive && program.days.isNotEmpty && !_hasSessionInProgress;
+        program.isChallenge &&
+        !isActive &&
+        program.days.isNotEmpty &&
+        !_hasSessionInProgress;
     final weekdays = _weekdaysOf(program);
     final order = [for (var i = 0; i < program.days.length; i++) i]
       ..sort((a, b) => weekdays[a].compareTo(weekdays[b]));
@@ -2894,16 +3031,16 @@ class WorkoutViewModel extends ChangeNotifier {
       isWave: program.isGenerated,
       isCourse: canStart && YogaPlanMapper.isCourse(program.course),
       canStart: canStart,
-      canCustomize: program.isStandard && program.course == null,
+      canCustomize: program.isStandard && (isActive || program.course == null),
       canAddToday: canAddToday,
       scheduleLabel: hasSteps
           ? 'Steps'
-          : canAddToday
-          ? 'Sessions'
-          : 'Weekly schedule',
+          : isActive
+          ? 'Weekly schedule'
+          : 'Sessions',
       addTodayNote: isActive
           ? null
-          : !canAddToday
+          : program.isChallenge && !canAddToday
           ? 'Finish the session you have in progress to add another one '
                 'today.'
           : hasSteps
@@ -2915,14 +3052,16 @@ class WorkoutViewModel extends ChangeNotifier {
                 'keeps your streak going and counts toward your challenge '
                 'badges.'
           : program.isSkill
-          ? 'Tap a stage to see its exercises, or Today to do it today. Move '
-                'to the next stage once every set feels controlled.'
+          ? 'Tap a stage to see its exercises. Move to the next stage once '
+                'every set feels controlled.'
+          : !canStart
+          ? 'Tap a session to see its exercises.'
           : isOwnType
-          ? 'Tap a session to see its exercises, or Today to do it today. '
-                'Start the program to make it your plan.'
-          : 'This sits outside your ${_discipline.label} plan. Tap Today on a '
-                'session to do it today and your plan stays as it is, or start '
-                'the program to make it your plan instead.',
+          ? 'Tap a session to see its exercises. Start the program to make it '
+                'your plan.'
+          : 'This sits outside your ${_discipline.label} plan. Tap a session '
+                'to see its exercises, or start the program to make it your '
+                'plan instead.',
       schedule: [
         for (final index in order)
           ProgramScheduleItem(
@@ -3006,7 +3145,9 @@ class WorkoutViewModel extends ChangeNotifier {
     final filtered =
         [
           for (final program in _programs)
-            if (_matchesFilters(program)) program,
+            if (_matchesFilters(program) &&
+                !(_isChatPlanActive && program.isGenerated))
+              program,
         ]..sort((a, b) {
           final activeOrder = (b.id == activeId ? 1 : 0).compareTo(
             a.id == activeId ? 1 : 0,
@@ -3028,6 +3169,22 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _isPremium(WorkoutProgramEntity program) =>
       program.goal.isPremium && !program.isCustom && !program.isChallenge;
 
+  String _programSummaryOf(WorkoutProgramEntity program) =>
+      GymLibrary.programOfCourse(program.course)?.tagline ??
+      CalisthenicsLibrary.programOfCourse(program.course)?.tagline ??
+      program.description;
+
+  String _lengthLabelOf(WorkoutProgramEntity program) {
+    final days = program.lengthDays;
+    if (program.hasFixedLength && days % DateTime.daysPerWeek != 0) {
+      return '$days days';
+    }
+    final weeks = program.hasFixedLength
+        ? days ~/ DateTime.daysPerWeek
+        : program.weeks;
+    return '$weeks ${weeks == 1 ? 'week' : 'weeks'}';
+  }
+
   ProgramItem _itemOf(WorkoutProgramEntity program, {String? badgeLabel}) {
     final activeId = _state.activeProgram?.id;
     final anchor = AppDateUtils.startOfWeek(_today);
@@ -3035,14 +3192,11 @@ class WorkoutViewModel extends ChangeNotifier {
     return ProgramItem(
       id: program.id,
       name: program.name,
-      description: program.description,
+      description: _programSummaryOf(program),
       logo: ProgramArtwork.of(program),
       metaLabel: program.isChallenge
           ? '${program.averageMinutes} min · ${program.days.first.focus}'
-          : program.hasFixedLength
-          ? '${program.level} · ${program.lengthDays} days'
-          : '${program.level} · ${program.weeks} '
-                '${program.weeks == 1 ? 'week' : 'weeks'}',
+          : '${program.level} · ${_lengthLabelOf(program)}',
       scheduleLabel: program.isChallenge && program.days.length > 1
           ? '${program.days.length} steps · ~${program.averageMinutes} min'
           : program.isChallenge
@@ -3479,27 +3633,36 @@ class WorkoutViewModel extends ChangeNotifier {
 
   Future<void> startProgram(String id, ProgramStartConfig config) async {
     final program = _programById(id);
-    if (program == null) return;
+    if (program == null || _isStartingProgram) return;
+    _startingProgramId = id;
+    _errorMessage = null;
+    _selectedDiscipline = WorkoutDiscipline.ofProgram(program);
+    _goalFilter = _allFilter;
+    _levelFilter = null;
+    _isBrowsingPrograms = true;
+    _focusedSessionId = null;
+    _setDate(_today);
+    selectTab(WorkoutTab.overview);
+    notifyListeners();
     try {
-      final active = _programService.activeEntryFor(
-        program,
-        startDate: config.startDate,
-        weeks: config.weeks,
-        weekdays: config.weekdays,
+      await _planService.applyProgram(
+        program: program,
+        activeProgram: _programService.activeEntryFor(
+          program,
+          startDate: config.startDate,
+          weeks: config.weeks,
+          weekdays: config.weekdays,
+        ),
+        answers: _answers.isEmpty ? null : _answers,
+        from: config.startDate,
+        clearFrom: _today,
+        savesProgram: false,
       );
-      await _planService.scheduleProgram(
-        program,
-        active,
-        from: _today,
-        saveActive: true,
-      );
-      _goalFilter = _allFilter;
-      _levelFilter = null;
-      _isBrowsingPrograms = true;
-      _setDate(_today);
-      selectTab(WorkoutTab.overview);
     } on WorkoutException catch (error) {
       _onError(error);
+    } finally {
+      _startingProgramId = null;
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -3603,21 +3766,35 @@ class WorkoutViewModel extends ChangeNotifier {
 
   Future<void> stopProgram() async {
     try {
-      await _planService.clearUpcoming(_today, stopProgram: true);
-      _plan = null;
-      notifyListeners();
+      await _clearProgram();
     } on WorkoutException catch (error) {
       _onError(error);
     }
   }
 
+  Future<void> _clearProgram() {
+    _focusedSessionId = null;
+    return _planService.clearUpcoming(_today, stopProgram: true);
+  }
+
   Future<void> deleteProgram(String id) async {
     final program = _programById(id);
     if (program == null || !program.isCustom) return;
+    final programs = _allPrograms;
+    _allPrograms = [
+      for (final other in programs)
+        if (other.id != id) other,
+    ];
+    if (_goalFilter == _mineFilter && !_hasCustomPrograms) {
+      backToExplore();
+    } else {
+      notifyListeners();
+    }
     try {
-      if (_state.activeProgram?.id == id) await stopProgram();
+      if (_state.activeProgram?.id == id) await _clearProgram();
       await _catalogService.deleteProgram(id);
     } on WorkoutException catch (error) {
+      _allPrograms = programs;
       _onError(error);
     }
   }
@@ -3632,6 +3809,7 @@ class WorkoutViewModel extends ChangeNotifier {
     if (tab == _selectedTab) return;
     _tabReverse = tab.index < _selectedTab.index;
     _selectedTab = tab;
+    _showsFullHistory = false;
     notifyListeners();
     _reloadHistoryIfVisible();
   }

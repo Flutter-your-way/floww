@@ -60,7 +60,7 @@ class YogaPosture {
 
   String get title {
     final sanskrit = sanskritName;
-    return sanskrit == null ? name : '$sanskrit — $name';
+    return sanskrit == null ? name : '$sanskrit: $name';
   }
 
   bool isCautionedFor(Set<YogaCaution> userCautions) =>

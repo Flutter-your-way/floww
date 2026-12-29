@@ -346,7 +346,7 @@ class GymPlanMapper {
       date: AppDateUtils.dateOnly(date),
       name: session.day.name,
       focus: gymProgram.split,
-      goal: gymProgram.goal,
+      goal: GymCatalog.goalTextOf(gymProgram),
       insight: notes.join('\n'),
       durationMinutes: session.minutes,
       exercises: entries,

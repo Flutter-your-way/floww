@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-enum WorkoutHeroTarget { program, goal, level, skill }
+enum WorkoutHeroTarget { program, goal, level, skill, waveBuild, waveChat }
 
 enum WorkoutHeroRailStyle { tall, wide }
 
@@ -22,6 +22,10 @@ class WorkoutHeroCardItem {
   });
 
   static const int maxBolts = 3;
+
+  bool get isWave =>
+      target == WorkoutHeroTarget.waveBuild ||
+      target == WorkoutHeroTarget.waveChat;
 
   final String id;
   final WorkoutHeroTarget target;
@@ -52,6 +56,27 @@ class WorkoutHeroRailItem {
   final String? subtitle;
   final List<WorkoutHeroCardItem> cards;
   final WorkoutHeroRailStyle style;
+}
+
+class ProgramPromptChoice {
+  const ProgramPromptChoice({required this.card, required this.actionLabel});
+
+  final WorkoutHeroCardItem card;
+  final String actionLabel;
+}
+
+class ProgramPromptItem {
+  const ProgramPromptItem({
+    required this.id,
+    required this.title,
+    required this.choices,
+    this.errorMessage,
+  });
+
+  final String id;
+  final String title;
+  final List<ProgramPromptChoice> choices;
+  final String? errorMessage;
 }
 
 class DisciplineSessionItem {

@@ -4,16 +4,9 @@ import 'package:floww/core/wave/models/wave_premium_feature.dart';
 import 'package:floww/core/wave/models/wave_quota.dart';
 import 'package:floww/core/wave/models/wave_rejected_action.dart';
 import 'package:floww/config/utils/text/wave_reveal.dart';
+import 'package:floww/config/utils/text/wave_text.dart';
 
-enum WaveCardKind {
-  none,
-  plan,
-  mealLog,
-  dietPlan,
-  scoreReport,
-  checkIn,
-  injurySwap,
-}
+enum WaveCardKind { none, plan, dietPlan, scoreReport, checkIn, injurySwap }
 
 class WaveReply {
   const WaveReply({
@@ -35,7 +28,7 @@ class WaveReply {
     final card =
         WaveCardKind.values.asNameMap()[json['card']] ?? WaveCardKind.none;
     return WaveReply(
-      text: _replyOf(json),
+      text: WaveText.withoutDashes(_replyOf(json)),
       card: card,
       injuryArea: card == WaveCardKind.injurySwap
           ? MuscleGroup.values.asNameMap()[json['injuryArea']]

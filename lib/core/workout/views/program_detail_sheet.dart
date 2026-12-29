@@ -94,8 +94,6 @@ class ProgramDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final warning = detail.warning;
-    final onDelete = this.onDelete;
-    final onStop = this.onStop;
     final onCourse = this.onCourse;
     final onRetest = detail.canRetest ? this.onRetest : null;
     final onAddToday = detail.canAddToday ? this.onAddToday : null;
@@ -171,61 +169,13 @@ class ProgramDetailSheet extends StatelessWidget {
         ),
         footer: !detail.canStart
             ? null
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!detail.isActive)
-                    PillButton(
-                      label: isLocked ? unlockLabel : startLabel,
-                      icon: isLocked ? AppIcons.lock : AppIcons.play,
-                      onPressed: onStart,
-                    ),
-                  if (!detail.isActive) SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      if (detail.canCustomize)
-                        Expanded(
-                          child: PillButton(
-                            variant: PillButtonVariant.outline,
-                            height: AppSizes.s44,
-                            label: detail.isCustom ? 'Edit' : 'Customize',
-                            icon: AppIcons.filter,
-                            onPressed: onCustomize,
-                          ),
-                        ),
-                      if (detail.isActive && onStop != null) ...[
-                        if (detail.canCustomize) SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: PillButton(
-                            variant: PillButtonVariant.outline,
-                            height: AppSizes.s44,
-                            label: 'Stop',
-                            icon: AppIcons.stop,
-                            labelColor: colors.destructiveBorder,
-                            iconColor: colors.destructiveBorder,
-                            onPressed: onStop,
-                          ),
-                        ),
-                      ],
-                      if (detail.isCustom && onDelete != null) ...[
-                        if (detail.canCustomize || detail.isActive)
-                          SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: PillButton(
-                            variant: PillButtonVariant.outline,
-                            height: AppSizes.s44,
-                            label: 'Delete',
-                            icon: AppIcons.trash,
-                            labelColor: colors.destructiveBorder,
-                            iconColor: colors.destructiveBorder,
-                            onPressed: onDelete,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+            : _ProgramActions(
+                detail: detail,
+                isLocked: isLocked,
+                onStart: onStart,
+                onCustomize: detail.canCustomize ? onCustomize : null,
+                onStop: detail.isActive ? onStop : null,
+                onDelete: detail.isCustom ? onDelete : null,
               ),
       ),
     );
@@ -309,6 +259,105 @@ class _ProgramWarningBox extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProgramActions extends StatelessWidget {
+  const _ProgramActions({
+    required this.detail,
+    required this.isLocked,
+    required this.onStart,
+    required this.onCustomize,
+    required this.onStop,
+    required this.onDelete,
+  });
+
+  static const int _startFlex = 3;
+  static const int _deleteFlex = 2;
+
+  final ProgramDetailItem detail;
+  final bool isLocked;
+  final VoidCallback? onStart;
+  final VoidCallback? onCustomize;
+  final VoidCallback? onStop;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final startButton = detail.isActive
+        ? null
+        : PillButton(
+            label: isLocked
+                ? ProgramDetailSheet.unlockLabel
+                : ProgramDetailSheet.startLabel,
+            icon: isLocked ? AppIcons.lock : AppIcons.play,
+            onPressed: onStart,
+          );
+    final deleteButton = onDelete == null
+        ? null
+        : PillButton(
+            variant: PillButtonVariant.outline,
+            height: startButton != null && onCustomize == null
+                ? null
+                : AppSizes.s44,
+            label: 'Delete',
+            icon: AppIcons.trash,
+            labelColor: colors.destructiveBorder,
+            iconColor: colors.destructiveBorder,
+            onPressed: onDelete,
+          );
+
+    if (startButton != null && deleteButton != null && onCustomize == null) {
+      return Row(
+        children: [
+          Expanded(flex: _startFlex, child: startButton),
+          SizedBox(width: AppSpacing.md),
+          Expanded(flex: _deleteFlex, child: deleteButton),
+        ],
+      );
+    }
+
+    final others = [
+      if (onCustomize != null)
+        PillButton(
+          variant: PillButtonVariant.outline,
+          height: AppSizes.s44,
+          label: detail.isCustom ? 'Edit' : 'Customize',
+          icon: AppIcons.filter,
+          onPressed: onCustomize,
+        ),
+      if (onStop != null)
+        PillButton(
+          variant: PillButtonVariant.outline,
+          height: AppSizes.s44,
+          label: 'Stop',
+          icon: AppIcons.stop,
+          labelColor: colors.destructiveBorder,
+          iconColor: colors.destructiveBorder,
+          onPressed: onStop,
+        ),
+      ?deleteButton,
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?startButton,
+        if (startButton != null && others.isNotEmpty)
+          SizedBox(height: AppSpacing.md),
+        if (others.isNotEmpty)
+          Row(
+            children: [
+              for (var i = 0; i < others.length; i++) ...[
+                if (i > 0) SizedBox(width: AppSpacing.md),
+                Expanded(child: others[i]),
+              ],
+            ],
+          ),
+      ],
     );
   }
 }

@@ -4,12 +4,15 @@ import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/models/habit_draft.dart';
 import 'package:floww/core/nutrition/models/custom_food.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
+import 'package:floww/core/wave/models/wave_logged_exercise.dart';
+import 'package:floww/core/workout/models/workout_plan_request.dart';
 
 enum WaveActionKind {
   none,
   completeAllHabits,
   completeHabit,
   uncompleteHabit,
+  logHabit,
   addHabit,
   editHabit,
   deleteHabit,
@@ -22,6 +25,7 @@ enum WaveActionKind {
   completeWorkout,
   cancelWorkout,
   logSet,
+  logWorkout,
   swapExercise,
   rescheduleWorkout,
   skipToday,
@@ -33,6 +37,7 @@ enum WaveActionKind {
   setFlowMode,
   setReminder,
   updateTargets,
+  undoLast,
   navigate;
 
   static const Set<WaveActionKind> confirmed = {
@@ -47,8 +52,6 @@ enum WaveActionKind {
   bool get needsConfirmation => confirmed.contains(this);
 
   bool get changesPlan => planChanges.contains(this);
-
-  bool get logsFood => this == logFood || this == createFood;
 }
 
 enum WaveIntensity { none, lighter, harder }
@@ -126,6 +129,8 @@ class WaveAction {
     this.targets = const WaveTargetsDraft(),
     this.foodDraft,
     this.habitDraft,
+    this.planRequest = const WorkoutPlanRequest(),
+    this.exercises = const [],
   });
 
   factory WaveAction.fromJson(Map<String, dynamic> json) => WaveAction(
@@ -151,6 +156,8 @@ class WaveAction {
     targets: WaveTargetsDraft.fromJson(json['targets']),
     foodDraft: _foodDraftOf(json['foodDraft']),
     habitDraft: _habitDraftOf(json['habitDraft']),
+    planRequest: WorkoutPlanRequest.fromJson(json['planRequest']),
+    exercises: WaveLoggedExercise.listOf(json['exercises']),
   );
 
   static const String _noReminder = 'none';
@@ -180,6 +187,8 @@ class WaveAction {
   final WaveTargetsDraft targets;
   final CustomFoodDraft? foodDraft;
   final HabitDraft? habitDraft;
+  final WorkoutPlanRequest planRequest;
+  final List<WaveLoggedExercise> exercises;
 
   bool get needsConfirmation => kind.needsConfirmation;
 
@@ -202,6 +211,10 @@ class WaveAction {
     'targets': targets.toJson(),
     if (foodDraft != null) 'foodDraft': _foodDraftJson(foodDraft!),
     if (habitDraft != null) 'habitDraft': _habitDraftJson(habitDraft!),
+    if (kind == WaveActionKind.regeneratePlan)
+      'planRequest': planRequest.toJson(),
+    if (exercises.isNotEmpty)
+      'exercises': [for (final item in exercises) item.toJson()],
   };
 
   static List<WaveAction> listOf(Object? value) => value is List

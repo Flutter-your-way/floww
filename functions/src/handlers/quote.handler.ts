@@ -7,6 +7,5 @@ export const handleDailyQuote = async (req: Request, res: Response) => {
   const user = await loadActiveUser(req.user.uid);
   if (!user) throw new ApiError("UNAUTHORIZED", "Please sign in again.");
   const {today} = clockOf(user);
-  const quote = await dailyQuoteFor(today);
-  sendData(res, {...quote, date: today});
+  sendData(res, {...dailyQuoteFor(today), date: today});
 };

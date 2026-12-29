@@ -38,9 +38,7 @@ class WeeklyBarChart extends StatelessWidget {
         SizedBox(
           height: hasBadges ? barAreaHeight + badgeHeight : barAreaHeight,
           child: TweenAnimationBuilder<double>(
-            key: ValueKey(
-              Object.hashAll(bars.map((bar) => bar.value)),
-            ),
+            key: ValueKey(Object.hashAll(bars.map((bar) => bar.value))),
             tween: Tween<double>(begin: 0, end: 1),
             duration: AppMotion.chartRise,
             curve: AppMotion.chartRiseCurve,

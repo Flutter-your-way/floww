@@ -152,7 +152,7 @@ class HabitsViewModel extends ChangeNotifier {
       AppDateUtils.addDays(_today, -1),
     );
     final reference = AppDateUtils.relativeDay(_selectedDate);
-    return '${isYesterday ? '$reference\'s' : reference} habits — historical '
+    return '${isYesterday ? '$reference\'s' : reference} habits: historical '
         'data (read-only)';
   }
 
@@ -247,7 +247,7 @@ class HabitsViewModel extends ChangeNotifier {
       return 'You\'re building strong daily habits.';
     }
     if (dailyScore >= _goodScore) {
-      return 'You\'re halfway there — finish what\'s left.';
+      return 'You\'re halfway there. Finish what\'s left.';
     }
     return completedCount > 0
         ? 'Small wins add up. Tick off one more habit.'
@@ -318,6 +318,8 @@ class HabitsViewModel extends ChangeNotifier {
       id: habit.id,
       title: habit.title,
       icon: definition?.icon ?? HabitIconKind.clipboard,
+      color: definition?.color,
+      emoji: definition?.emoji,
       valueLabel: quitDays == null ? HabitLabels.value(habit) : '$quitDays',
       unitLabel: quitDays == null
           ? HabitLabels.valueUnit(habit)
@@ -377,7 +379,7 @@ class HabitsViewModel extends ChangeNotifier {
   String get weekRangeLabel {
     final start = AppDateUtils.startOfWeek(_selectedDate);
     final end = AppDateUtils.endOfWeek(_selectedDate);
-    return '${AppDateUtils.dayMonth(start)} — ${AppDateUtils.dayMonth(end)}';
+    return '${AppDateUtils.dayMonth(start)} - ${AppDateUtils.dayMonth(end)}';
   }
 
   List<HabitLegendItem> get legend {

@@ -43,7 +43,7 @@ class WorkoutHeroRail extends StatelessWidget {
           Text(
             subtitle,
             style: AppTypography.bodySmallMedium.copyWith(
-              color: colors.textTertiary,
+              color: colors.textMuted,
             ),
           ),
         ],

@@ -54,7 +54,7 @@ class GuideContent {
         title: 'FLOWW Score',
         body:
             'Your day in one number, built from Body (recovery), Fuel (food '
-            'and water) and Balance (training load and steps). Tap the card '
+            'and water) and Balance (training load and steps). Tap the score '
             'for the full breakdown.',
       ),
       GuideStep(
@@ -73,14 +73,6 @@ class GuideContent {
         body:
             'The session planned for today. Start it from this card, or open '
             'the summary once it is done.',
-      ),
-      GuideStep(
-        icon: AppIcons.bodyMap,
-        targets: [GuideTargetId.homeRecovery],
-        title: 'Muscle recovery',
-        body:
-            'Which muscles are ready and which are still recovering from your '
-            'last sessions. Tap it for the full view.',
       ),
       GuideStep(
         icon: AppIcons.habits,
@@ -147,22 +139,22 @@ class GuideContent {
             'for the full breakdown and which foods they came from.',
       ),
       GuideStep(
-        icon: AppIcons.logFood,
+        icon: AppIcons.foodLog,
         audience: GuideAudience.premium,
         targets: [GuideTargetId.nutritionMeals],
         title: 'Log a meal',
         body:
-            'Add food to each meal with a photo scan or a search. Tap the '
+            'Tap the food button to scan it, type it or create your own. Tap the '
             'meals chip to set 3, 4 or 5 meals a day.',
       ),
       GuideStep(
-        icon: AppIcons.logFood,
+        icon: AppIcons.foodLog,
         audience: GuideAudience.free,
         targets: [GuideTargetId.nutritionMeals],
         title: 'Log a meal',
         body:
-            'Add food to each meal with a search, a quick description or your '
-            'Food Log History.',
+            'Tap the food button to scan it, type it or create your own. Re-log '
+            'anything from your Food Log History.',
       ),
     ],
   );

@@ -1,4 +1,5 @@
 import {DocumentData} from "firebase-admin/firestore";
+import {withoutDashes} from "../common/text";
 import {normalizeText, recordOf} from "../common/utils";
 import {
   MAX_WAVE_MEMORIES,
@@ -77,7 +78,7 @@ const SUMMARY_LABELS: Record<WaveSummarySection, string> = {
 };
 
 const cleanItemText = (text: string): string =>
-  text.trim().replace(/^[-•]\s*/, "").replace(/\s+/g, " ")
+  withoutDashes(text).trim().replace(/^[-•]\s*/, "").replace(/\s+/g, " ")
     .slice(0, MAX_WAVE_SUMMARY_ITEM_LENGTH);
 
 export const sanitizeSummaryItems = (items: unknown): WaveSummaryItem[] => {

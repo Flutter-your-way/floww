@@ -11,10 +11,13 @@ class MainTabController extends ChangeNotifier {
 
   int _index;
   bool _shouldCreateHabit = false;
+  bool _shouldOpenPrograms = false;
 
   int get index => _index;
 
   bool get shouldCreateHabit => _shouldCreateHabit;
+
+  bool get shouldOpenPrograms => _shouldOpenPrograms;
 
   void select(int index) {
     if (_index == index) return;
@@ -27,6 +30,14 @@ class MainTabController extends ChangeNotifier {
     _index = habitsTab;
     notifyListeners();
   }
+
+  void openPrograms() {
+    _shouldOpenPrograms = true;
+    _index = workoutTab;
+    notifyListeners();
+  }
+
+  void consumeOpenPrograms() => _shouldOpenPrograms = false;
 
   void consumeHabitCreation() {
     if (!_shouldCreateHabit) return;

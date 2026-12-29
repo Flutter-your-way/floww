@@ -787,7 +787,7 @@ class CalSkillsData {
       perWeek: 3,
       advanceWhen: '4×15 s (mastery)',
       cues: 'Straighten arms gradually; hips higher',
-      errors: 'Locked elbows if hypermobile—keep soft',
+      errors: 'Locked elbows if hypermobile; keep soft',
     ),
     CalSkillStage(
       id: 'SK-HS1-01',

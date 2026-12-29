@@ -1,3 +1,5 @@
+import 'package:floww/core/nutrition/models/water_log.dart';
+import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/entities/workout_plan_entity.dart';
@@ -44,7 +46,6 @@ class WaveChatService {
     _planService = planService ?? WorkoutPlanService(_catalogService);
   }
 
-  static const int quickFoodCount = 8;
   static const double waterQuickAmountMl = 250;
   static const int _maxFlowScore = 100;
 
@@ -232,25 +233,6 @@ class WaveChatService {
     );
   }
 
-  List<WaveQuickFood> quickFoodsOf(WaveContext context) {
-    final foods = <WaveQuickFood>[];
-    final seen = <String>{};
-
-    for (final log in context.recentLogs.reversed) {
-      if (foods.length >= quickFoodCount) break;
-      if (!seen.add(log.food.name.toLowerCase())) continue;
-      foods.add(WaveQuickFood.fromLoggedFood(log.food));
-    }
-
-    for (final food in FoodCatalog.items) {
-      if (foods.length >= quickFoodCount) break;
-      if (!seen.add(food.name.toLowerCase())) continue;
-      foods.add(WaveQuickFood.fromCatalog(food));
-    }
-
-    return foods;
-  }
-
   WaveMealSlot currentMealSlot() => slotOf(MealType.forTime(DateTime.now()));
 
   MuscleGroup? painAreaOf(String text) {
@@ -311,17 +293,20 @@ class WaveChatService {
     );
   }
 
-  Future<bool> applySwap(WaveContext context, WaveInjurySwap swap) async {
+  Future<Map<String, Map<String, dynamic>?>?> applySwap(
+    WaveContext context,
+    WaveInjurySwap swap,
+  ) async {
     final plan = context.plan;
     final entryId = swap.removingEntryId;
     final exerciseId = swap.addingExerciseId;
-    if (plan == null || entryId == null || exerciseId == null) return false;
+    if (plan == null || entryId == null || exerciseId == null) return null;
 
     final replacement = await _catalogService.exerciseById(exerciseId);
-    if (replacement == null) return false;
+    if (replacement == null) return null;
 
     final index = plan.exercises.indexWhere((entry) => entry.id == entryId);
-    if (index < 0) return false;
+    if (index < 0) return null;
 
     final original = plan.exercises[index];
     final updated = [...plan.exercises];
@@ -333,8 +318,9 @@ class WaveChatService {
       restSeconds: original.restSeconds,
     );
 
+    final days = await _planService.planDaysOf([plan.date]);
     await _planService.savePlan(plan.copyWithExercises(updated));
-    return true;
+    return days;
   }
 
   Future<String> logWater(double amountMl) =>
@@ -399,6 +385,9 @@ class WaveChatService {
         title: draft.title,
         target: draft.target,
         metric: draft.metric,
+        icon: definition.icon,
+        color: definition.color,
+        emoji: definition.emoji,
         schedule: definition.schedule,
         goalType: definition.goalType,
         source: definition.source.supports(draft.metric)
@@ -435,23 +424,63 @@ class WaveChatService {
         .firstOrNull;
   }
 
-  Future<double> unlogWater(WaveContext context, double amountMl) async {
+  Future<Habit?> logHabitAmount(String title, double amount) async {
+    final wanted = title.trim().toLowerCase();
+    if (wanted.isEmpty) return null;
+    final habit = (await _habitsToday())
+        .where((habit) => _matchesHabit(habit, wanted))
+        .firstOrNull;
+    if (habit == null) return null;
+    await setHabitValue(habit.id, habit.value + amount);
+    return habit;
+  }
+
+  Future<void> setHabitValue(String id, double value) async {
+    final updated = [
+      for (final habit in await _habitsToday())
+        habit.id == id ? habit.copyWith(value: value) : habit,
+    ];
+    await _habitService.saveDay(
+      AppDateUtils.dateOnly(DateTime.now()),
+      updated,
+      changedIds: {id},
+    );
+  }
+
+  Future<List<Habit>> _habitsToday() async {
+    final records = await _habitService.watchRecords().first;
+    return HabitSnapshot.of(
+      records,
+    ).habitsFor(AppDateUtils.dateOnly(DateTime.now()));
+  }
+
+  Future<List<WaterLog>> unlogWater(
+    WaveContext context,
+    double amountMl,
+  ) async {
     final logs = [...context.todayWaters]
       ..sort((a, b) => b.loggedAt.compareTo(a.loggedAt));
-    if (logs.isEmpty) return 0;
-
-    if (amountMl <= 0) {
-      await _logService.deleteWaterLog(logs.first.id);
-      return logs.first.amountMl;
-    }
-
-    var removed = 0.0;
+    final removed = <WaterLog>[];
+    var total = 0.0;
     for (final log in logs) {
-      if (removed >= amountMl) break;
+      if (removed.isNotEmpty && total >= amountMl) break;
       await _logService.deleteWaterLog(log.id);
-      removed += log.amountMl;
+      removed.add(log);
+      total += log.amountMl;
     }
     return removed;
+  }
+
+  Future<void> restoreWaterLogs(List<WaterLog> logs) async {
+    for (final log in logs) {
+      await _logService.addWaterLog(log.amountMl, log.loggedAt);
+    }
+  }
+
+  Future<void> restoreFoodLogs(List<FoodLog> logs) async {
+    for (final log in logs) {
+      await _logService.addFoodLog(log);
+    }
   }
 
   Future<CustomFood> createFood(CustomFoodDraft draft) =>
@@ -463,23 +492,30 @@ class WaveChatService {
     final wanted = name.trim().toLowerCase();
     if (wanted.isEmpty) return null;
 
-    for (final food in context.customFoods) {
-      if (_matchesName(food.name, wanted)) {
-        return WaveQuickFood.fromCatalog(food.catalog);
-      }
-    }
-    for (final food in FoodCatalog.items) {
-      if (_matchesName(food.name, wanted)) {
-        return WaveQuickFood.fromCatalog(food);
-      }
-    }
-    for (final log in context.recentLogs.reversed) {
-      if (_matchesName(log.food.name, wanted)) {
-        return WaveQuickFood.fromLoggedFood(log.food);
-      }
-    }
-    return null;
+    final known = _knownFoods(context, context.customFoods);
+    final exact = _exactFood(known, wanted);
+    if (exact != null) return exact;
+
+    final saved = await _customFoodService.loadFoods();
+    final refreshed = saved.isEmpty ? known : _knownFoods(context, saved);
+    return _exactFood(refreshed, wanted) ??
+        refreshed.where((food) => _matchesName(food.name, wanted)).firstOrNull;
   }
+
+  static List<WaveQuickFood> _knownFoods(
+    WaveContext context,
+    List<CustomFood> customFoods,
+  ) => [
+    for (final food in customFoods) WaveQuickFood.fromCatalog(food.catalog),
+    for (final food in FoodCatalog.items) WaveQuickFood.fromCatalog(food),
+    for (final log in context.recentLogs.reversed)
+      WaveQuickFood.fromLoggedFood(log.food),
+  ];
+
+  static WaveQuickFood? _exactFood(List<WaveQuickFood> foods, String wanted) =>
+      foods
+          .where((food) => food.name.trim().toLowerCase() == wanted)
+          .firstOrNull;
 
   Future<List<String>> logFood(
     WaveQuickFood food,
@@ -493,7 +529,7 @@ class WaveChatService {
     }
   }
 
-  Future<String?> unlogFood(WaveContext context, String name) async {
+  Future<FoodLog?> unlogFood(WaveContext context, String name) async {
     final wanted = name.trim().toLowerCase();
     final logs = [...context.todayFoods]
       ..sort((a, b) => b.loggedAt.compareTo(a.loggedAt));
@@ -501,26 +537,28 @@ class WaveChatService {
     for (final log in logs) {
       if (_matchesName(log.food.name, wanted)) {
         await _logService.deleteFoodLog(log.id);
-        return log.food.name;
+        return log;
       }
     }
     return null;
   }
 
-  Future<String?> startWorkout(WaveContext context) async {
+  Future<({WorkoutSessionEntity session, bool isNew})?> startWorkout(
+    WaveContext context,
+  ) async {
     final plan = context.plan ?? context.todayCatchUp;
     if (plan == null) return null;
 
     final today = AppDateUtils.dateOnly(DateTime.now());
     final existing = await _sessionService.loadInProgressSession(today);
-    if (existing != null) return existing.name;
+    if (existing != null) return (session: existing, isNew: false);
 
     final session = await _sessionService.startSession(plan, on: today);
     await _planService.linkSession(plan.date, session.id);
-    return session.name;
+    return (session: session, isNew: true);
   }
 
-  Future<String?> completeWorkout() async {
+  Future<WorkoutSessionEntity?> completeWorkout() async {
     final today = AppDateUtils.dateOnly(DateTime.now());
     final session = await _sessionService.loadInProgressSession(today);
     if (session == null) return null;
@@ -529,17 +567,34 @@ class WaveChatService {
     await _sessionService.completeSession(
       logged.copyWith(durationSeconds: logged.activeSeconds),
     );
-    return session.name;
+    return session;
   }
 
-  Future<String?> cancelWorkout() async {
+  Future<WorkoutSessionEntity?> cancelWorkout() async {
     final today = AppDateUtils.dateOnly(DateTime.now());
     final session = await _sessionService.loadInProgressSession(today);
     if (session == null) return null;
+    await _discard(session);
+    return session;
+  }
 
+  Future<bool> unstartWorkout(String id) async {
+    final session = await _sessionService.loadSession(id);
+    if (session == null || !session.isInProgress) return false;
+    await _discard(session);
+    return true;
+  }
+
+  Future<void> _discard(WorkoutSessionEntity session) async {
     await _sessionService.cancelSession(session.id);
+    if (session.isManual) return;
     await _planService.unlinkSession(session.scheduledDate);
-    return session.name;
+  }
+
+  Future<void> restoreSession(WorkoutSessionEntity session) async {
+    await _sessionService.restoreSession(session);
+    if (session.isManual) return;
+    await _planService.linkSession(session.scheduledDate, session.id);
   }
 
   static bool _matchesName(String value, String wanted) {
@@ -642,7 +697,7 @@ class WaveChatService {
         .length;
     if (habitsLeft > 0) items.add('Finish $habitsLeft habits');
 
-    if (items.isEmpty) items.add('Everything is done — enjoy the recovery');
+    if (items.isEmpty) items.add('Everything is done. Enjoy the recovery');
     return items;
   }
 

@@ -251,7 +251,7 @@ class CalisthenicsSessionBuilder {
       if (restricted)
         'Health readiness (S0): get medical clearance first. Until then '
             'WAVE only shows walking, mobility and gentle prep work.',
-      'Week ${period.week} of ${program.weeks} — ${period.phase} '
+      'Week ${period.week} of ${program.weeks}: ${period.phase} '
           '(${period.effort}, ${period.percent}% volume). ${period.note}',
       if (items.any((item) => item.block?.isFresh == true)) freshNote,
       if (period.isTest)
@@ -287,7 +287,7 @@ class CalisthenicsSessionBuilder {
         'Hypermobile track: shorter holds, no end-range positions, extra '
             'stability work.',
       if (items.any((item) => item.equipmentNeeded))
-        'Equipment needed for some moves — use a sturdy table for rows, a '
+        'Equipment needed for some moves. Use a sturdy table for rows, a '
             'towel over a door or playground bars until you have a pull-up bar.',
     ];
   }

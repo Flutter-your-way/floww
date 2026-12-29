@@ -21,6 +21,7 @@ import 'package:floww/core/workout/services/workout_plan_generator_service.dart'
 import 'package:floww/core/workout/services/workout_plan_service.dart';
 import 'package:floww/core/workout/services/workout_program_service.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
+import 'package:floww/core/workout/models/workout_tab.dart';
 import 'package:floww/core/workout/view_models/workout_view_model.dart';
 import 'package:floww/core/workout/view_models/exercise_library_view_model.dart';
 import 'package:floww/core/workout/views/workout_view.dart';
@@ -136,7 +137,7 @@ class _MainTabViewState extends State<MainTabView> {
     final sessionService = WorkoutSessionService();
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
+        ChangeNotifierProxyProvider<MainTabController, WorkoutViewModel>(
           create: (context) => WorkoutViewModel(
             sessionService,
             WorkoutPlanService(catalogService),
@@ -144,6 +145,15 @@ class _MainTabViewState extends State<MainTabView> {
             catalogService,
             WorkoutPlanGeneratorService(),
           ),
+          update: (context, controller, viewModel) {
+            if (controller.shouldOpenPrograms) {
+              controller.consumeOpenPrograms();
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => viewModel?.selectTab(WorkoutTab.programs),
+              );
+            }
+            return viewModel!;
+          },
         ),
         ChangeNotifierProvider(
           create: (context) =>

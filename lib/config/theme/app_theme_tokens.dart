@@ -125,6 +125,18 @@ class _FillGradients {
     colors: [Color(0xFFD97706), Color(0xFFF59E0B), Color(0xFFFDE68A)],
   );
 
+  static const teal = LinearGradient(
+    colors: [Color(0xFF0D9488), Color(0xFF2DD4BF), Color(0xFFCCFBF1)],
+  );
+
+  static const blue = LinearGradient(
+    colors: [Color(0xFF1D4ED8), Color(0xFF3B82F6), Color(0xFFDBEAFE)],
+  );
+
+  static const magenta = LinearGradient(
+    colors: [Color(0xFFA21CAF), Color(0xFFD946EF), Color(0xFFFAE8FF)],
+  );
+
   static const destructive = LinearGradient(
     colors: [Color(0xFFB91C1C), Color(0xFFEF4444), Color(0xFFFECACA)],
   );
@@ -526,6 +538,10 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   final Color recoveryReady;
   final Color recoveryReadyHighlight;
 
+  static const double _bodyMarkerLift = 0.55;
+
+  Color get bodyMarker => Color.lerp(primary, textPrimary, _bodyMarkerLift)!;
+
   static const flow = AppColorTokens(
     primary: Color(0xFFC3FF3D),
     primaryDeep: Color(0xFF84CC16),
@@ -791,6 +807,24 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
 }
 
 @immutable
+class EllipseFit extends GradientTransform {
+  const EllipseFit();
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    final center = bounds.center;
+    return Matrix4.identity()
+      ..translateByDouble(center.dx, center.dy, 0, 1)
+      ..scaleByDouble(
+        bounds.width / bounds.shortestSide,
+        bounds.height / bounds.shortestSide,
+        1,
+        1,
+      )
+      ..translateByDouble(-center.dx, -center.dy, 0, 1);
+  }
+}
+
 class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   const AppGradientTokens({
     required this.primaryButton,
@@ -913,6 +947,10 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
   LinearGradient get violetFill => _FillGradients.violet;
   LinearGradient get sugarFill => _FillGradients.sugar;
   LinearGradient get destructiveFill => _FillGradients.destructive;
+  LinearGradient get limeFill => flowScoreFill;
+  LinearGradient get tealFill => _FillGradients.teal;
+  LinearGradient get blueFill => _FillGradients.blue;
+  LinearGradient get magentaFill => _FillGradients.magenta;
 
   Gradient progressSweep(double progress, {double tipHold = 0}) =>
       sweepOf(progressFill, progress, tipHold: tipHold);
@@ -976,7 +1014,17 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     stops: [0.0, 0.5, 1.0],
   );
 
-  static const List<double> _softFadeCurve = [0.0, 0.04, 0.14, 0.3, 0.5, 0.7, 0.86, 0.96, 1.0];
+  static const List<double> _softFadeCurve = [
+    0.0,
+    0.04,
+    0.14,
+    0.3,
+    0.5,
+    0.7,
+    0.86,
+    0.96,
+    1.0,
+  ];
 
   static LinearGradient softScrollFade({
     required double topLength,
@@ -1048,6 +1096,27 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
 
   static const double closeUpFadeExtent = 0.16;
   static const double closeUpSideFadeExtent = 0.14;
+
+  static const bodyPin = LinearGradient(
+    colors: [Color(0x33FFFFFF), Color(0x14FFFFFF)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0, 0.55],
+  );
+
+  static RadialGradient softHalo(
+    Color color,
+    double opacity, {
+    GradientTransform? fit,
+  }) => RadialGradient(
+    transform: fit,
+    colors: [
+      color.withValues(alpha: opacity),
+      color.withValues(alpha: opacity * 0.42),
+      color.withValues(alpha: 0),
+    ],
+    stops: const [0, 0.5, 1],
+  );
 
   static LinearGradient closeUpFadeMask(
     double extent, {

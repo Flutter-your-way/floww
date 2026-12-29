@@ -7,7 +7,6 @@ class AppApi {
   );
 
   static const String foodScan = '/scanFood';
-  static const String foodSearch = '/searchFood';
   static const String foodDescribe = '/describeFood';
   static const String foodImage = '/foodImage';
   static const String exerciseVideo = '/exerciseVideo';

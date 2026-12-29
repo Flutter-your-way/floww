@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
+import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/widgets/animations/press_scale.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
+import 'package:floww/config/widgets/images/remote_image.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
-import 'package:floww/core/workout/widgets/program_logo_tile.dart';
-import 'package:floww/core/workout/widgets/workout_chip.dart';
+import 'package:floww/core/workout/widgets/wave_logo_tile.dart';
+import 'package:floww/core/workout/widgets/workout_hero_photo.dart';
+import 'package:floww/core/workout/widgets/workout_meta_pill.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class ProgramRowCard extends StatelessWidget {
@@ -28,101 +31,69 @@ class ProgramRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final badgeLabel = program.badgeLabel;
 
     final card = AppCard(
       variant: program.isActive
           ? AppCardVariant.highlighted
           : AppCardVariant.plain,
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ProgramLogoTile(
-                imageUrl: program.logo,
-                isHighlighted: program.isActive,
-                isWave: program.isWave,
-              ),
-              SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+          _ProgramCover(program: program, isLocked: isLocked),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.xl,
+              right: AppSpacing.xl,
+              top: AppSpacing.md,
+              bottom: AppSpacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (program.description.isNotEmpty) ...[
+                  Text(
+                    program.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySmallRegularTight.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.xs),
+                ],
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            program.name,
-                            style: AppTypography.heading4SemiBold.copyWith(
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            program.metaLabel,
+                            style: AppTypography.labelSmallMedium.copyWith(
                               color: colors.textPrimary,
                             ),
                           ),
-                        ),
-                        if (badgeLabel != null) ...[
-                          SizedBox(width: AppSpacing.md),
-                          WorkoutChip(
-                            label: badgeLabel,
-                            tone: program.isActive
-                                ? WorkoutChipTone.filled
-                                : WorkoutChipTone.accent,
+                          SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            program.scheduleLabel,
+                            style: AppTypography.labelSmallMedium.copyWith(
+                              color: colors.textMuted,
+                            ),
                           ),
                         ],
-                        if (isLocked) ...[
-                          SizedBox(width: AppSpacing.md),
-                          const WorkoutChip(
-                            label: premiumLabel,
-                            icon: AppIcons.lock,
-                            tone: WorkoutChipTone.accent,
-                          ),
-                        ],
-                      ],
-                    ),
-                    SizedBox(height: AppSpacing.xs),
-                    Text(
-                      program.description,
-                      style: AppTypography.bodySmallRegularTight.copyWith(
-                        color: colors.textSecondary,
                       ),
                     ),
+                    SizedBox(width: AppSpacing.md),
+                    for (var i = 0; i < program.weekdays.length; i++) ...[
+                      if (i > 0) SizedBox(width: AppSpacing.xs),
+                      _WeekdayDot(item: program.weekdays[i]),
+                    ],
                   ],
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: AppSpacing.xl),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      program.metaLabel,
-                      style: AppTypography.labelSmallMedium.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      program.scheduleLabel,
-                      style: AppTypography.labelSmallMedium.copyWith(
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: AppSpacing.md),
-              for (var i = 0; i < program.weekdays.length; i++) ...[
-                if (i > 0) SizedBox(width: AppSpacing.xs),
-                _WeekdayDot(item: program.weekdays[i]),
               ],
-            ],
+            ),
           ),
         ],
       ),
@@ -130,6 +101,91 @@ class ProgramRowCard extends StatelessWidget {
 
     if (onTap == null) return card;
     return PressScale(onTap: onTap, child: card);
+  }
+}
+
+class _ProgramCover extends StatelessWidget {
+  const _ProgramCover({required this.program, required this.isLocked});
+
+  final ProgramItem program;
+  final bool isLocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeLabel = program.badgeLabel;
+
+    return ClipPath(
+      clipper: ShapeBorderClipper(
+        shape: AppShapes.border(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
+        ),
+      ),
+      child: SizedBox(
+        height: AppSizes.s160,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RemoteImage(
+              url: program.logo,
+              alignment: WorkoutHeroPhoto.subjectFocus,
+              fallbackIcon: AppIcons.workouts,
+              fallbackIconSize: AppSizes.s40,
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: context.gradients.cardPhotoScrim,
+              ),
+            ),
+            Positioned(
+              left: AppSpacing.xl,
+              right: AppSpacing.xl,
+              bottom: AppSpacing.lg,
+              child: Row(
+                children: [
+                  if (program.isWave) ...[
+                    const WaveLogoTile(size: AppSizes.s40),
+                    SizedBox(width: AppSpacing.lg),
+                  ],
+                  Expanded(
+                    child: Text(
+                      program.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.heading4SemiBold.copyWith(
+                        color: context.colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              top: AppSpacing.lg,
+              right: AppSpacing.lg,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (badgeLabel != null)
+                    WorkoutMetaPill(
+                      label: badgeLabel,
+                      color: context.colors.primaryAlt,
+                    ),
+                  if (isLocked) ...[
+                    if (badgeLabel != null) SizedBox(width: AppSpacing.sm),
+                    const WorkoutMetaPill(
+                      label: ProgramRowCard.premiumLabel,
+                      icon: AppIcons.lock,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

@@ -87,7 +87,7 @@ class WorkoutProgression {
       sets: planned.targetSets,
       reps: next,
       reason:
-          '${last.name} +${_timedStepSeconds}s — you held every set last time.',
+          '${last.name} +${_timedStepSeconds}s. You held every set last time.',
     );
   }
 
@@ -109,7 +109,7 @@ class WorkoutProgression {
       return ProgressionSuggestion(
         sets: baseSets + 1,
         reps: baseReps,
-        reason: '${last.name} gets an extra set — reps are maxed out.',
+        reason: '${last.name} gets an extra set because reps are maxed out.',
       );
     }
     final reps = baseReps >= _maxBodyweightReps ? baseReps : baseReps + 1;
@@ -118,7 +118,7 @@ class WorkoutProgression {
       reps: reps,
       reason: reps == baseReps
           ? null
-          : '${last.name} +1 rep — you hit every set last time.',
+          : '${last.name} +1 rep. You hit every set last time.',
     );
   }
 
@@ -158,7 +158,7 @@ class WorkoutProgression {
           reps: reps,
           weightKg: lastWeight,
           reason:
-              '${last.name} stays at ${label(lastWeight)}kg — last session '
+              '${last.name} stays at ${label(lastWeight)}kg because last session '
               'was close to failure.',
         );
       }
@@ -168,7 +168,7 @@ class WorkoutProgression {
         reps: reps,
         weightKg: weight,
         reason:
-            '${last.name} +${label(step)}kg — you hit '
+            '${last.name} +${label(step)}kg. You hit '
             '${last.targetSets}×${last.targetReps} with reps to spare.',
       );
     }
@@ -186,7 +186,7 @@ class WorkoutProgression {
         weightKg: weight,
         reason:
             '${last.name} drops to ${label(weight)}kg after two tough '
-            'sessions — rebuild from here.',
+            'sessions. Rebuild from here.',
       );
     }
 

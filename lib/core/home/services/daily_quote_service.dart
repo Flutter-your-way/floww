@@ -37,7 +37,7 @@ class DailyQuoteService {
   DailyQuoteService({AppApiClient? apiClient})
     : _apiClient = apiClient ?? AppApiClient();
 
-  static const String _cacheKey = 'daily_quote';
+  static const String _cacheKey = 'daily_training_quote';
 
   final AppApiClient _apiClient;
 

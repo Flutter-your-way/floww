@@ -1,16 +1,19 @@
-import 'package:floww/core/nutrition/models/food_catalog.dart';
+import 'package:floww/core/nutrition/models/food_model.dart';
 import 'package:floww/core/nutrition/services/food_scan_service.dart';
 
 class FakeFoodScanService implements FoodScanService {
-  FakeFoodScanService({this.results = const []});
+  FakeFoodScanService({this.result, this.error});
 
-  final List<CatalogFood> results;
-  final List<String> queries = [];
+  final FoodModel? result;
+  final FoodScanException? error;
+  final List<String> described = [];
 
   @override
-  Future<List<CatalogFood>> searchFoods(String query) async {
-    queries.add(query);
-    return results;
+  Future<FoodModel> describeFood(String text) async {
+    described.add(text);
+    final error = this.error;
+    if (error != null) throw error;
+    return result!.copyWith(id: 'described-${described.length}');
   }
 
   @override

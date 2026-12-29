@@ -121,7 +121,7 @@ class WorkoutCoursePresenter {
           icon: AppIcons.progress,
           text:
               'This week: push ${balance.push} · pull ${balance.pull} hard sets'
-              '${balance.pull < balance.push ? ' — pull is below push, add rows.' : '.'}',
+              '${balance.pull < balance.push ? '. Pull is below push, add rows.' : '.'}',
         ),
         WorkoutCourseFact(icon: AppIcons.goal, text: program.goal),
         WorkoutCourseFact(

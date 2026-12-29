@@ -350,6 +350,7 @@ class HomeSnapshot {
     required this.workout,
     required this.completedWorkout,
     this.restDay,
+    this.needsProgram = false,
     this.hasTrainedBefore = false,
     required this.nutrition,
     required this.todayProgress,
@@ -398,6 +399,7 @@ class HomeSnapshot {
   final WorkoutRecommendation? workout;
   final CompletedWorkout? completedWorkout;
   final RestDaySummary? restDay;
+  final bool needsProgram;
   final bool hasTrainedBefore;
   final NutritionSummary nutrition;
   final TodayProgress todayProgress;
@@ -421,6 +423,7 @@ class HomeSnapshot {
     workout: workout,
     completedWorkout: completedWorkout,
     restDay: restDay,
+    needsProgram: needsProgram,
     hasTrainedBefore: hasTrainedBefore,
     nutrition: nutrition,
     todayProgress: todayProgress,

@@ -1,4 +1,5 @@
 import 'package:floww/core/wave/models/wave_card_data.dart';
+import 'package:floww/core/wave/models/wave_plan_preview.dart';
 
 sealed class WaveMessage {
   const WaveMessage({required this.id, required this.timestamp});
@@ -87,12 +88,14 @@ class WaveActionPromptMessage extends WaveMessage {
     required this.detail,
     this.isPlanApproval = false,
     this.replacesPlan = false,
+    this.planPreview,
   });
 
   final String title;
   final String detail;
   final bool isPlanApproval;
   final bool replacesPlan;
+  final WavePlanPreview? planPreview;
 }
 
 class WaveCheckInMessage extends WaveMessage {
@@ -115,20 +118,6 @@ class WaveScoreReportMessage extends WaveMessage {
   });
 
   final WaveScoreReport report;
-}
-
-class WaveMealLogMessage extends WaveMessage {
-  const WaveMealLogMessage({
-    required super.id,
-    required super.timestamp,
-    required this.title,
-    required this.subtitle,
-    required this.foods,
-  });
-
-  final String title;
-  final String subtitle;
-  final List<WaveQuickFood> foods;
 }
 
 class WaveDietPlanMessage extends WaveMessage {

@@ -32,9 +32,15 @@ class FlowScoreBoostCard extends StatelessWidget {
               ),
               SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(
-                  'How to Increase Your FLOWW Score',
-                  style: context.textTheme.titleLarge,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'How to Increase Your FLOWW Score',
+                    maxLines: 1,
+                    softWrap: false,
+                    style: context.textTheme.titleLarge,
+                  ),
                 ),
               ),
             ],

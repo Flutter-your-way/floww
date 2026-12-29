@@ -65,6 +65,76 @@ class WorkoutHeroPresenter {
     ];
   }
 
+  static const String wavePlanId = 'wave-plan';
+  static const int _waveChoiceIndex = 2;
+
+  static ProgramPromptItem? promptOf(
+    List<WorkoutHeroRailItem> rails, {
+    WorkoutHeroTarget? waveTarget,
+    String? errorMessage,
+  }) {
+    final rail = rails
+        .where((rail) => rail.id != challengeRailId && rail.id != skillRailId)
+        .firstOrNull;
+    if (rail == null) return null;
+    final choices = [
+      for (final card in rail.cards)
+        if (card.isCurrent) _promptChoiceOf(card),
+      for (final card in rail.cards)
+        if (!card.isCurrent) _promptChoiceOf(card),
+    ];
+    return ProgramPromptItem(
+      id: rail.id,
+      title: switch (rail.id) {
+        goalRailId => 'Pick your goal',
+        levelRailId => 'Pick your level',
+        _ => 'Start your practice',
+      },
+      choices: waveTarget == null
+          ? choices
+          : [
+              ...choices.take(_waveChoiceIndex),
+              _waveChoiceOf(waveTarget),
+              ...choices.skip(_waveChoiceIndex),
+            ],
+      errorMessage: errorMessage,
+    );
+  }
+
+  static ProgramPromptChoice _waveChoiceOf(WorkoutHeroTarget target) {
+    final isBuild = target == WorkoutHeroTarget.waveBuild;
+    return ProgramPromptChoice(
+      actionLabel: isBuild ? 'Build my plan' : 'Ask WAVE',
+      card: WorkoutHeroCardItem(
+        id: wavePlanId,
+        target: target,
+        title: 'Built by WAVE',
+        subtitle: isBuild
+            ? 'Made from your onboarding answers'
+            : 'Tell WAVE what you want to train',
+        imageUrl: null,
+      ),
+    );
+  }
+
+  static ProgramPromptChoice _promptChoiceOf(WorkoutHeroCardItem card) {
+    final meta = card.metaLabel;
+    final isProgram = card.target == WorkoutHeroTarget.program;
+    return ProgramPromptChoice(
+      actionLabel: isProgram || meta == null ? 'View program' : 'See $meta',
+      card: WorkoutHeroCardItem(
+        id: card.id,
+        target: card.target,
+        title: card.title,
+        subtitle: isProgram ? meta : card.subtitle,
+        imageUrl: card.imageUrl,
+        badgeLabel: card.badgeLabel,
+        isCurrent: card.isCurrent,
+        isLocked: card.isLocked,
+      ),
+    );
+  }
+
   static String difficultyOf(int bolts) => switch (bolts) {
     <= 1 => 'Easy',
     2 => 'Moderate',

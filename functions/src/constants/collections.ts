@@ -47,7 +47,6 @@ export const wearableStatesCollection =
 export const wearableLinksCollection = firestore.collection("wearable_links");
 export const onboardingDetailsCollection =
   firestore.collection("onboarding_details");
-export const dailyQuotesCollection = firestore.collection("daily_quotes");
 export const storeEventsCollection = firestore.collection("store_events");
 export const waveRatingsCollection = firestore.collection("wave_ratings");
 export const wavePromptStatsCollection =

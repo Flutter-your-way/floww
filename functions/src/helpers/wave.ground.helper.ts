@@ -33,10 +33,15 @@ const verdictOf = (
   item: WaveActionItem,
   facts: WaveFacts,
   created: string[],
+  hasStarted: boolean,
 ): Verdict => {
   const habits = facts.habits.map((habit) => habit.title);
   const planEditable = facts.workoutStatus === WORKOUT_PLANNED;
-  const inProgress = facts.workoutStatus === WORKOUT_IN_PROGRESS;
+  const inProgress =
+    hasStarted || facts.workoutStatus === WORKOUT_IN_PROGRESS;
+  const sessionExercises = hasStarted ?
+    [...facts.activeExercises, ...facts.planExercises] :
+    facts.activeExercises;
   const catchUp = facts.workoutStatus === WORKOUT_CATCH_UP;
 
   switch (item.action) {
@@ -44,6 +49,7 @@ const verdictOf = (
     return facts.habits.some((habit) => !habit.done) ? null : "notAvailable";
   case "completeHabit":
   case "uncompleteHabit":
+  case "logHabit":
   case "editHabit":
   case "deleteHabit":
     return matchesAny(habits, item.target) ? null : "notFound";
@@ -59,7 +65,7 @@ const verdictOf = (
   case "logSet":
     if (!inProgress) return "notAvailable";
     return item.target.length === 0 ||
-      matchesAny(facts.activeExercises, item.target) ? null : "notFound";
+      matchesAny(sessionExercises, item.target) ? null : "notFound";
   case "completeWorkout":
   case "cancelWorkout":
     return inProgress ? null : "notAvailable";
@@ -83,14 +89,16 @@ export const groundWaveActions = (
 ): WaveGrounding => {
   const grounded: WaveGrounding = {actions: [], rejected: [], locked: []};
   const created: string[] = [];
+  let hasStarted = false;
 
   for (const item of actions) {
     const verdict = !access.premium && PLAN_EDIT_ACTIONS.has(item.action) ?
       "premium" :
-      verdictOf(item, facts, created);
+      verdictOf(item, facts, created, hasStarted);
 
     if (verdict === null) {
       if (item.action === "createFood") created.push(item.foodDraft.name);
+      if (item.action === "startWorkout") hasStarted = true;
       grounded.actions.push(item);
       continue;
     }

@@ -38,7 +38,9 @@ class _WorkoutTypeTitleButtonState extends State<WorkoutTypeTitleButton> {
     final anchor =
         box.localToGlobal(Offset.zero) &
         Size(
-          slotWidth.isFinite ? math.max(slotWidth, box.size.width) : box.size.width,
+          slotWidth.isFinite
+              ? math.max(slotWidth, box.size.width)
+              : box.size.width,
           box.size.height,
         );
     setState(() => _isOpen = true);

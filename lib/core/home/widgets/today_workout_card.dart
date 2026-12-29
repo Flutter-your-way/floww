@@ -23,16 +23,20 @@ class TodayWorkoutCard extends StatelessWidget {
     this.workout,
     this.completed,
     this.restDay,
+    this.needsProgram = false,
     this.hasTrainedBefore = false,
     this.onStartWorkout,
+    this.onOpenPrograms,
     this.onViewSummary,
   });
 
   final WorkoutRecommendation? workout;
   final CompletedWorkout? completed;
   final RestDaySummary? restDay;
+  final bool needsProgram;
   final bool hasTrainedBefore;
   final VoidCallback? onStartWorkout;
+  final VoidCallback? onOpenPrograms;
   final VoidCallback? onViewSummary;
 
   @override
@@ -50,6 +54,10 @@ class TodayWorkoutCard extends StatelessWidget {
     final restDay = this.restDay;
     if (workout == null && restDay != null) {
       return _RestDayCard(restDay: restDay, onStartWorkout: onStartWorkout);
+    }
+
+    if (workout == null && needsProgram) {
+      return _NoProgramCard(onOpenPrograms: onOpenPrograms);
     }
 
     if (workout == null) {
@@ -130,6 +138,32 @@ class _RestDayCard extends StatelessWidget {
             buttonText: restDay.actionLabel,
             isSecondaryAction: true,
             onPressed: onStartWorkout,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoProgramCard extends StatelessWidget {
+  const _NoProgramCard({this.onOpenPrograms});
+
+  final VoidCallback? onOpenPrograms;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CardHeader(title: "Today's Workout"),
+          SizedBox(height: AppSpacing.xl),
+          HomeCardEmptyState(
+            icon: AppIcons.running,
+            title: 'No program running',
+            message: 'Go to Programs and start one to get a workout for today.',
+            buttonText: 'GO TO PROGRAMS',
+            onPressed: onOpenPrograms,
           ),
         ],
       ),
@@ -254,7 +288,7 @@ class _CompletedWorkoutDetails extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(child: _CompactStatRow(stats: completed.stats)),
-        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
         SliverFillRemaining(
           child: _CompletedWorkoutRecap(completed: completed),
         ),

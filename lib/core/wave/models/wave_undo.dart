@@ -16,6 +16,12 @@ enum WaveUndoKind {
   restoreFlowMode,
   restoreReminder,
   restoreTargets,
+  restoreFoodLogs,
+  restoreWaterLogs,
+  restoreHabitValue,
+  unstartWorkout,
+  restoreSession,
+  unlogWorkout,
 }
 
 class WaveUndo {
@@ -48,6 +54,15 @@ class WaveUndo {
   Map<String, dynamic>? mapOf(String key) {
     final value = data[key];
     return value is Map ? Map<String, dynamic>.from(value) : null;
+  }
+
+  List<Map<String, dynamic>> mapsOf(String key) {
+    final value = data[key];
+    return [
+      if (value is List)
+        for (final item in value)
+          if (item is Map) Map<String, dynamic>.from(item),
+    ];
   }
 
   double? numberOf(String key) => (data[key] as num?)?.toDouble();

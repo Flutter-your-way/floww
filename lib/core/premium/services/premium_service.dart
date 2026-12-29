@@ -40,7 +40,7 @@ class PremiumService {
 
   static const String paidAtField = 'paidAt';
   static const String _confirmingMessage =
-      'Payment received. We are confirming it — tap Restore Purchases '
+      'Payment received. We are confirming it. Tap Restore Purchases '
       'if Premium does not unlock in a minute.';
 
   static const List<PremiumFeature> features = [

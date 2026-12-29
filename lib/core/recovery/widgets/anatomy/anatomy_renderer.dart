@@ -46,6 +46,32 @@ class AnatomyShading {
 }
 
 @immutable
+class AnatomyFloorRing {
+  const AnatomyFloorRing({
+    required this.size,
+    required this.inset,
+    required this.stroke,
+    required this.color,
+  });
+
+  final Size size;
+  final double inset;
+  final double stroke;
+  final Color color;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AnatomyFloorRing &&
+      other.size == size &&
+      other.inset == inset &&
+      other.stroke == stroke &&
+      other.color == color;
+
+  @override
+  int get hashCode => Object.hash(size, inset, stroke, color);
+}
+
+@immutable
 class AnatomyHit {
   const AnatomyHit({
     required this.group,
@@ -124,7 +150,8 @@ class AnatomyRenderer {
       _sorted = Uint16List(mesh.indices.length),
       _triangleDepth = Float32List(mesh.indices.length ~/ 3),
       _triangleBucket = Uint16List(mesh.indices.length ~/ 3),
-      _bucketStart = Int32List(_buckets + 1);
+      _bucketStart = Int32List(_buckets + 1),
+      _crease = _creaseOf(mesh.cavity);
 
   static final Expando<AnatomyRenderer> _shared = Expando();
   static const int _buckets = 2048;
@@ -159,6 +186,7 @@ class AnatomyRenderer {
   static const double _focusGlow = 0.24;
   static const double _focusLift = 0.05;
   static const double _glowSigma = 1.6;
+  static const double _feetShare = 0.16;
   static const double _channel = 255;
   static const int _channels = 4;
 
@@ -172,8 +200,20 @@ class AnatomyRenderer {
   final Float32List _triangleDepth;
   final Uint16List _triangleBucket;
   final Int32List _bucketStart;
+  final Float32List _crease;
+  late final Uint16List _feetIndices = _feetOf(mesh);
   final Paint _body = Paint();
+  final Paint _cutout = Paint()..blendMode = BlendMode.dstOut;
   final Paint _additive = Paint()..blendMode = BlendMode.plus;
+
+  static Float32List _creaseOf(Float32List cavity) {
+    final crease = Float32List(cavity.length);
+    for (var v = 0; v < cavity.length; v++) {
+      final fold = math.max(0.0, cavity[v]);
+      crease[v] = fold * math.sqrt(fold);
+    }
+    return crease;
+  }
 
   void paint(
     Canvas canvas,
@@ -183,11 +223,13 @@ class AnatomyRenderer {
     double pulse = 0,
     double focus = 1,
     double reveal = 1,
+    AnatomyFloorRing? floorRing,
   }) {
     if (size.isEmpty) return;
     final projection = AnatomyProjection(mesh, camera, size);
     _shade(projection, shading, pulse, focus, reveal);
     _sortByDepth();
+    if (floorRing != null) _paintFloorRing(canvas, size, floorRing, reveal);
 
     final body = Vertices.raw(
       VertexMode.triangles,
@@ -221,6 +263,50 @@ class AnatomyRenderer {
     canvas.restore();
   }
 
+  void _paintFloorRing(
+    Canvas canvas,
+    Size size,
+    AnatomyFloorRing ring,
+    double reveal,
+  ) {
+    final oval = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height - ring.inset),
+      width: ring.size.width,
+      height: ring.size.height,
+    );
+    final feet = Vertices.raw(
+      VertexMode.triangles,
+      _screen,
+      indices: _feetIndices,
+    );
+    canvas
+      ..saveLayer(oval.inflate(ring.stroke), Paint())
+      ..drawOval(
+        oval,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = ring.stroke
+          ..color = ring.color.withValues(alpha: ring.color.a * reveal),
+      )
+      ..drawVertices(feet, BlendMode.dst, _cutout)
+      ..restore();
+    feet.dispose();
+  }
+
+  static Uint16List _feetOf(AnatomyMesh mesh) {
+    final top = mesh.floor + mesh.height * _feetShare;
+    final indices = mesh.indices;
+    final feet = <int>[];
+    for (var i = 0; i < indices.length; i += 3) {
+      if (mesh.positions[indices[i] * 3 + 1] > top) continue;
+      feet
+        ..add(indices[i])
+        ..add(indices[i + 1])
+        ..add(indices[i + 2]);
+    }
+    return Uint16List.fromList(feet);
+  }
+
   void trace(AnatomySilhouette silhouette, Size size) {
     silhouette._reset(size.height);
     final weights = mesh.weights;
@@ -251,7 +337,6 @@ class AnatomyRenderer {
     final normals = mesh.normals;
     final groups = mesh.groups;
     final weights = mesh.weights;
-    final cavity = mesh.cavity;
     final cy = projection.cosYaw;
     final sy = projection.sinYaw;
     final cp = projection.cosPitch;
@@ -291,13 +376,11 @@ class AnatomyRenderer {
       final ny = cp * ny0 - sp * nz1;
       final nz = sp * ny0 + cp * nz1;
       _facing[v] = nz;
-
       final front = nz >= 0;
       final edge = 1 - nz.abs();
       final fresnel = edge * edge;
       final light = math.max(0.0, nx * _lightX + ny * _lightY + nz * _lightZ);
-      final fold = math.max(0.0, cavity[v]);
-      final crease = fold * math.sqrt(fold);
+      final crease = _crease[v];
       final shine = front
           ? _shineOf(math.max(0.0, nx * _halfX + ny * _halfY + nz * _halfZ))
           : 0.0;
@@ -408,8 +491,10 @@ class AnatomyRenderer {
     var farthest = double.infinity;
     for (var t = 0; t < triangles; t++) {
       final i = t * 3;
-      final depth =
-          _depth[indices[i]] + _depth[indices[i + 1]] + _depth[indices[i + 2]];
+      final a = indices[i];
+      final b = indices[i + 1];
+      final c = indices[i + 2];
+      final depth = _depth[a] + _depth[b] + _depth[c];
       _triangleDepth[t] = depth;
       if (depth > nearest) nearest = depth;
       if (depth < farthest) farthest = depth;

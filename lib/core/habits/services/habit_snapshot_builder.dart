@@ -359,6 +359,8 @@ class HabitSnapshot {
       startDate: definition.startDate,
       endDate: definition.endDate,
       quit: quitProgressOf(id),
+      color: definition.color,
+      emoji: definition.emoji,
     );
   }
 

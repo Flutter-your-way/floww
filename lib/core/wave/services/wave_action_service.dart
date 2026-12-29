@@ -1,3 +1,14 @@
+import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
+import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
+import 'package:floww/core/workout/models/custom_plan.dart';
+import 'package:floww/core/workout/models/program_goal.dart';
+import 'package:floww/core/workout/services/custom_plan_builder.dart';
+import 'package:floww/core/workout/services/custom_week_planner.dart';
+import 'package:floww/core/workout/services/plan_request_fit.dart';
+import 'package:floww/core/wave/services/wave_workout_log_builder.dart';
+import 'package:floww/core/nutrition/models/food_log.dart';
+import 'package:floww/core/nutrition/models/water_log.dart';
+import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
@@ -14,12 +25,18 @@ import 'package:floww/core/wave/models/wave_action.dart';
 import 'package:floww/core/wave/models/wave_action_outcome.dart';
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/models/wave_context.dart';
+import 'package:floww/core/wave/models/wave_plan_build.dart';
+import 'package:floww/core/wave/models/wave_plan_preview.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/wave/models/wave_undo.dart';
 import 'package:floww/core/wave/services/wave_chat_service.dart';
+import 'package:floww/core/wave/services/wave_plan_preview_builder.dart';
+import 'package:floww/core/settings/services/onboarding_answers_service.dart';
+import 'package:floww/core/workout/models/workout_plan_proposal.dart';
+import 'package:floww/core/workout/models/workout_plan_request.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/models/workout_shift_offer.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
-import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 import 'package:floww/core/workout/services/workout_plan_generator_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
 import 'package:floww/core/workout/services/workout_program_service.dart';
@@ -37,6 +54,8 @@ class WaveActionService {
     HealthLogService? healthLogService,
     SettingsService? settingsService,
     ProfileService? profileService,
+    OnboardingAnswersService? answersService,
+    WorkoutPlanService? planService,
   }) : _catalogService = catalogService ?? WorkoutCatalogService(),
        _programService = programService ?? WorkoutProgramService(),
        _sessionService = sessionService ?? WorkoutSessionService(),
@@ -44,11 +63,17 @@ class WaveActionService {
        _progressService = progressService ?? ProgressService(),
        _healthLogService = healthLogService ?? HealthLogService(),
        _settingsService = settingsService ?? SettingsService(),
-       _profileService = profileService ?? ProfileService() {
-    _planService = WorkoutPlanService(_catalogService);
+       _profileService = profileService ?? ProfileService(),
+       _answersService = answersService ?? OnboardingAnswersService() {
+    _planService = planService ?? WorkoutPlanService(_catalogService);
     _shiftService = WorkoutShiftService(_planService);
   }
 
+  static const WaveActionOutcome _sessionMovedOn = WaveActionOutcome(
+    'Nothing To Undo',
+    'That session is already finished or removed',
+  );
+  static const String _finishedKey = 'finished';
   static const int maxRescheduleDays = 14;
   static const String planUpdatedTitle = 'Your plan is updated';
   static const double _lighterLoad = 0.9;
@@ -62,6 +87,8 @@ class WaveActionService {
   static const String _daysKey = 'days';
   static const String _activeKey = 'active';
   static const String _planKey = 'plan';
+  static const String _programKey = 'program';
+  static const String _detailsKey = 'details';
   static const String _sessionKey = 'sessionId';
   static const String _entryKey = 'entryId';
   static const String _loggedAtKey = 'loggedAt';
@@ -72,6 +99,8 @@ class WaveActionService {
   static const String _stepsKey = 'steps';
   static const String _sleepKey = 'sleep';
   static const String _waterKey = 'water';
+  static const String _logsKey = 'logs';
+  static const String _valueKey = 'value';
 
   final WaveChatService _chatService;
   final WorkoutCatalogService _catalogService;
@@ -82,57 +111,52 @@ class WaveActionService {
   final HealthLogService _healthLogService;
   final SettingsService _settingsService;
   final ProfileService _profileService;
+  final OnboardingAnswersService _answersService;
   late final WorkoutPlanService _planService;
   late final WorkoutShiftService _shiftService;
 
   DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
 
-  Future<WaveActionOutcome?> run(WaveAction action, WaveContext context) =>
-      switch (action.kind) {
-        WaveActionKind.none => Future.value(),
-        WaveActionKind.completeAllHabits => _completeHabits(null),
-        WaveActionKind.completeHabit => _completeHabits(action.target),
-        WaveActionKind.uncompleteHabit => _uncompleteHabit(action.target),
-        WaveActionKind.addHabit => _addHabit(action.habitDraft),
-        WaveActionKind.editHabit => _editHabit(
-          action.target,
-          action.habitDraft,
-        ),
-        WaveActionKind.deleteHabit => _deleteHabit(action.target),
-        WaveActionKind.logWater => _logWater(action.value),
-        WaveActionKind.unlogWater => _unlogWater(context, action.value),
-        WaveActionKind.logFood => _logFood(context, action),
-        WaveActionKind.unlogFood => _unlogFood(context, action.target),
-        WaveActionKind.createFood => _createFood(action),
-        WaveActionKind.startWorkout => _startWorkout(context),
-        WaveActionKind.completeWorkout => _completeWorkout(),
-        WaveActionKind.cancelWorkout => _cancelWorkout(),
-        WaveActionKind.logSet => _logSet(action),
-        WaveActionKind.swapExercise => _swapExercise(action),
-        WaveActionKind.rescheduleWorkout => _reschedule(action.date),
-        WaveActionKind.skipToday => _skipToday(),
-        WaveActionKind.shiftPlan => _shiftPlan(),
-        WaveActionKind.adjustIntensity => _adjustIntensity(action.intensity),
-        WaveActionKind.regeneratePlan => _regeneratePlan(),
-        WaveActionKind.logWeight => _logWeight(action.value),
-        WaveActionKind.logSleep => _logSleep(action.value),
-        WaveActionKind.setFlowMode => _setFlowMode(action.mode),
-        WaveActionKind.setReminder => _setReminder(action),
-        WaveActionKind.updateTargets => _updateTargets(action.targets),
-        WaveActionKind.navigate => _navigate(action.destination),
-      };
-
-  Future<WaveActionOutcome> logMeal(
-    List<WaveQuickFood> foods,
-    WaveMealSlot slot,
-  ) async {
-    final ids = await _chatService.logFoods(foods, slot);
-    return WaveActionOutcome(
-      'Meal Logged',
-      '${ids.length} added to your nutrition for today',
-      undo: WaveUndo(WaveUndoKind.deleteFoodLogs, {_idsKey: ids}),
-    );
-  }
+  Future<WaveActionOutcome?> run(
+    WaveAction action,
+    WaveContext context, {
+    WavePlanPreview? preview,
+  }) => switch (action.kind) {
+    WaveActionKind.none => Future.value(),
+    WaveActionKind.completeAllHabits => _completeHabits(null),
+    WaveActionKind.completeHabit => _completeHabits(action.target),
+    WaveActionKind.uncompleteHabit => _uncompleteHabit(action.target),
+    WaveActionKind.logHabit => _logHabit(action.target, action.value),
+    WaveActionKind.addHabit => _addHabit(action.habitDraft),
+    WaveActionKind.editHabit => _editHabit(action.target, action.habitDraft),
+    WaveActionKind.deleteHabit => _deleteHabit(action.target),
+    WaveActionKind.logWater => _logWater(action.value),
+    WaveActionKind.unlogWater => _unlogWater(context, action.value),
+    WaveActionKind.logFood => _logFood(context, action),
+    WaveActionKind.unlogFood => _unlogFood(context, action.target),
+    WaveActionKind.createFood => _createFood(action),
+    WaveActionKind.startWorkout => _startWorkout(context),
+    WaveActionKind.completeWorkout => _completeWorkout(),
+    WaveActionKind.cancelWorkout => _cancelWorkout(),
+    WaveActionKind.logSet => _logSet(action),
+    WaveActionKind.logWorkout => _logWorkout(action),
+    WaveActionKind.swapExercise => _swapExercise(action),
+    WaveActionKind.rescheduleWorkout => _reschedule(action.date),
+    WaveActionKind.skipToday => _skipToday(),
+    WaveActionKind.shiftPlan => _shiftPlan(),
+    WaveActionKind.adjustIntensity => _adjustIntensity(action.intensity),
+    WaveActionKind.regeneratePlan => _regeneratePlan(
+      action.planRequest,
+      preview,
+    ),
+    WaveActionKind.logWeight => _logWeight(action.value),
+    WaveActionKind.logSleep => _logSleep(action.value),
+    WaveActionKind.setFlowMode => _setFlowMode(action.mode),
+    WaveActionKind.setReminder => _setReminder(action),
+    WaveActionKind.updateTargets => _updateTargets(action.targets),
+    WaveActionKind.undoLast => Future.value(),
+    WaveActionKind.navigate => _navigate(action.destination),
+  };
 
   WaveActionOutcome promptFor(WaveAction action) => switch (action.kind) {
     WaveActionKind.deleteHabit => WaveActionOutcome(
@@ -149,12 +173,9 @@ class WaveActionService {
           'back one day. Nothing changes in Workouts until you approve.',
     ),
     WaveActionKind.regeneratePlan => const WaveActionOutcome(
-      'New plan ready',
-      'WAVE built a fresh program from your onboarding answers. Approving '
-          'replaces your current plan from today: every upcoming session, '
-          'including swaps, moved sessions and edits, is overwritten and the '
-          'program restarts from week 1. Logged workouts stay in your '
-          'history. Nothing changes in Workouts until you approve.',
+      'Your new plan',
+      'Approving replaces your upcoming sessions from today. Workouts you '
+          'logged stay in your history.',
     ),
     _ => const WaveActionOutcome('Confirm this change?', ''),
   };
@@ -194,6 +215,23 @@ class WaveActionService {
       'Habit Unticked',
       '$title is back to not done',
       undo: WaveUndo(WaveUndoKind.completeHabits, {_idsKey: ids}),
+    );
+  }
+
+  Future<WaveActionOutcome?> _logHabit(String title, double amount) async {
+    if (amount <= 0) return null;
+    final habit = await _chatService.logHabitAmount(title, amount);
+    if (habit == null) {
+      return WaveActionOutcome('Habit Not Found', 'I could not find $title');
+    }
+    return WaveActionOutcome(
+      'Habit Progress Logged',
+      '${habit.title} · ${_decimal(habit.value + amount)}/'
+          '${_decimal(habit.target)} ${habit.metric.name}',
+      undo: WaveUndo(WaveUndoKind.restoreHabitValue, {
+        _idKey: habit.id,
+        _valueKey: habit.value,
+      }),
     );
   }
 
@@ -255,11 +293,17 @@ class WaveActionService {
   ) async {
     final removed = await _chatService.unlogWater(context, amountMl);
     return WaveActionOutcome(
-      removed > 0 ? 'Water Removed' : 'Nothing To Remove',
-      removed > 0
-          ? '${removed.round()}ml taken off today'
-          : 'No water logged today',
+      removed.isEmpty ? 'Nothing To Remove' : 'Water Removed',
+      removed.isEmpty
+          ? 'No water logged today'
+          : '${removed.fold(0.0, (total, log) => total + log.amountMl).round()}'
+                'ml taken off today',
       tone: WaveConfirmationTone.water,
+      undo: removed.isEmpty
+          ? null
+          : WaveUndo(WaveUndoKind.restoreWaterLogs, {
+              _logsKey: [for (final log in removed) log.toJson()],
+            }),
     );
   }
 
@@ -294,8 +338,13 @@ class WaveActionService {
     return WaveActionOutcome(
       removed != null ? 'Food Removed' : 'Nothing To Remove',
       removed != null
-          ? '$removed taken off today'
+          ? '${removed.food.name} taken off today'
           : 'I could not find $name in today\'s log',
+      undo: removed == null
+          ? null
+          : WaveUndo(WaveUndoKind.restoreFoodLogs, {
+              _logsKey: [removed.toJson()],
+            }),
     );
   }
 
@@ -312,29 +361,78 @@ class WaveActionService {
   }
 
   Future<WaveActionOutcome> _startWorkout(WaveContext context) async {
-    final title = await _chatService.startWorkout(context);
+    final started = await _chatService.startWorkout(context);
+    if (started == null) {
+      return const WaveActionOutcome(
+        'No Session Planned',
+        'There is nothing scheduled for today',
+      );
+    }
     return WaveActionOutcome(
-      title != null ? 'Workout Started' : 'No Session Planned',
-      title ?? 'There is nothing scheduled for today',
-      link: title != null ? WaveConfirmationAction.openWorkout : null,
+      started.isNew ? 'Workout Started' : 'Workout In Progress',
+      started.session.name,
+      link: WaveConfirmationAction.openWorkout,
+      undo: started.isNew
+          ? WaveUndo(WaveUndoKind.unstartWorkout, {
+              _sessionKey: started.session.id,
+            })
+          : null,
     );
   }
 
   Future<WaveActionOutcome> _completeWorkout() async {
-    final title = await _chatService.completeWorkout();
+    final session = await _chatService.completeWorkout();
     return WaveActionOutcome(
-      title != null ? 'Workout Completed' : 'Nothing In Progress',
-      title ?? 'Start a session first, then I can finish it',
+      session != null ? 'Workout Completed' : 'Nothing In Progress',
+      session?.name ?? 'Start a session first, then I can finish it',
+      undo: _restoreSessionUndo(session),
     );
   }
 
   Future<WaveActionOutcome> _cancelWorkout() async {
-    final title = await _chatService.cancelWorkout();
+    final session = await _chatService.cancelWorkout();
     return WaveActionOutcome(
-      title != null ? 'Workout Cancelled' : 'Nothing In Progress',
-      title != null
-          ? '$title discarded · start it again anytime today'
+      session != null ? 'Workout Cancelled' : 'Nothing In Progress',
+      session != null
+          ? '${session.name} discarded · start it again anytime today'
           : 'There is no started workout to cancel',
+      undo: _restoreSessionUndo(session),
+    );
+  }
+
+  static WaveUndo? _restoreSessionUndo(WorkoutSessionEntity? session) =>
+      session == null
+      ? null
+      : WaveUndo(WaveUndoKind.restoreSession, {_sessionKey: session.toJson()});
+
+  Future<WaveActionOutcome?> _logWorkout(WaveAction action) async {
+    if (action.exercises.isEmpty && action.value <= 0) return null;
+    await _catalogService.ensureSeeded();
+    final log = WaveWorkoutLogBuilder.build(
+      name: action.target,
+      minutes: action.value.round(),
+      logged: action.exercises,
+      catalog: action.exercises.isEmpty
+          ? const []
+          : await _catalogService.loadExercises(),
+    );
+    final result = await _sessionService.logManualSession(
+      name: log.name,
+      exercises: log.exercises,
+      durationSeconds: WaveWorkoutLogBuilder.secondsOf(log),
+    );
+    final count = log.exercises.length;
+    return WaveActionOutcome(
+      'Workout Logged',
+      [
+        '${log.name} · ${log.minutes} min',
+        if (count > 0) '$count ${count == 1 ? 'exercise' : 'exercises'}',
+        if (log.unknown.isNotEmpty)
+          'not in your exercise list: ${log.unknown.join(', ')}',
+      ].join(' · '),
+      undo: WaveUndo(WaveUndoKind.unlogWorkout, {
+        _sessionKey: result.session.id,
+      }),
     );
   }
 
@@ -347,11 +445,7 @@ class WaveActionService {
       );
     }
 
-    final entry = _entryFor(
-      session.exercises,
-      action.target,
-      session.currentEntryId,
-    );
+    final entry = _entryToLog(session, action);
     if (entry == null) {
       return WaveActionOutcome(
         'Exercise Not Found',
@@ -393,7 +487,7 @@ class WaveActionService {
     final blocked = _blockedOutcome(plan);
     if (blocked != null || plan == null) return blocked!;
 
-    final entry = _entryFor(plan.exercises, action.target, null);
+    final entry = _entryNamed(plan.exercises, action.target);
     if (entry == null || action.target.isEmpty) {
       return WaveActionOutcome(
         'Exercise Not Found',
@@ -557,21 +651,152 @@ class WaveActionService {
     );
   }
 
-  Future<WaveActionOutcome> _regeneratePlan() async {
-    final previous = (await _programService.loadState()).activeProgram;
+  Future<WavePlanPreview> previewPlan(
+    WorkoutPlanRequest request, {
+    WavePlanBuildListener? onStep,
+  }) async {
+    onStep?.call(WavePlanBuildStep.request, const []);
     await _catalogService.ensureSeeded();
-    final program = await WorkoutPlanBuildService(
-      generatorService: _generatorService,
-      programService: _programService,
-      catalogService: _catalogService,
-      planService: _planService,
+    final base = await _generatorService.preview(request);
+    onStep?.call(WavePlanBuildStep.exercises, const []);
+    final details = await _answersService.loadDetails();
+    final answers = OnboardingAnswersService.answersOf(base.appliedTo(details));
+    final start = request.startOn(_today);
+    final saved = WorkoutDiscipline.fromAnswers(answers);
+
+    Future<List<WorkoutPlanEntity>> plansOf(WorkoutPlanProposal proposal) =>
+        _planService.previewPlans(
+          program: proposal.program,
+          activeProgram: _programService.activeEntryFor(
+            proposal.program,
+            startDate: start,
+          ),
+          answers: answers,
+          start: start,
+          days: WavePlanPreviewBuilder.daysOf(request, proposal.program),
+          newExercises: proposal.newExercises,
+        );
+
+    CustomPlan? custom;
+    String? reason;
+    var proposal = base;
+    if (PlanRequestFit.isMetBy(base.program, request, saved)) {
+      if (request.planDays > 0) {
+        proposal = base.withProgram(base.program.sizedTo(request.planDays));
+      }
+    } else {
+      custom = await _customPlanOf(base, request, answers);
+      reason = request.dayFocus.isEmpty
+          ? PlanRequestFit.reasonAgainst(base.program, request)
+          : null;
+    }
+    if (custom != null) proposal = _proposalOf(base, custom);
+    var plans = await plansOf(proposal);
+    if (custom == null && PlanRequestFit.missesMinutes(request, plans)) {
+      custom = await _customPlanOf(base, request, answers);
+      reason = PlanRequestFit.minutesReason(request);
+      proposal = _proposalOf(base, custom);
+      plans = await plansOf(proposal);
+    }
+    if (plans.isEmpty) throw StateError('The new plan has no sessions.');
+    onStep?.call(
+      WavePlanBuildStep.checks,
+      WavePlanPreviewBuilder.weekOf(plans, start),
+    );
+    final active = (await _programService.loadState()).activeProgram;
+    return WavePlanPreviewBuilder.build(
+      proposal: proposal,
+      request: request,
+      details: details,
+      answers: answers,
+      plans: plans,
+      start: start,
+      isLater: start.isAfter(_today),
+      custom: custom,
+      customReason: reason,
+      previous: active == null
+          ? null
+          : await _catalogService.programById(active.id),
+    );
+  }
+
+  static WorkoutPlanProposal _proposalOf(
+    WorkoutPlanProposal base,
+    CustomPlan custom,
+  ) => base.withProgram(custom.program, newExercises: custom.newExercises);
+
+  Future<CustomPlan> _customPlanOf(
+    WorkoutPlanProposal base,
+    WorkoutPlanRequest request,
+    Map<String, dynamic> answers,
+  ) async {
+    final saved = WorkoutDiscipline.fromAnswers(answers);
+    final style = PlanRequestFit.styleOf(request, saved);
+    final profile = await _planService.gymProfileFor(answers);
+    return CustomPlanBuilder(
+      request: request,
+      days: CustomWeekPlanner.daysOf(
+        request: request,
+        base: base.program,
+        answers: answers,
+        style: style,
+      ),
+      profile: saved == WorkoutDiscipline.calisthenics
+          ? profile.copyWith(
+              level: CalisthenicsPlacement.levelOfProfile(
+                CalisthenicsProfileBuilder.profileOf(answers),
+              ),
+            )
+          : profile,
+      answers: answers,
+      goal:
+          request.wantedGoal ??
+          switch (style) {
+            WorkoutDiscipline.gym when saved == style => base.program.goal,
+            WorkoutDiscipline.gym => ProgramGoal.muscle,
+            WorkoutDiscipline.calisthenics => ProgramGoal.home,
+            WorkoutDiscipline.yoga => ProgramGoal.mobility,
+          },
+      style: style,
+      catalog: await _catalogService.loadExercises(),
     ).build();
+  }
+
+  Future<WaveActionOutcome> _regeneratePlan(
+    WorkoutPlanRequest request,
+    WavePlanPreview? preview,
+  ) async {
+    await _catalogService.ensureSeeded();
+    final proposal = (preview ?? await previewPlan(request)).proposal;
+    final program = proposal.program;
+    final active = (await _programService.loadState()).activeProgram;
+    final previous = active == null
+        ? null
+        : await _catalogService.programById(active.id);
+    final details = await _answersService.loadDetails();
+    final start = request.startOn(_today);
+    final startsLater = start.isAfter(_today);
+    final finished = await _planService.applyProgram(
+      program: program,
+      activeProgram: _programService.activeEntryFor(program, startDate: start),
+      answers: OnboardingAnswersService.answersOf(proposal.appliedTo(details)),
+      details: proposal.changes,
+      from: start,
+      newExercises: proposal.newExercises,
+    );
+    final sessions = program.sessionsPerWeek;
     return WaveActionOutcome(
       planUpdatedTitle,
-      '${program.name} starts today',
+      '$sessions ${sessions == 1 ? 'session' : 'sessions'} a week for '
+      '${WavePlanPreviewBuilder.lengthOf(program)}, from '
+      '${startsLater ? WavePlanPreviewBuilder.dayLabelOf(start) : 'today'}. '
+      '${startsLater ? 'Your current sessions stay until then' : 'Your previous plan is replaced'}',
       link: WaveConfirmationAction.openPlan,
       undo: WaveUndo(WaveUndoKind.restoreProgram, {
-        _activeKey: previous?.toJson(),
+        _activeKey: active?.toJson(),
+        _programKey: previous?.toJson(),
+        _detailsKey: proposal.replacedIn(details),
+        if (finished != null) _finishedKey: finished.toJson(),
       }),
     );
   }
@@ -700,6 +925,9 @@ class WaveActionService {
     );
   }
 
+  static WaveUndo planDaysUndo(Map<String, Map<String, dynamic>?> days) =>
+      WaveUndo(WaveUndoKind.restorePlanDays, {_daysKey: days});
+
   Future<WaveActionOutcome> undo(WaveUndo undo) async {
     switch (undo.kind) {
       case WaveUndoKind.deleteWaterLogs:
@@ -738,7 +966,7 @@ class WaveActionService {
       case WaveUndoKind.restorePlanDays:
         await _planService.restorePlanDays(_planDaysOf(undo.mapOf(_daysKey)));
       case WaveUndoKind.restoreProgram:
-        await _restoreProgram(undo.mapOf(_activeKey));
+        await _restoreProgram(undo);
       case WaveUndoKind.unshiftPlan:
         final active = undo.mapOf(_activeKey);
         final plan = undo.mapOf(_planKey);
@@ -763,6 +991,37 @@ class WaveActionService {
         );
       case WaveUndoKind.restoreTargets:
         await _restoreTargets(undo);
+      case WaveUndoKind.restoreFoodLogs:
+        await _chatService.restoreFoodLogs([
+          for (final log in undo.mapsOf(_logsKey)) FoodLog.fromJson(log),
+        ]);
+      case WaveUndoKind.restoreWaterLogs:
+        await _chatService.restoreWaterLogs([
+          for (final log in undo.mapsOf(_logsKey)) WaterLog.fromJson(log),
+        ]);
+      case WaveUndoKind.restoreHabitValue:
+        await _chatService.setHabitValue(
+          undo.stringOf(_idKey) ?? '',
+          undo.numberOf(_valueKey) ?? 0,
+        );
+      case WaveUndoKind.unstartWorkout:
+        final isDiscarded = await _chatService.unstartWorkout(
+          undo.stringOf(_sessionKey) ?? '',
+        );
+        if (!isDiscarded) return _sessionMovedOn;
+      case WaveUndoKind.restoreSession:
+        final session = undo.mapOf(_sessionKey);
+        if (session != null) {
+          await _chatService.restoreSession(
+            WorkoutSessionEntity.fromJson(session),
+          );
+        }
+      case WaveUndoKind.unlogWorkout:
+        final session = await _sessionService.loadSession(
+          undo.stringOf(_sessionKey) ?? '',
+        );
+        if (session == null) return _sessionMovedOn;
+        await _sessionService.unlogSession(session);
     }
     return const WaveActionOutcome('Undone', 'That change was reversed');
   }
@@ -819,20 +1078,38 @@ class WaveActionService {
     if (!saved) throw StateError('Could not save the reminder.');
   }
 
-  Future<void> _restoreProgram(Map<String, dynamic>? json) async {
+  Future<void> _restoreProgram(WaveUndo undo) async {
+    final details = WorkoutPlanProposal.sectionsOf(undo.data[_detailsKey]);
+    final json = undo.mapOf(_activeKey);
     if (json == null) {
+      await _answersService.saveDetails(details);
       await _planService.clearUpcoming(_today, stopProgram: true);
       return;
     }
     final active = ActiveProgramEntry.fromJson(json);
-    final program = await _catalogService.programById(active.id);
+    final saved = undo.mapOf(_programKey);
+    final program = saved == null
+        ? await _catalogService.programById(active.id)
+        : WorkoutProgramEntity.fromJson(saved);
     if (program == null) throw StateError('Previous program is gone.');
-    await _planService.scheduleProgram(
-      program,
-      active,
+    final restored = WorkoutPlanProposal(program: program, changes: details);
+    await _planService.applyProgram(
+      program: program,
+      activeProgram: active,
+      answers: OnboardingAnswersService.answersOf(
+        restored.appliedTo(await _answersService.loadDetails()),
+      ),
+      details: details,
       from: _today,
-      saveActive: true,
+      finishedToday: _finishedTodayOf(undo),
     );
+  }
+
+  WorkoutPlanEntity? _finishedTodayOf(WaveUndo undo) {
+    final json = undo.mapOf(_finishedKey);
+    if (json == null) return null;
+    final plan = WorkoutPlanEntity.fromJson(json);
+    return AppDateUtils.isSameDay(plan.date, _today) ? plan : null;
   }
 
   Future<void> _removeSet(WaveUndo undo) async {
@@ -889,23 +1166,45 @@ class WaveActionService {
           : null,
   };
 
-  static WorkoutEntryEntity? _entryFor(
+  static WorkoutEntryEntity? _entryNamed(
     List<WorkoutEntryEntity> entries,
     String name,
-    String? currentId,
   ) {
     final wanted = name.trim().toLowerCase();
-    if (wanted.isNotEmpty) {
-      return entries
-          .where(
-            (entry) =>
-                entry.name.toLowerCase().contains(wanted) ||
-                wanted.contains(entry.name.toLowerCase()),
-          )
-          .firstOrNull;
+    if (wanted.isEmpty) return null;
+    return entries
+        .where(
+          (entry) =>
+              entry.name.toLowerCase().contains(wanted) ||
+              wanted.contains(entry.name.toLowerCase()),
+        )
+        .firstOrNull;
+  }
+
+  static WorkoutEntryEntity? _entryToLog(
+    WorkoutSessionEntity session,
+    WaveAction action,
+  ) {
+    if (action.target.trim().isNotEmpty) {
+      return _entryNamed(session.exercises, action.target);
     }
-    return entries.where((entry) => entry.id == currentId).firstOrNull ??
-        entries.where((entry) => !entry.isDone).firstOrNull ??
+    final mains = [
+      for (final entry in session.exercises)
+        if (entry.section == WorkoutSectionKind.main) entry,
+    ];
+    final entries = mains.isEmpty ? session.exercises : mains;
+    final open = [
+      for (final entry in entries)
+        if (!entry.isDone) entry,
+    ];
+    return open
+            .where((entry) => entry.id == session.currentEntryId)
+            .firstOrNull ??
+        (action.weightKg > 0
+            ? open.where((entry) => !entry.isBodyweight).firstOrNull ??
+                  open.where((entry) => !entry.isTimed).firstOrNull
+            : null) ??
+        open.firstOrNull ??
         entries.lastOrNull;
   }
 

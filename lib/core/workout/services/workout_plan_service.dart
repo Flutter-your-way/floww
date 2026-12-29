@@ -17,10 +17,12 @@ import 'package:floww/core/gym/models/gym_taxonomy.dart';
 import 'package:floww/core/gym/services/gym_screening.dart';
 import 'package:floww/core/gym/models/gym_profile.dart';
 import 'package:floww/core/gym/services/gym_plan_mapper.dart';
+import 'package:floww/core/gym/services/gym_profile_builder.dart';
 import 'package:floww/core/gym/services/gym_profile_service.dart';
 import 'package:floww/core/gym/services/gym_progression.dart';
 import 'package:floww/core/gym/services/gym_weeks.dart';
 import 'package:floww/core/workout/models/program_phase.dart';
+import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/calisthenics/models/cal_entry_key.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_key_days.dart';
@@ -41,6 +43,21 @@ import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/services/yoga_class_builder.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
+
+typedef _StartedDay = ({
+  WorkoutPlanEntity? kept,
+  WorkoutPlanEntity? finished,
+  bool hasSession,
+});
+
+typedef _DayDoc = QueryDocumentSnapshot<Map<String, dynamic>>;
+
+typedef _PlanProfiles = ({
+  YogaProfile? yoga,
+  CalisthenicsProfile? calisthenics,
+  GymProfile? gym,
+  StartDose dose,
+});
 
 class WorkoutPlanService extends WorkoutFirestore {
   WorkoutPlanService(
@@ -305,6 +322,11 @@ class WorkoutPlanService extends WorkoutFirestore {
       activeProgram: activeProgram,
     );
     if (plan == null) return null;
+    final latest = await _documentOf(date);
+    if ((latest == null) != (document == null) ||
+        latest?['programId'] != document?['programId']) {
+      return _storedPlanOf(latest);
+    }
     await savePlan(plan);
     return plan;
   }
@@ -346,6 +368,102 @@ class WorkoutPlanService extends WorkoutFirestore {
     (entry) => _legacyCalisthenicsEntry.hasMatch(entry.id),
   );
 
+  Future<List<ProgramDayEntry>> currentDaysOf(
+    WorkoutProgramEntity program,
+    ActiveProgramEntry activeProgram,
+  ) async {
+    final days = [
+      for (final (index, day) in program.days.indexed)
+        activeProgram.weekdays.length == program.days.length
+            ? day.copyWith(weekday: activeProgram.weekdays[index])
+            : day,
+    ];
+    if (program.course == null) return days;
+    final catalog = await _catalogMap();
+    final profiles = await _profilesOf(program, null);
+    final today = AppDateUtils.dateOnly(DateTime.now());
+    final from = today.isBefore(activeProgram.startDate)
+        ? activeProgram.startDate
+        : today;
+    var fallback = const <ProgramDayEntry>[];
+    for (
+      var start = 0;
+      start < _scheduleAheadDays;
+      start += DateTime.daysPerWeek
+    ) {
+      final plans = [
+        for (var offset = 0; offset < DateTime.daysPerWeek; offset++)
+          ?_planOf(
+            date: AppDateUtils.addDays(from, start + offset),
+            program: program,
+            activeProgram: activeProgram,
+            catalog: catalog,
+            yoga: profiles.yoga,
+            calisthenics: profiles.calisthenics,
+            gym: profiles.gym,
+            dose: profiles.dose,
+          ),
+      ];
+      if (plans.isEmpty) continue;
+      final week = [
+        for (final plan in plans)
+          _editableDayOf(plan, activeProgram.programDateOf(plan.date).weekday),
+      ]..sort((a, b) => a.weekday.compareTo(b.weekday));
+      final isRegular = !plans.any(
+        (plan) => _isLighterWeek(plan, program, activeProgram, profiles),
+      );
+      if (isRegular && week.length >= program.days.length) return week;
+      if (week.length > fallback.length) fallback = week;
+    }
+    return fallback.isEmpty ? days : fallback;
+  }
+
+  bool _isLighterWeek(
+    WorkoutPlanEntity plan,
+    WorkoutProgramEntity program,
+    ActiveProgramEntry activeProgram,
+    _PlanProfiles profiles,
+  ) {
+    if (plan.isDeload) return true;
+    final calisthenics = profiles.calisthenics;
+    final week = calisthenics == null
+        ? GymPlanMapper.sessionWeekOfPlan(plan)
+        : CalisthenicsPlanMapper.sessionWeekOfPlan(
+            plan,
+            program,
+            activeProgram,
+            calisthenics,
+          );
+    return week != null && (week.isDeload || week.isTest);
+  }
+
+  ProgramDayEntry _editableDayOf(WorkoutPlanEntity plan, int weekday) {
+    final isClass = YogaPlanMapper.isClassPlan(plan);
+    return ProgramDayEntry(
+      weekday: weekday,
+      name: plan.name,
+      focus: plan.focus,
+      goal: plan.goal,
+      durationMinutes: plan.durationMinutes,
+      exercises: [
+        for (final entry in plan.exercises)
+          ProgramExerciseEntry(
+            exerciseId: entry.exerciseId,
+            section: entry.section,
+            sets: entry.targetSets,
+            reps: entry.targetReps,
+            restSeconds: entry.restSeconds,
+            repsInReserve: entry.repsInReserve,
+            weightKg: entry.targetWeightKg,
+            isFixed: true,
+            entryId: isClass ? entry.id : null,
+            name: entry.name,
+            isTimed: entry.trackingMode == TrackingMode.duration,
+          ),
+      ],
+    );
+  }
+
   Future<void> scheduleProgram(
     WorkoutProgramEntity program,
     ActiveProgramEntry activeProgram, {
@@ -363,18 +481,193 @@ class WorkoutPlanService extends WorkoutFirestore {
     });
   }
 
+  Future<_PlanProfiles> _profilesOf(
+    WorkoutProgramEntity program,
+    Map<String, dynamic>? answers,
+  ) async {
+    if (answers == null) {
+      return (
+        yoga: await _yogaProfileOf(program),
+        calisthenics: await _calisthenicsProfileOf(program),
+        gym: await _gymProfileOf(program),
+        dose: await _doseOf(),
+      );
+    }
+    return (
+      yoga: YogaPlanMapper.isCourse(program.course)
+          ? YogaCourseService.profileOf(answers)
+          : null,
+      calisthenics: CalisthenicsPlanMapper.isCourse(program.course)
+          ? CalisthenicsCourseService.profileOf(
+              answers,
+            ).copyWith(state: await _calisthenicsService.stateService.load())
+          : null,
+      gym: GymPlanMapper.isCourse(program.course)
+          ? await gymProfileFor(answers)
+          : null,
+      dose: StartDose.fromAnswers(answers),
+    );
+  }
+
+  Future<GymProfile> gymProfileFor(Map<String, dynamic> answers) async =>
+      GymProfileService.merge(
+        GymProfileBuilder.profileOf(answers),
+        await _gymService.loadRecord(),
+      );
+
+  Future<List<WorkoutPlanEntity>> previewPlans({
+    required WorkoutProgramEntity program,
+    required ActiveProgramEntry activeProgram,
+    required Map<String, dynamic> answers,
+    required DateTime start,
+    required int days,
+    List<ExerciseCatalogEntry> newExercises = const [],
+  }) async {
+    final catalog = {...await _catalogMap(), ..._byId(newExercises)};
+    final profiles = await _profilesOf(program, answers);
+    final kept = (await _startedOn(start)).kept;
+    return [
+      for (var offset = 0; offset < days; offset++)
+        ?offset == 0 && kept != null
+            ? kept
+            : _planOf(
+                date: AppDateUtils.addDays(start, offset),
+                program: program,
+                activeProgram: activeProgram,
+                catalog: catalog,
+                yoga: profiles.yoga,
+                calisthenics: profiles.calisthenics,
+                gym: profiles.gym,
+                dose: profiles.dose,
+              ),
+    ];
+  }
+
+  CollectionReference<Map<String, dynamic>> _sessions(String uid) =>
+      collectionOf(uid, AppCollection.workoutSessions);
+
+  Future<_StartedDay> _startedOn(DateTime date) async {
+    const none = (kept: null, finished: null, hasSession: false);
+    final uid = userId;
+    if (uid == null) return none;
+    final plan = await loadPlan(date);
+    final id = plan?.sessionId;
+    if (id == null) return none;
+    return guard('startedOn', _loadFailure, () async {
+      final session = (await _sessions(uid).doc(id).get()).data();
+      final isInProgress =
+          session?['status'] == WorkoutSessionStatus.inProgress.name;
+      return (
+        kept: isInProgress ? plan : null,
+        finished: isInProgress ? null : plan,
+        hasSession: session != null,
+      );
+    });
+  }
+
+  Future<WorkoutPlanEntity?> applyProgram({
+    required WorkoutProgramEntity program,
+    required ActiveProgramEntry activeProgram,
+    required Map<String, dynamic>? answers,
+    required DateTime from,
+    Map<String, Map<String, dynamic>> details = const {},
+    DateTime? clearFrom,
+    bool savesProgram = true,
+    WorkoutPlanEntity? finishedToday,
+    List<ExerciseCatalogEntry> newExercises = const [],
+  }) async {
+    final uid = requireUserId;
+    final today = AppDateUtils.dateKey(from);
+    final started = await _startedOn(from);
+    final finished = started.finished;
+    await guard('applyProgram', _saveFailure, () async {
+      final batch = firestore.batch();
+      final upcoming = await _plans(uid).orderBy(FieldPath.documentId).startAt([
+        AppDateUtils.dateKey(clearFrom ?? from),
+      ]).get();
+      for (final doc in upcoming.docs) {
+        if (doc.data()[_sessionField] == null ||
+            (finished != null && doc.id == today)) {
+          batch.delete(doc.reference);
+        }
+      }
+      if (finished != null && started.hasSession) {
+        batch.set(_sessions(uid).doc(finished.sessionId), {
+          WorkoutSessionEntity.sourceField: WorkoutSessionEntity.manualSource,
+          WorkoutSessionEntity.replacedField: true,
+        }, SetOptions(merge: true));
+      }
+      if (details.isNotEmpty) {
+        batch.set(
+          firestore.collection(AppCollection.onboardingDetails).doc(uid),
+          details,
+          SetOptions(merge: true),
+        );
+      }
+      if (savesProgram) {
+        batch.set(
+          collectionOf(uid, AppCollection.workoutPrograms).doc(program.id),
+          program.toJson(),
+        );
+      }
+      if (program.isGenerated) {
+        batch.set(stateDoc(uid), {
+          'generatedProgramId': program.id,
+        }, SetOptions(merge: true));
+      }
+      _catalogService.createInto(batch, uid, newExercises);
+      await _scheduleInto(
+        batch,
+        uid,
+        program,
+        activeProgram,
+        from,
+        answers: answers,
+        replacedDay: finished == null ? null : today,
+        newExercises: newExercises,
+      );
+      if (finishedToday != null && started.kept == null) {
+        await _relinkInto(batch, uid, finishedToday);
+      }
+      _setActive(batch, uid, activeProgram);
+      await batch.commit();
+      _startDose = null;
+    });
+    return finished;
+  }
+
+  Future<void> _relinkInto(
+    WriteBatch batch,
+    String uid,
+    WorkoutPlanEntity finished,
+  ) async {
+    final session = _sessions(uid).doc(finished.sessionId);
+    if (!(await session.get()).exists) return;
+    batch.set(
+      _plans(uid).doc(AppDateUtils.dateKey(finished.date)),
+      finished.toJson(),
+    );
+    batch.set(session, {
+      WorkoutSessionEntity.sourceField: FieldValue.delete(),
+      WorkoutSessionEntity.replacedField: FieldValue.delete(),
+    }, SetOptions(merge: true));
+  }
+
   Future<void> _scheduleInto(
     WriteBatch batch,
     String uid,
     WorkoutProgramEntity program,
     ActiveProgramEntry activeProgram,
-    DateTime start,
-  ) async {
+    DateTime start, {
+    Map<String, dynamic>? answers,
+    String? replacedDay,
+    List<ExerciseCatalogEntry> newExercises = const [],
+  }) async {
     final aheadDays = activeProgram.totalDays > _scheduleAheadDays
         ? activeProgram.totalDays
         : _scheduleAheadDays;
     final end = AppDateUtils.addDays(start, aheadDays);
-    final catalog = await _catalogMap();
+    final catalog = {...await _catalogMap(), ..._byId(newExercises)};
     final existing = await _plans(uid)
         .orderBy(FieldPath.documentId)
         .startAt([AppDateUtils.dateKey(start)])
@@ -382,12 +675,9 @@ class WorkoutPlanService extends WorkoutFirestore {
         .get();
     final started = {
       for (final doc in existing.docs)
-        if (doc.data()[_sessionField] != null) doc.id,
+        if (doc.data()[_sessionField] != null && doc.id != replacedDay) doc.id,
     };
-    final yoga = await _yogaProfileOf(program);
-    final calisthenics = await _calisthenicsProfileOf(program);
-    final gym = await _gymProfileOf(program);
-    final dose = await _doseOf();
+    final profiles = await _profilesOf(program, answers);
     final scheduledIds = <String>{...program.exerciseIds};
     for (var offset = 0; offset < aheadDays; offset++) {
       final date = AppDateUtils.addDays(start, offset);
@@ -398,10 +688,10 @@ class WorkoutPlanService extends WorkoutFirestore {
         program: program,
         activeProgram: activeProgram,
         catalog: catalog,
-        yoga: yoga,
-        calisthenics: calisthenics,
-        gym: gym,
-        dose: dose,
+        yoga: profiles.yoga,
+        calisthenics: profiles.calisthenics,
+        gym: profiles.gym,
+        dose: profiles.dose,
       );
       final document = _plans(uid).doc(key);
       if (plan == null) {
@@ -425,16 +715,45 @@ class WorkoutPlanService extends WorkoutFirestore {
   Future<void> clearUpcoming(DateTime from, {bool stopProgram = false}) async {
     final uid = requireUserId;
     await guard('clearUpcoming', _saveFailure, () async {
-      final upcoming = await _plans(uid).orderBy(FieldPath.documentId).startAt([
-        AppDateUtils.dateKey(from),
-      ]).get();
+      final today = AppDateUtils.dateKey(from);
+      final (upcoming, started) = await (
+        _plans(uid).orderBy(FieldPath.documentId).startAt([today]).get(),
+        stopProgram ? _sessionsOn(uid, today) : Future.value(const <_DayDoc>[]),
+      ).wait;
+      final inProgress = {
+        for (final session in started)
+          if (session.data()['status'] == WorkoutSessionStatus.inProgress.name)
+            session.id,
+      };
       final batch = firestore.batch();
       for (final doc in upcoming.docs) {
-        if (doc.data()[_sessionField] == null) batch.delete(doc.reference);
+        final sessionId = doc.data()[_sessionField];
+        final isFinishedToday =
+            stopProgram && doc.id == today && !inProgress.contains(sessionId);
+        if (sessionId == null || isFinishedToday) batch.delete(doc.reference);
+      }
+      for (final session in started) {
+        if (!inProgress.contains(session.id)) _leaveBehind(batch, session);
       }
       if (stopProgram) _setActive(batch, uid, null);
       await batch.commit();
     });
+  }
+
+  Future<List<_DayDoc>> _sessionsOn(String uid, String day) async =>
+      (await _sessions(uid).where('date', isEqualTo: day).get()).docs;
+
+  void _leaveBehind(WriteBatch batch, _DayDoc session) {
+    final data = session.data();
+    if (data[WorkoutSessionEntity.sourceField] ==
+        WorkoutSessionEntity.manualSource) {
+      return;
+    }
+    batch.set(session.reference, {
+      WorkoutSessionEntity.replacedField: true,
+      if (data['planDate'] == null)
+        WorkoutSessionEntity.sourceField: WorkoutSessionEntity.manualSource,
+    }, SetOptions(merge: true));
   }
 
   Future<void> shiftToToday({
@@ -1214,10 +1533,12 @@ class WorkoutPlanService extends WorkoutFirestore {
     );
   }
 
-  Future<Map<String, ExerciseCatalogEntry>> _catalogMap() async {
-    final exercises = await _catalogService.loadExercises();
-    return {for (final exercise in exercises) exercise.id: exercise};
-  }
+  static Map<String, ExerciseCatalogEntry> _byId(
+    List<ExerciseCatalogEntry> exercises,
+  ) => {for (final exercise in exercises) exercise.id: exercise};
+
+  Future<Map<String, ExerciseCatalogEntry>> _catalogMap() async =>
+      _byId(await _catalogService.loadExercises());
 
   WorkoutPlanEntity? _planOf({
     required DateTime date,
@@ -1270,7 +1591,10 @@ class WorkoutPlanService extends WorkoutFirestore {
     }
 
     final week = activeProgram.weekAt(date);
-    final phase = activeProgram.hasFixedLength
+    final repeatsAsSet =
+        program.basedOn != null &&
+        day.exercises.every((exercise) => exercise.isFixed);
+    final phase = activeProgram.hasFixedLength && !repeatsAsSet
         ? ProgramPhase.of(week, activeProgram.totalWeeks)
         : null;
     final isDeload = phase?.isDeload ?? program.isDeloadWeek(week);
@@ -1290,9 +1614,11 @@ class WorkoutPlanService extends WorkoutFirestore {
       entries.add(
         WorkoutEntryEntity.fromCatalog(
           exercise,
-          id: '${planned.exerciseId}-$index',
+          id: planned.entryId ?? '${planned.exerciseId}-$index',
           section: planned.section,
-          sets: isDeload
+          sets: planned.isFixed
+              ? baseSets
+              : isDeload
               ? WorkoutProgression.deloadSetsOf(baseSets)
               : planned.section == WorkoutSectionKind.main
               ? dose.setsFor(baseSets + setBoost, week, date)
@@ -1304,6 +1630,9 @@ class WorkoutPlanService extends WorkoutFirestore {
                     phase.reserveDelta
               : planned.repsInReserve,
           weightKg: planned.weightKg,
+        ).copyWith(
+          name: planned.name,
+          trackingMode: planned.isTimed ? TrackingMode.duration : null,
         ),
       );
     }
@@ -1370,7 +1699,7 @@ class WorkoutPlanService extends WorkoutFirestore {
       focus: courseWeek.title,
       goal: YogaModuleData.motto,
       insight: [
-        'Week $week of the ${YogaModuleData.brand} Hatha course — '
+        'Week $week of the ${YogaModuleData.brand} Hatha course: '
             '${courseWeek.title}. ${courseWeek.summary}',
         ...cautionNotes,
       ].join('\n\n'),

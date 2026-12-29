@@ -39,7 +39,7 @@ class HabitProgressTile extends StatelessWidget {
     final colors = context.colors;
     final titleColor = item.isRest ? colors.textQuiet : colors.textPrimary;
     final canToggle = onToggle != null && !item.isAuto;
-    final accent = item.icon.accentOf(context);
+    final accent = item.icon.accentOf(context, color: item.color);
 
     return PressScale(
       onTap: onOpen == null ? null : _open,
@@ -58,8 +58,10 @@ class HabitProgressTile extends StatelessWidget {
               children: [
                 HabitIcon(
                   kind: item.icon,
+                  emoji: item.emoji,
                   size: AppIconSizes.lg,
                   color: accent,
+                  tone: item.color?.accentOf(context),
                   alignment: Alignment.centerLeft,
                 ),
                 SizedBox(width: AppSpacing.xxs),
@@ -89,7 +91,7 @@ class HabitProgressTile extends StatelessWidget {
               progress: item.progress,
               height: AppSizes.s4,
               trackColor: colors.borderSubtle,
-              gradient: item.icon.fillOf(context),
+              gradient: item.icon.fillOf(context, color: item.color),
               animated: true,
             ),
             SizedBox(height: AppSpacing.sm),
@@ -260,7 +262,10 @@ class _HabitValueRow extends StatelessWidget {
         ),
         if (bonus != null) ...[
           SizedBox(width: AppSpacing.xs),
-          _HabitBonusChip(label: bonus, accent: item.icon.accentOf(context)),
+          _HabitBonusChip(
+            label: bonus,
+            accent: item.icon.accentOf(context, color: item.color),
+          ),
         ],
       ],
     );

@@ -12,6 +12,7 @@ class CompactTextField extends StatefulWidget {
     required this.hintText,
     this.initialText,
     this.icon,
+    this.suffix,
     this.onChanged,
     this.onSubmitted,
     this.keyboardType,
@@ -23,6 +24,7 @@ class CompactTextField extends StatefulWidget {
   final String hintText;
   final String? initialText;
   final IconData? icon;
+  final Widget? suffix;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextInputType? keyboardType;
@@ -49,6 +51,7 @@ class _CompactTextFieldState extends State<CompactTextField> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final icon = widget.icon;
+    final suffix = widget.suffix;
 
     SmoothInputBorder border(Color color) => SmoothInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -90,6 +93,13 @@ class _CompactTextFieldState extends State<CompactTextField> {
                 ),
               ),
         prefixIconConstraints: const BoxConstraints(),
+        suffixIcon: suffix == null
+            ? null
+            : Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: suffix,
+              ),
+        suffixIconConstraints: const BoxConstraints(),
         contentPadding: EdgeInsets.symmetric(
           horizontal: AppSpacing.xl,
           vertical: AppSpacing.lg,

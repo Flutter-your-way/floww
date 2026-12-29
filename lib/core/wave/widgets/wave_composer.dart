@@ -75,35 +75,34 @@ class _WaveComposerState extends State<WaveComposer> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   heightFactor: 1,
-                  child: RawScrollbar(
-                    controller: _scrollController,
-                    thumbVisibility: true,
-                    thumbColor: colors.textSubtle,
-                    thickness: AppSizes.s4,
-                    radius: Radius.circular(AppRadius.full),
+                  child: Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: AppSpacing.md,
-                        bottom: AppSpacing.md,
-                        right: AppSpacing.lg,
-                      ),
-                      child: TextField(
-                        controller: widget.controller,
-                        scrollController: _scrollController,
-                        onTapOutside: (_) => primaryFocus?.unfocus(),
-                        minLines: 1,
-                        maxLines: WaveComposer.maxLines,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        textCapitalization: TextCapitalization.sentences,
-                        cursorColor: colors.primary,
-                        style: context.textTheme.bodyMedium,
-                        scrollPadding: EdgeInsets.zero,
-                        decoration: InputDecoration.collapsed(
-                          hintText: widget.hintText,
-                          hintStyle: context.textTheme.bodyMedium?.copyWith(
-                            color: colors.textDim,
+                    child: RawScrollbar(
+                      controller: _scrollController,
+                      thumbVisibility: true,
+                      thumbColor: colors.textSubtle,
+                      thickness: AppSizes.s4,
+                      radius: Radius.circular(AppRadius.full),
+                      padding: EdgeInsets.zero,
+                      child: Padding(
+                        padding: EdgeInsets.only(right: AppSpacing.lg),
+                        child: TextField(
+                          controller: widget.controller,
+                          scrollController: _scrollController,
+                          onTapOutside: (_) => primaryFocus?.unfocus(),
+                          minLines: 1,
+                          maxLines: WaveComposer.maxLines,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          textCapitalization: TextCapitalization.sentences,
+                          cursorColor: colors.primary,
+                          style: context.textTheme.bodyMedium,
+                          scrollPadding: EdgeInsets.zero,
+                          decoration: InputDecoration.collapsed(
+                            hintText: widget.hintText,
+                            hintStyle: context.textTheme.bodyMedium?.copyWith(
+                              color: colors.textDim,
+                            ),
                           ),
                         ),
                       ),

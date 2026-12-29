@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/buttons/custom_buttons/bright_action_button.dart';
 import 'package:floww/config/widgets/cards/app_card.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
 
@@ -15,12 +16,16 @@ class WorkoutEmptyStateCard extends StatelessWidget {
     required this.title,
     required this.message,
     this.iconAsset,
+    this.actionLabel,
+    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String message;
   final String? iconAsset;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +70,10 @@ class WorkoutEmptyStateCard extends StatelessWidget {
               color: context.colors.textSecondary,
             ),
           ),
+          if (actionLabel case final label?) ...[
+            SizedBox(height: AppSpacing.xl),
+            BrightActionButton(label: label, onPressed: onAction),
+          ],
         ],
       ),
     );

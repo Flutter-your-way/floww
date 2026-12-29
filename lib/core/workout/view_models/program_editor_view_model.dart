@@ -10,6 +10,7 @@ import 'package:floww/core/workout/models/program_editor_view_data.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
 import 'package:floww/core/workout/models/program_start_config.dart';
 import 'package:floww/core/workout/models/set_type.dart';
+import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/models/workout_view_data.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
@@ -38,6 +39,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
   static const int _defaultSets = 3;
   static const int _defaultReps = 10;
   static const int _defaultRestSeconds = 60;
+  static const String _generatedCopyName = 'My Workout Plan';
   static const String _loadFailure = 'Could not load this program.';
 
   final WorkoutCatalogService _catalogService;
@@ -51,6 +53,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
   String? _errorMessage;
   Map<String, ExerciseCatalogEntry> _catalog = const {};
   WorkoutProgramEntity? _source;
+  bool _isCurrent = false;
   String _programId = '';
   String _name = '';
   String _description = '';
@@ -83,13 +86,22 @@ class ProgramEditorViewModel extends ChangeNotifier {
         _programId = _args.editExisting
             ? source.id
             : _catalogService.newProgramId();
-        _name = _args.editExisting ? source.name : 'My ${source.name}';
+        _name = _args.editExisting
+            ? source.name
+            : source.isGenerated
+            ? _generatedCopyName
+            : 'My ${source.name}';
         _description = source.description;
         _goal = source.goal;
         _level = ProgramLevel.fromLabel(source.level);
         _weeks = source.weeks;
-        _days = [...source.days]
-          ..sort((a, b) => a.weekday.compareTo(b.weekday));
+        final active = (await _programService.loadState()).activeProgram;
+        _isCurrent = active != null && active.id == source.id;
+        _days = [
+          ...(active != null && _isCurrent
+              ? await _planService.currentDaysOf(source, active)
+              : source.days),
+        ]..sort((a, b) => a.weekday.compareTo(b.weekday));
       }
     } on WorkoutException catch (error) {
       _errorMessage = error.message;
@@ -100,6 +112,31 @@ class ProgramEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get isCurrent => _isCurrent;
+
+  bool get _wasAdapted => _isCurrent && _source?.course != null;
+
+  bool get _repeatsAsSet =>
+      _wasAdapted ||
+      (_args.editExisting &&
+          WorkoutDiscipline.ofCourse(_source?.basedOn) != null);
+
+  WorkoutDiscipline get discipline {
+    final source = _source;
+    return source == null
+        ? WorkoutDiscipline.gym
+        : WorkoutDiscipline.ofProgram(source);
+  }
+
+  String? get currentNote => !_isCurrent
+      ? null
+      : _wasAdapted
+      ? 'This is your current plan. Add or remove exercises, sets and days, '
+            'then save to use it from today. Your version repeats every week '
+            'as you set it, without the automatic weekly changes.'
+      : 'This is your current plan. Add or remove exercises, sets and days, '
+            'then save to use it from today.';
+
   String get title => _args.editExisting
       ? 'Edit Program'
       : _source == null
@@ -108,9 +145,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
 
   String get name => _name;
 
-  String get nameLabel => 'Program name';
-
-  String get nameHint => 'e.g. Summer Strength';
+  String get nameHint => 'Name your program';
 
   String get goalLabel => 'Goal';
 
@@ -121,7 +156,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
   String get daysLabel => 'Training days';
 
   String get daysHint => _days.isEmpty
-      ? 'Tap the days you want to train'
+      ? 'Tap to choose'
       : '${_days.length} ${_days.length == 1 ? 'day' : 'days'} a week';
 
   String get addExerciseLabel => 'Add exercise';
@@ -241,10 +276,11 @@ class ProgramEditorViewModel extends ChangeNotifier {
       _defaultRestSeconds;
 
   bool _isTimed(ProgramExerciseEntry entry) =>
+      entry.isTimed ||
       _catalog[entry.exerciseId]?.trackingMode == TrackingMode.duration;
 
   String _nameOf(ProgramExerciseEntry entry) =>
-      _catalog[entry.exerciseId]?.name ?? entry.exerciseId;
+      entry.name ?? _catalog[entry.exerciseId]?.name ?? entry.exerciseId;
 
   String _targetLabelOf(ProgramExerciseEntry entry) =>
       '${_setsOf(entry)} × ${_repsOf(entry)}${_isTimed(entry) ? 's' : ''}';
@@ -302,6 +338,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
           restSeconds: entry.restSeconds,
           repsInReserve: entry.repsInReserve,
           weightKg: entry.targetWeightKg,
+          isFixed: _repeatsAsSet,
         ),
       ];
       final ordered = <ProgramExerciseEntry>[
@@ -366,6 +403,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
     index,
     (entry) => entry.copyWith(
       sets: (_setsOf(entry) + delta).clamp(_minSets, _maxSets),
+      isFixed: true,
     ),
   );
 
@@ -409,11 +447,15 @@ class ProgramEditorViewModel extends ChangeNotifier {
           : '${_days.length} custom sessions a week',
       level: _level.label,
       weeks: _weeks,
-      deloadEvery: source?.deloadEvery ?? 0,
+      deloadEvery: _wasAdapted ? 0 : source?.deloadEvery ?? 0,
       goal: _goal,
       isCustom: true,
-      basedOn: _args.editExisting ? source?.basedOn : source?.id,
-      lengthDays: _args.editExisting ? source?.lengthDays ?? 0 : 0,
+      basedOn: _args.editExisting
+          ? source?.basedOn
+          : source?.course ?? source?.id,
+      lengthDays: _args.editExisting || _isCurrent
+          ? source?.lengthDays ?? 0
+          : 0,
       isGenerated: _args.editExisting && (source?.isGenerated ?? false),
       days: [
         for (final day in _days)
@@ -437,8 +479,13 @@ class ProgramEditorViewModel extends ChangeNotifier {
   Future<void> _syncActive(WorkoutProgramEntity program) async {
     final state = await _programService.loadState();
     final active = state.activeProgram;
-    if (active == null || active.id != program.id) return;
-    final updated = active.withProgram(program);
+    if (active == null) return;
+    final replacesSource = _isCurrent && active.id == _source?.id;
+    if (active.id != program.id && !replacesSource) return;
+    final updated = active.withProgram(
+      program,
+      weekdays: [for (final day in program.days) day.weekday],
+    );
     await _planService.scheduleProgram(
       program,
       updated,

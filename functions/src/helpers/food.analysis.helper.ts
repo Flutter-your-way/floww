@@ -1,4 +1,5 @@
 import {zodTextFormat} from "openai/helpers/zod";
+import {withoutDashes} from "../common/text";
 import {ApiError} from "../common/api.error";
 import {clamp, roundTo, toAmount, toAmounts} from "../common/utils";
 import {
@@ -36,8 +37,8 @@ const sumOf = (
 ): number => ingredients.reduce((total, item) => total + item[key], 0);
 
 const sanitizeIngredient = (ingredient: FoodIngredient): FoodIngredient => ({
-  name: ingredient.name.trim(),
-  quantity: ingredient.quantity.trim(),
+  name: withoutDashes(ingredient.name).trim(),
+  quantity: withoutDashes(ingredient.quantity).trim(),
   weightG: toAmount(ingredient.weightG),
   calories: toAmount(ingredient.calories, 0),
   proteinG: toAmount(ingredient.proteinG),
@@ -52,9 +53,9 @@ export const sanitizeFoodAnalysis = (analysis: FoodAnalysis): FoodAnalysis => {
 
   return {
     isFood: analysis.isFood,
-    name: analysis.name.trim(),
-    description: analysis.description.trim(),
-    servingDescription: analysis.servingDescription.trim(),
+    name: withoutDashes(analysis.name).trim(),
+    description: withoutDashes(analysis.description).trim(),
+    servingDescription: withoutDashes(analysis.servingDescription).trim(),
     servingWeightG: toAmount(analysis.servingWeightG),
     confidence: roundTo(clamp(analysis.confidence, 0, 1), 2),
     healthScore: Math.round(clamp(analysis.healthScore, 1, 10)),

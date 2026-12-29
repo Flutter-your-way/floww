@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
 import 'package:floww/core/nutrition/models/food_log.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
+import 'package:floww/core/nutrition/services/food_entry_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/nutrition/view_models/nutrition_labels.dart';
 
 class FoodLogHistoryViewModel extends ChangeNotifier {
-  FoodLogHistoryViewModel(this._logService) {
+  FoodLogHistoryViewModel(this._logService)
+    : _entries = FoodEntryService(_logService) {
     _subscription = _logService
         .watchRecentFoodLogs(limit: _historyLimit)
         .listen(
@@ -29,9 +31,11 @@ class FoodLogHistoryViewModel extends ChangeNotifier {
   static const int _historyLimit = 100;
 
   final NutritionLogService _logService;
+  final FoodEntryService _entries;
   StreamSubscription<List<FoodLog>>? _subscription;
   List<FoodLog> _logs = const [];
   bool _isLoading = true;
+  bool _isRelogging = false;
   String? _errorMessage;
   bool _disposed = false;
 
@@ -80,6 +84,22 @@ class FoodLogHistoryViewModel extends ChangeNotifier {
 
   bool canDelete(FoodLogHistoryItem item) =>
       !AppDateUtils.dateOnly(item.log.loggedAt).isBefore(today);
+
+  Future<bool> relog(FoodLogHistoryItem item) async {
+    if (_isRelogging) return false;
+    _isRelogging = true;
+    _errorMessage = null;
+    try {
+      await _entries.repeat(item.log, date: today);
+      return true;
+    } on NutritionLogException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } finally {
+      _isRelogging = false;
+      notifyListeners();
+    }
+  }
 
   Future<void> delete(String id) async {
     _errorMessage = null;

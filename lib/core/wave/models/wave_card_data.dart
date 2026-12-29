@@ -150,7 +150,7 @@ enum WaveFeeling {
   String get response => switch (this) {
     WaveFeeling.great => "Let's keep the momentum!",
     WaveFeeling.normal => 'Steady work. Recovery stays on plan.',
-    WaveFeeling.fatigued => "Noted — I'll lighten tomorrow's load.",
+    WaveFeeling.fatigued => "Noted. I'll lighten tomorrow's load.",
     WaveFeeling.sore => "I'll add extra recovery before your next session.",
   };
 }
@@ -177,179 +177,17 @@ enum WaveMealSlot {
 }
 
 class WaveQuickFood {
-  const WaveQuickFood({
-    required this.icon,
-    required this.name,
-    required this.calories,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
-    this.catalog,
-    this.template,
-  });
+  const WaveQuickFood({required this.name, this.catalog, this.template});
 
-  factory WaveQuickFood.fromCatalog(CatalogFood food) => WaveQuickFood(
-    icon: WaveFoodIcon.of(food.name),
-    name: food.name,
-    calories: food.calories.round(),
-    protein: food.proteinG.round(),
-    carbs: food.carbsG.round(),
-    fat: food.fatG.round(),
-    catalog: food,
-  );
+  factory WaveQuickFood.fromCatalog(CatalogFood food) =>
+      WaveQuickFood(name: food.name, catalog: food);
 
-  factory WaveQuickFood.fromLoggedFood(FoodModel food) {
-    final macros = food.nutrition.macros;
-    return WaveQuickFood(
-      icon: WaveFoodIcon.of(food.name),
-      name: food.name,
-      calories: macros.calories.round(),
-      protein: macros.proteinG.round(),
-      carbs: macros.carbsG.round(),
-      fat: macros.fatG.round(),
-      template: food,
-    );
-  }
+  factory WaveQuickFood.fromLoggedFood(FoodModel food) =>
+      WaveQuickFood(name: food.name, template: food);
 
-  final IconData icon;
   final String name;
-  final int calories;
-  final int protein;
-  final int carbs;
-  final int fat;
   final CatalogFood? catalog;
   final FoodModel? template;
-}
-
-class WaveFoodIcon {
-  WaveFoodIcon._();
-
-  static const IconData fallback = AppIcons.meal;
-
-  static const Map<String, IconData> _byKeyword = {
-    'eggplant': AppIcons.brinjal,
-    'protein shake': AppIcons.whey,
-    'whey': AppIcons.whey,
-    'rice': AppIcons.rice,
-    'chicken': AppIcons.chicken,
-    'egg': AppIcons.egg,
-    'lentil': AppIcons.dal,
-    'dal': AppIcons.dal,
-    'bean': AppIcons.dal,
-    'roti': AppIcons.roti,
-    'chapati': AppIcons.roti,
-    'paratha': AppIcons.roti,
-    'naan': AppIcons.roti,
-    'bread': AppIcons.bread,
-    'toast': AppIcons.bread,
-    'paneer': AppIcons.paneer,
-    'cheese': AppIcons.paneer,
-    'curd': AppIcons.curd,
-    'yogurt': AppIcons.curd,
-    'milk': AppIcons.milk,
-    'ghee': AppIcons.ghee,
-    'butter': AppIcons.ghee,
-    'banana': AppIcons.banana,
-    'apple': AppIcons.apple,
-    'avocado': AppIcons.avocado,
-    'mango': AppIcons.mango,
-    'orange': AppIcons.orange,
-    'grape': AppIcons.grapes,
-    'strawberr': AppIcons.strawberry,
-    'watermelon': AppIcons.watermelon,
-    'cherr': AppIcons.cherry,
-    'lemon': AppIcons.lemon,
-    'almond': AppIcons.nuts,
-    'peanut': AppIcons.nuts,
-    'walnut': AppIcons.nuts,
-    'cashew': AppIcons.nuts,
-    'nut': AppIcons.nuts,
-    'oat': AppIcons.oats,
-    'salmon': AppIcons.fish,
-    'tuna': AppIcons.fish,
-    'prawn': AppIcons.fish,
-    'fish': AppIcons.fish,
-    'beef': AppIcons.protein,
-    'steak': AppIcons.protein,
-    'mutton': AppIcons.protein,
-    'broccoli': AppIcons.broccoli,
-    'spinach': AppIcons.leafyGreens,
-    'salad': AppIcons.leafyGreens,
-    'green': AppIcons.leafyGreens,
-    'sweet potato': AppIcons.potato,
-    'potato': AppIcons.potato,
-    'carrot': AppIcons.carrot,
-    'tomato': AppIcons.tomato,
-    'onion': AppIcons.onion,
-    'cucumber': AppIcons.cucumber,
-    'corn': AppIcons.corn,
-    'mushroom': AppIcons.mushroom,
-    'capsicum': AppIcons.capsicum,
-    'pepper': AppIcons.capsicum,
-    'chilli': AppIcons.chilli,
-    'brinjal': AppIcons.brinjal,
-    'quinoa': AppIcons.rice,
-    'tofu': AppIcons.tofu,
-    'pasta': AppIcons.noodles,
-    'noodle': AppIcons.noodles,
-    'idli': AppIcons.idli,
-    'dosa': AppIcons.dosa,
-    'samosa': AppIcons.samosa,
-    'pizza': AppIcons.pizza,
-    'burger': AppIcons.burger,
-    'fries': AppIcons.fries,
-    'juice': AppIcons.juice,
-    'smoothie': AppIcons.smoothie,
-    'soda': AppIcons.soda,
-    'cola': AppIcons.soda,
-    'chai': AppIcons.chai,
-    'tea': AppIcons.chai,
-    'coffee': AppIcons.coffee,
-    'ice cream': AppIcons.iceCream,
-    'cookie': AppIcons.cookie,
-    'biscuit': AppIcons.cookie,
-    'chocolate': AppIcons.chocolate,
-    'oil': AppIcons.fat,
-    'protein': AppIcons.whey,
-  };
-
-  static IconData of(String name) {
-    final normalized = name.toLowerCase();
-    for (final entry in _byKeyword.entries) {
-      if (normalized.contains(entry.key)) return entry.value;
-    }
-    return fallback;
-  }
-}
-
-class WaveMealTotals {
-  const WaveMealTotals({
-    required this.calories,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
-    required this.itemCount,
-  });
-
-  static const empty = WaveMealTotals(
-    calories: 0,
-    protein: 0,
-    carbs: 0,
-    fat: 0,
-    itemCount: 0,
-  );
-
-  final int calories;
-  final int protein;
-  final int carbs;
-  final int fat;
-  final int itemCount;
-
-  bool get isEmpty => itemCount == 0;
-
-  String get itemCountLabel => itemCount == 1 ? '1 item' : '$itemCount items';
-
-  String get logLabel => itemCount == 1 ? 'Log 1 Item' : 'Log $itemCount Items';
 }
 
 class WaveDietMeal {

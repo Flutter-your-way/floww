@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {planRequestInput} from "../models/workout.plan.request.model";
 
 const MAX_EXERCISES = 100;
 const MAX_HEART_RATE_SAMPLES = 50;
@@ -22,4 +23,6 @@ export const unlogWorkoutValidator = z.object({sessionId});
 
 export const generateWorkoutPlanValidator = z.object({
   useAi: z.boolean().optional(),
+  preview: z.boolean().optional(),
+  request: planRequestInput.optional(),
 });

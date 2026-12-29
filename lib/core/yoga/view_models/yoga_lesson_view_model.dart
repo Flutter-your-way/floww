@@ -133,7 +133,7 @@ class YogaLessonViewModel extends ChangeNotifier {
           label: prop.label,
           text: _profile.owns(prop)
               ? prop.text
-              : '${prop.text} — or ${prop.substitute.toLowerCase()}',
+              : '${prop.text}, or ${prop.substitute.toLowerCase()}',
         ),
     ]),
   ];

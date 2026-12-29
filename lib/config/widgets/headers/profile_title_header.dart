@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:floww/config/constants/app_glass.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -25,11 +24,13 @@ class ProfileTitleHeader extends StatelessWidget {
     this.action,
     this.accessory,
     this.scaleTitleToFit = false,
+    this.compactTitle = false,
   });
 
   final String eyebrow;
   final String title;
   final bool scaleTitleToFit;
+  final bool compactTitle;
   final int streakCount;
   final String? avatarUrl;
   final String? avatarInitial;
@@ -44,13 +45,16 @@ class ProfileTitleHeader extends StatelessWidget {
     final accessory = this.accessory;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: compactTitle
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         Expanded(
           child: ScreenTitle(
             eyebrow: eyebrow,
             title: title,
             scaleTitleToFit: scaleTitleToFit,
+            compact: compactTitle,
           ),
         ),
         SizedBox(width: AppSpacing.lg),
@@ -79,9 +83,7 @@ class _StreakBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return LiquidGlass(
       borderRadius: BorderRadius.circular(AppRadius.full),
-      blurSigma: AppGlass.blurSigmaLight,
-      refraction: AppGlass.refractionSoft,
-      thickness: AppGlass.edgeThicknessTight,
+      samplesBackdrop: false,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: SizedBox(

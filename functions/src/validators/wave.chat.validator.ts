@@ -59,6 +59,7 @@ export const waveChatValidator = z.object({
     .max(MAX_WAVE_HISTORY_TURNS)
     .default([]),
   today: waveTodayValidator.optional(),
+  clientVersion: z.number().int().min(1).default(1),
 });
 
 export type WaveHistoryTurn = z.infer<typeof waveHistoryTurnValidator>;

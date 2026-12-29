@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:floww/core/recovery/services/muscle_targeting.dart';
+import 'package:floww/core/workout/models/workout_history.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 
 class WorkoutEmptyState {
@@ -9,12 +10,14 @@ class WorkoutEmptyState {
     required this.title,
     required this.message,
     this.iconAsset,
+    this.actionLabel,
   });
 
   final IconData icon;
   final String title;
   final String message;
   final String? iconAsset;
+  final String? actionLabel;
 }
 
 class WorkoutMetaChipItem {
@@ -311,11 +314,15 @@ class WorkoutDayMarkItem {
     required this.label,
     required this.mark,
     required this.isToday,
+    this.link = WorkoutStreakLink.none,
+    this.missed,
   });
 
   final String label;
   final WorkoutDayMark mark;
   final bool isToday;
+  final WorkoutStreakLink link;
+  final MissedWorkoutItem? missed;
 }
 
 class WorkoutConsistencyStat {
@@ -323,11 +330,13 @@ class WorkoutConsistencyStat {
     required this.value,
     required this.label,
     required this.tone,
+    this.isBurning = false,
   });
 
   final String value;
   final String label;
   final WorkoutStatTone tone;
+  final bool isBurning;
 }
 
 class WorkoutConsistencyItem {
@@ -418,10 +427,12 @@ class WorkoutHistoryOverviewItem {
   const WorkoutHistoryOverviewItem({
     required this.consistency,
     required this.weeks,
+    this.hasOlderWeeks = false,
   });
 
   final WorkoutConsistencyItem? consistency;
   final List<WorkoutHistoryWeekItem> weeks;
+  final bool hasOlderWeeks;
 }
 
 class WorkoutOverviewItem {

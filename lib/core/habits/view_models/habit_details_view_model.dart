@@ -237,6 +237,10 @@ class HabitDetailsViewModel extends ChangeNotifier {
 
   HabitIconKind get habitIcon => _detail?.icon ?? HabitIconKind.clipboard;
 
+  HabitColorKind? get habitColor => _detail?.color;
+
+  String? get habitEmoji => _detail?.emoji;
+
   String get editLabel => 'Edit';
 
   String get deleteLabel => 'Delete Habit';
@@ -340,20 +344,6 @@ class HabitDetailsViewModel extends ChangeNotifier {
   String get editSheetTitle => 'Edit Habit';
 
   String get editSheetSubtitle => 'Fine-tune what you are tracking';
-
-  String get nameLabel => 'Habit Name';
-
-  String get nameHint => 'e.g. Morning Run, Cold Shower...';
-
-  String get descriptionLabel => 'Description (optional)';
-
-  String get descriptionHint => 'e.g. Run for at least 5km';
-
-  String get targetLabel => 'Target & Unit';
-
-  String get metricSheetSubtitle => 'Pick the unit you want to track in';
-
-  String get targetHint => 'e.g. 10';
 
   String get submitLabel => 'Save Changes';
 

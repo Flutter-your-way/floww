@@ -170,16 +170,20 @@ void main() {
     await settle(tester);
 
     expect(find.text('Edit Habit'), findsOneWidget);
-    expect(find.text('Habit Name'), findsOneWidget);
-    expect(find.text('Target & Unit'), findsOneWidget);
+    expect(find.text('Icon'), findsOneWidget);
+    expect(find.text('Color'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, 'Training');
-    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Heart'));
+    await tester.tap(find.bySemanticsLabel('Teal'));
+    await settle(tester);
 
     await tester.tap(find.text('Save Changes'));
     await settle(tester);
 
     expect(viewModel.habitTitle, 'Training');
+    expect(viewModel.habitIcon, HabitIconKind.heart);
+    expect(viewModel.habitColor, HabitColorKind.teal);
     expect(find.text('Training'), findsOneWidget);
   });
 

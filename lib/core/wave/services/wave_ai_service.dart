@@ -56,8 +56,9 @@ class WaveChatException implements Exception {
 }
 
 class WaveAiService {
+  static const int clientVersion = 2;
   static const int historyTurns = 8;
-  static const int maxHistoryLength = 360;
+  static const int maxHistoryLength = 1000;
   static const int maxMessageLength = 1000;
   static const int _logBodyLimit = 200;
 
@@ -79,6 +80,7 @@ class WaveAiService {
       body: {
         'message': _clamp(message, maxMessageLength),
         'history': historyOf(history),
+        'clientVersion': clientVersion,
         if (context.isReady)
           'today': WaveTodayPayload.fromContext(
             context,

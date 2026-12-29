@@ -11,7 +11,14 @@ class WaveIntroService {
 
   static final Map<String, bool> _seen = {};
 
-  static String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+  static String? get _uid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (error) {
+      debugPrint('Wave intro auth unavailable: $error');
+      return null;
+    }
+  }
 
   static DocumentReference<Map<String, dynamic>> _user(String uid) =>
       FirebaseFirestore.instance.collection(AppCollection.users).doc(uid);

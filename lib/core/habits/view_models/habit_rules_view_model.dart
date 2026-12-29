@@ -202,6 +202,17 @@ class HabitRulesViewModel extends ChangeNotifier {
 
   bool get showsTarget => !_isQuit;
 
+  String get nameHint => _isQuit ? 'What are you quitting?' : 'Name your habit';
+
+  String get descriptionHint => 'Add a note (optional)';
+
+  String get targetHint =>
+      _goalType == HabitGoalType.limit ? 'Daily limit' : 'Daily target';
+
+  List<HabitMetric> get metrics => HabitMetric.values;
+
+  String labelOfMetric(HabitMetric metric) => HabitLabels.unit(metric);
+
   bool get showsSchedule => !_isQuit;
 
   double resolveTarget(double? target) => _isQuit ? 0 : target ?? 0;

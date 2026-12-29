@@ -19,7 +19,9 @@ class WaveActionOutcome {
   final WaveUndo? undo;
   final WaveDestination? destination;
 
-  WaveConfirmationAction? get action => link == WaveConfirmationAction.openPlan
+  WaveConfirmationAction? get action =>
+      link == WaveConfirmationAction.openPlan ||
+          link == WaveConfirmationAction.openWorkout
       ? link
       : undo != null
       ? WaveConfirmationAction.undo

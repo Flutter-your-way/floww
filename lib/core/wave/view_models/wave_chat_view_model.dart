@@ -18,6 +18,8 @@ import 'package:floww/core/wave/models/wave_chat_day.dart';
 import 'package:floww/core/wave/models/wave_context.dart';
 import 'package:floww/core/wave/models/wave_message.dart';
 import 'package:floww/core/wave/models/wave_pending_plan.dart';
+import 'package:floww/core/wave/models/wave_plan_build.dart';
+import 'package:floww/core/wave/models/wave_plan_preview.dart';
 import 'package:floww/core/wave/models/wave_premium_feature.dart';
 import 'package:floww/core/wave/models/wave_quota.dart';
 import 'package:floww/core/wave/models/wave_rating.dart';
@@ -34,6 +36,7 @@ import 'package:floww/core/wave/services/wave_chat_service.dart';
 import 'package:floww/core/wave/services/wave_context_service.dart';
 import 'package:floww/core/wave/services/wave_plan_approval_service.dart';
 import 'package:floww/core/wave/services/wave_transcript_service.dart';
+import 'package:floww/core/workout/services/workout_firestore.dart';
 
 class WaveChatViewModel extends ChangeNotifier {
   WaveChatViewModel(
@@ -67,6 +70,7 @@ class WaveChatViewModel extends ChangeNotifier {
     _loadQuota();
   }
 
+  static const Duration _turnWindow = Duration(minutes: 5);
   static const String title = 'WAVE';
   static const String composerHint = 'Ask WAVE anything...';
   static const String connectedStatus = 'Active · All systems connected';
@@ -98,8 +102,6 @@ class WaveChatViewModel extends ChangeNotifier {
   Timer? _introTimer;
 
   final List<WaveTranscriptEntry> _entries = [];
-  final Map<String, WaveMealSlot> _mealSlots = {};
-  final Map<String, Set<String>> _selectedFoods = {};
   final Set<String> _entering = {};
   final Map<String, Completer<void>> _reveals = {};
 
@@ -111,6 +113,7 @@ class WaveChatViewModel extends ChangeNotifier {
   WaveContext _context = WaveContext.empty;
   DateTime _selectedDay;
   String? _thinkingQuestion;
+  WavePlanBuild? _planBuild;
   bool _canSend = false;
   bool _isLoaded = false;
   bool _introResolved = false;
@@ -158,6 +161,8 @@ class WaveChatViewModel extends ChangeNotifier {
   static const String upgradeLabel = 'Go Premium';
 
   List<String> get thinkingSteps => WaveThinking.stepsFor(_thinkingQuestion);
+
+  WavePlanBuild? get planBuild => _planBuild;
 
   bool get isIntroPlaying => _introPlaying;
 
@@ -241,6 +246,9 @@ class WaveChatViewModel extends ChangeNotifier {
   static const String replacePlanConfirm = 'Rebuild Plan';
   static const String replacePlanCancel = 'Keep Current Plan';
   static const String viewPlanLabel = 'View plan';
+  static const String mealPrompt =
+      'What did you eat? Tell me the food and roughly how much, and I will '
+      'work out the macros and log it.';
   static const String actionFailedMessage =
       'I could not save that change. Please try again.';
   static const String undoFailedMessage =
@@ -261,7 +269,10 @@ class WaveChatViewModel extends ChangeNotifier {
       };
 
   String? confirmationUndoLabel(WaveConfirmationMessage message) {
-    if (message.action != WaveConfirmationAction.openPlan) return null;
+    if (message.action != WaveConfirmationAction.openPlan &&
+        message.action != WaveConfirmationAction.openWorkout) {
+      return null;
+    }
     final entry = _entryOf(message.id);
     if (entry?.undo == null || entry!.isResolved || !isViewingToday) {
       return null;
@@ -273,6 +284,7 @@ class WaveChatViewModel extends ChangeNotifier {
 
   static const String premiumTitle = 'Part of Premium';
   static const String notFoundTitle = 'Not Found';
+  static const String nothingToUndoTitle = 'Nothing To Undo';
   static const String notAvailableTitle = 'Not Available Now';
 
   bool canRate(String messageId) => _entryOf(messageId)?.isRateable ?? false;
@@ -310,7 +322,7 @@ class WaveChatViewModel extends ChangeNotifier {
       later is! WaveUserMessage &&
       earlier is! WaveDailyBriefMessage &&
       later is! WaveDailyBriefMessage &&
-      timeLabel(earlier) == timeLabel(later);
+      later.timestamp.difference(earlier.timestamp).abs() <= _turnWindow;
 
   bool isResolved(String messageId) => _entryOf(messageId)?.isResolved ?? false;
 
@@ -318,37 +330,6 @@ class WaveChatViewModel extends ChangeNotifier {
     final feeling = _entryOf(messageId)?.feeling;
     if (feeling == null) return null;
     return WaveFeeling.values.asNameMap()[feeling];
-  }
-
-  WaveMealSlot mealSlotFor(String messageId) =>
-      _mealSlots[messageId] ?? _service.currentMealSlot();
-
-  bool isFoodSelected(String messageId, WaveQuickFood food) =>
-      _selectedFoods[messageId]?.contains(food.name) ?? false;
-
-  WaveMealTotals mealTotals(WaveMealLogMessage message) {
-    final selected = _selectedFoods[message.id];
-    if (selected == null || selected.isEmpty) return WaveMealTotals.empty;
-
-    var calories = 0;
-    var protein = 0;
-    var carbs = 0;
-    var fat = 0;
-    for (final food in message.foods) {
-      if (!selected.contains(food.name)) continue;
-      calories += food.calories;
-      protein += food.protein;
-      carbs += food.carbs;
-      fat += food.fat;
-    }
-
-    return WaveMealTotals(
-      calories: calories,
-      protein: protein,
-      carbs: carbs,
-      fat: fat,
-      itemCount: selected.length,
-    );
   }
 
   Future<void> sendQuickAction(WaveQuickAction action) async {
@@ -392,54 +373,12 @@ class WaveChatViewModel extends ChangeNotifier {
     await _append(_entry(WaveMessageKind.reply, text: feeling.response));
   }
 
-  void selectMealSlot(String messageId, WaveMealSlot slot) {
-    _mealSlots[messageId] = slot;
-    notifyListeners();
-  }
-
-  void toggleFood(String messageId, WaveQuickFood food) {
-    final selected = _selectedFoods.putIfAbsent(messageId, () => <String>{});
-    if (!selected.remove(food.name)) selected.add(food.name);
-    notifyListeners();
-  }
-
-  Future<void> logMeal(WaveMealLogMessage message) async {
-    if (_isBusy) return;
-    final selected = _selectedFoods[message.id] ?? const <String>{};
-    final foods = [
-      for (final food in message.foods)
-        if (selected.contains(food.name)) food,
-    ];
-    if (foods.isEmpty) return;
-
-    _setBusy(true);
-    try {
-      final outcome = await _actionService.logMeal(
-        foods,
-        mealSlotFor(message.id),
-      );
-      _selectedFoods.remove(message.id);
-      final entry = _entryOf(message.id);
-      if (entry != null) await _update(entry.copyWith(isResolved: true));
-      await _confirmOutcome(outcome);
-    } catch (e) {
-      debugPrint('wave log meal failed: $e');
-      await _append(
-        _entry(
-          WaveMessageKind.reply,
-          text: 'I could not save that meal. Please try again.',
-        ),
-      );
-    } finally {
-      _setBusy(false);
-    }
-  }
-
   Future<void> applySwap(WaveInjurySwapMessage message) async {
     if (isResolved(message.id) || _isBusy) return;
     _setBusy(true);
     try {
-      final applied = await _service.applySwap(_context, message.swap);
+      final replaced = await _service.applySwap(_context, message.swap);
+      final applied = replaced != null;
       final entry = _entryOf(message.id);
       if (entry != null) await _update(entry.copyWith(isResolved: true));
       await _append(
@@ -449,6 +388,8 @@ class WaveChatViewModel extends ChangeNotifier {
           detail: applied
               ? '${message.swap.removing} → ${message.swap.adding} applied'
               : 'Your plan changed. Open the workout to swap it manually.',
+          action: applied ? WaveConfirmationAction.undo : null,
+          undo: applied ? WaveActionService.planDaysUndo(replaced) : null,
         ),
       );
     } finally {
@@ -472,8 +413,6 @@ class WaveChatViewModel extends ChangeNotifier {
   void selectDay(WaveChatDay day) {
     if (AppDateUtils.isSameDay(day.date, _selectedDay)) return;
     _selectedDay = day.date;
-    _selectedFoods.clear();
-    _mealSlots.clear();
     _seedDay();
     notifyListeners();
     _watchTranscript();
@@ -483,8 +422,6 @@ class WaveChatViewModel extends ChangeNotifier {
     final today = AppDateUtils.dateOnly(DateTime.now());
     if (AppDateUtils.isSameDay(today, _selectedDay)) return;
     _selectedDay = today;
-    _selectedFoods.clear();
-    _mealSlots.clear();
     _seedDay();
     notifyListeners();
     _watchTranscript();
@@ -499,7 +436,12 @@ class WaveChatViewModel extends ChangeNotifier {
       case WaveQuickAction.finishedWorkout:
         await _append(_entry(WaveMessageKind.checkIn));
       case WaveQuickAction.logMeal:
-        await _append(_entry(WaveMessageKind.mealLog));
+        await _append(
+          _entry(
+            WaveMessageKind.reply,
+            text: isOutOfMessages ? '$quotaMessage $quotaUpsell' : mealPrompt,
+          ),
+        );
       case WaveQuickAction.scoreBreakdown:
         await _append(_entry(WaveMessageKind.scoreReport));
     }
@@ -645,6 +587,10 @@ class WaveChatViewModel extends ChangeNotifier {
   Future<WaveDestination?> _runActions(WaveReply reply) async {
     WaveDestination? destination;
     for (final action in reply.actions) {
+      if (action.kind == WaveActionKind.undoLast) {
+        await undoLast(action.target);
+        continue;
+      }
       if (action.needsConfirmation) {
         await _askToConfirm(action);
         continue;
@@ -655,13 +601,100 @@ class WaveChatViewModel extends ChangeNotifier {
     return destination;
   }
 
+  static const String previewFailedMessage =
+      'I could not build that plan just now, so nothing has changed. Please '
+      'try again.';
+
+  void _showBuild(WavePlanBuild? build) {
+    if (_disposed) return;
+    _planBuild = build;
+    notifyListeners();
+  }
+
+  Future<T> _animateBuild<T>(
+    WavePlanBuild start,
+    Future<T> Function(WavePlanBuildListener onStep) work,
+  ) async {
+    var build = start;
+    var reached = 0;
+    var isDone = false;
+    var hasFailed = false;
+
+    Future<void> play() async {
+      for (var index = 0; index < start.steps.length; index++) {
+        while (reached < index && !isDone && !hasFailed) {
+          await Future<void>.delayed(AppMotion.wavePlanBuildPoll);
+        }
+        if (hasFailed) return;
+        build = build.copyWith(index: index);
+        _showBuild(build);
+        await Future<void>.delayed(
+          build.isMapping
+              ? AppMotion.wavePlanBuildMapping
+              : AppMotion.wavePlanBuildStep,
+        );
+      }
+      while (!isDone && !hasFailed) {
+        await Future<void>.delayed(AppMotion.wavePlanBuildPoll);
+      }
+      if (hasFailed) return;
+      _showBuild(build.copyWith(index: start.steps.length));
+      await Future<void>.delayed(AppMotion.wavePlanBuildDone);
+    }
+
+    final animation = play();
+    try {
+      final result = await work((step, week) {
+        reached = step.index;
+        if (week.isNotEmpty) build = build.copyWith(week: week);
+      });
+      isDone = true;
+      await animation;
+      return result;
+    } catch (_) {
+      hasFailed = true;
+      await animation;
+      rethrow;
+    } finally {
+      _showBuild(null);
+    }
+  }
+
+  Future<WavePlanPreview?> _previewOf(WaveAction action) async {
+    _setBusy(true);
+    try {
+      return await _animateBuild(
+        WavePlanBuild.building,
+        (onStep) =>
+            _actionService.previewPlan(action.planRequest, onStep: onStep),
+      );
+    } catch (e) {
+      debugPrint('wave plan preview failed: $e');
+      await _append(
+        _entry(
+          WaveMessageKind.reply,
+          text: e is WorkoutException ? e.message : previewFailedMessage,
+        ),
+      );
+      return null;
+    } finally {
+      _setBusy(false);
+    }
+  }
+
   Future<void> _askToConfirm(WaveAction action) async {
+    WavePlanPreview? preview;
+    if (action.kind == WaveActionKind.regeneratePlan) {
+      preview = await _previewOf(action);
+      if (preview == null) return;
+    }
     final prompt = _actionService.promptFor(action);
     final entry = _entry(
       WaveMessageKind.actionPrompt,
       title: prompt.title,
       detail: prompt.detail,
       pendingAction: action,
+      planPreview: preview,
     );
     await _append(entry);
     if (!action.changesPlan) return;
@@ -674,15 +707,36 @@ class WaveChatViewModel extends ChangeNotifier {
     );
   }
 
-  Future<WaveActionOutcome?> _perform(WaveAction action) async {
+  Future<WaveActionOutcome?> _perform(
+    WaveAction action, {
+    WaveTranscriptEntry? prompt,
+  }) async {
     _setBusy(true);
     try {
-      final outcome = await _actionService.run(action, _context);
+      final replaces = action.kind == WaveActionKind.regeneratePlan;
+      Future<WaveActionOutcome?> run() =>
+          _actionService.run(action, _context, preview: prompt?.planPreview);
+      final outcome = replaces
+          ? await _animateBuild(
+              WavePlanBuild.replacing([
+                ...?prompt?.planPreview?.days.take(DateTime.daysPerWeek),
+              ]),
+              (_) => run(),
+            )
+          : await run();
       if (outcome != null) await _confirmOutcome(outcome);
       return outcome;
     } catch (e) {
       debugPrint('wave action ${action.kind.name} failed: $e');
-      await _append(_entry(WaveMessageKind.reply, text: actionFailedMessage));
+      if (prompt != null && action.changesPlan) {
+        await _update(prompt.copyWith(isResolved: false));
+      }
+      await _append(
+        _entry(
+          WaveMessageKind.reply,
+          text: e is WorkoutException ? e.message : actionFailedMessage,
+        ),
+      );
       return null;
     } finally {
       _setBusy(false);
@@ -695,7 +749,7 @@ class WaveChatViewModel extends ChangeNotifier {
     if (entry == null || action == null || entry.isResolved || _isBusy) return;
     await _update(entry.copyWith(isResolved: true));
     if (action.changesPlan) await _approvalService.clear(entry.id);
-    final outcome = await _perform(action);
+    final outcome = await _perform(action, prompt: entry);
     final destination = outcome?.destination;
     if (destination != null) _navigate(destination);
   }
@@ -730,6 +784,28 @@ class WaveChatViewModel extends ChangeNotifier {
     } finally {
       _setBusy(false);
     }
+  }
+
+  Future<void> undoLast([String target = '']) async {
+    final wanted = target.trim().toLowerCase();
+    bool isWanted(WaveTranscriptEntry entry) =>
+        wanted.isEmpty ||
+        '${entry.title} ${entry.detail}'.toLowerCase().contains(wanted);
+    final entry = _entries.reversed
+        .where((entry) => entry.undo != null && !entry.isResolved)
+        .where(isWanted)
+        .firstOrNull;
+    if (entry == null) {
+      await _confirm(
+        nothingToUndoTitle,
+        wanted.isEmpty
+            ? 'I have not changed anything today that can be reversed'
+            : 'I could not find a recent $wanted change to reverse',
+        tone: WaveConfirmationTone.warning,
+      );
+      return;
+    }
+    await undo(entry.id);
   }
 
   void openDestination(String messageId) {
@@ -775,9 +851,6 @@ class WaveChatViewModel extends ChangeNotifier {
         return;
       case WaveCardKind.plan:
         await _append(_entry(WaveMessageKind.plan));
-      case WaveCardKind.mealLog:
-        if (reply.actions.any((action) => action.kind.logsFood)) return;
-        await _append(_entry(WaveMessageKind.mealLog));
       case WaveCardKind.scoreReport:
         await _append(_entry(WaveMessageKind.scoreReport));
       case WaveCardKind.checkIn:
@@ -802,7 +875,7 @@ class WaveChatViewModel extends ChangeNotifier {
     }
 
     final action = _service.actionOf(text);
-    if (action != null) {
+    if (action != null && action != WaveQuickAction.logMeal) {
       await _respondTo(action);
       return;
     }
@@ -885,6 +958,7 @@ class WaveChatViewModel extends ChangeNotifier {
     WaveConfirmationAction? action,
     WaveConfirmationTone? tone,
     WaveAction? pendingAction,
+    WavePlanPreview? planPreview,
     WaveUndo? undo,
     WaveDestination? destination,
     String? promptVersion,
@@ -901,6 +975,7 @@ class WaveChatViewModel extends ChangeNotifier {
     action: action,
     tone: tone,
     pendingAction: pendingAction,
+    planPreview: planPreview,
     undo: undo,
     destination: destination,
     promptVersion: promptVersion,
@@ -993,13 +1068,7 @@ class WaveChatViewModel extends ChangeNotifier {
       timestamp: entry.createdAt,
       report: _service.scoreReportOf(_context),
     ),
-    WaveMessageKind.mealLog => WaveMealLogMessage(
-      id: entry.id,
-      timestamp: entry.createdAt,
-      title: 'Log a Meal',
-      subtitle: 'Tap to add items · WAVE will calculate macros',
-      foods: _service.quickFoodsOf(_context),
-    ),
+    WaveMessageKind.mealLog => null,
     WaveMessageKind.actionPrompt => WaveActionPromptMessage(
       id: entry.id,
       timestamp: entry.createdAt,
@@ -1007,6 +1076,7 @@ class WaveChatViewModel extends ChangeNotifier {
       detail: entry.detail ?? '',
       isPlanApproval: entry.pendingAction?.changesPlan ?? false,
       replacesPlan: entry.pendingAction?.kind == WaveActionKind.regeneratePlan,
+      planPreview: entry.planPreview,
     ),
     WaveMessageKind.dietPlan when !AppFeatures.dietPlan => null,
     WaveMessageKind.dietPlan => WaveDietPlanMessage(

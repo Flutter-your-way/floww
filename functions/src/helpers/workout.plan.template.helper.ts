@@ -186,7 +186,7 @@ const SHOULDERS: DayTemplate = {
 
 const ARMS: DayTemplate = {
   name: "Arm Day",
-  goal: "No swinging — make the target muscle do the work.",
+  goal: "No swinging. Make the target muscle do the work.",
   warmUp: ["warmUpper"],
   main: ["biceps", "triceps", "biceps2", "ipush", "core"],
   coolDown: ["coolUpper"],

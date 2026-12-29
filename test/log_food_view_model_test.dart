@@ -1,8 +1,14 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:floww/core/nutrition/models/food_catalog.dart';
+import 'package:floww/core/nutrition/models/custom_food.dart';
+import 'package:floww/core/nutrition/models/food_log.dart';
 import 'package:floww/core/nutrition/models/food_model.dart';
 import 'package:floww/core/nutrition/models/meal_type.dart';
+import 'package:floww/core/nutrition/services/food_scan_service.dart';
+import 'package:floww/core/nutrition/view_models/food_log_history_view_model.dart';
 import 'package:floww/core/nutrition/view_models/log_food_view_model.dart';
 
 import 'fakes/fake_custom_food_service.dart';
@@ -10,127 +16,156 @@ import 'fakes/fake_food_scan_service.dart';
 import 'fakes/fake_nutrition_goal_service.dart';
 import 'fakes/fake_nutrition_log_service.dart';
 
-extension on LogFoodViewModel {
-  Future<void> add(CatalogFood food) async {
-    if (!isAdded(food)) await savePortion(food, food);
-  }
-
-  Future<void> toggle(CatalogFood food) =>
-      isAdded(food) ? remove(food) : savePortion(food, food);
-}
-
-LogFoodViewModel _viewModel(FakeNutritionLogService service, MealType meal) =>
-    LogFoodViewModel(
-      service,
-      _date,
-      meal,
-      '',
-      FakeCustomFoodService(),
-      FakeFoodScanService(),
-      FakeNutritionGoalService(),
-    );
-
 final _date = DateTime(2026, 8, 3);
 
+CustomFood _created(String id, String name) => CustomFood(
+  id: id,
+  name: name,
+  serving: '1 bottle',
+  weightG: 0,
+  calories: 200,
+  proteinG: 30,
+  carbsG: 10,
+  fatG: 4,
+  createdAt: _date,
+);
+
 void main() {
-  final chicken = FoodCatalog.items.firstWhere(
-    (food) => food.name == 'Chicken Breast',
-  );
+  late FoodModel meal;
 
-  test('adding a catalog food logs it to the selected meal and day', () async {
-    final service = FakeNutritionLogService();
-    final viewModel = _viewModel(service, MealType.lunch);
-    await pumpEventQueue();
-
-    await viewModel.add(chicken);
-    await pumpEventQueue();
-
-    final log = service.foodLogs.single;
-    expect(log.mealType, MealType.lunch);
-    expect(log.loggedAt.year, 2026);
-    expect(log.loggedAt.month, 8);
-    expect(log.loggedAt.day, 3);
-    expect(log.food.source, FoodSource.manual);
-    expect(log.food.userId, 'user-1');
-    expect(log.macros.calories, 165);
-    expect(log.food.nutrition.minerals.sodiumMg, 74);
-    expect(viewModel.isAdded(chicken), isTrue);
-    expect(viewModel.errorMessage, isNull);
-
-    await viewModel.add(chicken);
-    expect(service.foodLogs, hasLength(1));
-    viewModel.dispose();
+  setUpAll(() {
+    meal = FoodModel.fromJson(
+      jsonDecode(File('test/fixtures/food_model.json').readAsStringSync())
+          as Map<String, dynamic>,
+    );
   });
 
-  test('toggling a logged food unlogs it from the selected meal', () async {
-    final service = FakeNutritionLogService();
-    final viewModel = _viewModel(service, MealType.lunch);
-    await viewModel.toggle(chicken);
+  Future<LogFoodViewModel> build(
+    FakeNutritionLogService logs,
+    FakeFoodScanService ai, {
+    List<CustomFood> foods = const [],
+  }) async {
+    final viewModel = LogFoodViewModel(
+      logs,
+      _date,
+      MealType.lunch,
+      customFoodService: FakeCustomFoodService(foods: foods),
+      foodService: ai,
+      goalService: FakeNutritionGoalService(),
+    );
+    addTearDown(viewModel.dispose);
     await pumpEventQueue();
-    expect(viewModel.isAdded(chicken), isTrue);
+    return viewModel;
+  }
 
-    await viewModel.toggle(chicken);
+  test('typed food is estimated and only listed once it is logged', () async {
+    final logs = FakeNutritionLogService();
+    final ai = FakeFoodScanService(result: meal);
+    final viewModel = await build(logs, ai);
+
+    expect(viewModel.canSubmit, isFalse);
+    viewModel.updateText('  chicken rice bowl ');
+    expect(viewModel.canSubmit, isTrue);
+
+    final food = await viewModel.estimate();
+    expect(ai.described, ['chicken rice bowl']);
+    expect(food!.id, 'log-1');
+    expect(food.nutrition.macros.calories, meal.nutrition.macros.calories);
+    expect(logs.foodLogs, isEmpty);
+    expect(viewModel.logged, isEmpty);
+    expect(viewModel.canSubmit, isTrue);
+
+    await logs.addFoodLog(
+      FoodLog(food: food, mealType: MealType.lunch, loggedAt: _date),
+    );
+    viewModel.markLogged(food.id);
     await pumpEventQueue();
+    expect(viewModel.logged.single.id, food.id);
+    expect(viewModel.canSubmit, isFalse);
+    expect(viewModel.inputRevision, 1);
 
-    expect(service.foodLogs, isEmpty);
-    expect(viewModel.isAdded(chicken), isFalse);
-    expect(viewModel.isSaving(chicken), isFalse);
-    expect(viewModel.errorMessage, isNull);
-    viewModel.dispose();
+    await viewModel.remove(food.id);
+    await pumpEventQueue();
+    expect(logs.foodLogs, isEmpty);
+    expect(viewModel.logged, isEmpty);
   });
 
-  test('unlogging only removes the food from the selected meal', () async {
-    final service = FakeNutritionLogService();
-    final viewModel = _viewModel(service, MealType.lunch);
-    await viewModel.add(chicken);
-    await pumpEventQueue();
-    viewModel.selectMeal(MealType.dinner);
-    await viewModel.add(chicken);
-    await pumpEventQueue();
+  test('a created food uses its own numbers without asking the AI', () async {
+    final ai = FakeFoodScanService(result: meal);
+    final viewModel = await build(
+      FakeNutritionLogService(),
+      ai,
+      foods: [_created('custom-1', 'Protein Shake')],
+    );
 
-    await viewModel.remove(chicken);
-    await pumpEventQueue();
+    final foods = <FoodModel>[];
+    for (final text in ['protein shake', '2 protein shakes', '1.5x shake']) {
+      viewModel.updateText(text);
+      foods.add((await viewModel.estimate())!);
+    }
 
-    expect(service.foodLogs.single.mealType, MealType.lunch);
-    expect(viewModel.isAdded(chicken), isFalse);
-    viewModel.dispose();
+    expect(foods.take(2).map((food) => food.nutrition.macros.calories), [
+      200,
+      400,
+    ]);
+    expect(foods[1].servingDescription, '2 × 1 bottle');
+    expect(ai.described, ['1.5x shake']);
   });
 
-  test('added state is per meal', () async {
-    final service = FakeNutritionLogService();
-    final viewModel = _viewModel(service, MealType.lunch);
-    await viewModel.add(chicken);
+  test('saved scan estimates never replace the AI answer', () async {
+    final ai = FakeFoodScanService(result: meal);
+    final viewModel = await build(
+      FakeNutritionLogService(),
+      ai,
+      foods: [_created('estimate-eggs', 'Eggs')],
+    );
+
+    viewModel.updateText('2 eggs');
+    await viewModel.estimate();
+
+    expect(ai.described, ['2 eggs']);
+  });
+
+  test('a failed estimate keeps the text', () async {
+    final viewModel = await build(
+      FakeNutritionLogService(),
+      FakeFoodScanService(
+        error: FoodScanException(FoodScanErrorCode.quotaExceeded, 'Limit'),
+      ),
+    );
+
+    viewModel.updateText('rice');
+    expect(await viewModel.estimate(), isNull);
+
+    expect(viewModel.errorMessage, 'Limit');
+    expect(viewModel.isQuotaReached, isTrue);
+    expect(viewModel.canSubmit, isTrue);
+    expect(viewModel.inputRevision, 0);
+  });
+
+  test('tapping a past food logs the same food again today', () async {
+    final logs = FakeNutritionLogService()
+      ..foodLogs.add(
+        testFoodLog(
+          id: 'old',
+          meal: MealType.dinner,
+          at: _date,
+          calories: 320,
+          name: 'Dal and rice',
+        ),
+      );
+    final viewModel = FoodLogHistoryViewModel(logs);
+    addTearDown(viewModel.dispose);
     await pumpEventQueue();
 
-    viewModel.selectMeal(MealType.dinner);
+    final item = viewModel.groups.single.items.single;
+    expect(await viewModel.relog(item), isTrue);
 
-    expect(viewModel.isAdded(chicken), isFalse);
-    viewModel.dispose();
-  });
-
-  test('search filters the catalog by name', () {
-    final viewModel = _viewModel(FakeNutritionLogService(), MealType.breakfast);
-
-    viewModel.search('  yog ');
-
-    expect(viewModel.results.map((food) => food.name), ['Greek Yogurt']);
-    expect(viewModel.caloriesLabelOf(viewModel.results.first), '130 kcal');
-    expect(viewModel.macrosLabelOf(chicken), 'P:31g · C:0g · F:3.6g');
-
-    viewModel.search('zzz');
-    expect(viewModel.results, isEmpty);
-    viewModel.dispose();
-  });
-
-  test('signed-out users see an error instead of a silent failure', () async {
-    final service = FakeNutritionLogService(userId: null);
-    final viewModel = _viewModel(service, MealType.snacks);
-
-    await viewModel.add(chicken);
-
-    expect(service.foodLogs, isEmpty);
-    expect(viewModel.errorMessage, 'Please sign in again.');
-    expect(viewModel.isSaving(chicken), isFalse);
-    viewModel.dispose();
+    final copy = logs.foodLogs.last;
+    expect(logs.foodLogs, hasLength(2));
+    expect(copy.id, isNot('old'));
+    expect(copy.mealType, MealType.dinner);
+    expect(copy.macros.calories, 320);
+    expect(copy.loggedAt.isBefore(viewModel.today), isFalse);
   });
 }

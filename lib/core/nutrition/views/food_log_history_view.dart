@@ -9,7 +9,6 @@ import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
 import 'package:floww/core/nutrition/models/nutrition_view_data.dart';
 import 'package:floww/core/nutrition/view_models/food_log_history_view_model.dart';
-import 'package:floww/core/nutrition/views/log_food_sheet.dart';
 import 'package:floww/core/nutrition/widgets/food_log_history_card.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/config/constants/app_icons.dart';
@@ -19,18 +18,11 @@ class FoodLogHistoryView extends StatelessWidget {
 
   static const String pageTitle = 'Food Log History';
 
-  void _relog(
-    BuildContext context,
+  Future<void> _relog(
     FoodLogHistoryViewModel viewModel,
     FoodLogHistoryItem item,
-  ) {
-    HapticManager.light();
-    LogFoodSheet.show(
-      context,
-      date: viewModel.today,
-      meal: item.meal,
-      query: item.name,
-    );
+  ) async {
+    if (await viewModel.relog(item)) HapticManager.success();
   }
 
   @override
@@ -65,7 +57,7 @@ class FoodLogHistoryView extends StatelessWidget {
                 group: group,
                 canDelete: viewModel.canDelete,
                 onDelete: viewModel.delete,
-                onTap: (item) => _relog(context, viewModel, item),
+                onTap: (item) => _relog(viewModel, item),
               ),
               SizedBox(height: AppSpacing.lg),
             ],

@@ -42,7 +42,7 @@ class ProgramStartSheet extends StatelessWidget {
   void _submit(BuildContext context, ProgramStartViewModel viewModel) {
     HapticManager.success();
     final config = viewModel.config;
-    Navigator.of(context).maybePop();
+    Navigator.of(context).pop();
     onStart(config);
   }
 

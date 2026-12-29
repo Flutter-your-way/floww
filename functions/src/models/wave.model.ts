@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {planRequestSchema} from "./workout.plan.request.model";
 
 export const WAVE_MUSCLE_GROUPS = [
   "chest",
@@ -19,7 +20,6 @@ export const WAVE_MUSCLE_GROUPS = [
 export const waveCardSchema = z.enum([
   "none",
   "plan",
-  "mealLog",
   "dietPlan",
   "scoreReport",
   "checkIn",
@@ -33,6 +33,7 @@ export const waveActionSchema = z.enum([
   "completeAllHabits",
   "completeHabit",
   "uncompleteHabit",
+  "logHabit",
   "addHabit",
   "editHabit",
   "deleteHabit",
@@ -45,6 +46,7 @@ export const waveActionSchema = z.enum([
   "completeWorkout",
   "cancelWorkout",
   "logSet",
+  "logWorkout",
   "swapExercise",
   "rescheduleWorkout",
   "skipToday",
@@ -56,6 +58,7 @@ export const waveActionSchema = z.enum([
   "setFlowMode",
   "setReminder",
   "updateTargets",
+  "undoLast",
   "navigate",
 ]);
 
@@ -149,6 +152,14 @@ export const waveTargetsSchema = z.object({
   sleepHours: z.number(),
 });
 
+export const waveLoggedExerciseSchema = z.object({
+  name: z.string(),
+  sets: z.number(),
+  reps: z.number(),
+  seconds: z.number(),
+  weightKg: z.number(),
+});
+
 export const waveActionItemSchema = z.object({
   action: waveActionSchema,
   target: z.string(),
@@ -166,6 +177,8 @@ export const waveActionItemSchema = z.object({
   targets: waveTargetsSchema,
   foodDraft: waveFoodDraftSchema,
   habitDraft: waveHabitDraftSchema,
+  exercises: z.array(waveLoggedExerciseSchema),
+  planRequest: planRequestSchema,
 });
 
 export const waveMemoryCategorySchema = z.enum([
@@ -256,6 +269,7 @@ export const waveReplySchema = waveAnswerSchema.omit({memory: true}).extend({
 export type WaveCard = z.infer<typeof waveCardSchema>;
 export type WaveAction = z.infer<typeof waveActionSchema>;
 export type WaveActionItem = z.infer<typeof waveActionItemSchema>;
+export type WaveLoggedExercise = z.infer<typeof waveLoggedExerciseSchema>;
 export type WaveTargets = z.infer<typeof waveTargetsSchema>;
 export type WaveMeal = z.infer<typeof waveMealSchema>;
 export type WaveFoodDraft = z.infer<typeof waveFoodDraftSchema>;

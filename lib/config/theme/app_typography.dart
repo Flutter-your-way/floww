@@ -97,6 +97,14 @@ class AppTypography {
     letterSpacing: -1,
   );
 
+  static const TextStyle displayNumericMedium = TextStyle(
+    fontFamily: _fontHeading,
+    fontSize: 58,
+    fontWeight: FontWeight.w700,
+    height: 1.1,
+    letterSpacing: -0.8,
+  );
+
   static const TextStyle displayNumericSmall = TextStyle(
     fontFamily: _fontHeading,
     fontSize: 48,
@@ -169,6 +177,15 @@ class AppTypography {
     fontWeight: FontWeight.w800,
     fontStyle: FontStyle.italic,
     height: 30 / 24,
+    letterSpacing: -0.15,
+  );
+
+  static const TextStyle heading3SmallExtraBoldItalic = TextStyle(
+    fontFamily: _fontHeading,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    fontStyle: FontStyle.italic,
+    height: 26 / 20,
     letterSpacing: -0.15,
   );
 

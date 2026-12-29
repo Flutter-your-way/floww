@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/constants/app_icons.dart';
+import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/utils/haptics/haptic_manager.dart';
-import 'package:floww/config/widgets/sheets/app_sheet_header.dart';
-import 'package:floww/config/widgets/tabs/app_chip_tabs.dart';
-import 'package:floww/core/habits/models/habit.dart';
+import 'package:floww/config/theme/app_shapes.dart';
+import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/theme/app_typography.dart';
+import 'package:floww/config/widgets/buttons/select_buttons/weekday_picker.dart';
 import 'package:floww/core/habits/view_models/habit_rules_view_model.dart';
+import 'package:floww/core/habits/views/habit_date_sheet.dart';
 import 'package:floww/core/habits/views/habit_option_sheet.dart';
 import 'package:floww/core/habits/views/habit_reminder_sheet.dart';
-import 'package:floww/core/habits/widgets/habit_chevron_button.dart';
-import 'package:floww/core/habits/widgets/habit_date_range_fields.dart';
-import 'package:floww/config/widgets/buttons/select_buttons/weekday_picker.dart';
+import 'package:floww/core/habits/widgets/habit_setting_row.dart';
 
 class HabitRulesFields extends StatelessWidget {
   const HabitRulesFields({super.key});
 
   void _openSchedule(BuildContext context, HabitRulesViewModel rules) {
-    HapticManager.light();
     HabitOptionSheet.show(
       context: context,
       title: rules.scheduleLabel,
@@ -29,7 +29,6 @@ class HabitRulesFields extends StatelessWidget {
   }
 
   void _openSource(BuildContext context, HabitRulesViewModel rules) {
-    HapticManager.light();
     HabitOptionSheet.show(
       context: context,
       title: rules.sourceLabel,
@@ -41,7 +40,6 @@ class HabitRulesFields extends StatelessWidget {
   }
 
   void _openQuitDays(BuildContext context, HabitRulesViewModel rules) {
-    HapticManager.light();
     HabitOptionSheet.show(
       context: context,
       title: rules.quitDaysLabel,
@@ -52,88 +50,117 @@ class HabitRulesFields extends StatelessWidget {
     );
   }
 
-  void _openReminder(BuildContext context, HabitRulesViewModel rules) {
-    HapticManager.light();
-    HabitReminderSheet.show(context: context, rules: rules);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<HabitRulesViewModel>(
-      builder: (context, rules, child) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppSheetFieldLabel(label: rules.goalLabel),
-            SizedBox(height: AppSpacing.md),
-            AppChipTabs<HabitGoalChoice>(
-              items: rules.goalChoices,
-              selected: rules.goalChoice,
-              labelOf: rules.labelOfGoalChoice,
-              onSelected: (choice) {
-                HapticManager.selection();
-                rules.selectGoalChoice(choice);
-              },
-            ),
-            if (rules.isQuit) ...[
-              SizedBox(height: AppSpacing.xl),
-              AppSheetFieldLabel(label: rules.quitDaysLabel),
-              SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: HabitChevronButton(
-                  label: rules.quitDaysValueLabel,
+      builder: (context, rules, child) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _HabitRulesCard(
+            rows: [
+              if (rules.isQuit)
+                HabitSettingRow(
+                  icon: AppIcons.goal,
+                  label: rules.quitDaysLabel,
+                  value: rules.quitDaysValueLabel,
                   onPressed: () => _openQuitDays(context, rules),
                 ),
-              ),
-            ],
-            if (rules.showsSchedule) ...[
-              SizedBox(height: AppSpacing.xl),
-              AppSheetFieldLabel(label: rules.scheduleLabel),
-              SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: HabitChevronButton(
-                  label: rules.scheduleValueLabel,
+              if (rules.showsSchedule)
+                HabitSettingRow(
+                  icon: AppIcons.calendar,
+                  label: rules.scheduleLabel,
+                  value: rules.scheduleValueLabel,
                   onPressed: () => _openSchedule(context, rules),
                 ),
+              if (rules.showsWeekdays)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: WeekdayPicker(
+                    items: rules.weekdayItems,
+                    onToggle: rules.toggleWeekday,
+                  ),
+                ),
+              HabitSettingRow(
+                icon: AppIcons.play,
+                label: rules.startDateLabel,
+                value: rules.startDateValueLabel,
+                onPressed: () =>
+                    HabitDateSheet.showStart(context: context, rules: rules),
               ),
-            ],
-            if (rules.showsWeekdays) ...[
-              SizedBox(height: AppSpacing.lg),
-              WeekdayPicker(
-                items: rules.weekdayItems,
-                onToggle: rules.toggleWeekday,
+              if (rules.showsEndDate)
+                HabitSettingRow(
+                  icon: AppIcons.stop,
+                  label: rules.endDateLabel,
+                  value: rules.endDateValueLabel,
+                  onPressed: () =>
+                      HabitDateSheet.showEnd(context: context, rules: rules),
+                ),
+              HabitSettingRow(
+                icon: AppIcons.bell,
+                label: rules.reminderLabel,
+                value: rules.reminderValueLabel,
+                onPressed: () =>
+                    HabitReminderSheet.show(context: context, rules: rules),
               ),
-            ],
-            SizedBox(height: AppSpacing.xl),
-            HabitDateRangeFields(rules: rules),
-            SizedBox(height: AppSpacing.xl),
-            AppSheetFieldLabel(label: rules.reminderLabel),
-            SizedBox(height: AppSpacing.md),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: HabitChevronButton(
-                label: rules.reminderValueLabel,
-                onPressed: () => _openReminder(context, rules),
-              ),
-            ),
-            if (rules.showsSource) ...[
-              SizedBox(height: AppSpacing.xl),
-              AppSheetFieldLabel(label: rules.sourceLabel),
-              SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: HabitChevronButton(
-                  label: rules.sourceValueLabel,
+              if (rules.showsSource)
+                HabitSettingRow(
+                  icon: AppIcons.sync,
+                  label: rules.sourceLabel,
+                  value: rules.sourceValueLabel,
                   onPressed: () => _openSource(context, rules),
                 ),
-              ),
             ],
+          ),
+          if (rules.hasDateRangeError) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              rules.dateRangeError,
+              style: AppTypography.bodySmallMedium.copyWith(
+                color: context.colors.destructive,
+              ),
+            ),
           ],
-        );
-      },
+        ],
+      ),
+    );
+  }
+}
+
+class _HabitRulesCard extends StatelessWidget {
+  const _HabitRulesCard({required this.rows});
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: AppShapes.decoration(
+        color: colors.backgroundPrimary,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: colors.borderSubtle, width: AppSizes.s1),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < rows.length; index++) ...[
+            if (index > 0)
+              Divider(
+                height: AppSizes.s1,
+                thickness: AppSizes.s1,
+                color: colors.borderSubtle,
+              ),
+            rows[index],
+          ],
+        ],
+      ),
     );
   }
 }

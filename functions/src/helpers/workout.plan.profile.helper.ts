@@ -78,7 +78,7 @@ export interface PlanProfile {
   gymProgramId: string;
 }
 
-const WEEKDAYS: Record<string, number> = {
+export const WEEKDAYS: Record<string, number> = {
   Monday: 1,
   Tuesday: 2,
   Wednesday: 3,
@@ -156,13 +156,13 @@ const realItems = (value: unknown): string[] =>
     .map(textOf)
     .filter((item) => item && item !== "None");
 
-const SECTION_KEYS: Record<TrainingType, string> = {
+export const SECTION_KEYS: Record<TrainingType, string> = {
   Gym: "gymDetails",
   Calisthenics: "calisthenicsDetails",
   Yoga: "yogaDetails",
 };
 
-const trainingTypeOf = (details: DocumentData): TrainingType => {
+export const trainingTypeOf = (details: DocumentData): TrainingType => {
   const type = textOf(recordOf(details.trainingSetup).trainingType);
   return type === "Calisthenics" || type === "Yoga" ? type : "Gym";
 };

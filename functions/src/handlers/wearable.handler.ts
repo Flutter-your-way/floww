@@ -88,7 +88,7 @@ export const handleWearableCallback = async (req: Request, res: Response) => {
 
   if (!code || req.query.error) {
     sendPage(res, 200, `${name} not connected`,
-      "No problem — you can close this window and return to Floww.");
+      "No problem, you can close this window and return to Floww.");
     return;
   }
 

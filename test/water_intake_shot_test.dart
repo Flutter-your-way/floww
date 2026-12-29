@@ -103,7 +103,7 @@ void main() {
               message:
                   'Your nutrition log earns Flow Points (5/25). Every meal you '
                   'log brings you closer to your daily Flow Score goal.\n'
-                  'Above 20 is excellent — keep it up!',
+                  'Above 20 is excellent. Keep it up!',
             ),
           ),
         ),

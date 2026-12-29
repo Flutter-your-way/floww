@@ -49,7 +49,7 @@ void main() {
   test('covers the Monday to Sunday week of the given date', () async {
     final viewModel = await buildReport();
 
-    expect(viewModel.rangeLabel, '3 Aug — 9 Aug');
+    expect(viewModel.rangeLabel, '3 Aug - 9 Aug');
     expect(viewModel.dailyPointBars.map((bar) => bar.label), [
       'Mon',
       'Tue',

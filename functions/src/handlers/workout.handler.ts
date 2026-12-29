@@ -31,6 +31,10 @@ import {
   catalogExerciseOf,
   planProfileOf,
 } from "../helpers/workout.plan.profile.helper";
+import {
+  planChangesOf,
+  withPlanChanges,
+} from "../helpers/workout.plan.request.helper";
 import {COMPLETED_STATUS} from "../helpers/flow.score.helper";
 import {flowDoc, recomputeDailyFlow} from "../helpers/flow.sync.helper";
 import {syncAutoHabits} from "../helpers/habit.source.helper";
@@ -279,7 +283,8 @@ export const handleGenerateWorkoutPlan = async (
   req: Request,
   res: Response,
 ) => {
-  const {useAi = true} = generateWorkoutPlanValidator.parse(req.body ?? {});
+  const {useAi = true, preview = false, request} =
+    generateWorkoutPlanValidator.parse(req.body ?? {});
   const uid = req.user.uid;
 
   const [user, details, catalog] = await Promise.all([
@@ -288,10 +293,12 @@ export const handleGenerateWorkoutPlan = async (
     loadCatalog(uid),
   ]);
   if (!user) throw new ApiError("UNAUTHORIZED", "Please sign in again.");
-  const answers = details.data();
-  if (!answers) {
+  const saved = details.data();
+  if (!saved) {
     throw new ApiError("INVALID_REQUEST", "Finish onboarding first.");
   }
+  const changes = request ? planChangesOf(saved, request) : {};
+  const answers = withPlanChanges(saved, changes);
   if (recordOf(answers.trainingSetup).coachLed === true) {
     throw new ApiError(
       "INVALID_REQUEST",
@@ -321,6 +328,11 @@ export const handleGenerateWorkoutPlan = async (
     await aiProgramFor(uid, profile, allowed, draft) :
     null) ?? standardProgramOf(profile, draft);
 
+  if (preview) {
+    sendData(res, {program, changes});
+    return;
+  }
+
   const batch = firestore.batch();
   batch.set(
     userCollection(uid, USER_COLLECTIONS.workoutPrograms).doc(program.id),
@@ -332,5 +344,5 @@ export const handleGenerateWorkoutPlan = async (
   }, {merge: true});
   await batch.commit();
 
-  sendData(res, {program});
+  sendData(res, {program, changes});
 };

@@ -18,7 +18,7 @@ class YogaModuleData {
   static const String programId = 'nyasp-hatha-foundations';
   static const String brand = 'NYASP';
   static const String brandLong = "Neha's Yoga Aatman Sattva Prana";
-  static const String title = 'Hatha Yoga — Beginner';
+  static const String title = 'Hatha Yoga: Beginner';
   static const String subtitle =
       'Expanded asana library • Surya Namaskar • 35–45 minute class';
   static const String motto =

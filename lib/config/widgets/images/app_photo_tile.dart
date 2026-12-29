@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/constants/app_sizes.dart';
@@ -10,6 +12,7 @@ class AppPhotoTile extends StatelessWidget {
     super.key,
     required this.url,
     required this.fallbackIcon,
+    this.bytes,
     this.size = AppSizes.s48,
     this.radius = AppRadius.md,
     this.borderColor,
@@ -19,16 +22,21 @@ class AppPhotoTile extends StatelessWidget {
 
   final String? url;
   final IconData fallbackIcon;
+  final Uint8List? bytes;
   final double? size;
   final double radius;
   final Color? borderColor;
   final bool isLoading;
   final bool showLoader;
 
+  static const double _decodeHeadroom = 2;
+
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius);
     final borderColor = this.borderColor;
+    final bytes = this.bytes;
+    final extent = size ?? AppSizes.s48;
 
     return Container(
       width: size,
@@ -44,13 +52,24 @@ class AppPhotoTile extends StatelessWidget {
               borderRadius: borderRadius,
               side: BorderSide(color: borderColor, width: AppSizes.s1),
             ),
-      child: RemoteImage(
-        url: url,
-        fallbackIcon: fallbackIcon,
-        fallbackIconSize: (size ?? AppSizes.s48) / 2,
-        isLoading: isLoading,
-        showLoader: showLoader,
-      ),
+      child: bytes != null
+          ? Image.memory(
+              bytes,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              cacheWidth:
+                  (extent *
+                          _decodeHeadroom *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round(),
+            )
+          : RemoteImage(
+              url: url,
+              fallbackIcon: fallbackIcon,
+              fallbackIconSize: extent / 2,
+              isLoading: isLoading,
+              showLoader: showLoader,
+            ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import {DocumentData} from "firebase-admin/firestore";
 import {zodTextFormat} from "openai/helpers/zod";
+import {withoutDashes} from "../common/text";
 import {ApiError} from "../common/api.error";
 import {listOf, recordOf} from "../common/utils";
 import {
@@ -59,15 +60,15 @@ const firstNameOf = (details: DocumentData): string =>
   textOf(recordOf(details.profile).name).split(/\s+/)[0] || "there";
 
 const sanitizeInsight = (insight: OnboardingInsight): OnboardingInsight => ({
-  title: insight.title.trim(),
-  body: insight.body.trim(),
+  title: withoutDashes(insight.title).trim(),
+  body: withoutDashes(insight.body).trim(),
 });
 
 const sanitizeAnalysis = (
   analysis: OnboardingAnalysis,
 ): OnboardingAnalysis => ({
-  headline: analysis.headline.trim(),
-  summary: analysis.summary.trim(),
+  headline: withoutDashes(analysis.headline).trim(),
+  summary: withoutDashes(analysis.summary).trim(),
   insights: analysis.insights
     .map(sanitizeInsight)
     .filter((insight) => insight.title && insight.body)

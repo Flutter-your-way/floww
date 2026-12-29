@@ -44,8 +44,7 @@ class _ProgramScheduleRowState extends State<ProgramScheduleRow> {
   void _precacheThumbnails() {
     if (!mounted) return;
     RemoteImage.precache(context, [
-      for (final exercise in widget.item.exercises)
-        ?exercise.imageUrl,
+      for (final exercise in widget.item.exercises) ?exercise.imageUrl,
     ], isThumbnail: true);
   }
 

@@ -108,40 +108,38 @@ class HabitService {
     );
   }
 
-  Future<String> createHabit(
-    HabitDraft draft, {
-    String? id,
-    HabitIconKind icon = HabitIconKind.clipboard,
-    String? about,
-  }) => _guard(
-    'createHabit',
-    'Could not add this habit. Please try again.',
-    () async {
-      final uid = _requireUserId;
-      final collection = _habits(uid);
-      final document = id == null ? collection.doc() : collection.doc(id);
-      final habit = HabitDefinition(
-        id: document.id,
-        title: draft.title,
-        target: draft.target,
-        metric: draft.metric,
-        icon: icon,
-        schedule: draft.schedule,
-        goalType: draft.goalType,
-        source: draft.source,
-        createdAt: AppDateUtils.dateOnly(DateTime.now()),
-        sortOrder: DateTime.now().millisecondsSinceEpoch,
-        reminder: draft.reminder,
-        description: draft.description,
-        about: about,
-        quitDays: draft.quitDays,
-        startDate: draft.startDate,
-        endDate: draft.endDate,
+  Future<String> createHabit(HabitDraft draft, {String? id, String? about}) =>
+      _guard(
+        'createHabit',
+        'Could not add this habit. Please try again.',
+        () async {
+          final uid = _requireUserId;
+          final collection = _habits(uid);
+          final document = id == null ? collection.doc() : collection.doc(id);
+          final habit = HabitDefinition(
+            id: document.id,
+            title: draft.title,
+            target: draft.target,
+            metric: draft.metric,
+            icon: draft.icon,
+            color: draft.color,
+            emoji: draft.emoji,
+            schedule: draft.schedule,
+            goalType: draft.goalType,
+            source: draft.source,
+            createdAt: AppDateUtils.dateOnly(DateTime.now()),
+            sortOrder: DateTime.now().millisecondsSinceEpoch,
+            reminder: draft.reminder,
+            description: draft.description,
+            about: about,
+            quitDays: draft.quitDays,
+            startDate: draft.startDate,
+            endDate: draft.endDate,
+          );
+          await document.set(habit.toJson());
+          return document.id;
+        },
       );
-      await document.set(habit.toJson());
-      return document.id;
-    },
-  );
 
   Future<void> addSuggestion(
     HabitSuggestion suggestion, {
@@ -151,13 +149,13 @@ class HabitService {
       title: suggestion.title,
       target: suggestion.target,
       metric: suggestion.metric,
+      icon: suggestion.icon,
       goalType: suggestion.goalType,
       source: suggestion.source,
       reminder: reminder,
       description: suggestion.description,
     ),
     id: suggestion.id,
-    icon: suggestion.icon,
     about: suggestion.about,
   );
 
@@ -179,6 +177,9 @@ class HabitService {
       'title': draft.title,
       'target': draft.target,
       'metric': draft.metric.name,
+      'icon': draft.icon.name,
+      'color': draft.color?.name,
+      'emoji': draft.emoji,
       'schedule': draft.schedule.toJson(),
       'goalType': draft.goalType.name,
       'source': draft.source.name,

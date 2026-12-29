@@ -19,8 +19,8 @@ import 'package:floww/core/health/providers/health_provider.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
 import 'package:floww/core/premium/widgets/premium_locked_card.dart';
-import 'package:floww/core/flow_score/view_models/floww_labels.dart';
 import 'package:floww/core/flow_score/views/flow_check_in_sheet.dart';
+import 'package:floww/core/home/models/home_body_view_data.dart';
 import 'package:floww/core/home/models/home_view_data.dart';
 import 'package:floww/core/guide/models/guide_step.dart';
 import 'package:floww/core/guide/widgets/guide_target.dart';
@@ -34,13 +34,14 @@ import 'package:floww/core/home/providers/daily_metrics_selection_provider.dart'
 import 'package:floww/core/health/models/health_metric_kind.dart';
 import 'package:floww/core/home/views/recovery_sheet.dart';
 import 'package:floww/core/home/services/daily_metrics_presenter.dart';
+import 'package:floww/core/home/services/home_body_presenter.dart';
 import 'package:floww/core/home/widgets/daily_metrics_card.dart';
 import 'package:floww/core/home/widgets/daily_metrics_prompt_card.dart';
 import 'package:floww/core/home/widgets/flow_score_boost_card.dart';
-import 'package:floww/core/home/widgets/flow_score_card.dart';
+import 'package:floww/core/home/widgets/body_hero/home_body_hero.dart';
+import 'package:floww/core/home/widgets/body_hero/home_opening.dart';
 import 'package:floww/core/home/widgets/daily_quote_card.dart';
 import 'package:floww/core/home/widgets/home_header.dart';
-import 'package:floww/core/recovery/widgets/muscle_recovery_card.dart';
 import 'package:floww/core/home/widgets/nutrition_summary_card.dart';
 import 'package:floww/core/home/widgets/today_habit_card.dart';
 import 'package:floww/core/home/widgets/today_progress_card.dart';
@@ -80,6 +81,11 @@ class HomeView extends StatelessWidget {
       AppRouter.todaysWorkout,
       arguments: home.startArgs,
     );
+  }
+
+  void _openPrograms(BuildContext context) {
+    HapticManager.light();
+    context.read<MainTabController?>()?.openPrograms();
   }
 
   void _openWorkoutSummary(CompletedWorkout? completed) {
@@ -220,6 +226,19 @@ class HomeView extends StatelessWidget {
     );
   }
 
+  void _openPin(BuildContext context, HomeProvider home, HomeBodyPin pin) {
+    final kind = switch (pin) {
+      HomeBodyPin.sleep => HealthMetricKind.sleep,
+      HomeBodyPin.hrv => HealthMetricKind.hrv,
+      HomeBodyPin.steps => HealthMetricKind.steps,
+      HomeBodyPin.calories || HomeBodyPin.recovery => null,
+    };
+    if (kind != null) return _openMetric(kind);
+    return pin == HomeBodyPin.recovery
+        ? _openRecovery(context, home)
+        : _openNutrition(context);
+  }
+
   void _openBodyComposition(BuildContext context, HealthProvider health) {
     HapticManager.light();
     BodyCompositionSheet.show(
@@ -268,62 +287,76 @@ class HomeView extends StatelessWidget {
                       children: const bool.fromEnvironment('PERF_OFF_HOMEBODY')
                           ? const []
                           : [
-                              SizedBox(
-                                height:
-                                    MediaQuery.paddingOf(context).top +
-                                    AppSpacing.lg,
-                              ),
-                              HomeHeader(
-                                greeting: home.greeting,
-                                userName: home.userName,
-                                streakCount: home.streakCount,
-                                avatarUrl: context
-                                    .watch<AuthViewModel>()
-                                    .avatarUrl,
-                                avatarInitial: context
-                                    .watch<AuthViewModel>()
-                                    .avatarInitial,
-                                onAvatarTap: _openProfile,
-                                onStreakTap: () => _openStreak(context, home),
-                              ),
-                              SizedBox(height: AppSpacing.xl2),
-                              const SafetyLockCard(bottomGap: AppSpacing.lg),
-                              const HealthCheckCard(bottomGap: AppSpacing.lg),
-                              const AnswersCatchUpCard(
-                                bottomGap: AppSpacing.lg,
-                              ),
-                              GuideTarget(
-                                id: GuideTargetId.homeFlowScore,
-                                child: FlowModeDebugTrigger(
-                                  child: FlowScoreCard(
-                                    percent: home.displayFlowScorePercent,
-                                    isEmpty:
-                                        !home.hasFlowScore &&
-                                        !home.showsStartingPoint,
-                                    caption: home.flowCaption,
-                                    onCaptionTap: _captionActionOf(
-                                      context,
-                                      home,
-                                    ),
-                                    emptyMessage: FlowwLabels.checkInPrompt,
-                                    emptyActionLabel: FlowwLabels.checkInAction,
-                                    onEmptyAction: () =>
-                                        _openCheckIn(context, home),
-                                    recoveryLevel: home.recoveryLevel,
-                                    hasRecoveryData: home.hasRecoveryData,
-                                    recoveryMetrics:
-                                        home.recoveryDetail.displayMetrics,
-                                    todayMode: activeMode,
-                                    onStartWorkout: () =>
-                                        _startWorkout(context, home),
-                                    onBreakdownTap: () =>
-                                        _openBreakdown(context, home),
-                                    onRecoveryTap: () =>
-                                        _openRecovery(context, home),
-                                    onModeTap: () =>
-                                        _openFlowMode(context, home, flowMode),
+                              HomeOpening(
+                                children: [
+                                  SizedBox(
+                                    height:
+                                        MediaQuery.paddingOf(context).top +
+                                        AppSpacing.lg,
                                   ),
-                                ),
+                                  HomeHeader(
+                                    greeting: home.greeting,
+                                    userName: home.userName,
+                                    streakCount: home.streakCount,
+                                    avatarUrl: context
+                                        .watch<AuthViewModel>()
+                                        .avatarUrl,
+                                    avatarInitial: context
+                                        .watch<AuthViewModel>()
+                                        .avatarInitial,
+                                    onAvatarTap: _openProfile,
+                                    onStreakTap: () =>
+                                        _openStreak(context, home),
+                                  ),
+                                  SizedBox(height: AppSpacing.xl3),
+                                  const SafetyLockCard(
+                                    bottomGap: AppSpacing.lg,
+                                  ),
+                                  const HealthCheckCard(
+                                    bottomGap: AppSpacing.lg,
+                                  ),
+                                  const AnswersCatchUpCard(
+                                    bottomGap: AppSpacing.lg,
+                                  ),
+                                  FlowModeDebugTrigger(
+                                    child: HomeBodyHero(
+                                      percent: home.displayFlowScorePercent,
+                                      isEmpty:
+                                          !home.hasFlowScore &&
+                                          !home.showsStartingPoint,
+                                      mode: activeMode,
+                                      mesh: home.muscleMap,
+                                      statuses: home.muscleRecovery.statuses,
+                                      pins: HomeBodyPresenter.pinsOf(
+                                        health.vitals,
+                                        caloriesEaten:
+                                            home.nutrition.totalCalories,
+                                        recoveryLevel: home.recoveryLevel,
+                                        hasRecoveryData: home.hasRecoveryData,
+                                      ),
+                                      needsCheckIn:
+                                          home.flowCaptionAction ==
+                                          FlowCaptionAction.checkIn,
+                                      caption: home.flowCaption,
+                                      onCaptionTap: _captionActionOf(
+                                        context,
+                                        home,
+                                      ),
+                                      onCheckIn: () =>
+                                          _openCheckIn(context, home),
+                                      onScoreTap: () =>
+                                          _openBreakdown(context, home),
+                                      onModeTap: () => _openFlowMode(
+                                        context,
+                                        home,
+                                        flowMode,
+                                      ),
+                                      onBodyTap: _openMuscleRecovery,
+                                      onPinTap: (pin) =>
+                                          _openPin(context, home, pin),
+                                    ),
+                                  ),
+                                ],
                               ),
                               AppCollapsibleSection(
                                 visible: home.dailyQuote != null,
@@ -340,21 +373,14 @@ class HomeView extends StatelessWidget {
                                   workout: home.workout,
                                   completed: home.completedWorkout,
                                   restDay: home.restDay,
+                                  needsProgram: home.needsProgram,
                                   hasTrainedBefore: home.hasTrainedBefore,
+                                  onOpenPrograms: () => _openPrograms(context),
                                   onStartWorkout: () =>
                                       _startWorkout(context, home),
                                   onViewSummary: () => _openWorkoutSummary(
                                     home.completedWorkout,
                                   ),
-                                ),
-                              ),
-                              SizedBox(height: AppSpacing.lg),
-                              GuideTarget(
-                                id: GuideTargetId.homeRecovery,
-                                child: MuscleRecoveryCard(
-                                  data: home.muscleRecovery,
-                                  mesh: home.muscleMap,
-                                  onTap: _openMuscleRecovery,
                                 ),
                               ),
                               SizedBox(height: AppSpacing.lg),

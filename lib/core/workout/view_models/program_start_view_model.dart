@@ -9,21 +9,33 @@ import 'package:floww/core/workout/models/workout_view_data.dart';
 enum ProgramStartDay { today, tomorrow, nextMonday }
 
 class ProgramStartViewModel extends ChangeNotifier {
-  ProgramStartViewModel(this._setup)
-    : _weeks = _setup.weeks,
-      _selected = {..._setup.dayWeekdays};
+  ProgramStartViewModel(this._setup) : _weeks = _setup.weeks {
+    _selected = _daysFrom(startDate);
+  }
 
   static const int _minWeeks = 1;
   static const int _maxWeeks = 24;
 
   final ProgramStartSetup _setup;
-  final Set<int> _selected;
+  late Set<int> _selected;
+  bool _hasPickedDays = false;
   int _weeks;
   ProgramStartDay _startDay = ProgramStartDay.today;
 
   DateTime get _today => AppDateUtils.dateOnly(DateTime.now());
 
   int get _needed => _setup.sessionsPerWeek;
+
+  Set<int> _daysFrom(DateTime start) {
+    final days = _setup.dayWeekdays;
+    if (days.isEmpty) return {};
+    final first = days.reduce((a, b) => a < b ? a : b);
+    return {
+      for (final day in days)
+        (day - first + start.weekday - DateTime.monday) % DateTime.daysPerWeek +
+            DateTime.monday,
+    };
+  }
 
   String get title => 'Set up ${_setup.name}';
 
@@ -58,6 +70,7 @@ class ProgramStartViewModel extends ChangeNotifier {
 
   bool toggleWeekday(int weekday) {
     if (_selected.remove(weekday)) {
+      _hasPickedDays = true;
       notifyListeners();
       return true;
     }
@@ -107,6 +120,7 @@ class ProgramStartViewModel extends ChangeNotifier {
   void selectStartDay(ProgramStartDay day) {
     if (day == _startDay) return;
     _startDay = day;
+    if (!_hasPickedDays) _selected = _daysFrom(startDate);
     notifyListeners();
   }
 
@@ -143,7 +157,10 @@ class ProgramStartViewModel extends ChangeNotifier {
   List<int> get _sortedSelection => _selected.toList()..sort();
 
   ProgramStartConfig get config {
-    final chosen = _sortedSelection;
+    int daysAfterStart(int weekday) =>
+        (weekday - startDate.weekday) % DateTime.daysPerWeek;
+    final chosen = _selected.toList()
+      ..sort((a, b) => daysAfterStart(a).compareTo(daysAfterStart(b)));
     final days = _setup.dayWeekdays;
     final order = [for (var i = 0; i < days.length; i++) i]
       ..sort((a, b) => days[a].compareTo(days[b]));

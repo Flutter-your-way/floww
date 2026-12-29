@@ -3191,7 +3191,7 @@ class CalExercisesData {
       unit: CalUnit.seconds,
       rest: 90,
       cues: 'Straighten arms gradually; hips higher',
-      errors: 'Locked elbows if hypermobile—keep soft',
+      errors: 'Locked elbows if hypermobile; keep soft',
       regressionId: 'EX-0137',
       caution: 'Wrist load; use a mat and practise falling forward safely.',
       tags: ['skill', 'arm balance', 'crow pose'],

@@ -46,6 +46,7 @@ class TestApp extends StatelessWidget {
     this.premium,
     this.navigatorKey,
     this.safety,
+    this.onGenerateRoute,
   });
 
   final Widget home;
@@ -53,6 +54,7 @@ class TestApp extends StatelessWidget {
   final PremiumAccessProvider? premium;
   final GlobalKey<NavigatorState>? navigatorKey;
   final SafetyProvider? safety;
+  final RouteFactory? onGenerateRoute;
 
   @override
   Widget build(BuildContext context) {
@@ -72,10 +74,12 @@ class TestApp extends StatelessWidget {
       child: MaterialApp(
         theme: AppTheme.buildTheme(mode),
         navigatorKey: navigatorKey,
-        onGenerateRoute: (settings) => MaterialPageRoute<void>(
-          settings: settings,
-          builder: (_) => const SizedBox.shrink(),
-        ),
+        onGenerateRoute:
+            onGenerateRoute ??
+            (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => const SizedBox.shrink(),
+            ),
         home: home,
       ),
     );

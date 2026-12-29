@@ -53,6 +53,16 @@ class OnboardingAnswersService {
     }
   }
 
+  Future<Map<String, dynamic>> loadDetails() async {
+    final uid = _requireUserId;
+    try {
+      return (await _doc(uid).get()).data() ?? const {};
+    } catch (e, stackTrace) {
+      debugPrint('loadDetails failed: $e\n$stackTrace');
+      throw OnboardingAnswersException('Could not load your answers.');
+    }
+  }
+
   Stream<Map<String, dynamic>> watchAnswers() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return Stream.value(const {});
@@ -109,6 +119,17 @@ class OnboardingAnswersService {
     }
   }
 
+  Future<void> saveDetails(Map<String, Map<String, dynamic>> details) async {
+    if (details.isEmpty) return;
+    final uid = _requireUserId;
+    try {
+      await _doc(uid).set(details, SetOptions(merge: true));
+    } catch (e, stackTrace) {
+      debugPrint('saveDetails failed: $e\n$stackTrace');
+      throw OnboardingAnswersException('Could not save your answers.');
+    }
+  }
+
   Future<void> saveAnswers(Map<String, dynamic> answers) async {
     final uid = _requireUserId;
     final now = DateTime.now();
@@ -130,7 +151,6 @@ class OnboardingAnswersService {
     }
   }
 
-  @visibleForTesting
   static Map<String, dynamic> answersOf(Map<String, dynamic>? details) {
     final answers = <String, dynamic>{};
 

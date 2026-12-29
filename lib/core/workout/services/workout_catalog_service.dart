@@ -5,6 +5,7 @@ import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/core/workout/models/exercise.dart';
+import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 
@@ -21,6 +22,13 @@ class WorkoutCatalogService extends WorkoutFirestore {
       'Could not save this exercise. Please try again.';
   static const String _programSaveFailure =
       'Could not save this program. Please try again.';
+
+  static const int _customSets = 3;
+  static const int _customReps = 10;
+  static const int _customSeconds = 30;
+  static const int _customRestSeconds = 60;
+  static const int _customReserve = 2;
+  static const double _customWeightKg = 20;
 
   CollectionReference<Map<String, dynamic>> _exercises(String uid) =>
       collectionOf(uid, AppCollection.workoutExercises);
@@ -169,6 +177,39 @@ class WorkoutCatalogService extends WorkoutFirestore {
     );
   }
 
+  static ExerciseCatalogEntry customEntry({
+    required String id,
+    required String name,
+    required MuscleGroup group,
+    required Equipment equipment,
+    bool isTimed = false,
+  }) => ExerciseCatalogEntry(
+    id: id,
+    name: name,
+    group: group,
+    equipment: equipment,
+    met: _metOf(group, equipment),
+    muscleShares: {group.label: 1},
+    defaultSets: _customSets,
+    defaultReps: isTimed ? _customSeconds : _customReps,
+    defaultRestSeconds: _customRestSeconds,
+    defaultRepsInReserve: _customReserve,
+    defaultWeightKg: equipment == Equipment.bodyweight ? null : _customWeightKg,
+    isCustom: true,
+    isAdded: true,
+    trackingMode: isTimed ? TrackingMode.duration : TrackingMode.reps,
+  );
+
+  void createInto(
+    WriteBatch batch,
+    String uid,
+    List<ExerciseCatalogEntry> exercises,
+  ) {
+    for (final exercise in exercises) {
+      batch.set(_exercises(uid).doc(exercise.id), exercise.toJson());
+    }
+  }
+
   Future<void> createCustomExercise({
     required String name,
     required MuscleGroup group,
@@ -176,20 +217,11 @@ class WorkoutCatalogService extends WorkoutFirestore {
   }) async {
     final uid = requireUserId;
     final document = _exercises(uid).doc();
-    final exercise = ExerciseCatalogEntry(
+    final exercise = customEntry(
       id: document.id,
       name: name,
       group: group,
       equipment: equipment,
-      met: _metOf(group, equipment),
-      muscleShares: {group.label: 1},
-      defaultSets: 3,
-      defaultReps: 10,
-      defaultRestSeconds: 60,
-      defaultRepsInReserve: 2,
-      defaultWeightKg: equipment == Equipment.bodyweight ? null : 20,
-      isCustom: true,
-      isAdded: true,
     );
     await guard(
       'createCustomExercise',

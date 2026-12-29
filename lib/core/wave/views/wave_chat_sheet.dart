@@ -28,6 +28,7 @@ import 'package:floww/core/wave/views/wave_history_sheet.dart';
 import 'package:floww/core/wave/views/wave_voice_sheet.dart';
 import 'package:floww/core/wave/widgets/wave_message_item.dart';
 import 'package:floww/config/widgets/wave/wave_message_entrance.dart';
+import 'package:floww/core/wave/widgets/wave_plan_building_card.dart';
 import 'package:floww/core/wave/widgets/wave_thinking_indicator.dart';
 import 'package:floww/core/wave/widgets/wave_quick_action_bar.dart';
 import 'package:floww/core/wave/widgets/wave_sheet_glow.dart';
@@ -151,10 +152,17 @@ class _WaveSheetBackdrop extends StatelessWidget {
 }
 
 class WaveChatSheet extends StatelessWidget {
-  const WaveChatSheet({super.key, this.tabs, this.initialDay});
+  const WaveChatSheet({
+    super.key,
+    this.tabs,
+    this.initialDay,
+    @visibleForTesting this.createViewModel,
+  });
 
   final MainTabController? tabs;
   final DateTime? initialDay;
+  final WaveChatViewModel Function(ValueChanged<WaveDestination> onNavigate)?
+  createViewModel;
 
   void _close() => NavigationService.instance.pop();
 
@@ -301,14 +309,16 @@ class WaveChatSheet extends StatelessWidget {
               ),
             ),
             child: ChangeNotifierProvider(
-              create: (_) => WaveChatViewModel(
-                WaveChatService(),
-                WaveContextService(),
-                WaveTranscriptService(),
-                initialDay: initialDay,
-                onNavigate: _navigateTo,
-                onUpgrade: _upgrade,
-              ),
+              create: (_) =>
+                  createViewModel?.call(_navigateTo) ??
+                  WaveChatViewModel(
+                    WaveChatService(),
+                    WaveContextService(),
+                    WaveTranscriptService(),
+                    initialDay: initialDay,
+                    onNavigate: _navigateTo,
+                    onUpgrade: _upgrade,
+                  ),
               child: Stack(
                 children: [
                   Column(
@@ -742,7 +752,10 @@ class _WaveTranscriptList extends StatelessWidget {
               child: WaveMessageEntrance(
                 animate: true,
                 alignment: Alignment.bottomLeft,
-                child: WaveThinkingIndicator(steps: viewModel.thinkingSteps),
+                child: switch (viewModel.planBuild) {
+                  final build? => WavePlanBuildingCard(progress: build),
+                  null => WaveThinkingIndicator(steps: viewModel.thinkingSteps),
+                },
               ),
             );
           }
@@ -760,7 +773,9 @@ class _WaveTranscriptList extends StatelessWidget {
                   ? 0
                   : viewModel.isSameTurn(older, message)
                   ? AppSpacing.md
-                  : AppSpacing.xl3,
+                  : older is WaveUserMessage || message is WaveUserMessage
+                  ? AppSpacing.xl3
+                  : AppSpacing.lg,
             ),
             child: WaveMessageEntrance(
               animate: viewModel.shouldEnter(message.id),

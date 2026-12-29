@@ -9,8 +9,12 @@ class AnimatedCountText extends StatelessWidget {
     this.style,
     this.format,
     this.textAlign,
+    this.duration = AppMotion.medium,
+    this.curve = AppMotion.expandCurve,
   });
 
+  final Duration duration;
+  final Curve curve;
   final num value;
   final TextStyle? style;
   final String Function(int value)? format;
@@ -20,8 +24,8 @@ class AnimatedCountText extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: value.toDouble()),
-      duration: AppMotion.medium,
-      curve: AppMotion.expandCurve,
+      duration: duration,
+      curve: curve,
       builder: (context, current, child) {
         final rounded = current.round();
         return Text(

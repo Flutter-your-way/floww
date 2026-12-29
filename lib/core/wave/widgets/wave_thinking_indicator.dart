@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
-import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/widgets/images/wave_avatar_badge.dart';
+import 'package:floww/core/wave/widgets/wave_shimmer_text.dart';
 
 class WaveThinkingIndicator extends StatefulWidget {
   const WaveThinkingIndicator({super.key, required this.steps});
@@ -53,27 +53,29 @@ class _WaveThinkingIndicatorState extends State<WaveThinkingIndicator> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const _WaveBreathingOrb(),
+          const WaveBreathingOrb(),
           SizedBox(width: AppSpacing.md),
-          AnimatedSwitcher(
-            duration: AppMotion.waveThinkingSwap,
-            switchInCurve: AppMotion.enter,
-            switchOutCurve: AppMotion.collapseCurve,
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.centerLeft,
-              children: [...previous, ?current],
-            ),
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, AppMotion.waveThinkingRise),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
+          Flexible(
+            child: AnimatedSwitcher(
+              duration: AppMotion.waveThinkingSwap,
+              switchInCurve: AppMotion.enter,
+              switchOutCurve: AppMotion.collapseCurve,
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [...previous, ?current],
               ),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, AppMotion.waveThinkingRise),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: WaveShimmerText(key: ValueKey(label), text: label),
             ),
-            child: _WaveShimmerText(key: ValueKey(label), text: label),
           ),
         ],
       ),
@@ -81,14 +83,16 @@ class _WaveThinkingIndicatorState extends State<WaveThinkingIndicator> {
   }
 }
 
-class _WaveBreathingOrb extends StatefulWidget {
-  const _WaveBreathingOrb();
+class WaveBreathingOrb extends StatefulWidget {
+  const WaveBreathingOrb({super.key, this.size = AppSizes.s24});
+
+  final double size;
 
   @override
-  State<_WaveBreathingOrb> createState() => _WaveBreathingOrbState();
+  State<WaveBreathingOrb> createState() => _WaveBreathingOrbState();
 }
 
-class _WaveBreathingOrbState extends State<_WaveBreathingOrb>
+class _WaveBreathingOrbState extends State<WaveBreathingOrb>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -121,55 +125,10 @@ class _WaveBreathingOrbState extends State<_WaveBreathingOrb>
           child: child,
         ),
       ),
-      child: const WaveAvatarBadge(
-        size: AppSizes.s24,
+      child: WaveAvatarBadge(
+        size: widget.size,
         speaking: true,
         contained: true,
-      ),
-    );
-  }
-}
-
-class _WaveShimmerText extends StatefulWidget {
-  const _WaveShimmerText({super.key, required this.text});
-
-  final String text;
-
-  @override
-  State<_WaveShimmerText> createState() => _WaveShimmerTextState();
-}
-
-class _WaveShimmerTextState extends State<_WaveShimmerText>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: AppMotion.waveThinkingShimmer,
-  )..repeat();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final gradient = context.gradients.waveShimmer;
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) => ShaderMask(
-        blendMode: BlendMode.srcIn,
-        shaderCallback: (bounds) => gradient.createShader(
-          bounds.shift(Offset(bounds.width * (_controller.value * 2 - 1), 0)),
-        ),
-        child: child,
-      ),
-      child: Text(
-        widget.text,
-        style: context.textTheme.bodyMedium?.copyWith(
-          color: context.colors.textPrimary,
-        ),
       ),
     );
   }

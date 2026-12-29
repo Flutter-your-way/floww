@@ -11,6 +11,10 @@ class ProgramExerciseEntry {
     this.restSeconds,
     this.repsInReserve,
     this.weightKg,
+    this.isFixed = false,
+    this.entryId,
+    this.name,
+    this.isTimed = false,
   });
 
   factory ProgramExerciseEntry.fromJson(Map<String, dynamic> json) =>
@@ -22,6 +26,10 @@ class ProgramExerciseEntry {
         restSeconds: (json['restSeconds'] as num?)?.toInt(),
         repsInReserve: (json['repsInReserve'] as num?)?.toInt(),
         weightKg: (json['weightKg'] as num?)?.toDouble(),
+        isFixed: json['isFixed'] as bool? ?? false,
+        entryId: json['entryId'] as String?,
+        name: json['name'] as String?,
+        isTimed: json['isTimed'] as bool? ?? false,
       );
 
   final String exerciseId;
@@ -31,18 +39,31 @@ class ProgramExerciseEntry {
   final int? restSeconds;
   final int? repsInReserve;
   final double? weightKg;
+  final bool isFixed;
+  final String? entryId;
+  final String? name;
+  final bool isTimed;
 
-  ProgramExerciseEntry copyWith({int? sets, int? reps}) => ProgramExerciseEntry(
-    exerciseId: exerciseId,
-    section: section,
-    sets: sets ?? this.sets,
-    reps: reps ?? this.reps,
-    restSeconds: restSeconds,
-    repsInReserve: repsInReserve,
-    weightKg: weightKg,
-  );
+  ProgramExerciseEntry copyWith({int? sets, int? reps, bool? isFixed}) =>
+      ProgramExerciseEntry(
+        exerciseId: exerciseId,
+        section: section,
+        sets: sets ?? this.sets,
+        reps: reps ?? this.reps,
+        restSeconds: restSeconds,
+        repsInReserve: repsInReserve,
+        weightKg: weightKg,
+        isFixed: isFixed ?? this.isFixed,
+        entryId: entryId,
+        name: name,
+        isTimed: isTimed,
+      );
 
   Map<String, dynamic> toJson() => {
+    if (isFixed) 'isFixed': isFixed,
+    if (entryId != null) 'entryId': entryId,
+    if (name != null) 'name': name,
+    if (isTimed) 'isTimed': isTimed,
     'exerciseId': exerciseId,
     'section': section.id,
     if (sets != null) 'sets': sets,
@@ -172,6 +193,13 @@ class WorkoutProgramEntity {
   static const String generatedName = 'Your Workout Plan';
 
   bool get hasFixedLength => lengthDays > 0;
+
+  int get runDays => hasFixedLength ? lengthDays : weeks * DateTime.daysPerWeek;
+
+  bool get runsWholeWeeks => runDays % DateTime.daysPerWeek == 0;
+
+  WorkoutProgramEntity sizedTo(int days) =>
+      copyWith(lengthDays: days, weeks: (days / DateTime.daysPerWeek).ceil());
 
   bool get needsGeneratedName => isGenerated && name != generatedName;
 
@@ -308,18 +336,24 @@ class ActiveProgramEntry {
     totalDays: totalDays,
   );
 
-  ActiveProgramEntry withProgram(WorkoutProgramEntity program) =>
-      ActiveProgramEntry(
-        id: id,
-        name: program.name,
-        level: program.level,
-        startedAt: startedAt,
-        totalWeeks: totalWeeks,
-        daysPerWeek: program.sessionsPerWeek,
-        shiftDays: shiftDays,
-        weekdays: weekdays.length == program.days.length ? weekdays : const [],
-        totalDays: totalDays,
-      );
+  ActiveProgramEntry withProgram(
+    WorkoutProgramEntity program, {
+    List<int>? weekdays,
+  }) => ActiveProgramEntry(
+    id: program.id,
+    name: program.name,
+    level: program.level,
+    startedAt: startedAt,
+    totalWeeks: totalWeeks,
+    daysPerWeek: program.sessionsPerWeek,
+    shiftDays: shiftDays,
+    weekdays:
+        weekdays ??
+        (this.weekdays.length == program.days.length
+            ? this.weekdays
+            : const []),
+    totalDays: totalDays,
+  );
 
   DateTime get startDate => AppDateUtils.dateOnly(startedAt);
 
@@ -377,6 +411,7 @@ class WorkoutStateEntity {
     this.catalogVersion = 0,
     this.activeProgram,
     this.generatedProgramId,
+    this.hasStoppedProgram = false,
   });
 
   static const empty = WorkoutStateEntity();
@@ -389,12 +424,14 @@ class WorkoutStateEntity {
           ? ActiveProgramEntry.fromJson(program)
           : null,
       generatedProgramId: json['generatedProgramId'] as String?,
+      hasStoppedProgram: json.containsKey('activeProgram') && program == null,
     );
   }
 
   final int catalogVersion;
   final ActiveProgramEntry? activeProgram;
   final String? generatedProgramId;
+  final bool hasStoppedProgram;
 
   bool get hasGeneratedPlan => generatedProgramId != null;
 

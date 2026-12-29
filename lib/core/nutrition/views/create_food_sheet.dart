@@ -1,67 +1,60 @@
-import 'dart:async';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 import 'package:floww/config/widgets/sheets/app_floating_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_option_sheet.dart';
 import 'package:floww/config/widgets/sheets/app_sheet_panel.dart';
 import 'package:floww/config/widgets/text_field/compact_text_field.dart';
-import 'package:floww/core/nutrition/models/custom_food.dart';
+import 'package:floww/core/nutrition/models/custom_food_field.dart';
+import 'package:floww/core/nutrition/models/food_log_method.dart';
 import 'package:floww/core/nutrition/models/food_photo_source.dart';
+import 'package:floww/core/nutrition/models/meal_type.dart';
 import 'package:floww/core/nutrition/providers/food_photo_provider.dart';
-import 'package:floww/core/nutrition/services/custom_food_service.dart';
-import 'package:floww/core/nutrition/services/food_image_service.dart';
+import 'package:floww/core/nutrition/view_models/create_food_view_model.dart';
+import 'package:floww/core/nutrition/widgets/ai_fill_button.dart';
+import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
-import 'package:floww/config/constants/app_icons.dart';
-import 'package:floww/config/widgets/images/app_glyph.dart';
 
-class CreateFoodSheet extends StatefulWidget {
+class CreateFoodSheet extends StatelessWidget {
   const CreateFoodSheet({super.key});
 
-  static const String invalidMessage =
-      'Add a name and the calories per serving.';
+  static const _valueRows = [
+    (CustomFoodField.calories, CustomFoodField.weight),
+    (CustomFoodField.protein, CustomFoodField.carbs),
+    (CustomFoodField.fat, CustomFoodField.fiber),
+    (CustomFoodField.sugar, CustomFoodField.sodium),
+  ];
 
-  static Future<CustomFood?> show(BuildContext context) {
-    return showAppFloatingSheet<CustomFood>(
+  static Future<void> show(
+    BuildContext context, {
+    required DateTime date,
+    required MealType meal,
+  }) {
+    final photos = context.read<FoodPhotoProvider>();
+    return showAppFloatingSheet<void>(
       context: context,
-      builder: (_) => const CreateFoodSheet(),
+      builder: (_) => ChangeNotifierProvider(
+        create: (_) => CreateFoodViewModel(date, meal, photos),
+        child: const CreateFoodSheet(),
+      ),
     );
   }
 
-  @override
-  State<CreateFoodSheet> createState() => _CreateFoodSheetState();
-}
-
-class _CreateFoodSheetState extends State<CreateFoodSheet> {
-  final CustomFoodService _service = CustomFoodService();
-
-  String _name = '';
-  String _serving = '';
-  String _weight = '';
-  String _calories = '';
-  String _protein = '';
-  String _carbs = '';
-  String _fat = '';
-  String _fiber = '';
-  String _sugar = '';
-  String _sodium = '';
-  String _water = '';
-
-  String? _errorMessage;
-  bool _isSaving = false;
-  Uint8List? _photo;
-  FoodPhotoSource _photoSource = FoodPhotoSource.library;
-
-  Future<void> _pickPhoto() async {
-    final photos = context.read<FoodPhotoProvider>();
+  Future<void> _pickPhoto(
+    BuildContext context,
+    CreateFoodViewModel viewModel,
+  ) async {
     final source = await AppOptionSheet.show<FoodPhotoSource>(
       context,
       title: 'Food photo',
@@ -79,198 +72,165 @@ class _CreateFoodSheetState extends State<CreateFoodSheet> {
         ),
       ],
     );
-    if (source == null) return;
-
-    try {
-      final bytes = await photos.pick(source);
-      if (bytes == null || !mounted) return;
-      setState(() {
-        _photo = bytes;
-        _photoSource = source;
-      });
-    } on FoodImageException catch (e) {
-      if (!mounted) return;
-      setState(() => _errorMessage = e.message);
-    }
+    if (source != null) await viewModel.pickPhoto(source);
   }
 
-  Future<void> _savePhoto(FoodPhotoProvider photos, String name) async {
-    final photo = _photo;
-    if (photo == null) return;
-    try {
-      await photos.savePhoto(name, photo, _photoSource);
-    } on FoodImageException catch (e) {
-      debugPrint('save custom food photo failed: $e');
-    }
-  }
-
-  static double _valueOf(String text) => double.tryParse(text.trim()) ?? 0;
-
-  Future<void> _save() async {
-    if (_isSaving) return;
-
-    final draft = CustomFoodDraft(
-      name: _name,
-      serving: _serving,
-      weightG: _valueOf(_weight),
-      calories: _valueOf(_calories),
-      proteinG: _valueOf(_protein),
-      carbsG: _valueOf(_carbs),
-      fatG: _valueOf(_fat),
-      fiberG: _valueOf(_fiber),
-      sugarG: _valueOf(_sugar),
-      sodiumMg: _valueOf(_sodium),
-      waterMl: _valueOf(_water),
-    );
-
-    if (!draft.isValid) {
-      setState(() => _errorMessage = CreateFoodSheet.invalidMessage);
+  Future<void> _fill(
+    BuildContext context,
+    CreateFoodViewModel viewModel,
+  ) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final filled = await viewModel.fill();
+    if (filled) {
+      HapticManager.success();
       return;
     }
+    if (!viewModel.isQuotaReached || !context.mounted) return;
+    final access = context.read<PremiumAccessProvider>();
+    if (!access.hasAccess) access.openUpgrade();
+  }
 
-    setState(() {
-      _isSaving = true;
-      _errorMessage = null;
-    });
-
-    final photos = context.read<FoodPhotoProvider>();
-    try {
-      final food = await _service.create(draft);
-      unawaited(_savePhoto(photos, food.name));
-      NavigationService.instance.pop(food);
-    } on CustomFoodException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = e.message;
-      });
-    }
+  Future<void> _save(
+    BuildContext context,
+    CreateFoodViewModel viewModel,
+  ) async {
+    final saved = await viewModel.save();
+    if (!saved || !context.mounted) return;
+    HapticManager.success();
+    NavigationService.instance.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppFloatingSheet(
-      child: AppSheetPanel(
-        title: 'Create Food',
-        onClose: () => NavigationService.instance.pop(),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _PhotoSlot(photo: _photo, onTap: _isSaving ? null : _pickPhoto),
-            SizedBox(height: AppSpacing.lg),
-            CompactTextField(
-              hintText: 'Food name',
-              textCapitalization: TextCapitalization.words,
-              onChanged: (value) => _name = value,
+    return Consumer<CreateFoodViewModel>(
+      builder: (context, viewModel, child) {
+        final errorMessage = viewModel.errorMessage;
+
+        return AppFloatingSheet(
+          child: AppSheetPanel(
+            title: FoodLogMethod.create.label,
+            subtitle:
+                'Saved for next time and logged to ${viewModel.meal.label}',
+            onClose: () => NavigationService.instance.pop(),
+            body: IgnorePointer(
+              ignoring: viewModel.isBusy,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _PhotoSlot(
+                    photo: viewModel.photo,
+                    onTap: () => _pickPhoto(context, viewModel),
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+                  CompactTextField(
+                    hintText: CustomFoodField.name.hint,
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (value) =>
+                        viewModel.update(CustomFoodField.name, value),
+                    suffix: AiFillButton(
+                      isLoading: viewModel.isFilling,
+                      onPressed: viewModel.canFill || viewModel.isFilling
+                          ? () => _fill(context, viewModel)
+                          : null,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.sm),
+                  Text(
+                    viewModel.isFilled
+                        ? CreateFoodViewModel.filledMessage
+                        : 'Type a name and tap AI Fill, or enter the details '
+                              'yourself.',
+                    style: context.textTheme.labelSmall?.copyWith(
+                      color: context.colors.textSecondary,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+                  CompactTextField(
+                    key: ValueKey((
+                      CustomFoodField.serving,
+                      viewModel.fillRevision,
+                    )),
+                    hintText: CustomFoodField.serving.hint,
+                    initialText: viewModel.textOf(CustomFoodField.serving),
+                    onChanged: (value) =>
+                        viewModel.update(CustomFoodField.serving, value),
+                  ),
+                  for (final (left, right) in _valueRows) ...[
+                    SizedBox(height: AppSpacing.lg),
+                    Row(
+                      children: [
+                        Expanded(child: _ValueField(left)),
+                        SizedBox(width: AppSpacing.lg),
+                        Expanded(child: _ValueField(right)),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: AppSpacing.lg),
+                  const _ValueField(CustomFoodField.water),
+                  if (errorMessage != null) ...[
+                    SizedBox(height: AppSpacing.md),
+                    Text(
+                      errorMessage,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.colors.destructiveBorder,
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: AppSpacing.xl),
+                  PillButton(
+                    label: viewModel.isSaving ? 'Saving...' : 'Save and Log',
+                    height: AppSizes.s48,
+                    onPressed: viewModel.isBusy
+                        ? null
+                        : () => _save(context, viewModel),
+                  ),
+                ],
+              ),
             ),
-            SizedBox(height: AppSpacing.lg),
-            CompactTextField(
-              hintText: 'Serving, e.g. 1 bowl (150g)',
-              onChanged: (value) => _serving = value,
-            ),
-            SizedBox(height: AppSpacing.lg),
-            _MacroRow(
-              left: _MacroField(
-                hint: 'Calories',
-                onChanged: (value) => _calories = value,
-              ),
-              right: _MacroField(
-                hint: 'Weight (g)',
-                onChanged: (value) => _weight = value,
-              ),
-            ),
-            SizedBox(height: AppSpacing.lg),
-            _MacroRow(
-              left: _MacroField(
-                hint: 'Protein (g)',
-                onChanged: (value) => _protein = value,
-              ),
-              right: _MacroField(
-                hint: 'Carbs (g)',
-                onChanged: (value) => _carbs = value,
-              ),
-            ),
-            SizedBox(height: AppSpacing.lg),
-            _MacroRow(
-              left: _MacroField(
-                hint: 'Fat (g)',
-                onChanged: (value) => _fat = value,
-              ),
-              right: _MacroField(
-                hint: 'Fiber (g)',
-                onChanged: (value) => _fiber = value,
-              ),
-            ),
-            SizedBox(height: AppSpacing.lg),
-            _MacroRow(
-              left: _MacroField(
-                hint: 'Sugar (g)',
-                onChanged: (value) => _sugar = value,
-              ),
-              right: _MacroField(
-                hint: 'Sodium (mg)',
-                onChanged: (value) => _sodium = value,
-              ),
-            ),
-            SizedBox(height: AppSpacing.lg),
-            _MacroField(
-              hint: 'Water (ml)',
-              onChanged: (value) => _water = value,
-            ),
-            if (_errorMessage != null) ...[
-              SizedBox(height: AppSpacing.md),
-              Text(
-                _errorMessage!,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colors.destructiveBorder,
-                ),
-              ),
-            ],
-            SizedBox(height: AppSpacing.xl),
-            PillButton(
-              label: _isSaving ? 'Saving...' : 'Save Food',
-              height: AppSizes.s48,
-              onPressed: _isSaving ? null : _save,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _MacroRow extends StatelessWidget {
-  const _MacroRow({required this.left, required this.right});
+class _ValueField extends StatelessWidget {
+  const _ValueField(this.field);
 
-  final Widget left;
-  final Widget right;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: left),
-        SizedBox(width: AppSpacing.lg),
-        Expanded(child: right),
-      ],
-    );
-  }
-}
-
-class _MacroField extends StatelessWidget {
-  const _MacroField({required this.hint, required this.onChanged});
-
-  final String hint;
-  final ValueChanged<String> onChanged;
+  final CustomFoodField field;
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<CreateFoodViewModel>();
+
     return CompactTextField(
-      hintText: hint,
+      key: ValueKey((field, viewModel.fillRevision)),
+      hintText: field.hint,
+      initialText: viewModel.textOf(field),
+      suffix: viewModel.isFilled ? _FieldUnit(field) : null,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-      onChanged: onChanged,
+      onChanged: (value) => viewModel.update(field, value),
+    );
+  }
+}
+
+class _FieldUnit extends StatelessWidget {
+  const _FieldUnit(this.field);
+
+  final CustomFoodField field;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      child: Text(
+        field.hint,
+        style: context.textTheme.labelSmall?.copyWith(
+          color: context.colors.textSecondary,
+        ),
+      ),
     );
   }
 }

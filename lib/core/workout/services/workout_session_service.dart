@@ -44,7 +44,7 @@ class WorkoutSessionService extends WorkoutFirestore {
   static const String _dateField = 'date';
   static const String _startedAtField = 'startedAt';
   static const String _loggedAtField = 'loggedAt';
-  static const int _historyLimit = 60;
+  static const int recentLimit = 60;
   static const int _metricsBatchSize = 400;
   static const int _heartRateBuckets = 11;
   static const String _notFoundCode = 'NOT_FOUND';
@@ -65,7 +65,7 @@ class WorkoutSessionService extends WorkoutFirestore {
       _sessions(uid)
           .where(_startedAtField, isLessThan: AppDateUtils.isoKey(end))
           .orderBy(_startedAtField, descending: true)
-          .limit(_historyLimit);
+          .limit(recentLimit);
 
   CollectionReference<Map<String, dynamic>> _plans(String uid) =>
       collectionOf(uid, AppCollection.workoutPlans);
@@ -144,6 +144,18 @@ class WorkoutSessionService extends WorkoutFirestore {
     if (uid == null) return const [];
     return guard('loadRecentSessions', _loadFailure, () async {
       final snapshot = await _recentSessionsQuery(uid, endOfToday()).get();
+      return _sessionsOf(snapshot);
+    });
+  }
+
+  Future<List<WorkoutSessionEntity>> loadSessionsBefore(DateTime start) async {
+    final uid = userId;
+    if (uid == null) return const [];
+    return guard('loadSessionsBefore', _loadFailure, () async {
+      final snapshot = await _sessions(uid)
+          .where(_startedAtField, isLessThan: AppDateUtils.isoKey(start))
+          .orderBy(_startedAtField, descending: true)
+          .get();
       return _sessionsOf(snapshot);
     });
   }
@@ -317,6 +329,15 @@ class WorkoutSessionService extends WorkoutFirestore {
         ...session.timerJson,
         ...session.restJson,
       }, SetOptions(merge: true)),
+    );
+  }
+
+  Future<void> restoreSession(WorkoutSessionEntity session) async {
+    final uid = requireUserId;
+    await guard(
+      'restoreSession',
+      _saveFailure,
+      () => _sessions(uid).doc(session.id).set(session.toJson()),
     );
   }
 

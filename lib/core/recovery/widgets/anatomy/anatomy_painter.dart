@@ -12,6 +12,7 @@ class AnatomyPainter extends CustomPainter {
     this.pulse,
     this.focus,
     this.silhouette,
+    this.floorRing,
   }) : super(repaint: Listenable.merge([motion, pulse, focus]));
 
   final AnatomyRenderer renderer;
@@ -20,6 +21,7 @@ class AnatomyPainter extends CustomPainter {
   final Animation<double>? pulse;
   final Animation<double>? focus;
   final AnatomySilhouette? silhouette;
+  final AnatomyFloorRing? floorRing;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -37,6 +39,7 @@ class AnatomyPainter extends CustomPainter {
           ? 1
           : AppMotion.anatomyFocusCurve.transform(focus.value),
       reveal: motion.reveal,
+      floorRing: floorRing,
     );
     final silhouette = this.silhouette;
     if (silhouette != null) renderer.trace(silhouette, size);
@@ -49,5 +52,6 @@ class AnatomyPainter extends CustomPainter {
       oldDelegate.shading != shading ||
       oldDelegate.pulse != pulse ||
       oldDelegate.focus != focus ||
-      oldDelegate.silhouette != silhouette;
+      oldDelegate.silhouette != silhouette ||
+      oldDelegate.floorRing != floorRing;
 }

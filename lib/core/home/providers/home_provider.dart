@@ -174,6 +174,8 @@ class HomeProvider extends ChangeNotifier {
 
   RestDaySummary? get restDay => _snapshot.restDay;
 
+  bool get needsProgram => _snapshot.needsProgram;
+
   bool get hasTrainedBefore => _snapshot.hasTrainedBefore;
 
   TodaysWorkoutArgs get startArgs =>

@@ -7,24 +7,25 @@ import 'package:floww/config/theme/app_typography.dart';
 import 'package:floww/config/utils/haptics/haptic_manager.dart';
 import 'package:floww/config/widgets/buttons/custom_buttons/pill_button.dart';
 import 'package:floww/config/widgets/buttons/select_buttons/weekday_picker.dart';
-import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/config/widgets/placeholders/app_error_card.dart';
 import 'package:floww/config/widgets/placeholders/app_section_loader.dart';
 import 'package:floww/config/widgets/scaffolds/inner_page_scaffold.dart';
-import 'package:floww/config/widgets/text_field/compact_text_field.dart';
 import 'package:floww/core/workout/view_models/program_editor_view_model.dart';
-import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/views/add_exercise_sheet.dart';
 import 'package:floww/core/workout/views/program_exercise_sheet.dart';
 import 'package:floww/core/workout/widgets/program_editor_day_card.dart';
-import 'package:floww/core/workout/widgets/selectable_chip.dart';
+import 'package:floww/core/workout/widgets/program_editor_section.dart';
+import 'package:floww/core/workout/widgets/program_name_field.dart';
+import 'package:floww/core/workout/widgets/program_option_grid.dart';
 import 'package:floww/core/workout/widgets/value_stepper.dart';
-import 'package:floww/core/workout/widgets/workout_chip.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/config/constants/app_icons.dart';
 
 class ProgramEditorView extends StatelessWidget {
   const ProgramEditorView({super.key});
+
+  static const int _goalColumns = 3;
+  static const int _levelColumns = 2;
 
   void _addExercise(
     BuildContext context,
@@ -37,7 +38,7 @@ class ProgramEditorView extends StatelessWidget {
       sections: viewModel.sections,
       initialSectionId: viewModel.defaultSectionId,
       submitLabel: 'Add to Program',
-      discipline: WorkoutDiscipline.gym,
+      discipline: viewModel.discipline,
       onAdd: (sectionId, exercise) =>
           viewModel.addExercise(weekday, sectionId, exercise),
     );
@@ -73,17 +74,36 @@ class ProgramEditorView extends StatelessWidget {
         final colors = context.colors;
         final errorMessage = viewModel.errorMessage;
         final validation = viewModel.validationMessage;
+        final currentNote = viewModel.currentNote;
 
         return InnerPageScaffold(
           title: viewModel.title,
           onBack: () => NavigationService.instance.pop(),
           footer: viewModel.isLoading
               ? null
-              : PillButton(
-                  label: viewModel.saveLabel,
-                  icon: AppIcons.check,
-                  isLoading: viewModel.isSaving,
-                  onPressed: viewModel.canSave ? () => _save(viewModel) : null,
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (validation != null) ...[
+                      Text(
+                        validation,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodySmallMedium.copyWith(
+                          color: colors.textMuted,
+                        ),
+                      ),
+                      SizedBox(height: AppSpacing.lg),
+                    ],
+                    PillButton(
+                      label: viewModel.saveLabel,
+                      icon: AppIcons.check,
+                      isLoading: viewModel.isSaving,
+                      onPressed: viewModel.canSave
+                          ? () => _save(viewModel)
+                          : null,
+                    ),
+                  ],
                 ),
           children: [
             if (viewModel.isLoading)
@@ -93,75 +113,56 @@ class ProgramEditorView extends StatelessWidget {
                 AppErrorCard(message: errorMessage, onRetry: viewModel.load),
                 SizedBox(height: AppSpacing.xl2),
               ],
-              SectionLabel(label: viewModel.nameLabel),
-              SizedBox(height: AppSpacing.md),
-              CompactTextField(
-                hintText: viewModel.nameHint,
-                initialText: viewModel.name,
-                textCapitalization: TextCapitalization.words,
+              if (currentNote != null) ...[
+                Text(
+                  currentNote,
+                  style: AppTypography.bodySmallRegularTight.copyWith(
+                    color: colors.textMuted,
+                  ),
+                ),
+                SizedBox(height: AppSpacing.xl2),
+              ],
+              ProgramNameField(
+                name: viewModel.name,
+                hint: viewModel.nameHint,
                 onChanged: viewModel.setName,
               ),
-              SizedBox(height: AppSpacing.xl2),
-              SectionLabel(label: viewModel.goalLabel),
-              SizedBox(height: AppSpacing.md),
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                children: [
-                  for (final option in viewModel.goalOptions)
-                    SelectableChip(
-                      label: option.label,
-                      isSelected: option.isSelected,
-                      onTap: () {
-                        HapticManager.selection();
-                        viewModel.selectGoal(option.value);
-                      },
-                    ),
-                ],
+              ProgramEditorSection(
+                title: viewModel.goalLabel,
+                child: ProgramOptionGrid(
+                  options: viewModel.goalOptions,
+                  columns: _goalColumns,
+                  onSelected: viewModel.selectGoal,
+                ),
               ),
-              SizedBox(height: AppSpacing.xl2),
-              SectionLabel(label: viewModel.levelLabel),
-              SizedBox(height: AppSpacing.md),
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                children: [
-                  for (final option in viewModel.levelOptions)
-                    WorkoutChip(
-                      label: option.label,
-                      tone: option.isSelected
-                          ? WorkoutChipTone.filled
-                          : WorkoutChipTone.muted,
-                      onTap: () {
-                        HapticManager.selection();
-                        viewModel.selectLevel(option.value);
-                      },
-                    ),
-                ],
+              ProgramEditorSection(
+                title: viewModel.levelLabel,
+                child: ProgramOptionGrid(
+                  options: viewModel.levelOptions,
+                  columns: _levelColumns,
+                  onSelected: viewModel.selectLevel,
+                ),
               ),
-              SizedBox(height: AppSpacing.xl2),
-              SectionLabel(label: viewModel.lengthLabel),
-              SizedBox(height: AppSpacing.md),
-              ValueStepper(
-                target: viewModel.weeksTarget,
-                onAdjust: viewModel.adjustWeeks,
+              ProgramEditorSection(
+                title: viewModel.lengthLabel,
+                trailing: ValueStepper(
+                  target: viewModel.weeksTarget,
+                  onAdjust: viewModel.adjustWeeks,
+                  isInline: true,
+                ),
               ),
-              SizedBox(height: AppSpacing.xl2),
-              Row(
-                children: [
-                  Expanded(child: SectionLabel(label: viewModel.daysLabel)),
-                  Text(
-                    viewModel.daysHint,
-                    style: AppTypography.labelSmallMedium.copyWith(
-                      color: colors.textSecondary,
-                    ),
+              ProgramEditorSection(
+                title: viewModel.daysLabel,
+                trailing: Text(
+                  viewModel.daysHint,
+                  style: AppTypography.bodySmallMedium.copyWith(
+                    color: colors.textMuted,
                   ),
-                ],
-              ),
-              SizedBox(height: AppSpacing.md),
-              WeekdayPicker(
-                items: viewModel.weekdayItems,
-                onToggle: viewModel.toggleWeekday,
+                ),
+                child: WeekdayPicker(
+                  items: viewModel.weekdayItems,
+                  onToggle: viewModel.toggleWeekday,
+                ),
               ),
               for (final day in viewModel.days) ...[
                 SizedBox(height: AppSpacing.lg),
@@ -175,16 +176,6 @@ class ProgramEditorView extends StatelessWidget {
                       _editExercise(context, viewModel, day.weekday, index),
                   onAddExercise: () =>
                       _addExercise(context, viewModel, day.weekday),
-                ),
-              ],
-              if (validation != null) ...[
-                SizedBox(height: AppSpacing.xl),
-                Text(
-                  validation,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodySmallRegularTight.copyWith(
-                    color: colors.accentOrange,
-                  ),
                 ),
               ],
             ],

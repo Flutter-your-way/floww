@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:floww/config/constants/app_api.dart';
 import 'package:floww/config/entities/onboarding_details_entity.dart';
 import 'package:floww/config/services/app_api_client.dart';
+import 'package:floww/config/utils/text/wave_text.dart';
 import 'package:floww/core/habits/services/habit_catalog_data.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/profile/services/profile_service.dart';
@@ -69,7 +70,9 @@ class OnboardingService {
         timeout: AppApi.onboardingReplyTimeout,
       );
       final reply = data['reply'];
-      return reply is String && reply.trim().isNotEmpty ? reply.trim() : null;
+      return reply is String && reply.trim().isNotEmpty
+          ? WaveText.withoutDashes(reply).trim()
+          : null;
     } catch (e) {
       debugPrint('waveReply failed: $e');
       return null;

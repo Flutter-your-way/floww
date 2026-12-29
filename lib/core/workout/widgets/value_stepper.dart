@@ -12,16 +12,24 @@ import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/widgets/images/app_glyph.dart';
 
 class ValueStepper extends StatefulWidget {
-  const ValueStepper({super.key, required this.target, this.onAdjust});
+  const ValueStepper({
+    super.key,
+    required this.target,
+    this.onAdjust,
+    this.isInline = false,
+  });
 
   final AddExerciseTargetItem target;
   final ValueChanged<int>? onAdjust;
+  final bool isInline;
 
   @override
   State<ValueStepper> createState() => _ValueStepperState();
 }
 
 class _ValueStepperState extends State<ValueStepper> {
+  static const double _inlineValueWidth = AppSizes.s96;
+
   int _direction = 1;
 
   void _adjust(int delta) {
@@ -35,6 +43,33 @@ class _ValueStepperState extends State<ValueStepper> {
     final colors = context.colors;
     final onAdjust = widget.onAdjust;
     final target = widget.target;
+
+    if (widget.isInline) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _StepperButton(
+            icon: AppIcons.minus,
+            size: AppSizes.s36,
+            isEnabled: onAdjust != null && target.canDecrease,
+            onTap: () => _adjust(-1),
+          ),
+          SizedBox(
+            width: _inlineValueWidth,
+            child: _StepperValue(
+              value: '${target.value} ${target.unit}'.trim(),
+              direction: _direction,
+            ),
+          ),
+          _StepperButton(
+            icon: AppIcons.plus,
+            size: AppSizes.s36,
+            isEnabled: onAdjust != null && target.canIncrease,
+            onTap: () => _adjust(1),
+          ),
+        ],
+      );
+    }
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -152,11 +187,13 @@ class _StepperButton extends StatefulWidget {
     required this.icon,
     required this.isEnabled,
     required this.onTap,
+    this.size = AppSizes.s24,
   });
 
   final IconData icon;
   final bool isEnabled;
   final VoidCallback onTap;
+  final double size;
 
   @override
   State<_StepperButton> createState() => _StepperButtonState();
@@ -188,8 +225,8 @@ class _StepperButtonState extends State<_StepperButton> {
         child: AnimatedContainer(
           duration: AppMotion.press,
           curve: AppMotion.expandCurve,
-          width: AppSizes.s24,
-          height: AppSizes.s24,
+          width: widget.size,
+          height: widget.size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: !isEnabled

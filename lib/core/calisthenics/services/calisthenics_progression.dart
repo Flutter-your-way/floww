@@ -443,7 +443,7 @@ class CalisthenicsProgression {
           linkedToParent
               ? '${target.name}: this day stays one step ahead of the same '
                     'move earlier in the week.'
-              : 'Level up: ${target.name} — you hit the top of the range '
+              : 'Level up: ${target.name}. You hit the top of the range '
                     'with clean form two sessions in a row.',
         );
       case CalChange.regressed:
@@ -463,7 +463,7 @@ class CalisthenicsProgression {
       targetValue = _doubleProgression(sameMove.first, range);
       if (targetValue > entry.targetReps) {
         reasons.add(
-          '${target.name}: aim for ${_label(targetValue, range.unit)} — you hit '
+          '${target.name}: aim for ${_label(targetValue, range.unit)}. You hit '
           'every set cleanly last time.',
         );
       }

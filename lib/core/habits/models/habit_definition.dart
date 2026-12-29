@@ -22,6 +22,8 @@ class HabitDefinition {
     this.description,
     this.about,
     this.quitDays,
+    this.color,
+    this.emoji,
   });
 
   factory HabitDefinition.fromJson(Map<String, dynamic> json) {
@@ -49,6 +51,8 @@ class HabitDefinition {
       description: json['description'] as String?,
       about: json['about'] as String?,
       quitDays: (json['quitDays'] as num?)?.toInt(),
+      color: colorOf(json['color'] as String?),
+      emoji: json['emoji'] as String?,
     );
   }
 
@@ -78,6 +82,9 @@ class HabitDefinition {
     (icon) => icon.name == name,
     orElse: () => HabitIconKind.clipboard,
   );
+
+  static HabitColorKind? colorOf(String? name) =>
+      HabitColorKind.values.asNameMap()[name];
 
   static HabitGoalType goalTypeOf(String? name) =>
       HabitGoalType.values.firstWhere(
@@ -110,6 +117,8 @@ class HabitDefinition {
   final String? description;
   final String? about;
   final int? quitDays;
+  final HabitColorKind? color;
+  final String? emoji;
 
   bool get isQuit => quitDays != null;
 
@@ -172,5 +181,7 @@ class HabitDefinition {
     'description': description,
     'about': about,
     'quitDays': quitDays,
+    'color': color?.name,
+    'emoji': emoji,
   };
 }

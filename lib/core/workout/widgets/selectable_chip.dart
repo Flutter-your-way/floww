@@ -37,18 +37,20 @@ class SelectableChip extends StatelessWidget {
         decoration: AppShapes.decoration(
           color: isSelected ? colors.bgTinted : colors.backgroundSurface,
           borderRadius: BorderRadius.circular(AppRadius.full),
-          side: isSelected
-              ? BorderSide(color: colors.primary, width: AppSizes.s1)
-              : BorderSide.none,
+          side: BorderSide(
+            color: isSelected ? colors.primary : Colors.transparent,
+            width: AppSizes.s1,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
               label,
               style: context.textTheme.bodyMedium?.copyWith(
                 color: foreground,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                fontWeight: FontWeight.w500,
               ),
             ),
             if (trailingIcon != null) ...[

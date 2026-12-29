@@ -1,6 +1,7 @@
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
+import 'package:floww/core/gym/data/generated/gym_programs_data.dart';
 import 'package:floww/core/gym/models/gym_exercise.dart';
 import 'package:floww/core/gym/models/gym_program.dart';
 import 'package:floww/core/gym/models/gym_routine.dart';
@@ -20,6 +21,8 @@ class GymCatalog {
   static const int _defaultRest = 90;
   static const int _defaultReserve = 2;
   static const int _drillReserve = 4;
+  static final RegExp _programCode = RegExp(r'G[A-Z]{2}-\d{2}');
+  static final RegExp _nameSuffix = RegExp(r'\s*(\([^)]*\))?\s*(×\d+)?$');
   static final RegExp _dose = RegExp(r'(\d+)\s*×\s*(\d+)');
 
   static const Map<Equipment, double> _startLoads = {
@@ -114,6 +117,15 @@ class GymCatalog {
       ? ProgramGoal.muscle
       : ProgramGoal.strength;
 
+  static String goalTextOf(GymProgram program) =>
+      program.goal.replaceAllMapped(_programCode, (match) {
+        final id = match[0]!;
+        for (final other in GymProgramsData.all) {
+          if (other.id == id) return other.name.replaceFirst(_nameSuffix, '');
+        }
+        return id;
+      });
+
   static WorkoutProgramEntity programOf(GymProgram program) =>
       WorkoutProgramEntity(
         id: program.courseId,
@@ -122,7 +134,7 @@ class GymCatalog {
         description:
             '${program.level.title} · ${program.weeks} weeks · '
             '${program.daysPerWeek} days/wk · ${program.sessionLength}. '
-            '${program.tagline}. ${program.goal}',
+            '${program.tagline}. ${goalTextOf(program)}',
         level: program.level.experience,
         weeks: program.weeks,
         lengthDays: program.lengthDays,
@@ -133,7 +145,7 @@ class GymCatalog {
               weekday: day.weekday,
               name: day.name,
               focus: program.split,
-              goal: program.goal,
+              goal: goalTextOf(program),
               durationMinutes: day.totalMinutes.round(),
               exercises: [
                 for (final row in GymLibrary.rowsOf(program.id, day.index))

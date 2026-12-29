@@ -1,4 +1,5 @@
 import {zodTextFormat} from "openai/helpers/zod";
+import {withoutDashes} from "../common/text";
 import {clamp} from "../common/utils";
 import {
   WORKOUT_PLAN_LENGTH_DAYS,
@@ -108,7 +109,7 @@ export const generateAiPlan = async (
 };
 
 const shortText = (value: string, limit: number): string | null => {
-  const text = value.trim().replace(/\s+/g, " ");
+  const text = withoutDashes(value).trim().replace(/\s+/g, " ");
   return text && text.length <= limit ? text : null;
 };
 

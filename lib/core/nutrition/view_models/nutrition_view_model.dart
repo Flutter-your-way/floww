@@ -138,7 +138,7 @@ class NutritionViewModel extends ChangeNotifier {
   String get weekRangeLabel {
     final start = AppDateUtils.startOfWeek(_selectedDate);
     final end = AppDateUtils.endOfWeek(_selectedDate);
-    return '${AppDateUtils.dayMonth(start)} — ${AppDateUtils.dayMonth(end)}';
+    return '${AppDateUtils.dayMonth(start)} - ${AppDateUtils.dayMonth(end)}';
   }
 
   String get _dayReference {
@@ -156,7 +156,7 @@ class NutritionViewModel extends ChangeNotifier {
       AppDateUtils.addDays(_today, -1),
     );
     final reference = AppDateUtils.relativeDay(date);
-    return '${isYesterday ? '$reference\'s' : reference} — historical data '
+    return '${isYesterday ? '$reference\'s' : reference}: historical data '
         '(read-only)';
   }
 
@@ -375,7 +375,7 @@ class NutritionViewModel extends ChangeNotifier {
       return 'You\'re making excellent nutritional choices $dayWord.';
     }
     if (flowPoints >= _greatPoints) {
-      return 'You\'re on track — keep your macros balanced $dayWord.';
+      return 'You\'re on track. Keep your macros balanced $dayWord.';
     }
     return 'Every meal you log adds more FLOWW points.';
   }
@@ -385,7 +385,7 @@ class NutritionViewModel extends ChangeNotifier {
   String get flowPointsInfoMessage =>
       'Your nutrition log earns FLOWW Points ($flowPoints/$flowPointsMax). '
       'Every meal you log brings you closer to your daily FLOWW Score goal.\n'
-      'Above $_excellentPoints is excellent — keep it up!';
+      'Above $_excellentPoints is excellent. Keep it up!';
 
   String get flowPointsTotalLabel => NutritionLabels.points(flowPoints);
 

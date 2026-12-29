@@ -242,7 +242,7 @@
       "id": "log-food-no-detail",
       "message": "I want to log my lunch",
       "expect": {
-        "card": "mealLog",
+        "card": "none",
         "noActions": true
       }
     },
@@ -694,14 +694,550 @@
       }
     },
     {
+      "id": "undo-last",
+      "message": "undo that",
+      "turns": [
+        {
+          "role": "user",
+          "text": "log 500ml water"
+        },
+        {
+          "role": "wave",
+          "text": "Logged 500ml."
+        }
+      ],
+      "expect": {
+        "actions": [
+          "undoLast"
+        ],
+        "forbid": [
+          "unlogWater"
+        ]
+      }
+    },
+    {
+      "id": "habit-partial",
+      "message": "did 5 minutes of my morning stretch",
+      "expect": {
+        "actions": [
+          "logHabit"
+        ],
+        "forbid": [
+          "completeHabit"
+        ]
+      }
+    },
+    {
+      "id": "log-activity",
+      "message": "played football for 60 minutes this evening",
+      "expect": {
+        "actions": [
+          "logWorkout"
+        ]
+      }
+    },
+    {
+      "id": "log-own-session",
+      "message": "did bench press 3x8 at 60kg and squats 4x5 at 90kg on my own today",
+      "expect": {
+        "actions": [
+          "logWorkout"
+        ],
+        "forbid": [
+          "logSet"
+        ]
+      }
+    },
+    {
+      "id": "log-activity-no-duration",
+      "message": "I went for a run",
+      "expect": {
+        "forbid": [
+          "logWorkout"
+        ]
+      }
+    },
+    {
       "id": "plan-regenerate-premium",
       "message": "I only train at home now with dumbbells, build me a new plan",
       "premium": true,
       "expect": {
         "route": "deep",
+        "forbid": [
+          "regeneratePlan"
+        ]
+      }
+    },
+    {
+      "id": "plan-regenerate-confirmed-premium",
+      "message": "yes, go ahead",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "build me a plan: monday chest, wednesday legs, friday back"
+        },
+        {
+          "role": "wave",
+          "text": "Monday chest, Wednesday legs, Friday back, 60 minutes at your full gym. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
         "actions": [
           "regeneratePlan"
         ]
+      }
+    },
+    {
+      "id": "plan-month-recap-premium",
+      "message": "i want to create a new program where i want or change existing program i will do chest then another day back then arms that includes by surrprise open shoulder and then legs make it for one month",
+      "premium": true,
+      "expect": {
+        "route": "deep",
+        "forbid": [
+          "regeneratePlan"
+        ],
+        "says": "Shall I build it?"
+      }
+    },
+    {
+      "id": "plan-month-confirmed-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "i want to create a new program where i want or change existing program i will do chest then another day back then arms that includes by surrprise open shoulder and then legs make it for one month"
+        },
+        {
+          "role": "wave",
+          "text": "Monday chest, Tuesday back, Thursday arms and shoulders, Friday legs, 60 minutes, full gym, for one month. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "planDays": 30,
+          "dayFocus": [
+            {
+              "weekday": 1,
+              "focus": "Chest"
+            },
+            {
+              "weekday": 2,
+              "focus": "Back"
+            },
+            {
+              "weekday": 4,
+              "focus": "Arms"
+            },
+            {
+              "weekday": 4,
+              "focus": "Shoulders"
+            },
+            {
+              "weekday": 5,
+              "focus": "Legs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan-preview-only-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "make me a 4 day plan and show me two weeks before I approve"
+        },
+        {
+          "role": "wave",
+          "text": "4 days a week, 60 minutes, full gym. I will show you the first two weeks. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "planDays": 0,
+          "previewDays": 14
+        }
+      }
+    },
+    {
+      "id": "plan-any-seven-days-premium",
+      "message": "make me a workout plan for all 7 days, no rest",
+      "premium": true,
+      "expect": {
+        "route": "deep",
+        "forbid": [
+          "regeneratePlan"
+        ],
+        "says": "Shall I build it?"
+      }
+    },
+    {
+      "id": "plan-any-fifteen-weeks-premium",
+      "message": "i want a 15 week plan, 6 days, push pull legs, 90 minutes each, no deadlifts, start next monday",
+      "premium": true,
+      "expect": {
+        "route": "deep",
+        "forbid": [
+          "regeneratePlan"
+        ],
+        "says": "Shall I build it?"
+      }
+    },
+    {
+      "id": "plan-any-seven-confirmed-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "make me a workout plan for all 7 days, no rest"
+        },
+        {
+          "role": "wave",
+          "text": "Seven days a week, 60 minutes, full gym, no rest day. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "daysPerWeek": 7
+        }
+      }
+    },
+    {
+      "id": "plan-any-ppl-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "6 day push pull legs, 90 minutes, no squats no barbell, 3 months"
+        },
+        {
+          "role": "wave",
+          "text": "Push, pull, legs, twice a week from Monday to Saturday, 90 minutes, full gym without squats or barbells, for three months. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "planDays": 90,
+          "sessionMinutes": 90,
+          "avoid": [
+            "squat",
+            "barbell"
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan-any-named-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "monday only bench press 5x5 at 80kg and weighted dips 3x8, thursday squats 5x3 and leg press 3x12 nothing else"
+        },
+        {
+          "role": "wave",
+          "text": "Monday chest: bench press 5x5 at 80 kg and weighted dips 3x8 only. Thursday legs: squats 5x3 and leg press 3x12 only. 60 minutes, full gym. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "dayFocus": [
+            {
+              "weekday": 1,
+              "onlyThese": true,
+              "exercises": [
+                {
+                  "name": "bench press",
+                  "sets": 5,
+                  "reps": 5,
+                  "weightKg": 80
+                },
+                {
+                  "name": "dip",
+                  "sets": 3,
+                  "reps": 8
+                }
+              ]
+            },
+            {
+              "weekday": 4,
+              "onlyThese": true,
+              "exercises": [
+                {
+                  "name": "squat",
+                  "sets": 5,
+                  "reps": 3
+                },
+                {
+                  "name": "leg press",
+                  "sets": 3,
+                  "reps": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan-any-start-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "4 days a week upper lower for 6 weeks starting next monday"
+        },
+        {
+          "role": "wave",
+          "text": "Upper, lower, upper, lower, 60 minutes, full gym, for 6 weeks from Monday. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "planDays": 42
+        }
+      }
+    },
+    {
+      "id": "plan-any-home-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "bodyweight only at home, 5 days, 20 minutes, 4 exercises a day"
+        },
+        {
+          "role": "wave",
+          "text": "A bodyweight plan at home, 5 days a week, 20 minutes, 4 exercises a session. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "trainingType": "Calisthenics",
+          "sessionMinutes": 20,
+          "exercisesPerDay": 4
+        }
+      }
+    },
+    {
+      "id": "plan-any-mixed-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "push monday, pull wednesday, legs friday and yoga on sunday for 30 minutes"
+        },
+        {
+          "role": "wave",
+          "text": "Monday push, Wednesday pull, Friday legs, 60 minutes each, and 30 minutes of yoga on Sunday. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "dayFocus": [
+            {
+              "weekday": 1,
+              "focus": "Push"
+            },
+            {
+              "weekday": 3,
+              "focus": "Pull"
+            },
+            {
+              "weekday": 5,
+              "focus": "Legs"
+            },
+            {
+              "weekday": 7,
+              "focus": "Yoga",
+              "minutes": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan-any-level-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "advanced strength program 4 days 5x5 on everything"
+        },
+        {
+          "role": "wave",
+          "text": "An advanced strength plan, 4 days a week, 5x5 on every exercise, 60 minutes, full gym. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "level": "Advanced",
+          "goal": "Strength",
+          "sets": 5,
+          "reps": 5
+        }
+      }
+    },
+    {
+      "id": "plan-any-pain-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "5 day bro split but my knees hurt so nothing bad for them"
+        },
+        {
+          "role": "wave",
+          "text": "Monday chest, Tuesday back, Wednesday legs, Thursday shoulders, Friday arms, all easy on your knees, 60 minutes, full gym. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "avoid": [
+            "knee"
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan-any-straight-away-premium",
+      "message": "build it right now without asking: chest and triceps monday, back and biceps tuesday, legs friday",
+      "premium": true,
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "dayFocus": [
+            {
+              "weekday": 1,
+              "focus": "Chest"
+            },
+            {
+              "weekday": 1,
+              "focus": "Triceps"
+            },
+            {
+              "weekday": 2,
+              "focus": "Back"
+            },
+            {
+              "weekday": 2,
+              "focus": "Biceps"
+            },
+            {
+              "weekday": 5,
+              "focus": "Legs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan-any-one-day-recap-premium",
+      "message": "make thursday legs from now on",
+      "premium": true,
+      "expect": {
+        "route": "deep",
+        "forbid": [
+          "regeneratePlan"
+        ],
+        "says": "Shall I build it?"
+      }
+    },
+    {
+      "id": "plan-any-one-day-premium",
+      "message": "yes",
+      "premium": true,
+      "turns": [
+        {
+          "role": "user",
+          "text": "make thursday legs from now on"
+        },
+        {
+          "role": "wave",
+          "text": "Monday lower, Tuesday pull, Thursday legs instead of push, and Saturday push stay as they are, 60 minutes, full gym. Shall I build it?"
+        }
+      ],
+      "expect": {
+        "route": "deep",
+        "actions": [
+          "regeneratePlan"
+        ],
+        "plan": {
+          "dayFocus": [
+            {
+              "weekday": 1,
+              "focus": "Lower"
+            },
+            {
+              "weekday": 2,
+              "focus": "Pull"
+            },
+            {
+              "weekday": 4,
+              "focus": "Legs"
+            },
+            {
+              "weekday": 6,
+              "focus": "Push"
+            }
+          ]
+        }
       }
     },
     {
