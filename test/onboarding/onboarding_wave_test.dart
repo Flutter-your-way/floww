@@ -1,14 +1,8 @@
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 
 import 'package:floww/config/constants/app_motion.dart';
-import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/text/wave_reveal.dart';
 import 'package:floww/core/onboarding/data/onboarding_data.dart';
 import 'package:floww/core/onboarding/data/onboarding_wave_lines.dart';
@@ -17,19 +11,7 @@ import 'package:floww/core/onboarding/models/onboarding_models.dart';
 import 'package:floww/core/onboarding/providers/onboarding_provider.dart';
 import 'package:floww/core/onboarding/providers/onboarding_wave_provider.dart';
 import 'package:floww/core/onboarding/models/onboarding_wave_request.dart';
-import 'package:floww/core/onboarding/views/onboarding_question_view.dart';
-import 'package:floww/core/onboarding/widgets/onboarding_intro_screen.dart';
-import 'package:floww/core/onboarding/widgets/onboarding_question_renderer.dart';
 import 'package:floww/core/safety/models/health_screening.dart';
-import 'package:floww/config/widgets/buttons/custom_buttons/custom_button.dart';
-import 'package:floww/config/widgets/wave/wave_hover_orb.dart';
-import 'package:floww/config/widgets/wave/wave_speech_bubble.dart';
-import 'package:floww/core/onboarding/widgets/onboarding_wave_hover.dart';
-
-import '../support/test_app.dart';
-
-const _shotKey = ValueKey('shot');
-const _shotDir = String.fromEnvironment('SHOT_DIR');
 
 const List<Map<String, dynamic>> _everyType = [
   {
@@ -82,41 +64,8 @@ List<dynamic> _samplesFor(OnboardingQuestion question) =>
       ],
     };
 
-Future<void> _loadFonts() async {
-  for (final entry in const {
-    'HankenGrotesk': 'assets/fonts/HankenGrotesk-VariableFont_wght.ttf',
-    'PlusJakartaSans': 'assets/fonts/PlusJakartaSans-VariableFont_wght.ttf',
-  }.entries) {
-    final loader = FontLoader(entry.key)
-      ..addFont(
-        Future.value(File(entry.value).readAsBytesSync().buffer.asByteData()),
-      );
-    await loader.load();
-  }
-}
-
-Future<void> _save(WidgetTester tester, String name) async {
-  expect(tester.takeException(), isNull, reason: name);
-  if (_shotDir.isEmpty) return;
-  final boundary =
-      tester.renderObject(find.byKey(_shotKey)) as RenderRepaintBoundary;
-  await tester.runAsync(() async {
-    final image = await boundary.toImage(pixelRatio: 1);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('$_shotDir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
-  });
-}
-
-Future<void> _frames(WidgetTester tester, Duration total) async {
-  const step = Duration(milliseconds: 50);
-  for (var elapsed = Duration.zero; elapsed < total; elapsed += step) {
-    await tester.pump(step);
-  }
-}
-
 void main() {
-  setUpAll(() async {
-    await _loadFonts();
+  setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('haptic_feedback'),
@@ -580,111 +529,5 @@ void main() {
     expect(wave.isHolding, isFalse);
     await tester.pump(const Duration(seconds: 10));
     expect(wave.line, isNull);
-  });
-
-  testWidgets('hovering orb and glass reply render on the real screen', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(393, 852);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      const TestApp(
-        mode: AppThemeMode.flow,
-        home: RepaintBoundary(key: _shotKey, child: OnboardingQuestionView()),
-      ),
-    );
-    await _frames(tester, const Duration(seconds: 2));
-    expect(find.text(OnboardingIntroScreen.title), findsOneWidget);
-    await _save(tester, 'onboarding_wave_intro');
-    await tester.tap(
-      find.widgetWithText(CustomButton, OnboardingIntroScreen.startLabel),
-    );
-    await _frames(tester, const Duration(milliseconds: 240));
-    await _save(tester, 'onboarding_intro_slide');
-    await _frames(tester, const Duration(seconds: 1));
-    expect(find.byType(WaveHoverOrb), findsOneWidget);
-    await _save(tester, 'onboarding_wave_idle');
-
-    await tester.enterText(find.byType(TextFormField), 'Alex');
-    await tester.pump();
-    final button = find.widgetWithText(CustomButton, 'Continue');
-    expect(tester.widget<CustomButton>(button).onPressed, isNotNull);
-    await tester.tap(button);
-    await _frames(
-      tester,
-      AppMotion.onboardingPageTurn + const Duration(milliseconds: 300),
-    );
-    expect(find.byType(OnboardingWaveBubble), findsOneWidget);
-    expect(find.textContaining('Alex', findRichText: true), findsWidgets);
-    await _save(tester, 'onboarding_wave_reply');
-    await tester.tapAt(const Offset(200, 700));
-    await tester.pump();
-    expect(
-      Provider.of<OnboardingProvider>(
-        tester.element(find.byType(OnboardingWaveHover)),
-        listen: false,
-      ).wave.line,
-      isNull,
-    );
-    await _frames(tester, const Duration(seconds: 7));
-    expect(find.byType(WaveSpeechBubble), findsNothing);
-    await _save(tester, 'onboarding_wave_next_question');
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 10));
-  });
-
-  testWidgets('options appear where they settle after the reply bubble', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(393, 852);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      const TestApp(mode: AppThemeMode.flow, home: OnboardingQuestionView()),
-    );
-    await _frames(tester, const Duration(seconds: 2));
-    await tester.tap(
-      find.widgetWithText(CustomButton, OnboardingIntroScreen.startLabel),
-    );
-    await _frames(tester, const Duration(seconds: 2));
-    await tester.enterText(find.byType(TextFormField), 'Alex');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(CustomButton, 'Continue'));
-    final provider = Provider.of<OnboardingProvider>(
-      tester.element(find.byType(OnboardingWaveHover)),
-      listen: false,
-    );
-    final wave = provider.wave;
-    await _frames(tester, AppMotion.onboardingPageTurn);
-    expect(wave.line, isNotNull);
-    expect(find.byType(WaveSpeechBubble), findsOneWidget);
-
-    final currentId = provider.currentQuestion.id;
-    final options = find.descendant(
-      of: find.byWidgetPredicate(
-        (widget) =>
-            widget is OnboardingQuestionRenderer &&
-            widget.question.id == currentId,
-      ),
-      matching: find.byType(SingleChildScrollView),
-    );
-    expect(options, findsOneWidget);
-    final speakingTop = tester.getTopLeft(options).dy;
-
-    while (wave.line != null) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    for (var frame = 0; frame < 90; frame++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(tester.getTopLeft(options).dy, speakingTop);
-    }
-    expect(find.byType(WaveSpeechBubble), findsNothing);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 10));
   });
 }

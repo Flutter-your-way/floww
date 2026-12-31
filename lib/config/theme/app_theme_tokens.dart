@@ -992,33 +992,6 @@ class AppGradientTokens extends ThemeExtension<AppGradientTokens> {
     end: Alignment.bottomCenter,
   );
 
-  static const analysisBackground = LinearGradient(
-    colors: [
-      Color(0xFF14110B),
-      Color(0xFF14110B),
-      Color(0xFF2B3614),
-      Color(0xFF55711F),
-    ],
-    stops: [0.0, 0.42, 0.72, 1.0],
-    begin: Alignment.topCenter,
-    end: Alignment(0.35, 1.0),
-  );
-
-  static const blueprintBackground = LinearGradient(
-    colors: [
-      Color(0xFF4A6418),
-      Color(0xFF263015),
-      Color(0xFF171915),
-      Color(0xFF1C1D1A),
-      Color(0xFF252B19),
-      Color(0xFF3E4D1F),
-      Color(0xFF1E2216),
-    ],
-    stops: [0.0, 0.12, 0.26, 0.4, 0.58, 0.8, 1.0],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
-
   static const flowScoreFill = LinearGradient(
     colors: [Color(0xFF84CC16), Color(0xFFC3FF3D), Color(0xFFF4FCE3)],
     stops: [0.0, 0.5, 1.0],

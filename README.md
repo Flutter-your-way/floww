@@ -1,5 +1,27 @@
 # floww
 
+## Onboarding
+
+Everything a new user sees before the app itself, from the welcome to the paywall, is one offline page: `assets/onboarding/onboarding.html`. `lib/core/onboarding/` shows it and does the real work behind it.
+
+- `widgets/onboarding_page.dart` puts the page on screen. `services/onboarding_engine.dart` owns the WebView and loads the page while the splash is showing, so it opens at once.
+- `services/onboarding_bridge.dart` passes messages between the page and the app. `OnboardingFlowProvider` answers them: sign-in, health data, the plan, notifications, purchases and saved progress.
+- Never edit `onboarding.html` by hand. Its source is in `design/onboarding/src/`. After a change, build it again (this needs Node):
+
+```sh
+cd design/onboarding && npm install && npm run build
+```
+
+While someone signs in, the tapped button (Google, Apple or email) shows a loader in place and nothing else on the screen changes. The page moves on when `signIn` answers, or puts the button back with the reason if it did not work.
+
+The welcome screens that introduce the three modes have Skip and no back button. Swiping right, or the phone's own back, still goes back.
+
+Sign In and Create Account are one form. Switching tabs slides the pill, swaps the title, and moves the confirm field in or out from under the password field. With reduced motion on, it changes at once.
+
+WAVE in the page is the app's own orb: `src/shader.js` is `shaders/orb1.frag`, and the colours in `src/orb.js` are those of `AppOrbPalette`. If you change the orb in the app, change it there too.
+
+Screens are drawn on a page 440 wide and fitted to each phone by "fitting the phone" in `src/app.js`. The header and the Continue button go to the real edges of the screen, and what is between them only shrinks when it does not fit. `ENDS` and `SPAN` there say where each screen's content starts and ends, so update them when a screen gets taller or shorter.
+
 ## Achievement unlock popup
 
 `AchievementUnlockView.show(context, achievements: [...])` plays a short full-screen unlock for one or more achievements, one after another. The page dims, the badge turns once into the light and lands with confetti, and a “Congratulations!” headline names the badge, praises what was done and rolls up the XP in a small counter that pops when it lands. The praise line comes from `Achievement.praise`, or from the category when an achievement has none. Colours follow the badge's rarity. Tapping the screen skips ahead, and the medal can be flicked or tapped to turn it.

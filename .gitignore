@@ -55,3 +55,6 @@ tool/
 test/
 test_driver/
 integration_test/
+
+# Tools that build the onboarding page
+design/onboarding/node_modules/

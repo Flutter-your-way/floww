@@ -84,26 +84,6 @@ class AppMotion {
   static const Duration modeShift = Duration(milliseconds: 900);
   static const Duration notice = Duration(milliseconds: 4000);
   static const Duration profileAnalysis = Duration(milliseconds: 5600);
-  static const Duration analysisScreen = Duration(milliseconds: 640);
-  static const Duration analysisStep = Duration(milliseconds: 420);
-  static const Curve analysisCurve = Curves.easeOutCubic;
-  static const Interval analysisTitleIn = Interval(
-    0.08,
-    0.2,
-    curve: Curves.easeOutCubic,
-  );
-  static const double analysisStepsStart = 0.16;
-  static const double analysisStepsEnd = 0.9;
-  static const double analysisStepRevealSpan = 0.1;
-  static const double analysisStepRevealStagger = 0.03;
-  static const double analysisRise = AppSizes.s12;
-  static const double analysisExitScale = 1.04;
-
-  static const Duration permissionPromptDelay = Duration(milliseconds: 900);
-
-  static const Duration blueprintScore = Duration(milliseconds: 1600);
-  static const Duration blueprintScoreDelay = Duration(milliseconds: 420);
-  static const Curve blueprintScoreCurve = Curves.easeOutCubic;
 
   static const Curve enter = Curves.easeOutQuart;
   static const Curve expandCurve = Curves.easeOutCubic;
@@ -454,6 +434,7 @@ class AppMotion {
   static const Curve modeToastInCurve = Cubic(0.16, 1, 0.3, 1);
   static const Curve modeToastOutCurve = Curves.easeInCubic;
 
+  static const Duration onboardingDetentGap = Duration(milliseconds: 30);
   static const Duration onboardingReactTap = Duration(milliseconds: 150);
   static const Duration onboardingReactSettle = Duration(milliseconds: 900);
   static const Duration onboardingAiBudget = Duration(milliseconds: 2800);

@@ -1,12 +1,12 @@
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/utils/frames/frame_settle.dart';
 import 'package:flutter/material.dart';
-import 'package:floww_onboarding/floww_onboarding.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/core/auth/view_models/auth_view_model.dart';
 import 'package:floww/core/auth/widgets/splash_logo.dart';
+import 'package:floww/core/onboarding/services/onboarding_engine.dart';
 import 'package:provider/provider.dart';
 
 class SplashView extends StatefulWidget {
@@ -54,7 +54,7 @@ class _SplashViewState extends State<SplashView>
     final next = user == null
         ? AppRouter.onboarding
         : AppRouter.routeAfterAuth(user);
-    if (next == AppRouter.onboarding) FlowwOnboarding.warmUp();
+    if (next == AppRouter.onboarding) OnboardingEngine.warmUp();
     await intro;
     if (!mounted) return;
     NavigationService.instance.zoomToRoot(next);

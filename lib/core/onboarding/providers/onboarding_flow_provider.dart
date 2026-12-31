@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:floww_onboarding/floww_onboarding.dart';
 
 import 'package:floww/config/entities/subscription_entity.dart';
 import 'package:floww/config/entities/user_model.dart';
@@ -11,12 +10,18 @@ import 'package:floww/core/auth/services/auth_service.dart';
 import 'package:floww/core/auth/view_models/auth_view_model.dart';
 import 'package:floww/core/flow_mode/providers/flow_mode_controller.dart';
 import 'package:floww/core/health/providers/health_provider.dart';
+import 'package:floww/core/onboarding/models/health_result.dart';
 import 'package:floww/core/onboarding/models/onboarding_health_facts.dart';
 import 'package:floww/core/onboarding/models/onboarding_notice.dart';
+import 'package:floww/core/onboarding/models/onboarding_paywall.dart';
+import 'package:floww/core/onboarding/models/onboarding_result.dart';
+import 'package:floww/core/onboarding/models/onboarding_sign_in.dart';
+import 'package:floww/core/onboarding/models/plan_blueprint.dart';
 import 'package:floww/core/onboarding/models/saved_onboarding.dart';
 import 'package:floww/core/onboarding/services/notification_permission_service.dart';
 import 'package:floww/core/onboarding/services/onboarding_answer_translator.dart';
 import 'package:floww/core/onboarding/services/onboarding_blueprint_builder.dart';
+import 'package:floww/core/onboarding/services/onboarding_host.dart';
 import 'package:floww/core/onboarding/services/onboarding_progress_store.dart';
 import 'package:floww/core/onboarding/services/onboarding_service.dart';
 import 'package:floww/core/onboarding/services/web_view_update_service.dart';
@@ -36,8 +41,7 @@ enum OnboardingFlowStage {
   unsupported,
 }
 
-class OnboardingFlowProvider extends FlowwOnboardingHandler
-    with ChangeNotifier {
+class OnboardingFlowProvider extends ChangeNotifier implements OnboardingHost {
   OnboardingFlowProvider({
     required this._auth,
     required this._health,
@@ -59,11 +63,11 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
            notifications ?? NotificationPermissionService(AuthService()),
        _leaveTo = leaveTo ?? NavigationService.instance.pushAndRemoveUntil;
 
-  static const FlowwProgress _accountScreen = FlowwProgress({
+  static const Map<String, dynamic> _accountScreen = {
     'v': 4,
     'n': 1.4,
     'A': <String, dynamic>{},
-  });
+  };
 
   static const List<Duration> _priceRetries = [
     Duration(seconds: 2),
@@ -97,12 +101,13 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
   final void Function(String route) _leaveTo;
 
   final Completer<void> _signedIn = Completer<void>();
-  late final Future<FlowwPrices> prices = _loadPrices()..ignore();
+  @override
+  late final Future<PaywallPrices> prices = _loadPrices()..ignore();
 
   OnboardingFlowStage _stage = OnboardingFlowStage.loading;
   OnboardingHealthFacts _facts = OnboardingHealthFacts.empty;
-  FlowwOnboardingResult? _result;
-  FlowwProgress? _savedProgress;
+  OnboardingResult? _result;
+  Map<String, dynamic>? _savedProgress;
   String? _failure;
   bool _alreadySignedIn = false;
   bool _submitted = false;
@@ -114,10 +119,13 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
       _stage == OnboardingFlowStage.saving ||
       _stage == OnboardingFlowStage.leaving;
 
-  FlowwProgress? get savedProgress => _savedProgress;
+  @override
+  Map<String, dynamic>? get savedProgress => _savedProgress;
 
+  @override
   bool get alreadySignedIn => _alreadySignedIn;
 
+  @override
   PromoMode get promoMode => defaultTargetPlatform == TargetPlatform.iOS
       ? PromoMode.storeSheet
       : PromoMode.off;
@@ -149,7 +157,7 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
     final saved = await _store.load(uid);
     if (uid != null) {
       _facts = saved?.health ?? OnboardingHealthFacts.empty;
-      _savedProgress = saved == null ? null : FlowwProgress(saved.progress);
+      _savedProgress = saved?.progress;
       _alreadySignedIn = true;
       _signedIn.complete();
     } else if (await _authService.hasSeenIntro()) {
@@ -193,11 +201,7 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
     _alreadySignedIn = true;
     if (!_signedIn.isCompleted) _signedIn.complete();
     _notify();
-    return SignInResult.success(
-      email: user.email,
-      displayName: user.displayName,
-      existingUser: _isDone(user),
-    );
+    return SignInResult.success(existingUser: _isDone(user));
   }
 
   static bool _isDone(UserModel user) =>
@@ -251,7 +255,7 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
   @override
   Future<bool> requestNotifications() => _notifications.requestPermission();
 
-  Future<FlowwPrices> _loadPrices() async {
+  Future<PaywallPrices> _loadPrices() async {
     await _signedIn.future;
     if (await _hasPremium()) throw StateError('Premium is already active');
     for (final wait in [..._priceRetries, null]) {
@@ -259,7 +263,7 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
       final yearly = _offerOf(offers, SubscriptionTerm.yearly);
       final monthly = _offerOf(offers, SubscriptionTerm.monthly);
       if (yearly != null && monthly != null) {
-        return FlowwPrices(
+        return PaywallPrices(
           yearly: yearly.price,
           monthly: monthly.price,
           currencyCode: yearly.currencyCode,
@@ -298,17 +302,14 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
   }
 
   @override
-  Future<PurchaseResult> purchase(FlowwPlan plan, {String? promoCode}) async {
-    if (promoCode != null) return const PurchaseResult.failed();
-    return _purchased(
-      () => _premium.subscribe(
-        plan == FlowwPlan.yearly
-            ? SubscriptionTerm.yearly
-            : SubscriptionTerm.monthly,
-      ),
-      missing: _noPurchaseMessage,
-    );
-  }
+  Future<PurchaseResult> purchase(PaywallPlan plan) => _purchased(
+    () => _premium.subscribe(
+      plan == PaywallPlan.yearly
+          ? SubscriptionTerm.yearly
+          : SubscriptionTerm.monthly,
+    ),
+    missing: _noPurchaseMessage,
+  );
 
   @override
   Future<PurchaseResult> restorePurchases() =>
@@ -330,8 +331,8 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
       _premiumAccess.apply(subscription);
       return PurchaseResult.success(
         subscription.term == SubscriptionTerm.monthly
-            ? FlowwPlan.monthly
-            : FlowwPlan.yearly,
+            ? PaywallPlan.monthly
+            : PaywallPlan.yearly,
       );
     } on PremiumException catch (e) {
       if (e.isCancelled) return const PurchaseResult.cancelled();
@@ -340,19 +341,19 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
   }
 
   @override
-  void openLink(FlowwLink link) => unawaited(
-    link == FlowwLink.terms
+  void openLink(OnboardingLink link) => unawaited(
+    link == OnboardingLink.terms
         ? _legalLinks.openTerms()
         : _legalLinks.openPrivacy(),
   );
 
   @override
-  void onProgress(FlowwProgress progress) {
+  void onProgress(Map<String, dynamic> progress) {
     final uid = _auth.currentUser?.uid;
     if (uid == null || _stage != OnboardingFlowStage.running) return;
     unawaited(
       _store.save(
-        SavedOnboarding(uid: uid, progress: progress.toJson(), health: _facts),
+        SavedOnboarding(uid: uid, progress: progress, health: _facts),
       ),
     );
   }
@@ -392,7 +393,7 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
   }
 
   @override
-  void onFinished(FlowwOnboardingResult result) {
+  void onFinished(OnboardingResult result) {
     _result = result;
     unawaited(_finish());
   }
@@ -407,7 +408,7 @@ class OnboardingFlowProvider extends FlowwOnboardingHandler
           OnboardingAnswerTranslator.translate(
             result.answers,
             health: _facts,
-            targetEdits: result.plan.editedTargets,
+            targetEdits: result.editedTargets,
             wearable: result.wearable,
           ),
         );

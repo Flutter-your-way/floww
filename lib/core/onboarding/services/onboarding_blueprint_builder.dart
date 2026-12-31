@@ -1,8 +1,7 @@
-import 'package:floww_onboarding/floww_onboarding.dart';
-
 import 'package:floww/core/calisthenics/services/calisthenics_placement.dart';
 import 'package:floww/core/onboarding/data/onboarding_data.dart';
 import 'package:floww/core/onboarding/models/onboarding_analysis.dart';
+import 'package:floww/core/onboarding/models/plan_blueprint.dart';
 import 'package:floww/core/onboarding/providers/onboarding_provider.dart';
 import 'package:floww/core/onboarding/services/onboarding_rules.dart';
 import 'package:floww/core/safety/models/health_screening.dart';
@@ -14,7 +13,7 @@ class OnboardingBlueprintBuilder {
   static const String _foundationLabel = 'Foundation';
   static const String _ownProgramName = 'Your own program';
 
-  static FlowwBlueprint build(
+  static PlanBlueprint build(
     Map<String, dynamic> answers,
     OnboardingAnalysis analysis,
   ) {
@@ -28,7 +27,7 @@ class OnboardingBlueprintBuilder {
     final cap = OnboardingRules.liftingCap(answers);
     final days = cap != null && optional ? picked.clamp(0, cap) : picked;
 
-    return FlowwBlueprint(
+    return PlanBlueprint(
       programName: _programNameOf(answers),
       split: blueprint.workoutSplit,
       daysPerWeek: days,
@@ -49,7 +48,7 @@ class OnboardingBlueprintBuilder {
         ranges.proteinG,
         _proteinReason(answers['weight'], targets.proteinG),
       ),
-      waterLiters: FlowwTarget(
+      waterLiters: PlanTarget(
         value: targets.waterMl / _mlPerLiter,
         min: ranges.waterMl.min / _mlPerLiter,
         max: ranges.waterMl.max / _mlPerLiter,
@@ -71,8 +70,8 @@ class OnboardingBlueprintBuilder {
     );
   }
 
-  static FlowwTarget _target(num value, TargetRange range, String why) =>
-      FlowwTarget(value: value, min: range.min, max: range.max, why: why);
+  static PlanTarget _target(num value, TargetRange range, String why) =>
+      PlanTarget(value: value, min: range.min, max: range.max, why: why);
 
   static String _programNameOf(Map<String, dynamic> answers) {
     final level = OnboardingRules.provisionalLevel(answers);

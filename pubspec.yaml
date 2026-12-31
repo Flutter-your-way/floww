@@ -72,8 +72,9 @@ dependencies:
   firebase_analytics: ^12.6.1
   printing: ^5.15.1
   flutter_secure_storage: ^11.2.0
-  floww_onboarding:
-    path: packages/floww_onboarding
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
 
 dev_dependencies:
   flutter_test:
@@ -105,6 +106,7 @@ flutter:
     - assets/images/yoga/
     - assets/images/workout_types/
     - assets/models/
+    - assets/onboarding/
     - assets/fonts/
     - assets/sounds/
 

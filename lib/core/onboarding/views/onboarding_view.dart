@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:floww_onboarding/floww_onboarding.dart';
 import 'package:provider/provider.dart';
 
-import 'package:floww/config/constants/app_images.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/core/onboarding/providers/onboarding_flow_provider.dart';
 import 'package:floww/core/onboarding/widgets/onboarding_busy_overlay.dart';
 import 'package:floww/core/onboarding/widgets/onboarding_notice_panel.dart';
+import 'package:floww/core/onboarding/widgets/onboarding_page.dart';
 
 class OnboardingView extends StatefulWidget {
   const OnboardingView({super.key});
@@ -35,16 +34,7 @@ class _OnboardingViewState extends State<OnboardingView> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (_isOnStage && flow.isLoaded)
-            FlowwOnboarding(
-              handler: flow,
-              prices: flow.prices,
-              promoMode: flow.promoMode,
-              savedProgress: flow.savedProgress,
-              alreadySignedIn: flow.alreadySignedIn,
-              googleLogoAsset: AppImages.googleIcon,
-              appleLogoAsset: AppImages.appleLogo,
-            ),
+          if (_isOnStage && flow.isLoaded) OnboardingPage(host: flow),
           if (flow.isWorking) const OnboardingBusyOverlay(),
           if (notice != null)
             OnboardingNoticePanel(

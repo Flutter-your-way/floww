@@ -24,6 +24,7 @@ import 'package:floww/core/health/services/health_service.dart';
 import 'package:floww/core/home/providers/daily_metrics_selection_provider.dart';
 import 'package:floww/core/nutrition/providers/food_photo_provider.dart';
 import 'package:floww/core/nutrition/services/food_image_service.dart';
+import 'package:floww/core/onboarding/services/onboarding_engine.dart';
 import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/services/premium_service.dart';
 import 'package:floww/core/premium/services/store_purchase_service.dart';
@@ -34,7 +35,6 @@ import 'package:floww/core/training_content/services/training_content_service.da
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
 import 'package:floww/firebase_options.dart';
-import 'package:floww_onboarding/floww_onboarding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -58,7 +58,7 @@ Future<void> main() async {
     NotificationTones.load(),
     OrbShader.preload(),
   ]);
-  if (FirebaseAuth.instance.currentUser == null) FlowwOnboarding.warmUp();
+  if (FirebaseAuth.instance.currentUser == null) OnboardingEngine.warmUp();
   await StorePurchaseService.instance.configure(
     uid: FirebaseAuth.instance.currentUser?.uid,
   );
