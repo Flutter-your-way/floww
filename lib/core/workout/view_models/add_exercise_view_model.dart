@@ -6,6 +6,7 @@ import 'package:floww/core/workout/models/add_exercise_view_data.dart';
 import 'package:floww/core/workout/models/exercise.dart';
 import 'package:floww/core/workout/models/workout_discipline.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
+import 'package:floww/core/workout/services/exercise_name_matcher.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 
@@ -109,16 +110,16 @@ class AddExerciseViewModel extends ChangeNotifier {
   bool get canSubmit => _exerciseId != null && _sectionId.isNotEmpty;
 
   List<AddExercisePickerItem> get results {
-    final query = _query.trim().toLowerCase();
-    final ordered = [
-      for (final exercise in _catalog)
-        if (exercise.isAdded && _isOffered(exercise)) exercise,
-      for (final exercise in _catalog)
-        if (!exercise.isAdded && _isOffered(exercise)) exercise,
-    ];
+    final offered = _catalog.where(_isOffered);
+    final ordered = {
+      ...offered.where((exercise) => exercise.isAdded && _isOwn(exercise)),
+      ...offered.where(_isOwn),
+      ...offered.where((exercise) => exercise.isAdded),
+      ...offered,
+    };
     return [
       for (final exercise in ordered)
-        if (query.isEmpty || exercise.name.toLowerCase().contains(query))
+        if (ExerciseNameMatcher.finds(exercise.name, _query))
           AddExercisePickerItem(
             id: exercise.id,
             name: exercise.name,
@@ -132,7 +133,10 @@ class AddExerciseViewModel extends ChangeNotifier {
   }
 
   bool _isOffered(ExerciseCatalogEntry exercise) =>
-      discipline?.offers(exercise) ?? exercise.isAvailable;
+      discipline?.canAdd(exercise) ?? exercise.isAvailable;
+
+  bool _isOwn(ExerciseCatalogEntry exercise) =>
+      discipline?.owns(exercise) ?? true;
 
   bool get hasResults => results.isNotEmpty;
 

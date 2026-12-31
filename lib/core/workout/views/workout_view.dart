@@ -627,6 +627,7 @@ class WorkoutView extends StatelessWidget {
           final planBuilder = viewModel.leadPlanBuilder;
           final planRebuildLabel = viewModel.planRebuildLabel;
           final levelReport = viewModel.levelReport;
+          final programProgress = viewModel.programProgress;
           final pendingPlan = viewModel.pendingPlanBanner;
           final course = viewModel.course;
           final history = viewModel.showHistory ? viewModel.history : null;
@@ -1220,14 +1221,19 @@ class WorkoutView extends StatelessWidget {
                                           onCreate: () => _openEditor(
                                             context,
                                             viewModel,
-                                            const ProgramEditorArgs(),
+                                            ProgramEditorArgs(
+                                              discipline:
+                                                  viewModel.selectedDiscipline,
+                                            ),
                                           ),
                                         ),
                                         if (levelReport != null &&
+                                            programProgress != null &&
                                             activeProgram != null &&
                                             activeProgramId != null) ...[
                                           SizedBox(height: AppSpacing.xl4),
                                           WorkoutLevelReportCard(
+                                            program: programProgress,
                                             report: levelReport,
                                             onLevelUp: () =>
                                                 _levelUp(context, viewModel),

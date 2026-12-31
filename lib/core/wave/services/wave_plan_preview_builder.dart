@@ -9,7 +9,7 @@ import 'package:floww/core/workout/models/workout_plan_proposal.dart';
 import 'package:floww/core/workout/models/workout_plan_request.dart';
 import 'package:floww/core/workout/models/custom_plan.dart';
 import 'package:floww/core/workout/models/set_type.dart';
-import 'package:floww/core/workout/services/custom_exercise_finder.dart';
+import 'package:floww/core/workout/services/joint_safety.dart';
 import 'package:floww/core/workout/services/plan_request_fit.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
@@ -159,10 +159,12 @@ class WavePlanPreviewBuilder {
     final style = PlanRequestFit.styleOf(request, saved);
     final joints = style == WorkoutDiscipline.yoga
         ? const <GymJoint>{}
-        : GymProfileBuilder.painJointsOf(answers).difference({GymJoint.other});
+        : GymProfileBuilder.painJointsOf(
+            answers,
+          ).difference({GymJoint.other, ...JointSafety.jointsIn(avoided)});
     final equipment = answers[GymProfileBuilder.equipmentKey];
     final sessions = program.sessionsPerWeek;
-    final guarded = avoided.where(CustomExerciseFinder.isJoint).toList();
+    final guarded = avoided.where(JointSafety.isJoint).toList();
     final left = avoided.where((term) => !guarded.contains(term)).toList();
     final named = [
       for (final day in request.dayFocus)
@@ -186,7 +188,7 @@ class WavePlanPreviewBuilder {
       if (request.sets > 0 && request.reps > 0)
         'Every lift is ${request.sets} × ${request.reps}, as you asked.',
       if (left.isNotEmpty) 'Leaves out ${_joined(left)}, as you asked.',
-      if (guarded.isNotEmpty) 'Works around ${_joined(guarded)}, as you asked.',
+      if (guarded.isNotEmpty) 'Works around ${_joined(guarded)}.',
       if (previous != null && previous.sessionsPerWeek != sessions)
         'Moves you from ${previous.sessionsPerWeek} to '
             '${_count(sessions, 'session')} a week.',

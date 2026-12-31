@@ -34,6 +34,7 @@ class GymScreening {
   static const String gluteBridge = 'GX-0082';
   static const String slidingCurl = 'GX-0088';
   static const String stepUp = 'GX-0073';
+  static const String reverseLunge = 'GX-0074';
   static const String trapBar = 'GX-0078';
   static const String conventionalDeadlift = 'GX-0079';
   static const String boxJump = 'GX-0114';
@@ -92,7 +93,7 @@ class GymScreening {
       'GX-0010': 'GX-0009',
       'GX-0021': 'GX-0020',
     },
-    GymJoint.knee: {'GX-0068': 'GX-0074'},
+    GymJoint.knee: {'GX-0068': reverseLunge},
     GymJoint.lowerBack: {
       'GX-0064': 'GX-0067',
       'GX-0065': 'GX-0067',

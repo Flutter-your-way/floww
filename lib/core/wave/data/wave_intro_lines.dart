@@ -9,7 +9,7 @@ class WaveIntroLines {
     'Hey $_name, WAVE here. I have pulled your day together, have a look.',
     '$_name! Good to see you. Here is where today stands.',
     'Hey $_name. I went through your data, this is your day at a glance.',
-    'Welcome back, $_name. Your score, workout and fuel for today are ready.',
+    'Hi $_name. Your score, workout and fuel for today are all here.',
   ];
 
   static const List<String> anonymous = [

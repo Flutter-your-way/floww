@@ -25,6 +25,7 @@ import 'package:floww/core/workout/models/muscle_targets_item.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/services/workout_metrics.dart';
 import 'package:floww/core/settings/services/onboarding_answers_service.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
 import 'package:floww/core/workout/models/active_workout_args.dart';
 import 'package:floww/core/workout/models/active_workout_view_data.dart';
@@ -343,7 +344,18 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
       WorkoutCatalogData.imageOf(exercise.exerciseId, exercise.imageUrl),
   ];
 
+  StreamSubscription<void>? _contentSubscription;
+
+  void _watchContent() {
+    _contentSubscription?.cancel();
+    _contentSubscription = TrainingContent.planChanges.listen((_) {
+      if (_disposed || _isLoading || _session?.isInProgress == true) return;
+      unawaited(load());
+    });
+  }
+
   void _watchSessions() {
+    _watchContent();
     _sessionSubscription?.cancel();
     _sessionSubscription = _sessionService.watchSessionsFor(_date).listen((
       sessions,
@@ -864,6 +876,7 @@ class TodaysWorkoutViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _sessionSubscription?.cancel();
+    _contentSubscription?.cancel();
     super.dispose();
   }
 }

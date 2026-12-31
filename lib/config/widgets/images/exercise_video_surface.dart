@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:floww/config/constants/app_icons.dart';
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/constants/app_sizes.dart';
+import 'package:floww/config/constants/app_spacing.dart';
 import 'package:floww/config/entities/exercise_video_entity.dart';
+import 'package:floww/config/theme/app_shapes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
+import 'package:floww/config/widgets/images/app_glyph.dart';
 import 'package:floww/config/widgets/images/remote_image.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
 
@@ -16,6 +20,7 @@ class ExerciseVideoSurface extends StatefulWidget {
     required this.fallbackIconSize,
     this.video,
     this.isLoading = false,
+    this.showsLockBadge = true,
   });
 
   final String? imageUrl;
@@ -23,6 +28,7 @@ class ExerciseVideoSurface extends StatefulWidget {
   final double fallbackIconSize;
   final ExerciseVideo? video;
   final bool isLoading;
+  final bool showsLockBadge;
 
   @override
   State<ExerciseVideoSurface> createState() => _ExerciseVideoSurfaceState();
@@ -55,7 +61,7 @@ class _ExerciseVideoSurfaceState extends State<ExerciseVideoSurface> {
   }
 
   Future<void> _load(ExerciseVideo? video) async {
-    if (video == null || video.isExpired) return;
+    if (video == null || !video.isPlayable) return;
     final controller = VideoPlayerController.networkUrl(
       Uri.parse(video.videoUrl),
       videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
@@ -88,6 +94,7 @@ class _ExerciseVideoSurfaceState extends State<ExerciseVideoSurface> {
     final controller = _controller;
     final isBuffering = controller != null && !_isReady && !_hasFailed;
     final showsLoader = widget.isLoading || isBuffering;
+    final isLocked = widget.video?.isLocked ?? false;
 
     return Stack(
       fit: StackFit.expand,
@@ -113,6 +120,12 @@ class _ExerciseVideoSurfaceState extends State<ExerciseVideoSurface> {
               ),
             ),
           ),
+        if (isLocked && widget.showsLockBadge)
+          Positioned(
+            top: AppSpacing.md,
+            right: AppSpacing.md,
+            child: const ExerciseVideoLockBadge(),
+          ),
         IgnorePointer(
           child: AnimatedOpacity(
             opacity: showsLoader ? 1 : 0,
@@ -129,6 +142,33 @@ class _ExerciseVideoSurfaceState extends State<ExerciseVideoSurface> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class ExerciseVideoLockBadge extends StatelessWidget {
+  const ExerciseVideoLockBadge({super.key, this.size = AppSizes.s28});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: AppShapes.decoration(
+        color: colors.bgTinted,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        side: BorderSide(color: colors.borderGlow),
+      ),
+      child: AppGlyph(
+        AppIcons.lock,
+        color: colors.primary,
+        size: size * AppIconSizes.badgeRatio * AppIconSizes.glyphScale,
+      ),
     );
   }
 }

@@ -365,6 +365,7 @@ class HomeSnapshotBuilder {
       icon: icon,
       title: title,
       detail: detail,
+      score: value,
       points: points,
       maxPoints: maxPoints,
       hintPoints: maxPoints - points,

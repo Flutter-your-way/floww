@@ -14,7 +14,7 @@ export const FOOD_SCAN_MIME_TYPES = [
 export const MAX_IMAGE_BASE64_LENGTH = 8 * 1024 * 1024;
 export const MAX_FOOD_NOTE_LENGTH = 300;
 
-export const WAVE_CHAT_PROMPT_VERSION = "wave-chat-v13";
+export const WAVE_CHAT_PROMPT_VERSION = "wave-chat-v14";
 export const WAVE_CHAT_PROMPT_VERSION_PATTERN = /^wave-chat-v\d+$/;
 export const WAVE_CHAT_DAILY_LIMIT = {premium: 60, free: 15};
 export const WAVE_CHAT_ROUTES = {
@@ -26,6 +26,7 @@ export const WAVE_RECENT_FOOD_DAYS = 7;
 export const MAX_WAVE_CUSTOM_FOODS = 100;
 
 export const WAVE_CHAT_CLIENT_VERSION = 2;
+export const WAVE_GROUP_UNDO_CLIENT_VERSION = 3;
 export const MAX_WAVE_MESSAGE_LENGTH = 1000;
 export const MAX_WAVE_HISTORY_TURNS = 8;
 export const MAX_WAVE_HISTORY_LENGTH = 1000;
@@ -38,7 +39,8 @@ export const MAX_WAVE_ACTIONS = 5;
 export const MAX_WAVE_LONG_LIST = 30;
 export const WAVE_HISTORY_DAYS = 14;
 export const WAVE_WEIGHT_HISTORY_DAYS = 30;
-export const MAX_WAVE_HISTORY_LIFTS = 12;
+export const MAX_WAVE_HISTORY_LIFTS = 20;
+export const MAX_WAVE_NAMED_LIFTS = 10;
 export const MAX_WAVE_HISTORY_EVENTS = 5;
 
 export const MAX_WAVE_MEMORIES = 40;

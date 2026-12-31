@@ -32,11 +32,13 @@ class FlowScoreComponent {
     required this.maxPoints,
     required this.hintPoints,
     required this.hint,
+    this.score,
   });
 
   final IconData icon;
   final String title;
   final String detail;
+  final int? score;
   final int points;
   final int maxPoints;
   final int hintPoints;

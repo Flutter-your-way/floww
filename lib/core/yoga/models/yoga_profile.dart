@@ -14,5 +14,11 @@ class YogaProfile {
   final Set<String> ownedProps;
   final int startWeek;
 
+  YogaProfile withCautions(Set<YogaCaution> added) => YogaProfile(
+    cautions: {...cautions, ...added},
+    ownedProps: ownedProps,
+    startWeek: startWeek,
+  );
+
   bool owns(YogaProp prop) => prop.isOwnedIn(ownedProps);
 }

@@ -36,6 +36,7 @@ class WaveTranscriptEntry {
     this.pendingAction,
     this.planPreview,
     this.undo,
+    this.batch,
     this.destination,
     this.promptVersion,
     this.aiModel,
@@ -65,6 +66,7 @@ class WaveTranscriptEntry {
             : null,
         planPreview: WavePlanPreview.fromJson(json['planPreview']),
         undo: WaveUndo.fromJson(json['undo']),
+        batch: json['batch'] as String?,
         destination: WaveDestination.values.asNameMap()[json['destination']],
         promptVersion: json['promptVersion'] as String?,
         aiModel: json['aiModel'] as String?,
@@ -86,6 +88,7 @@ class WaveTranscriptEntry {
   final WaveAction? pendingAction;
   final WavePlanPreview? planPreview;
   final WaveUndo? undo;
+  final String? batch;
   final WaveDestination? destination;
   final String? promptVersion;
   final String? aiModel;
@@ -113,6 +116,7 @@ class WaveTranscriptEntry {
     pendingAction: pendingAction,
     planPreview: planPreview,
     undo: undo,
+    batch: batch,
     destination: destination,
     promptVersion: promptVersion,
     aiModel: aiModel,
@@ -135,6 +139,7 @@ class WaveTranscriptEntry {
     if (pendingAction != null) 'pendingAction': pendingAction!.toJson(),
     if (planPreview != null) 'planPreview': planPreview!.toJson(),
     if (undo != null) 'undo': undo!.toJson(),
+    'batch': ?batch,
     if (destination != null) 'destination': destination!.name,
     'promptVersion': ?promptVersion,
     'aiModel': ?aiModel,

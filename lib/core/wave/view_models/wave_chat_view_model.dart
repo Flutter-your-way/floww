@@ -97,6 +97,7 @@ class WaveChatViewModel extends ChangeNotifier {
   final DateTime _welcomeTimestamp;
   final int _introSeed;
   static const int _introSeedRange = 1 << 16;
+  static const int _recentMessages = 4;
   bool _introPlaying = false;
   bool _introVisible = false;
   Timer? _introTimer;
@@ -169,7 +170,7 @@ class WaveChatViewModel extends ChangeNotifier {
   bool get isIntroVisible => _introVisible;
 
   String get introLine => WaveIntroLines.pick(
-    name: _context.hasName ? _context.userName : null,
+    name: _context.hasName ? _context.firstName : null,
     random: math.Random(_introSeed),
   );
 
@@ -584,8 +585,17 @@ class WaveChatViewModel extends ChangeNotifier {
     );
   }
 
+  List<String> get _saidLately => [
+    for (final entry
+        in _entries.reversed
+            .where((entry) => entry.kind == WaveMessageKind.user)
+            .take(_recentMessages))
+      entry.text ?? '',
+  ];
+
   Future<WaveDestination?> _runActions(WaveReply reply) async {
     WaveDestination? destination;
+    final batch = _transcriptService.newId();
     for (final action in reply.actions) {
       if (action.kind == WaveActionKind.undoLast) {
         await undoLast(action.target);
@@ -595,7 +605,7 @@ class WaveChatViewModel extends ChangeNotifier {
         await _askToConfirm(action);
         continue;
       }
-      final outcome = await _perform(action);
+      final outcome = await _perform(action, batch: batch);
       destination = outcome?.destination ?? destination;
     }
     return destination;
@@ -710,12 +720,17 @@ class WaveChatViewModel extends ChangeNotifier {
   Future<WaveActionOutcome?> _perform(
     WaveAction action, {
     WaveTranscriptEntry? prompt,
+    String? batch,
   }) async {
     _setBusy(true);
     try {
       final replaces = action.kind == WaveActionKind.regeneratePlan;
-      Future<WaveActionOutcome?> run() =>
-          _actionService.run(action, _context, preview: prompt?.planPreview);
+      Future<WaveActionOutcome?> run() => _actionService.run(
+        action,
+        _context,
+        preview: prompt?.planPreview,
+        said: _saidLately,
+      );
       final outcome = replaces
           ? await _animateBuild(
               WavePlanBuild.replacing([
@@ -724,7 +739,7 @@ class WaveChatViewModel extends ChangeNotifier {
               (_) => run(),
             )
           : await run();
-      if (outcome != null) await _confirmOutcome(outcome);
+      if (outcome != null) await _confirmOutcome(outcome, batch: batch);
       return outcome;
     } catch (e) {
       debugPrint('wave action ${action.kind.name} failed: $e');
@@ -763,38 +778,67 @@ class WaveChatViewModel extends ChangeNotifier {
     await _confirmOutcome(_actionService.dismissed(action));
   }
 
+  static bool _canUndo(WaveTranscriptEntry entry) =>
+      entry.undo != null && !entry.isResolved;
+
   Future<void> undo(String messageId) async {
     final entry = _entryOf(messageId);
-    final undo = entry?.undo;
-    if (entry == null || undo == null || entry.isResolved || _isBusy) return;
-    if (!isViewingToday) return;
+    if (entry != null) await _undoAll([entry]);
+  }
 
+  Future<void> _undoAll(List<WaveTranscriptEntry> entries) async {
+    final open = entries.where(_canUndo).toList();
+    if (open.isEmpty || _isBusy || !isViewingToday) return;
+
+    final undone = <WaveTranscriptEntry>[];
+    final movedOn = <WaveActionOutcome>[];
+    var hasFailed = false;
     _setBusy(true);
     try {
-      final outcome = await _actionService.undo(undo);
-      await _update(entry.copyWith(isResolved: true));
-      await _confirm(
-        outcome.title,
-        '${entry.title ?? ''} · ${outcome.detail}',
-        tone: entry.tone,
-      );
+      for (final entry in open) {
+        final outcome = await _actionService.undo(entry.undo!);
+        await _update(entry.copyWith(isResolved: true));
+        if (outcome.isUndone) {
+          undone.add(entry);
+        } else {
+          movedOn.add(outcome);
+        }
+      }
     } catch (e) {
-      debugPrint('wave undo ${undo.kind.name} failed: $e');
-      await _append(_entry(WaveMessageKind.reply, text: undoFailedMessage));
+      debugPrint('wave undo failed: $e');
+      hasFailed = true;
+    }
+    try {
+      if (undone.isNotEmpty) {
+        await _confirm(
+          WaveActionOutcome.undoneTitle,
+          undone.map(_changeOf).join('\n'),
+          tone: undone.first.tone,
+        );
+      }
+      for (final outcome in movedOn) {
+        await _confirm(outcome.title, outcome.detail);
+      }
+      if (hasFailed) {
+        await _append(_entry(WaveMessageKind.reply, text: undoFailedMessage));
+      }
     } finally {
       _setBusy(false);
     }
   }
+
+  static String _changeOf(WaveTranscriptEntry entry) => [
+    for (final part in [entry.title ?? '', entry.detail ?? ''])
+      if (part.isNotEmpty) part,
+  ].join(' · ');
 
   Future<void> undoLast([String target = '']) async {
     final wanted = target.trim().toLowerCase();
     bool isWanted(WaveTranscriptEntry entry) =>
         wanted.isEmpty ||
         '${entry.title} ${entry.detail}'.toLowerCase().contains(wanted);
-    final entry = _entries.reversed
-        .where((entry) => entry.undo != null && !entry.isResolved)
-        .where(isWanted)
-        .firstOrNull;
+    final open = _entries.reversed.where(_canUndo).toList();
+    final entry = open.where(isWanted).firstOrNull;
     if (entry == null) {
       await _confirm(
         nothingToUndoTitle,
@@ -805,7 +849,12 @@ class WaveChatViewModel extends ChangeNotifier {
       );
       return;
     }
-    await undo(entry.id);
+    final isWhole = wanted.isEmpty && entry.batch != null;
+    await _undoAll(
+      isWhole
+          ? open.where((item) => item.batch == entry.batch).toList()
+          : [entry],
+    );
   }
 
   void openDestination(String messageId) {
@@ -818,17 +867,19 @@ class WaveChatViewModel extends ChangeNotifier {
     onNavigate?.call(destination);
   }
 
-  Future<void> _confirmOutcome(WaveActionOutcome outcome) => _append(
-    _entry(
-      WaveMessageKind.confirmation,
-      title: outcome.title,
-      detail: outcome.detail,
-      action: outcome.action,
-      tone: outcome.tone,
-      undo: outcome.undo,
-      destination: outcome.destination,
-    ),
-  );
+  Future<void> _confirmOutcome(WaveActionOutcome outcome, {String? batch}) =>
+      _append(
+        _entry(
+          WaveMessageKind.confirmation,
+          title: outcome.title,
+          detail: outcome.detail,
+          action: outcome.action,
+          tone: outcome.tone,
+          undo: outcome.undo,
+          batch: outcome.undo == null ? null : batch,
+          destination: outcome.destination,
+        ),
+      );
 
   Future<void> _confirm(
     String title,
@@ -858,6 +909,7 @@ class WaveChatViewModel extends ChangeNotifier {
       case WaveCardKind.dietPlan:
         if (AppFeatures.dietPlan) await _respondWithDietPlan();
       case WaveCardKind.injurySwap:
+        if (reply.hasAction(WaveActionKind.swapExercise)) return;
         await _respondToInjury(reply.injuryArea);
     }
   }
@@ -888,7 +940,16 @@ class WaveChatViewModel extends ChangeNotifier {
     _setBusy(true);
     try {
       final swap = await _service.swapFor(_context, area: area);
-      if (swap == null) return;
+      if (swap == null) {
+        if (_service.loadedBy(_context, area) == null) return;
+        await _append(
+          _entry(
+            WaveMessageKind.reply,
+            text: _service.painReplyOf(_context, area),
+          ),
+        );
+        return;
+      }
       await _append(_entry(WaveMessageKind.injurySwap, swap: swap));
     } finally {
       _setBusy(false);
@@ -903,10 +964,7 @@ class WaveChatViewModel extends ChangeNotifier {
         await _append(
           _entry(
             WaveMessageKind.reply,
-            text:
-                'Nothing in today\'s plan loads your ${area.label.toLowerCase()} '
-                'directly, so there is nothing to swap. Rest it and tell me if '
-                'the pain continues.',
+            text: _service.painReplyOf(_context, area),
           ),
         );
         return;
@@ -960,6 +1018,7 @@ class WaveChatViewModel extends ChangeNotifier {
     WaveAction? pendingAction,
     WavePlanPreview? planPreview,
     WaveUndo? undo,
+    String? batch,
     WaveDestination? destination,
     String? promptVersion,
     String? aiModel,
@@ -977,6 +1036,7 @@ class WaveChatViewModel extends ChangeNotifier {
     pendingAction: pendingAction,
     planPreview: planPreview,
     undo: undo,
+    batch: batch,
     destination: destination,
     promptVersion: promptVersion,
     aiModel: aiModel,

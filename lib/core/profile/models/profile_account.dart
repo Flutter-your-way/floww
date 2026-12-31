@@ -22,6 +22,7 @@ class ProfileAccount {
     this.trainingDaysPerWeek,
     this.stepsTarget,
     this.sleepTargetHours,
+    this.bedtimeMinutes,
     this.waterTargetLiters,
     this.flowBaseline,
     this.memberSince,
@@ -63,6 +64,7 @@ class ProfileAccount {
   final int? trainingDaysPerWeek;
   final double? stepsTarget;
   final double? sleepTargetHours;
+  final int? bedtimeMinutes;
   final double? waterTargetLiters;
   final int? flowBaseline;
   final DateTime? memberSince;
@@ -101,6 +103,7 @@ class ProfileAccount {
     trainingDaysPerWeek: trainingDaysPerWeek,
     stepsTarget: stepsTarget,
     sleepTargetHours: sleepTargetHours,
+    bedtimeMinutes: bedtimeMinutes,
     waterTargetLiters: waterTargetLiters,
     flowBaseline: flowBaseline,
     memberSince: memberSince,

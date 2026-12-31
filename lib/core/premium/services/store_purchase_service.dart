@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'package:floww/config/constants/app_subscription.dart';
@@ -27,6 +29,9 @@ class StorePurchaseService {
 
   static final StorePurchaseService instance = StorePurchaseService._();
 
+  static const Duration _redeemLimit = Duration(minutes: 10);
+  static const Duration _redeemUnseenLimit = Duration(seconds: 20);
+  static const Duration _redeemSettle = Duration(seconds: 8);
   static const int _daysPerMonth = 30;
   static const int _daysPerYear = 365;
 
@@ -208,14 +213,79 @@ class StorePurchaseService {
     _requireConfigured();
     await identify(uid);
     try {
-      final info = await Purchases.restorePurchases();
-      return info.entitlements.active.containsKey(
-        AppSubscription.entitlementId,
-      );
+      return _hasPremium(await Purchases.restorePurchases());
     } on PlatformException catch (e) {
       throw _exceptionOf(e);
     }
   }
+
+  Future<bool> canStartTrial(List<String> productIds) async {
+    if (!_configured || productIds.isEmpty) return false;
+    if (kIsWeb || !Platform.isIOS) return true;
+    try {
+      final found = await Purchases.checkTrialOrIntroductoryPriceEligibility(
+        productIds,
+      );
+      return productIds.every(
+        (id) =>
+            found[id]?.status ==
+            IntroEligibilityStatus.introEligibilityStatusEligible,
+      );
+    } catch (e) {
+      debugPrint('RevenueCat trial eligibility failed: $e');
+      return false;
+    }
+  }
+
+  Future<bool> redeemOfferCode({required String uid}) async {
+    _requireConfigured();
+    if (kIsWeb || !Platform.isIOS) {
+      throw StorePurchaseException(
+        StorePurchaseFailure.unavailable,
+        _unavailableMessage,
+      );
+    }
+    await identify(uid);
+    final outcome = Completer<bool>();
+    void finish(bool active) {
+      if (!outcome.isCompleted) outcome.complete(active);
+    }
+
+    void onCustomerInfo(CustomerInfo info) {
+      if (_hasPremium(info)) finish(true);
+    }
+
+    Timer? closing;
+    var leftApp = false;
+    final unseen = Timer(_redeemUnseenLimit, () => finish(false));
+    final lifecycle = AppLifecycleListener(
+      onInactive: () {
+        leftApp = true;
+        unseen.cancel();
+        closing?.cancel();
+      },
+      onResume: () {
+        if (!leftApp) return;
+        closing?.cancel();
+        closing = Timer(_redeemSettle, () => finish(false));
+      },
+    );
+    Purchases.addCustomerInfoUpdateListener(onCustomerInfo);
+    try {
+      await Purchases.presentCodeRedemptionSheet();
+      return await outcome.future.timeout(_redeemLimit, onTimeout: () => false);
+    } on PlatformException catch (e) {
+      throw _exceptionOf(e);
+    } finally {
+      unseen.cancel();
+      closing?.cancel();
+      lifecycle.dispose();
+      Purchases.removeCustomerInfoUpdateListener(onCustomerInfo);
+    }
+  }
+
+  bool _hasPremium(CustomerInfo info) =>
+      info.entitlements.active.containsKey(AppSubscription.entitlementId);
 
   Future<String> manageUrl() async {
     if (!_configured) return fallbackManageUrl;

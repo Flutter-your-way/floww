@@ -5,11 +5,28 @@ export type WaveRouteConfig = typeof WAVE_CHAT_ROUTES[WaveRoute];
 
 const REVIEW_PATTERN = new RegExp([
   "\\b(analy[sz]e|review|recap)\\b",
-  "\\b(this|last|past|my|whole) (week|month|fortnight)\\b",
-  "\\bpast \\d+ days\\b",
   "\\b(am i|are we) (improving|progressing|on track)\\b",
   "\\b(trend|trends|progress so far|compare|compared)\\b",
 ].join("|"), "i");
+
+const PERIOD_PATTERN = new RegExp([
+  "\\b(this|last|past|my|whole) (week|month|fortnight)\\b",
+  "\\bpast \\d+ days\\b",
+].join("|"), "i");
+
+const COUNT_PATTERN = new RegExp([
+  "\\bhow (many|much|often|far|long)\\b",
+  "\\bwhen (did|was|is)\\b",
+  "^\\W*(did|have|do|does|has|is|was) ",
+].join("|"), "i");
+
+const JUDGEMENT_PATTERN =
+  /\b(improv|progress|better|worse|stronger|weaker|consisten|doing)\w*/i;
+
+const isReview = (message: string): boolean =>
+  REVIEW_PATTERN.test(message) ||
+  (PERIOD_PATTERN.test(message) &&
+    (!COUNT_PATTERN.test(message) || JUDGEMENT_PATTERN.test(message)));
 
 const PLAN_EDIT_PATTERN = new RegExp([
   "\\b(new|different|fresh) (plan|program|programme|split|routine)\\b",
@@ -81,7 +98,7 @@ export const classifyWaveIntent = (
   if (PLAN_QUESTION_PATTERN.test(lastWaveTurn.trim())) return "planEdit";
   if (PLAN_EDIT_PATTERN.test(message)) return "planEdit";
   if (PLAN_REQUEST_PATTERN.test(message)) return "planEdit";
-  if (REVIEW_PATTERN.test(message)) return "review";
+  if (isReview(message)) return "review";
   if (LOG_PATTERN.test(message)) return "log";
   return "chat";
 };

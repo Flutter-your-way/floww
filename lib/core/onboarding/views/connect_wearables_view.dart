@@ -10,51 +10,39 @@ import 'package:floww/config/widgets/headers/section_label.dart';
 import 'package:floww/config/widgets/placeholders/app_spinner.dart';
 import 'package:floww/config/widgets/sheets/app_option_sheet.dart';
 import 'package:floww/core/health/providers/health_provider.dart';
-import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 
 import '../models/wearable_device.dart';
 import '../providers/wearable_setup_provider.dart';
-import '../services/onboarding_service.dart';
 import '../widgets/wearable_device_pill.dart';
 import '../widgets/wearable_setup_actions.dart';
 import '../widgets/wearable_setup_steps.dart';
 import '../widgets/wearable_troubleshoot_card.dart';
 
 class ConnectWearablesView extends StatelessWidget {
-  const ConnectWearablesView({super.key, this.fromApp = false});
-
-  final bool fromApp;
+  const ConnectWearablesView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => WearableSetupProvider(
-        context.read<HealthProvider>(),
-        fromApp: fromApp,
-      )..load(),
-      child: _ConnectWearablesBody(fromApp: fromApp),
+      create: (context) =>
+          WearableSetupProvider(context.read<HealthProvider>())..load(),
+      child: const _ConnectWearablesBody(),
     );
   }
 }
 
 class _ConnectWearablesBody extends StatefulWidget {
-  const _ConnectWearablesBody({required this.fromApp});
-
-  final bool fromApp;
+  const _ConnectWearablesBody();
 
   @override
   State<_ConnectWearablesBody> createState() => _ConnectWearablesBodyState();
 }
 
 class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
-  final _onboardingService = OnboardingService();
-
   bool _isSubmitting = false;
-  String? _errorMessage;
 
   Future<void> _handlePrimary(WearableSetupProvider setup) async {
-    setState(() => _errorMessage = null);
     switch (setup.primaryAction) {
       case WearableSetupAction.connect:
         await setup.connect();
@@ -66,27 +54,6 @@ class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
         if (granted) NavigationService.instance.pop();
       case WearableSetupAction.close:
         NavigationService.instance.pop();
-      case WearableSetupAction.finish:
-        await _finishOnboarding(true);
-    }
-  }
-
-  Future<void> _finishOnboarding(bool connected) async {
-    setState(() {
-      _errorMessage = null;
-      _isSubmitting = true;
-    });
-
-    try {
-      await _onboardingService.markWearablesStepDone(connected);
-      if (!mounted) return;
-      NavigationService.instance.pushAndRemoveUntil(
-        AppRouter.notificationPermission,
-      );
-    } on OnboardingException catch (e) {
-      setState(() => _errorMessage = e.message);
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -110,7 +77,6 @@ class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
   @override
   Widget build(BuildContext context) {
     final setup = context.watch<WearableSetupProvider>();
-    final message = _errorMessage ?? setup.errorMessage;
 
     return Scaffold(
       body: AppBackground(
@@ -121,9 +87,7 @@ class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
               children: [
                 CustomHeader(
                   title: "Connect Wearables",
-                  onBackPressed: widget.fromApp
-                      ? () => NavigationService.instance.pop()
-                      : null,
+                  onBackPressed: () => NavigationService.instance.pop(),
                 ),
                 Expanded(
                   child: setup.isLoading
@@ -135,7 +99,7 @@ class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 WearableSetupActions(
-                  errorMessage: message,
+                  errorMessage: setup.errorMessage,
                   primaryLabel: setup.primaryLabel,
                   isPrimaryLoading: _isSubmitting || setup.isConnecting,
                   isPrimaryDisabled: setup.isLoading,
@@ -145,8 +109,6 @@ class _ConnectWearablesBodyState extends State<_ConnectWearablesBody> {
                       : null,
                   isChecking: setup.isChecking,
                   onCheckAgain: setup.checkAgain,
-                  skipLabel: setup.showSkip ? setup.skipLabel : null,
-                  onSkip: _isSubmitting ? null : () => _finishOnboarding(false),
                 ),
                 const SizedBox(height: AppSpacing.xl),
               ],

@@ -3,6 +3,7 @@ import 'package:floww/core/workout/models/exercise.dart';
 import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/yoga/data/yoga_postures_data.dart';
 import 'package:floww/core/yoga/models/yoga_posture.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class YogaCatalog {
   YogaCatalog._();
@@ -11,15 +12,17 @@ class YogaCatalog {
   static const int _transitionSeconds = 10;
   static const int _reserve = 4;
 
-  static final List<ExerciseCatalogEntry> entries = [
-    for (final posture in YogaPosturesData.all) _entryOf(posture),
-  ];
+  static final ContentCache<List<ExerciseCatalogEntry>> _entriesCache =
+      ContentCache(
+        () => [for (final posture in YogaPosturesData.all) _entryOf(posture)],
+      );
 
-  static final Map<String, ExerciseCatalogEntry> _byId = {
-    for (final entry in entries) entry.id: entry,
-  };
+  static List<ExerciseCatalogEntry> get entries => _entriesCache.value;
 
-  static ExerciseCatalogEntry? entryOf(String id) => _byId[id];
+  static final ContentCache<Map<String, ExerciseCatalogEntry>> _byId =
+      ContentCache(() => {for (final entry in entries) entry.id: entry});
+
+  static ExerciseCatalogEntry? entryOf(String id) => _byId.value[id];
 
   static ExerciseCatalogEntry _entryOf(
     YogaPosture posture,

@@ -11,6 +11,11 @@ class HabitCatalogData {
     'outdoor_walk',
   ];
 
+  static const String stepsHabitId = 'outdoor_walk';
+
+  static String stepsDescription(double steps) =>
+      '${NumberFormatter.grouped(steps.round())} steps a day';
+
   static List<HabitSuggestion> starterSuggestions({
     double? waterLiters,
     double? sleepHours,
@@ -35,7 +40,7 @@ class HabitCatalogData {
             HabitSource.steps when steps != null && steps > 0 => _withTarget(
               suggestion,
               steps,
-              '${NumberFormatter.grouped(steps.round())} steps a day',
+              stepsDescription(steps),
             ),
             _ => suggestion,
           },

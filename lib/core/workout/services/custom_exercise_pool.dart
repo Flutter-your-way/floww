@@ -11,6 +11,7 @@ import 'package:floww/core/gym/services/gym_catalog.dart';
 import 'package:floww/core/gym/services/gym_library.dart';
 import 'package:floww/core/gym/services/gym_screening.dart';
 import 'package:floww/core/workout/models/custom_exercise.dart';
+import 'package:floww/core/workout/services/joint_safety.dart';
 
 class CustomExercisePool {
   const CustomExercisePool._();
@@ -40,14 +41,21 @@ class CustomExercisePool {
   };
   static final RegExp _detail = RegExp(r'\s*(\(|,|→|\+).*$');
   static final RegExp _courseOnly = RegExp(r'day \d|singles');
-  static final Map<GymJoint, RegExp> _strains = {
-    GymJoint.knee: RegExp('lunge|jump|pistol|step-up|shrimp|sissy'),
-    GymJoint.shoulder: RegExp('dip|pike|handstand|overhead'),
-    GymJoint.elbow: RegExp('dip|extension|chin'),
-    GymJoint.wrist: RegExp('handstand|planche|pseudo'),
-    GymJoint.lowerBack: RegExp('superman|arch|good morning'),
-    GymJoint.neck: RegExp('headstand|bridge hold'),
+  static final Map<RegExp, Set<CalGear>> _kit = {
+    RegExp('inverted row'): {CalGear.lowBar, CalGear.rings},
+    RegExp('pull-up|chin-up|hang|toes-to-bar'): {
+      CalGear.pullUpBar,
+      CalGear.rings,
+    },
+    RegExp(r'\bdips?\b'): {CalGear.dipBars, CalGear.rings},
+    RegExp('band|pallof'): {CalGear.bands},
+    RegExp('ab.wheel|nordic'): {...CalGear.values},
   };
+
+  static List<CustomExercise> get library => [
+    for (final exercise in GymLibrary.exercises) ofGym(exercise),
+    for (final exercise in CalisthenicsLibrary.exercisesAll) _ofCal(exercise),
+  ];
 
   static List<CustomExercise> gym(GymProfile profile) {
     final held = GymScreening.heldTagsOf(profile);
@@ -63,7 +71,12 @@ class CustomExercisePool {
         if (profile.level.isAtLeast(exercise.minLevel) &&
             exercise.fits(profile.gymType) &&
             !exercise.tags.any(held.contains) &&
-            GymScreening.swapOf(exercise.id, profile) == null)
+            GymScreening.swapOf(exercise.id, profile) == null &&
+            !JointSafety.loadsNamed(
+              exercise.id,
+              exercise.name,
+              profile.painJoints,
+            ))
           exercise,
     ];
     int rankOf(GymExercise exercise) =>
@@ -91,16 +104,24 @@ class CustomExercisePool {
         if (_fits(exercise, profile, gear)) exercise,
     ]..sort((a, b) => _levelOf(b).order.compareTo(_levelOf(a).order));
     return [
-      for (final exercise in fitting)
-        CustomExercise(
-          entry: CalisthenicsCatalog.entryOf(exercise.id)!,
-          muscle: _muscleOf(exercise),
-          variety: exercise.name.toLowerCase().replaceFirst(_detail, ''),
-          isCompound: exercise.shares.length > 1,
-        ),
+      for (final exercise in fitting) _ofCal(exercise),
       for (final item in gym(profile.copyWith(gymType: GymType.home)))
-        if (item.entry.isBodyweight) item,
+        if (item.entry.isBodyweight && _hasKit(item.entry.name, gear)) item,
     ];
+  }
+
+  static CustomExercise _ofCal(CalExercise exercise) => CustomExercise(
+    entry: CalisthenicsCatalog.entryOf(exercise.id)!,
+    muscle: _muscleOf(exercise),
+    variety: exercise.name.toLowerCase().replaceFirst(_detail, ''),
+    isCompound: exercise.shares.length > 1,
+  );
+
+  static bool _hasKit(String name, Set<CalGear> gear) {
+    final text = name.toLowerCase();
+    return _kit.entries.every(
+      (need) => !need.key.hasMatch(text) || need.value.any(gear.contains),
+    );
   }
 
   static bool _fits(
@@ -116,10 +137,9 @@ class CustomExercisePool {
         exercise.type != CalExerciseType.test &&
         profile.level.isAtLeast(_levelOf(exercise)) &&
         exercise.fitsGear(gear) &&
+        _hasKit(name, gear) &&
         !_courseOnly.hasMatch(name) &&
-        !profile.painJoints.any(
-          (joint) => _strains[joint]?.hasMatch(name) ?? false,
-        );
+        !JointSafety.loadsNamed(exercise.id, name, profile.painJoints);
   }
 
   static CalLevel _levelOf(CalExercise exercise) =>
@@ -130,18 +150,5 @@ class CustomExercisePool {
     if (_movement.contains(exercise.category)) return mobility;
     final first = exercise.shares.keys.firstOrNull ?? 'Core';
     return _muscles[first] ?? first;
-  }
-
-  static bool strains(CustomExercise exercise, GymProfile profile) {
-    if (profile.painJoints.isEmpty) return false;
-    final library = GymLibrary.exercise(exercise.id);
-    if (library != null) {
-      return library.tags.any(GymScreening.heldTagsOf(profile).contains) ||
-          GymScreening.swapOf(library.id, profile) != null;
-    }
-    final name = exercise.entry.name.toLowerCase();
-    return profile.painJoints.any(
-      (joint) => _strains[joint]?.hasMatch(name) ?? false,
-    );
   }
 }

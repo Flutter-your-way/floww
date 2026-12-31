@@ -92,15 +92,22 @@ class WaveScoreFactor {
     required this.icon,
     required this.label,
     required this.value,
-    required this.isLow,
   });
+
+  static const int _lowBelow = 60;
+  static const String noDataLabel = 'No data';
 
   final IconData icon;
   final String label;
-  final int value;
-  final bool isLow;
+  final int? value;
 
-  double get fraction => value / 100;
+  bool get hasData => value != null;
+
+  bool get isLow => value != null && value! < _lowBelow;
+
+  double get fraction => (value ?? 0) / 100;
+
+  String get valueLabel => value?.toString() ?? noDataLabel;
 }
 
 class WaveScoreReport {

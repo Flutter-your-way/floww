@@ -56,7 +56,7 @@ class WaveChatException implements Exception {
 }
 
 class WaveAiService {
-  static const int clientVersion = 2;
+  static const int clientVersion = 3;
   static const int historyTurns = 8;
   static const int maxHistoryLength = 1000;
   static const int maxMessageLength = 1000;

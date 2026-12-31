@@ -3,6 +3,8 @@ import 'package:floww/core/yoga/models/yoga_caution.dart';
 import 'package:floww/core/yoga/models/yoga_family.dart';
 import 'package:floww/core/yoga/models/yoga_posture.dart';
 import 'package:floww/core/yoga/models/yoga_prop.dart';
+import 'package:floww/core/training_content/data/generated/training_codecs.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class YogaPosturesData {
   YogaPosturesData._();
@@ -11,20 +13,33 @@ class YogaPosturesData {
   static const String breathAwarenessId = 'seated-meditation';
   static const String savasanaId = 'savasana';
 
-  static final Map<String, YogaPosture> _byId = {
-    for (final posture in all) posture.id: posture,
-  };
+  static final ContentCache<List<YogaPosture>> _all = ContentCache(
+    () => TrainingContent.merged(
+      domain: TrainingContent.yoga,
+      collection: TrainingContent.postures,
+      base: base,
+      keyOf: (posture) => posture.id,
+      toJson: yogaPostureTo,
+      fromJson: yogaPostureFrom,
+    ),
+  );
 
-  static YogaPosture? byId(String id) => _byId[id];
+  static List<YogaPosture> get all => _all.value;
 
-  static bool contains(String id) => _byId.containsKey(id);
+  static final ContentCache<Map<String, YogaPosture>> _byId = ContentCache(
+    () => {for (final posture in all) posture.id: posture},
+  );
+
+  static YogaPosture? byId(String id) => _byId.value[id];
+
+  static bool contains(String id) => _byId.value.containsKey(id);
 
   static List<YogaPosture> ofFamily(YogaFamily family) => [
     for (final posture in all)
       if (posture.family == family) posture,
   ];
 
-  static const List<YogaPosture> all = [
+  static const List<YogaPosture> base = [
     YogaPosture(
       id: breathAwarenessId,
       name: 'Breath Awareness',

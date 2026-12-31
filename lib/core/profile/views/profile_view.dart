@@ -92,7 +92,7 @@ class ProfileView extends StatelessWidget {
     if (await viewModel.logOut()) {
       flowModeController.clearAccountMode();
       await NavigationService.instance.pushAndRemoveUntil(
-        AppRouter.accountSetup,
+        AppRouter.onboarding,
       );
     } else {
       flowModeController.resetSession();

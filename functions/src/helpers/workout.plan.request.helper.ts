@@ -1,6 +1,8 @@
 import {DocumentData} from "firebase-admin/firestore";
 import {clamp, recordOf} from "../common/utils";
 import {
+  HOME_GYM,
+  NO_EQUIPMENT,
   PLAN_KEEP,
   PlanRequest,
   PlanRequestDay,
@@ -174,7 +176,11 @@ export const planChangesOf = (
   }
   if (type === "Gym") {
     const saved = recordOf(details[SECTION_KEYS[type]]).preferredSplit;
-    if (request.equipment !== PLAN_KEEP) section.equipment = request.equipment;
+    if (request.equipment !== PLAN_KEEP) {
+      section.equipment = request.equipment === NO_EQUIPMENT ?
+        HOME_GYM :
+        request.equipment;
+    }
     if (request.split !== PLAN_KEEP) {
       section.preferredSplit = request.split;
     } else if (days.length >= FOUR_DAY_PLAN && saved === FULL_BODY) {

@@ -14,11 +14,13 @@ import 'package:floww/config/constants/app_icons.dart';
 class WorkoutLevelReportCard extends StatelessWidget {
   const WorkoutLevelReportCard({
     super.key,
+    required this.program,
     required this.report,
     this.onLevelUp,
     this.onSecondaryAction,
   });
 
+  final WorkoutProgramProgressItem program;
   final WorkoutLevelReportItem report;
   final VoidCallback? onLevelUp;
   final VoidCallback? onSecondaryAction;
@@ -41,7 +43,7 @@ class WorkoutLevelReportCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  report.verdictTitle,
+                  program.programName,
                   style: AppTypography.heading4SemiBold.copyWith(
                     color: colors.textPrimary,
                   ),
@@ -55,6 +57,24 @@ class WorkoutLevelReportCard extends StatelessWidget {
                     : WorkoutChipTone.muted,
               ),
             ],
+          ),
+          SizedBox(height: AppSpacing.xs),
+          Text(
+            program.scheduleLabel,
+            style: AppTypography.bodySmallRegularTight.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          for (final period in program.periods) ...[
+            SizedBox(height: AppSpacing.xl),
+            _LevelPeriodRow(period: period),
+          ],
+          SizedBox(height: AppSpacing.xl),
+          Text(
+            report.verdictTitle,
+            style: AppTypography.labelLargeSemiBold.copyWith(
+              color: colors.textPrimary,
+            ),
           ),
           if (currentLabel != null) ...[
             SizedBox(height: AppSpacing.md),
@@ -81,10 +101,6 @@ class WorkoutLevelReportCard extends StatelessWidget {
               color: colors.textSecondary,
             ),
           ),
-          for (final period in report.periods) ...[
-            SizedBox(height: AppSpacing.xl),
-            _LevelPeriodRow(period: period),
-          ],
           if (actionLabel != null && onLevelUp != null) ...[
             SizedBox(height: AppSpacing.xl),
             PillButton(
@@ -148,7 +164,7 @@ class _LevelPeriodRow extends StatelessWidget {
         ],
         SizedBox(height: AppSpacing.md),
         Text(
-          '${period.volumeLabel} · ${period.effortLabel}',
+          period.detailLabel,
           style: AppTypography.bodySmallRegularTight.copyWith(
             color: colors.textSecondary,
           ),

@@ -100,6 +100,55 @@ class HabitLogService {
     await document.set(log.toJson());
   }
 
+  Future<void> raiseDay(
+    DateTime date,
+    List<Habit> habits,
+    Set<String> raisedIds,
+  ) async {
+    final uid = userId;
+    if (uid == null) return;
+
+    final day = AppDateUtils.dateOnly(date);
+    final document = _logs(uid).doc(AppDateUtils.dateKey(day));
+    final data = (await document.get()).data();
+    if (data == null) return saveDay(day, habits);
+
+    final raised = raisedLog(HabitDayLog.fromJson(data), {
+      for (final habit in habits)
+        if (raisedIds.contains(habit.id)) habit.id: habit.value,
+    });
+    if (raised != null) await document.set(raised.toJson());
+  }
+
+  @visibleForTesting
+  static HabitDayLog? raisedLog(
+    HabitDayLog stored,
+    Map<String, double> values,
+  ) {
+    var changed = false;
+    final entries = <HabitLogEntry>[];
+    for (final entry in stored.entries) {
+      final value = values[entry.id];
+      if (value == null || entry.isLimit || value <= entry.value) {
+        entries.add(entry);
+        continue;
+      }
+      changed = true;
+      entries.add(
+        HabitLogEntry(
+          id: entry.id,
+          title: entry.title,
+          value: value,
+          target: entry.target,
+          metric: entry.metric,
+          goal: entry.goal,
+          due: entry.due,
+        ),
+      );
+    }
+    return changed ? HabitDayLog(date: stored.date, entries: entries) : null;
+  }
+
   Future<Map<String, HabitLogEntry>> _storedEntries(
     DocumentReference<Map<String, dynamic>> document,
   ) async {

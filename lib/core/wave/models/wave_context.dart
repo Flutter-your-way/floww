@@ -39,6 +39,8 @@ class WaveContext {
     isReady: false,
   );
 
+  static final RegExp _spaces = RegExp(r'\s+');
+
   final HomeSnapshot snapshot;
   final NutritionGoal goal;
   final double waterMl;
@@ -58,7 +60,11 @@ class WaveContext {
 
   String get userName => snapshot.userName;
 
-  bool get hasName => userName.isNotEmpty;
+  String get firstName => userName.trim().split(_spaces).first;
+
+  bool get hasName => firstName.isNotEmpty;
+
+  bool get isRestDay => snapshot.restDay != null;
 
   int get flowScore => snapshot.displayFlowScorePercent;
 

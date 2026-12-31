@@ -123,9 +123,6 @@ class PremiumAccessProvider extends ChangeNotifier {
     _notify();
   }
 
-  String get routeAfterOnboarding =>
-      hasAccess ? AppRouter.home : AppRouter.onboardingPaywall;
-
   void openUpgrade() {
     HapticManager.medium();
     NavigationService.instance.push(AppRouter.premiumUpgrade);

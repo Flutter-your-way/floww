@@ -186,6 +186,25 @@ class PremiumService {
     return subscription;
   }
 
+  Future<bool> canStartTrial(List<StoreOffer> offers) =>
+      _store.canStartTrial([for (final offer in offers) offer.productId]);
+
+  Future<SubscriptionEntity?> redeemOfferCode() async {
+    final uid = _requireUserId;
+    final bool redeemed;
+    try {
+      redeemed = await _store.redeemOfferCode(uid: uid);
+    } on StorePurchaseException catch (e) {
+      throw PremiumException(e.message, isCancelled: e.isCancelled);
+    }
+    if (!redeemed) return null;
+    final subscription = await sync(failureMessage: _confirmingMessage);
+    if (subscription == null || !subscription.hasAccess(DateTime.now())) {
+      throw PremiumException(_confirmingMessage, isPending: true);
+    }
+    return subscription;
+  }
+
   Future<SubscriptionEntity?> restore() async {
     final uid = _requireUserId;
     try {

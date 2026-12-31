@@ -18,6 +18,7 @@ import 'package:floww/config/utils/formatters/number_formatter.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 import 'package:floww/core/calisthenics/models/cal_user_state.dart';
 import 'package:floww/core/calisthenics/models/calisthenics_profile.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
@@ -61,6 +62,7 @@ import 'package:floww/core/workout/services/workout_level_rule.dart';
 import 'package:floww/core/workout/services/workout_plan_build_service.dart';
 import 'package:floww/core/workout/services/workout_plan_generator_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
+import 'package:floww/core/workout/services/workout_program_progress.dart';
 import 'package:floww/core/workout/services/workout_program_service.dart';
 import 'package:floww/core/workout/services/workout_plan_banner_service.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
@@ -245,6 +247,8 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _historyLoaded = false;
   bool _showsFullHistory = false;
   List<WorkoutSessionEntity> _olderSessions = const [];
+  List<WorkoutSessionEntity> _olderProgramSessions = const [];
+  DateTime? _olderProgramBefore;
   bool _isHealingPlan = false;
   bool _metricsRefreshed = false;
   String? _healedProgramKey;
@@ -280,7 +284,8 @@ class WorkoutViewModel extends ChangeNotifier {
 
   List<WorkoutProgramEntity> get _programs => [
     for (final program in _allPrograms)
-      if (selectedDiscipline.lists(program) ||
+      if ((selectedDiscipline.lists(program) &&
+              !TrainingContent.hidesProgram(program.id)) ||
           (program.id == _state.activeProgram?.id &&
               (selectedDiscipline.matches(program) ||
                   (_isChatPlanActive && selectedDiscipline == _discipline))))
@@ -532,6 +537,7 @@ class WorkoutViewModel extends ChangeNotifier {
         unawaited(_refreshShiftOffer());
       }
       unawaited(_refreshStaleMetrics());
+      unawaited(_loadOlderProgramSessions());
       final loadedFrom = _historyFrom;
       if (loadedFrom == null || _historyStart.isBefore(loadedFrom)) {
         _reloadHistoryIfVisible();
@@ -545,6 +551,7 @@ class WorkoutViewModel extends ChangeNotifier {
       }
       _arrived(_WorkoutFeed.state);
       notifyListeners();
+      unawaited(_loadOlderProgramSessions());
       if (!_autoBuildTried &&
           !state.hasGeneratedPlan &&
           !state.hasStoppedProgram &&
@@ -1683,8 +1690,8 @@ class WorkoutViewModel extends ChangeNotifier {
     return _showsFullHistory
         ? 'Showing everything, including sessions from before $name started '
               'on ${AppDateUtils.dayMonth(start)}.'
-        : 'History restarted on ${AppDateUtils.dayMonth(start)} when $name '
-              'began. Earlier sessions are saved, not deleted.';
+        : 'Your session list starts on ${AppDateUtils.dayMonth(start)}, when '
+              '$name began. Earlier sessions are saved, not deleted.';
   }
 
   List<WorkoutSessionEntity> get _historySessions =>
@@ -1748,10 +1755,9 @@ class WorkoutViewModel extends ChangeNotifier {
                 WorkoutDiscipline.ofEntries(session.exercises)) ==
             selectedDiscipline;
 
-  WorkoutHistoryAnalysis? get _historyAnalysis {
+  WorkoutHistoryAnalysis? _historyAnalysisSince(DateTime? cutoff) {
     final from = _historyFrom;
     if (!_historyLoaded || from == null) return null;
-    final cutoff = _historyCutoff;
     final cutoffWeek = cutoff == null ? null : AppDateUtils.startOfWeek(cutoff);
     return WorkoutHistoryAnalyzer.analyze(
       today: _today,
@@ -1800,9 +1806,11 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   WorkoutHistoryOverviewItem? _buildHistory() {
-    final analysis = _historyAnalysis;
-    if (analysis == null) return null;
-    final weeks = _historyWeeksOf(analysis.days);
+    final cutoff = _historyCutoff;
+    final analysis = _historyAnalysisSince(null);
+    final listed = cutoff == null ? analysis : _historyAnalysisSince(cutoff);
+    if (analysis == null || listed == null) return null;
+    final weeks = _historyWeeksOf(listed.days);
     final consistency = _consistencyOf(analysis);
     if (weeks.isEmpty && consistency == null) return null;
     final hasOlderWeeks = weeks.length > _recentHistoryWeeks;
@@ -2088,20 +2096,7 @@ class WorkoutViewModel extends ChangeNotifier {
     final consistency = analysis.consistency;
     final adherence = consistency.adherence;
     final today = _today;
-    final cutoff = _historyCutoff;
-    final planStart = cutoff != null
-        ? AppDateUtils.dateOnly(cutoff)
-        : analysis.days.isEmpty
-        ? null
-        : analysis.days.first.date;
-    final marks = [
-      for (final day in days)
-        planStart != null &&
-                day.date.isBefore(planStart) &&
-                day.outcome == WorkoutDayOutcome.rest
-            ? WorkoutDayMark.beforePlan
-            : _markOf(day),
-    ];
+    final marks = [for (final day in days) _markOf(day)];
     final links = WorkoutHistoryAnalyzer.streakLinksOf(days);
 
     return WorkoutConsistencyItem(
@@ -3077,7 +3072,7 @@ class WorkoutViewModel extends ChangeNotifier {
             name: program.days[index].name,
             detail:
                 '${calProgram == null ? '${program.days[index].focus} · ' : ''}'
-                '${program.days[index].exercises.length} exercises · '
+                '${program.days[index].exerciseCountLabel} · '
                 '${program.days[index].durationMinutes} min',
             exercises: [
               for (final entry in program.days[index].exercises)
@@ -3105,9 +3100,9 @@ class WorkoutViewModel extends ChangeNotifier {
         if (program.isStandard)
           WorkoutStatItem(
             icon: AppIcons.target,
-            title: 'Frequency',
-            value: '${program.sessionsPerWeek}x',
-            unit: '/ week',
+            title: 'Weekly',
+            value: '${program.sessionsPerWeek}',
+            unit: program.sessionsPerWeek == 1 ? 'session' : 'sessions',
           )
         else
           WorkoutStatItem(
@@ -3233,7 +3228,8 @@ class WorkoutViewModel extends ChangeNotifier {
 
   List<WorkoutProgramEntity> get _challenges => [
     for (final program in _allPrograms)
-      if (program.isChallenge) program,
+      if (program.isChallenge && !TrainingContent.hidesProgram(program.id))
+        program,
   ]..sort((a, b) => a.id.compareTo(b.id));
 
   Set<String> get _challengesDoneThisWeek {
@@ -3260,7 +3256,6 @@ class WorkoutViewModel extends ChangeNotifier {
       verdictTitle: report.verdictTitle,
       verdictMessage: report.verdictMessage,
       isReady: report.isReady,
-      periods: report.periods,
       actionLabel: actionLabel,
       secondaryActionLabel: actionLabel == _calRetestLabel
           ? null
@@ -3285,35 +3280,29 @@ class WorkoutViewModel extends ChangeNotifier {
     final daysOnPlan =
         AppDateUtils.daysBetween(_levelTrackingStart(active), today) + 1;
     if (daysOnPlan < 1) return null;
-    final week = _periodOf(
-      label: 'This week',
-      from: AppDateUtils.startOfWeek(today),
-      planned: active.daysPerWeek,
-    );
     final weeksOnPlan = (daysOnPlan / DateTime.daysPerWeek).ceil().clamp(
       1,
       _reportWeeks,
     );
-    final month = _periodOf(
-      label: 'Last $_reportWeeks weeks',
+    final month = _levelWindowOf(
       from: AppDateUtils.addDays(
         today,
         -(_reportWeeks * DateTime.daysPerWeek - 1),
       ),
       planned: active.daysPerWeek * weeksOnPlan,
     );
-    final adherence = month.item.progress ?? 0;
+    final adherence = month.adherence;
     final reserve = month.reserve;
     final weeksLeft = _reportWeeks - daysOnPlan ~/ DateTime.daysPerWeek;
     final next = _nextLevelLabel;
     final levelLabel = _currentLevelLabel;
-    final periods = [week.item, month.item];
+    final window = _levelWindowLabel(active);
     if (_discipline == WorkoutDiscipline.yoga) {
       return _yogaLevelReport(
         levelLabel: levelLabel,
         weeksLeft: weeksLeft,
         adherence: adherence,
-        periods: periods,
+        window: window,
       );
     }
     final verdict = WorkoutLevelRule.verdictOf(
@@ -3332,7 +3321,6 @@ class WorkoutViewModel extends ChangeNotifier {
             'after $_reportWeeks weeks on the plan before deciding on a '
             'level-up.',
         isReady: false,
-        periods: periods,
       );
     }
     if (verdict == WorkoutLevelVerdict.needsEffortData) {
@@ -3341,10 +3329,9 @@ class WorkoutViewModel extends ChangeNotifier {
         verdictTitle: 'Log your reps in reserve',
         verdictMessage:
             'You completed ${(adherence * _percent).round()}% of your planned '
-            'sessions. Log how many reps you had left on your sets so WAVE '
-            'can confirm you are ready to move up.',
+            'sessions $window. Log how many reps you had left on your sets '
+            'so WAVE can confirm you are ready to move up.',
         isReady: false,
-        periods: periods,
       );
     }
     if (verdict == WorkoutLevelVerdict.holdLowReserve) {
@@ -3356,14 +3343,13 @@ class WorkoutViewModel extends ChangeNotifier {
             'nothing left (${reserve?.toStringAsFixed(1)} reps in reserve on '
             'average). Stay here until they feel more comfortable.',
         isReady: false,
-        periods: periods,
       );
     }
     final calRetest = _calRetestReportOf(
       verdict: verdict,
       adherence: adherence,
       levelLabel: levelLabel,
-      periods: periods,
+      window: window,
     );
     if (calRetest != null) return calRetest;
     if (verdict == WorkoutLevelVerdict.ready) {
@@ -3374,27 +3360,25 @@ class WorkoutViewModel extends ChangeNotifier {
             : 'Ready for $next',
         verdictMessage: next == null
             ? 'You completed ${(adherence * _percent).round()}% of your '
-                  'planned sessions. WAVE keeps raising sets, reps and load '
-                  'inside your plan.'
+                  'planned sessions $window. WAVE keeps raising sets, reps '
+                  'and load inside your plan.'
             : 'You completed ${(adherence * _percent).round()}% of your '
-                  'planned sessions over the last $_reportWeeks weeks with '
-                  'reps to spare. You can move up.',
+                  'planned sessions $window, with reps to spare. You can '
+                  'move up.',
         isReady: next != null,
-        periods: periods,
         actionLabel: next == null ? null : 'Level up to $next',
       );
     }
     return WorkoutLevelReportItem(
       levelLabel: levelLabel,
       verdictTitle: adherence >= _steadyAdherence
-          ? 'On track'
+          ? 'On track to level up'
           : 'Build consistency first',
       verdictMessage:
           'You completed ${(adherence * _percent).round()}% of your planned '
-          'sessions over the last $_reportWeeks weeks. Reach '
+          'sessions $window. Reach '
           '${(_readyAdherence * _percent).round()}% to level up.',
       isReady: false,
-      periods: periods,
     );
   }
 
@@ -3402,7 +3386,7 @@ class WorkoutViewModel extends ChangeNotifier {
     required WorkoutLevelVerdict verdict,
     required double adherence,
     required String levelLabel,
-    required List<WorkoutLevelPeriodItem> periods,
+    required String window,
   }) {
     final program = _courseProgram;
     final active = _state.activeProgram;
@@ -3432,11 +3416,10 @@ class WorkoutViewModel extends ChangeNotifier {
       verdictTitle: 'Consistency check passed',
       verdictMessage:
           'You completed ${(adherence * _percent).round()}% of your planned '
-          'sessions with reps to spare. To move up to '
+          'sessions $window, with reps to spare. To move up to '
           '${_calTargetNameOf(program.level) ?? next.title}, pass '
           'its level test. $when',
       isReady: false,
-      periods: periods,
       actionLabel: _calRetestLabel,
     );
   }
@@ -3447,7 +3430,7 @@ class WorkoutViewModel extends ChangeNotifier {
     required String levelLabel,
     required int weeksLeft,
     required double adherence,
-    required List<WorkoutLevelPeriodItem> periods,
+    required String window,
   }) {
     final percent = (adherence * _percent).round();
     final String title;
@@ -3462,7 +3445,7 @@ class WorkoutViewModel extends ChangeNotifier {
     } else if (adherence >= _readyAdherence) {
       title = 'Course practice on track';
       message =
-          'You completed $percent% of your planned sessions. More Hatha '
+          'You completed $percent% of your planned sessions $window. More Hatha '
           'levels are on the way. Keep deepening your holds and breath '
           'inside this course.';
     } else {
@@ -3470,8 +3453,8 @@ class WorkoutViewModel extends ChangeNotifier {
           ? 'On track'
           : 'Build consistency first';
       message =
-          'You completed $percent% of your planned sessions over the last '
-          '$_reportWeeks weeks. Aim for ${(_readyAdherence * _percent).round()}% '
+          'You completed $percent% of your planned sessions $window. '
+          'Aim for ${(_readyAdherence * _percent).round()}% '
           'to get the most from the course.';
     }
     return WorkoutLevelReportItem(
@@ -3479,7 +3462,6 @@ class WorkoutViewModel extends ChangeNotifier {
       verdictTitle: title,
       verdictMessage: message,
       isReady: false,
-      periods: periods,
     );
   }
 
@@ -3494,8 +3476,14 @@ class WorkoutViewModel extends ChangeNotifier {
     return start;
   }
 
-  ({WorkoutLevelPeriodItem item, double? reserve}) _periodOf({
-    required String label,
+  String _levelWindowLabel(ActiveProgramEntry active) {
+    const window = 'over the last $_reportWeeks weeks';
+    return _levelTrackingStart(active).isBefore(active.startDate)
+        ? '$window, earlier programs included'
+        : window;
+  }
+
+  ({double adherence, double? reserve}) _levelWindowOf({
     required DateTime from,
     required int planned,
   }) {
@@ -3505,15 +3493,11 @@ class WorkoutViewModel extends ChangeNotifier {
         ? start
         : from;
     var done = 0;
-    var sets = 0;
-    var reps = 0;
     var reserveTotal = 0;
     var reserveCount = 0;
     for (final session in _sessions) {
       if (!session.isCompleted || session.date.isBefore(since)) continue;
       if (!session.isManual) done++;
-      sets += session.totalSets;
-      reps += session.totalReps;
       for (final entry in session.exercises) {
         for (final set in entry.workingSets) {
           final reserve = set.repsInReserve;
@@ -3523,21 +3507,92 @@ class WorkoutViewModel extends ChangeNotifier {
         }
       }
     }
-    final reserve = reserveCount == 0 ? null : reserveTotal / reserveCount;
     return (
-      item: WorkoutLevelPeriodItem(
-        label: label,
-        sessionsLabel: planned > 0
-            ? '$done of $planned sessions'
-            : '$done ${done == 1 ? 'session' : 'sessions'}',
-        volumeLabel: '$sets sets · $reps reps',
-        effortLabel: reserve == null
-            ? 'No RIR logged'
-            : '${reserve.toStringAsFixed(1)} avg RIR',
-        progress: planned > 0 ? (done / planned).clamp(0, 1).toDouble() : null,
-      ),
-      reserve: reserve,
+      adherence: planned > 0 ? (done / planned).clamp(0, 1).toDouble() : 0,
+      reserve: reserveCount == 0 ? null : reserveTotal / reserveCount,
     );
+  }
+
+  WorkoutProgramProgressItem? get programProgress {
+    final active = _state.activeProgram;
+    final item = activeProgram;
+    if (active == null ||
+        item == null ||
+        selectedDiscipline != _discipline ||
+        !_activeMatchesDiscipline) {
+      return null;
+    }
+    final program = _activeProgramEntity;
+    final loaded = {for (final session in _sessions) session.id};
+    final sessions = [
+      ..._sessions,
+      for (final session in _olderProgramSessions)
+        if (!loaded.contains(session.id)) session,
+    ];
+    final week = WorkoutProgramProgress.weekOf(
+      active: active,
+      program: program,
+      sessions: sessions,
+      today: _today,
+    );
+    final whole = WorkoutProgramProgress.wholeOf(
+      active: active,
+      program: program,
+      sessions: sessions,
+    );
+    return WorkoutProgramProgressItem(
+      programName: item.name,
+      scheduleLabel: item.scheduleLabel,
+      periods: [
+        if (!week.isEmpty) _programPeriodOf('This week', week),
+        _programPeriodOf('Whole program', whole),
+      ],
+    );
+  }
+
+  WorkoutLevelPeriodItem _programPeriodOf(
+    String label,
+    ProgramPeriodTotals totals,
+  ) {
+    final reserve = totals.averageReserve;
+    final done = totals.done;
+    return WorkoutLevelPeriodItem(
+      label: label,
+      sessionsLabel: totals.planned > 0
+          ? '$done of ${totals.planned} sessions'
+          : '$done ${done == 1 ? 'session' : 'sessions'}',
+      detailLabel: totals.sets == 0
+          ? 'No sets logged yet'
+          : [
+              '${totals.sets} sets',
+              '${totals.reps} reps',
+              if (reserve != null)
+                '${reserve.toStringAsFixed(1)} avg RIR'
+              else if (_discipline != WorkoutDiscipline.yoga)
+                'No RIR logged',
+            ].join(' · '),
+      progress: totals.progress,
+    );
+  }
+
+  Future<void> _loadOlderProgramSessions() async {
+    final active = _state.activeProgram;
+    if (active == null || !_hasUnloadedSessions) return;
+    final oldest = _sessions
+        .map((session) => session.startedAt)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    if (oldest.isBefore(active.startDate) || oldest == _olderProgramBefore) {
+      return;
+    }
+    _olderProgramBefore = oldest;
+    try {
+      final older = await _sessionService.loadSessionsBefore(oldest);
+      if (_disposed || oldest != _olderProgramBefore) return;
+      _olderProgramSessions = older;
+      notifyListeners();
+    } on WorkoutException {
+      if (oldest == _olderProgramBefore) _olderProgramBefore = null;
+    }
   }
 
   String get _currentLevelLabel => switch (_discipline) {

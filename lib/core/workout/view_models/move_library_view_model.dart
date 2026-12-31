@@ -1,11 +1,16 @@
+import 'package:floww/core/workout/services/exercise_name_matcher.dart';
 import 'package:flutter/material.dart';
 
+import 'package:floww/core/training_content/providers/live_content_mixin.dart';
 import 'package:floww/core/workout/models/exercise_view_data.dart';
 import 'package:floww/core/workout/models/move_library_view_data.dart';
 
-abstract class MoveLibraryViewModel extends ChangeNotifier {
+abstract class MoveLibraryViewModel extends ChangeNotifier
+    with LiveContentMixin {
   MoveLibraryViewModel({String initialFocus = allKey})
-    : _focusKey = initialFocus;
+    : _focusKey = initialFocus {
+    watchContent();
+  }
 
   static const String allKey = 'all';
   static const String anyOption = 'any';
@@ -44,13 +49,11 @@ abstract class MoveLibraryViewModel extends ChangeNotifier {
 
   int get filterCount => _filters.length;
 
-  bool matchesQuery(Iterable<String?> fields) {
-    final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return true;
-    return fields.any(
-      (field) => field != null && field.toLowerCase().contains(query),
-    );
-  }
+  bool matchesQuery(Iterable<String?> fields) =>
+      !hasQuery ||
+      fields.any(
+        (field) => field != null && ExerciseNameMatcher.finds(field, _query),
+      );
 
   MoveFilterOption optionOf({
     required String groupId,

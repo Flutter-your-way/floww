@@ -152,6 +152,16 @@ class FakeHabitService implements HabitService {
   }
 
   @override
+  Future<void> updateStepsGoal(double steps) async => _throwOnError();
+
+  @override
+  Future<void> raiseDay(
+    DateTime date,
+    List<Habit> habits,
+    Set<String> raisedIds,
+  ) => saveDay(date, habits, changedIds: raisedIds);
+
+  @override
   Future<void> saveDay(
     DateTime date,
     List<Habit> habits, {

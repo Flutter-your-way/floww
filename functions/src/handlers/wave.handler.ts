@@ -13,10 +13,7 @@ import {
   mergeWaveToday,
 } from "../helpers/wave.facts.helper";
 import {WaveGrounding, groundWaveActions} from "../helpers/wave.ground.helper";
-import {
-  answerForClient,
-  isLegacyClient,
-} from "../helpers/wave.client.helper";
+import {answerForClient} from "../helpers/wave.client.helper";
 import {loadWaveHistory} from "../helpers/wave.history.helper";
 import {
   WaveMemory,
@@ -86,6 +83,8 @@ export const handleWaveChat = async (req: Request, res: Response) => {
     lastTurn && lastTurn.role !== "user" ? lastTurn.text : "",
   );
   const route = routeOf(intent, access.premium);
+  const talk = [...body.history.map((turn) => turn.text), body.message]
+    .join(" ");
 
   let result;
   let facts: WaveFacts | null = null;
@@ -97,7 +96,7 @@ export const handleWaveChat = async (req: Request, res: Response) => {
 
     const [profile, history, loadedMemory, loadedFacts] = await Promise.all([
       loadWaveProfile(uid),
-      loadWaveHistory(uid).catch((historyError) => {
+      loadWaveHistory(uid, talk).catch((historyError) => {
         logger.error("handleWaveChat: history load failed", {historyError});
         return "";
       }),
@@ -114,10 +113,7 @@ export const handleWaveChat = async (req: Request, res: Response) => {
     ]);
     memory = loadedMemory;
     facts = loadedFacts;
-    labeled = selectMemories(
-      memory.notes,
-      [...body.history.map((turn) => turn.text), body.message].join(" "),
-    );
+    labeled = selectMemories(memory.notes, talk);
     result = await answerWaveChat({
       uid,
       message: body.message,
@@ -133,7 +129,7 @@ export const handleWaveChat = async (req: Request, res: Response) => {
       },
       access,
       route: routeConfigOf(route),
-      legacyApp: isLegacyClient(body.clientVersion),
+      clientVersion: body.clientVersion,
     });
   } catch (error) {
     await releaseAiQuota(uid, "waveChat").catch((releaseError) =>

@@ -1591,30 +1591,17 @@ class ActiveWorkoutViewModel extends ChangeNotifier
     final name = exercise.name;
     final video = await _videoService.find(
       kind: ExerciseVideoKind.gym,
-      queries: _videoQueriesOf(exercise),
+      queries: CalisthenicsLibraryPresenter.workoutSearchQueriesOf(
+        exercise.exerciseId,
+        name,
+      ),
+      exerciseId: exercise.exerciseId,
+      screen: ExerciseVideoScreen.activeWorkout,
     );
     _loadingVideos.remove(name);
     if (_disposed) return;
     _videos[name] = video;
     notifyListeners();
-  }
-
-  static const int _maxVideoQueries = 3;
-  static const int _minVideoQueryLength = 2;
-
-  List<String> _videoQueriesOf(WorkoutEntryEntity exercise) {
-    final name = exercise.name.trim();
-    final parts = name
-        .split(RegExp(r'[/,()&+]'))
-        .map((part) => part.trim())
-        .where((part) => part.length >= _minVideoQueryLength);
-    return {
-      ...CalisthenicsLibraryPresenter.searchQueriesOf(
-        exercise.exerciseId,
-        name: name,
-      ),
-      ...parts,
-    }.take(_maxVideoQueries).toList();
   }
 
   List<ExerciseInfoSectionItem> get techniqueSections {

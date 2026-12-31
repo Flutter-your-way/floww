@@ -12,6 +12,7 @@ import {
 import {
   MAX_WAVE_HISTORY_EVENTS,
   MAX_WAVE_HISTORY_LIFTS,
+  MAX_WAVE_NAMED_LIFTS,
   WAVE_HISTORY_DAYS,
   WAVE_WEIGHT_HISTORY_DAYS,
 } from "../constants/ai.constants";
@@ -22,9 +23,14 @@ import {
 } from "../constants/collections";
 import {COMPLETED_STATUS} from "./flow.score.helper";
 import {UserClock, clockOf, loadActiveUser} from "./user.clock.helper";
-import {WorkoutEntry, entriesOf} from "./workout.metrics.helper";
+import {
+  WorkoutEntry,
+  effortEntriesOf,
+  entriesOf,
+} from "./workout.metrics.helper";
 
 const WEEK_DAYS = 7;
+const SHORT_WORD = 2;
 const MINUTES_PER_HOUR = 60;
 const SECONDS_PER_MINUTE = 60;
 const ML_PER_LITER = 1000;
@@ -484,26 +490,47 @@ const topSetOf = (entry: WorkoutEntry): string | null => {
   return `${Math.max(...sets.map((set) => set.reps))} reps`;
 };
 
-const recentLiftsOf = (sessions: DocumentData[]): string | null => {
-  const lifts = new Map<string, string>();
+const wordsOf = (value: string): Set<string> => new Set(
+  value.toLowerCase()
+    .split(/[^a-z]+/)
+    .map((word) => word.replace(/s$/, ""))
+    .filter((word) => word.length > SHORT_WORD),
+);
+
+const recentLiftsOf = (
+  sessions: DocumentData[],
+  talk: string,
+): string | null => {
+  const lifts = new Map<string, {name: string; line: string}>();
   for (const session of sessions) {
-    for (const entry of entriesOf(session.exercises)) {
-      if (lifts.size >= MAX_WAVE_HISTORY_LIFTS) break;
+    for (const entry of effortEntriesOf(entriesOf(session.exercises))) {
       const key = entry.exerciseId || entry.name;
       if (key.length === 0 || lifts.has(key)) continue;
       const top = topSetOf(entry);
       if (!top) continue;
-      lifts.set(key, `- ${entry.name}: ${top}, ${dayLabel(session.date)}`);
+      lifts.set(key, {
+        name: entry.name,
+        line: `- ${entry.name}: ${top}, ${dayLabel(session.date)}`,
+      });
     }
   }
   if (lifts.size === 0) return null;
-  return "Recent lifts, best set of the latest session per exercise:\n" +
-    [...lifts.values()].join("\n");
+  const all = [...lifts.values()];
+  const talked = wordsOf(talk);
+  const recent = all.slice(0, MAX_WAVE_HISTORY_LIFTS);
+  const named = all.slice(MAX_WAVE_HISTORY_LIFTS)
+    .filter((lift) => [...wordsOf(lift.name)].some((word) => talked.has(word)))
+    .slice(0, MAX_WAVE_NAMED_LIFTS);
+  const isPartial = all.length > recent.length + named.length;
+  return "Recent lifts, best set of the latest session per exercise" +
+    `${isPartial ? " (the latest ones only, older lifts are left out)" : ""}:` +
+    `\n${[...recent, ...named].map((lift) => lift.line).join("\n")}`;
 };
 
 export const buildWaveHistory = (
   records: WaveHistoryRecords,
   clock: UserClock,
+  talk = "",
 ): string => {
   const index = indexOf(records, clock);
   const week = daysFrom(addDaysToKey(clock.today, -WEEK_DAYS), WEEK_DAYS);
@@ -534,7 +561,7 @@ export const buildWaveHistory = (
       adherenceOf(index, all),
       lastSessionOf(sessions),
       recordsOf(sessions),
-      recentLiftsOf(sessions),
+      recentLiftsOf(sessions, talk),
     ]),
   ].filter((part) => part.length > 0).join("\n\n");
 };
@@ -611,9 +638,12 @@ const readHistory = async (
   };
 };
 
-export const loadWaveHistory = async (uid: string): Promise<string> => {
+export const loadWaveHistory = async (
+  uid: string,
+  talk = "",
+): Promise<string> => {
   const user = await loadActiveUser(uid);
   if (!user) return "";
   const clock = clockOf(user);
-  return buildWaveHistory(await readHistory(uid, clock), clock);
+  return buildWaveHistory(await readHistory(uid, clock), clock, talk);
 };

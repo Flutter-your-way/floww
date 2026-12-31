@@ -7,5 +7,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         InstagramStoriesChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
+        TrackedRemindersChannel(applicationContext)
+            .register(flutterEngine.dartExecutor.binaryMessenger)
     }
 }

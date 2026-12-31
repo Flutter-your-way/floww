@@ -52,6 +52,7 @@ class _AppPalette {
   static const onBrandLight = Color(0xFF0A0A0A);
 
   static const scrim = Color(0x990A0A0A);
+  static const onboardingBackdrop = Color(0xFF000000);
   static const proteinAccent = Color(0xFFF43F5E);
   static const carbsAccent = Color(0xFF2E90FA);
   static const fatAccent = Color(0xFFEF6820);
@@ -466,6 +467,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     this.glassSurface = _AppPalette.textSecondary,
     this.glassStroke = _AppPalette.glassStroke,
     this.scrim = _AppPalette.scrim,
+    this.onboardingBackdrop = _AppPalette.onboardingBackdrop,
     this.proteinAccent = _AppPalette.proteinAccent,
     this.carbsAccent = _AppPalette.carbsAccent,
     this.fatAccent = _AppPalette.fatAccent,
@@ -522,6 +524,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   final Color glassSurface;
   final Color glassStroke;
   final Color scrim;
+  final Color onboardingBackdrop;
   final Color proteinAccent;
   final Color carbsAccent;
   final Color fatAccent;
@@ -627,6 +630,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     Color? glassSurface,
     Color? glassStroke,
     Color? scrim,
+    Color? onboardingBackdrop,
     Color? proteinAccent,
     Color? carbsAccent,
     Color? fatAccent,
@@ -682,6 +686,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       glassSurface: glassSurface ?? this.glassSurface,
       glassStroke: glassStroke ?? this.glassStroke,
       scrim: scrim ?? this.scrim,
+      onboardingBackdrop: onboardingBackdrop ?? this.onboardingBackdrop,
       proteinAccent: proteinAccent ?? this.proteinAccent,
       carbsAccent: carbsAccent ?? this.carbsAccent,
       fatAccent: fatAccent ?? this.fatAccent,
@@ -771,6 +776,11 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       glassSurface: Color.lerp(glassSurface, other.glassSurface, t)!,
       glassStroke: Color.lerp(glassStroke, other.glassStroke, t)!,
       scrim: Color.lerp(scrim, other.scrim, t)!,
+      onboardingBackdrop: Color.lerp(
+        onboardingBackdrop,
+        other.onboardingBackdrop,
+        t,
+      )!,
       proteinAccent: Color.lerp(proteinAccent, other.proteinAccent, t)!,
       carbsAccent: Color.lerp(carbsAccent, other.carbsAccent, t)!,
       fatAccent: Color.lerp(fatAccent, other.fatAccent, t)!,

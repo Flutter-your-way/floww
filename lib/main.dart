@@ -18,6 +18,7 @@ import 'package:floww/core/flow_mode/views/flow_mode_transition_host.dart';
 import 'package:floww/core/guide/providers/guide_controller.dart';
 import 'package:floww/core/guide/services/guide_service.dart';
 import 'package:floww/core/habits/providers/habit_reminder_provider.dart';
+import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/health/providers/health_provider.dart';
 import 'package:floww/core/health/services/health_service.dart';
 import 'package:floww/core/home/providers/daily_metrics_selection_provider.dart';
@@ -27,7 +28,13 @@ import 'package:floww/core/premium/providers/premium_access_provider.dart';
 import 'package:floww/core/premium/services/premium_service.dart';
 import 'package:floww/core/premium/services/store_purchase_service.dart';
 import 'package:floww/core/safety/providers/safety_provider.dart';
+import 'package:floww/core/settings/providers/bedtime_reminder_provider.dart';
+import 'package:floww/core/training_content/providers/training_content_provider.dart';
+import 'package:floww/core/training_content/services/training_content_service.dart';
+import 'package:floww/core/workout/services/workout_catalog_service.dart';
+import 'package:floww/core/workout/services/workout_plan_service.dart';
 import 'package:floww/firebase_options.dart';
+import 'package:floww_onboarding/floww_onboarding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -51,6 +58,7 @@ Future<void> main() async {
     NotificationTones.load(),
     OrbShader.preload(),
   ]);
+  if (FirebaseAuth.instance.currentUser == null) FlowwOnboarding.warmUp();
   await StorePurchaseService.instance.configure(
     uid: FirebaseAuth.instance.currentUser?.uid,
   );
@@ -59,6 +67,7 @@ Future<void> main() async {
     (e) => e.name == (prefs.getString('app_theme_mode') ?? 'flow'),
     orElse: () => AppThemeMode.flow,
   );
+  TrainingContentService.restore(prefs);
   runApp(MainApp(initialMode: saved));
 }
 
@@ -111,7 +120,21 @@ class MainApp extends StatelessWidget {
           ),
         ),
         Provider(
+          create: (_) => TrainingContentProvider(
+            TrainingContentService(),
+            WorkoutPlanService(WorkoutCatalogService()),
+          )..start(),
+          dispose: (_, provider) => provider.dispose(),
+          lazy: false,
+        ),
+        Provider(
           create: (_) => HabitReminderProvider()..start(),
+          dispose: (_, provider) => provider.dispose(),
+          lazy: false,
+        ),
+        Provider(
+          create: (_) =>
+              BedtimeReminderProvider(HabitService().watchUserId())..start(),
           dispose: (_, provider) => provider.dispose(),
           lazy: false,
         ),

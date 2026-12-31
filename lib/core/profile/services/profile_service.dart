@@ -10,6 +10,7 @@ import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/measurement_system.dart';
 import 'package:floww/config/entities/subscription_entity.dart';
 import 'package:floww/config/utils/formatters/measurement_converter.dart';
+import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/profile/models/profile_account.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/config/constants/app_icons.dart';
@@ -250,21 +251,40 @@ class ProfileService {
     });
   }
 
+  Future<double?> _savedStepsTarget(String uid) async {
+    try {
+      final data = (await _onboardingDoc(uid).get()).data();
+      return _number(_section(data, 'targetsPermissions'), 'stepsTarget');
+    } catch (e) {
+      debugPrint('saved steps target unavailable: $e');
+      return null;
+    }
+  }
+
   Future<void> saveDailyTargets(DailyTargetsDraft draft) async {
     final uid = _requireUserId;
     final now = DateTime.now();
+    final steps = draft.valueOf(DailyTarget.steps);
+    final previousSteps = await _savedStepsTarget(uid);
 
     await _write('saveDailyTargets', 'Could not save your targets.', () {
       return _onboardingDoc(uid).set({
         'uid': uid,
         'targetsPermissions': {
-          'stepsTarget': draft.valueOf(DailyTarget.steps),
+          'stepsTarget': steps,
           'sleepTargetHours': draft.valueOf(DailyTarget.sleep),
           'waterTargetLiters': draft.valueOf(DailyTarget.water),
         },
         'updatedAt': now.toIso8601String(),
       }, SetOptions(merge: true));
     });
+
+    if (previousSteps == steps) return;
+    try {
+      await HabitService().updateStepsGoal(steps);
+    } on HabitException catch (e) {
+      debugPrint('steps habit goal not updated: ${e.message}');
+    }
   }
 
   Future<void> saveMeasurementSystem(MeasurementSystem system) async {
@@ -340,6 +360,7 @@ class ProfileService {
       proteinPerKg: _number(blueprint, 'proteinPerKg'),
       stepsTarget: _number(targets, 'stepsTarget'),
       sleepTargetHours: _number(targets, 'sleepTargetHours'),
+      bedtimeMinutes: _minutesOf(_string(goalsActivity, 'sleepTime')),
       waterTargetLiters: _number(targets, 'waterTargetLiters'),
       flowBaseline: _number(blueprint, 'flowScore')?.round(),
       memberSince: _dateTime(user, 'createdAt'),
@@ -347,6 +368,15 @@ class ProfileService {
       healthScreening: _healthScreeningOf(healthDiet),
       nutritionAdapt: NutritionAdapt.fromJson(onboarding?['nutritionAdapt']),
     );
+  }
+
+  static int? _minutesOf(String? time) {
+    final parts = time?.split(':') ?? const [];
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null || hour > 23 || minute > 59) return null;
+    return hour * Duration.minutesPerHour + minute;
   }
 
   static HealthScreening _healthScreeningOf(Map<String, dynamic>? healthDiet) {

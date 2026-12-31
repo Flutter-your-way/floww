@@ -3,6 +3,7 @@ import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/core/gym/services/gym_catalog.dart';
 import 'package:floww/core/gym/services/gym_library.dart';
 import 'package:floww/core/workout/models/muscle_group_artwork.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class GymImagesData {
   GymImagesData._();
@@ -94,19 +95,19 @@ class GymImagesData {
     ('walk', AppImages.treadmillIntervals),
   ];
 
-  static final Map<String, String> _images = {
-    for (final entry in GymCatalog.entries) entry.id: _resolve(entry),
-  };
+  static final ContentCache<Map<String, String>> _images = ContentCache(
+    () => {for (final entry in GymCatalog.entries) entry.id: _resolve(entry)},
+  );
 
-  static String? of(String id) => _images[id];
+  static String? of(String id) => _images.value[id];
 
   static String? coverOf(Iterable<String> exerciseIds) {
     String? fallback;
     for (final id in exerciseIds) {
       final exercise = GymLibrary.exercise(id);
       if (exercise == null) continue;
-      if (exercise.pattern.isHard) return _images[id];
-      fallback ??= _images[id];
+      if (exercise.pattern.isHard) return _images.value[id];
+      fallback ??= _images.value[id];
     }
     return fallback;
   }

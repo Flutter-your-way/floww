@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:floww/core/training_content/providers/live_content_mixin.dart';
 import 'package:floww/core/calisthenics/models/cal_gate.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_copy.dart';
 import 'package:floww/core/calisthenics/data/generated/cal_gates_data.dart';
@@ -30,13 +31,14 @@ class CalHubArgs {
   final CalHubSection? section;
 }
 
-class CalisthenicsHubViewModel extends ChangeNotifier {
+class CalisthenicsHubViewModel extends ChangeNotifier with LiveContentMixin {
   CalisthenicsHubViewModel(
     this._args, {
     CalisthenicsCourseService? courseService,
     CalisthenicsStateService? stateService,
   }) : _courseService = courseService ?? CalisthenicsCourseService(),
        _stateService = stateService ?? CalisthenicsStateService() {
+    watchContent();
     _load();
   }
 
@@ -553,7 +555,7 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
       CalisthenicsLibraryPresenter.laddersOf(level);
 
   List<CalInfoRowItem> get conditioning => [
-    for (final item in CalReferenceData.aerobic)
+    for (final item in CalisthenicsLibrary.aerobic)
       CalInfoRowItem(
         title: 'Zone-2 · ${CalisthenicsCopy.readable(item.level)}',
         lines: [
@@ -563,7 +565,7 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
           CalisthenicsCopy.readable(item.notes),
         ],
       ),
-    for (final item in CalReferenceData.mobility)
+    for (final item in CalisthenicsLibrary.mobility)
       CalInfoRowItem(
         title: item.need,
         lines: [
@@ -575,7 +577,7 @@ class CalisthenicsHubViewModel extends ChangeNotifier {
   ];
 
   List<CalInfoRowItem> get adaptations => [
-    for (final item in CalReferenceData.adaptations)
+    for (final item in CalisthenicsLibrary.adaptations)
       CalInfoRowItem(
         title: CalisthenicsCopy.readable(item.situation),
         lines: [

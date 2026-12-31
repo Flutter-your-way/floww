@@ -191,6 +191,34 @@ class HabitService {
     }),
   );
 
+  Future<void> updateStepsGoal(double steps) =>
+      _guard('updateStepsGoal', 'Could not update your steps habit.', () async {
+        final document = _habits(
+          _requireUserId,
+        ).doc(HabitCatalogData.stepsHabitId);
+        final data = (await document.get()).data();
+        if (data == null) return;
+        final changes = stepsGoalChanges(HabitDefinition.fromJson(data), steps);
+        if (changes.isNotEmpty) await document.update(changes);
+      });
+
+  @visibleForTesting
+  static Map<String, dynamic> stepsGoalChanges(
+    HabitDefinition habit,
+    double steps,
+  ) {
+    final follows =
+        habit.source == HabitSource.steps &&
+        habit.metric == HabitMetric.steps &&
+        habit.goalType == HabitGoalType.build;
+    if (!follows || steps <= 0 || habit.target == steps) return const {};
+    return {
+      'target': steps,
+      if (habit.description == HabitCatalogData.stepsDescription(habit.target))
+        'description': HabitCatalogData.stepsDescription(steps),
+    };
+  }
+
   Future<void> restoreHabit(HabitDefinition definition) => _guard(
     'restoreHabit',
     'Could not restore this habit. Please try again.',
@@ -211,6 +239,16 @@ class HabitService {
     'saveDay',
     'Could not save your habits. Please try again.',
     () => _logService.saveDay(date, habits, changedIds: changedIds),
+  );
+
+  Future<void> raiseDay(
+    DateTime date,
+    List<Habit> habits,
+    Set<String> raisedIds,
+  ) => _guard(
+    'raiseDay',
+    'Could not save your habits. Please try again.',
+    () => _logService.raiseDay(date, habits, raisedIds),
   );
 
   Stream<List<HabitDefinition>> _habitStream(String uid) => _habits(uid)

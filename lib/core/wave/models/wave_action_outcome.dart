@@ -12,12 +12,20 @@ class WaveActionOutcome {
     this.destination,
   });
 
+  static const String undoneTitle = 'Undone';
+  static const WaveActionOutcome undone = WaveActionOutcome(
+    undoneTitle,
+    'That change was reversed',
+  );
+
   final String title;
   final String detail;
   final WaveConfirmationTone tone;
   final WaveConfirmationAction? link;
   final WaveUndo? undo;
   final WaveDestination? destination;
+
+  bool get isUndone => title == undoneTitle;
 
   WaveConfirmationAction? get action =>
       link == WaveConfirmationAction.openPlan ||

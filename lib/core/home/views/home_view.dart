@@ -197,10 +197,7 @@ class HomeView extends StatelessWidget {
 
   void _openHealthPermissions() {
     HapticManager.light();
-    NavigationService.instance.push(
-      AppRouter.connectWearables,
-      arguments: true,
-    );
+    NavigationService.instance.push(AppRouter.connectWearables);
   }
 
   void _openMetricsInfo(BuildContext context, DailyMetricsViewData metrics) {

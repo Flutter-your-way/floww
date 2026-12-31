@@ -15,8 +15,6 @@ class WearableSetupActions extends StatelessWidget {
     this.checkAgainLabel,
     this.isChecking = false,
     this.onCheckAgain,
-    this.skipLabel,
-    this.onSkip,
     this.errorMessage,
   });
 
@@ -27,8 +25,6 @@ class WearableSetupActions extends StatelessWidget {
   final String? checkAgainLabel;
   final bool isChecking;
   final VoidCallback? onCheckAgain;
-  final String? skipLabel;
-  final VoidCallback? onSkip;
   final String? errorMessage;
 
   @override
@@ -36,7 +32,6 @@ class WearableSetupActions extends StatelessWidget {
     final colors = context.colors;
     final errorMessage = this.errorMessage;
     final checkAgainLabel = this.checkAgainLabel;
-    final skipLabel = this.skipLabel;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -75,16 +70,6 @@ class WearableSetupActions extends StatelessWidget {
             ),
           ],
         ),
-        if (skipLabel != null)
-          TextButton(
-            onPressed: onSkip,
-            child: Text(
-              skipLabel,
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: colors.textMuted,
-              ),
-            ),
-          ),
       ],
     );
   }

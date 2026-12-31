@@ -19,3 +19,32 @@ export const MIN_EXERCISE_VIDEO_QUERY_LENGTH = 2;
 export const MAX_EXERCISE_VIDEO_QUERY_LENGTH = 80;
 export const YMOVE_RATE_LIMIT_RETRIES = 2;
 export const YMOVE_RATE_LIMIT_MAX_WAIT_MS = 5_000;
+
+export const EXERCISE_VIDEO_SURFACES = [
+  "active_workout",
+  "exercise_library",
+  "yoga_class",
+  "yoga_lesson",
+] as const;
+export const EXERCISE_VIDEO_TIERS = ["free", "premium", "admin_grant"] as const;
+export const EXERCISE_VIDEO_MODES = [
+  "auto",
+  "pinned",
+  "hidden",
+  "custom_url",
+] as const;
+export const EXERCISE_VIDEO_ACCESS = [
+  "inherit",
+  "premium_only",
+  "free",
+] as const;
+export const EXERCISE_VIDEO_MATCH_BASE = 0.5;
+export const EXERCISE_VIDEO_MIN_MATCH_SCORE = 0.5;
+export const EXERCISE_VIDEO_EVENT_SAMPLE_RATE = 1;
+export const EXERCISE_VIDEO_CONFIG_MEMO_MS = 60_000;
+export const EXERCISE_VIDEO_SLOT_MEMO_MS = 60_000;
+export const EXERCISE_VIDEO_EVENT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const EXERCISE_VIDEO_QUERY_KEY_LENGTH = 16;
+export const MAX_EXERCISE_VIDEO_ID_LENGTH = 200;
+export const VIDEO_CONFIG_GLOBAL_DOC = "global";
+export const VIDEO_CONFIG_POLICY_DOC = "policy";

@@ -118,7 +118,7 @@ class WaveTodayPayload {
     final weight = entry.targetWeightKg;
     final load = weight == null ? 'bodyweight' : '${weight}kg';
     return '${entry.name}: ${entry.workingSetCount}/${entry.targetSets} sets '
-        '· ${entry.targetReps} reps @ $load';
+        '· ${entry.targetReps}${entry.isTimed ? 's' : ' reps'} @ $load';
   }
 
   static const String catchUpStatus = 'catch-up, not started';

@@ -135,6 +135,33 @@ describe("plan requests from WAVE", () => {
     assert.deepEqual(body.request?.dayFocus, [dayOf(1, "Chest")]);
   });
 
+  it("no equipment is saved as a home setup", () => {
+    assert.equal(planChangesOf(details, requestOf({equipment: "None"}))
+      .gymDetails.equipment, "Home Gym");
+  });
+
+  it("a count over a period is not a weekly review", () => {
+    for (const message of [
+      "how many days have I practised this week?",
+      "how much water did I drink this week",
+      "when did I last train legs this month?",
+      "did I train this week?",
+      "how many workouts in the past 10 days?",
+    ]) {
+      assert.notEqual(classifyWaveIntent(message), "review", message);
+    }
+    for (const message of [
+      "how was my week?",
+      "analyze my week",
+      "give me a recap of my past month",
+      "am I improving compared to last week?",
+      "how much have I improved this month?",
+      "how is this week looking",
+    ]) {
+      assert.equal(classifyWaveIntent(message), "review", message);
+    }
+  });
+
   it("a yes after the recap is still a plan edit", () => {
     const recap = "Monday chest, Friday legs, 60 minutes. Shall I build it?";
     assert.equal(classifyWaveIntent("yes", recap), "planEdit");

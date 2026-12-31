@@ -79,6 +79,7 @@ class ProgramEditorView extends StatelessWidget {
         return InnerPageScaffold(
           title: viewModel.title,
           onBack: () => NavigationService.instance.pop(),
+          opaqueFooter: validation != null,
           footer: viewModel.isLoading
               ? null
               : Column(

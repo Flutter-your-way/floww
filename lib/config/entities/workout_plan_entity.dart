@@ -401,6 +401,7 @@ class WorkoutPlanEntity {
     this.isDeload = false,
     this.rescheduledTo,
     this.carriedFrom,
+    this.contentMark,
   });
 
   factory WorkoutPlanEntity.fromJson(Map<String, dynamic> json) =>
@@ -424,8 +425,10 @@ class WorkoutPlanEntity {
         carriedFrom: json[carriedFromField] is String
             ? DateTime.tryParse(json[carriedFromField] as String)
             : null,
+        contentMark: json[contentMarkField] as String?,
       );
 
+  static const String contentMarkField = 'contentMark';
   static const String rescheduledToField = 'rescheduledTo';
   static const String carriedFromField = 'carriedFrom';
 
@@ -444,6 +447,38 @@ class WorkoutPlanEntity {
   final bool isDeload;
   final DateTime? rescheduledTo;
   final DateTime? carriedFrom;
+  final String? contentMark;
+
+  static const int _markSeed = 0x811c9dc5;
+  static const int _markPrime = 0x01000193;
+  static const int _markMask = 0xffffffff;
+
+  String get _currentMark {
+    final text = [
+      AppDateUtils.dateKey(date),
+      for (final entry in exercises)
+        [
+          entry.id,
+          entry.exerciseId,
+          entry.targetSets,
+          entry.targetReps,
+          entry.restSeconds,
+          entry.targetWeightKg?.toStringAsFixed(2),
+        ].join(','),
+    ].join('|');
+    var hash = _markSeed;
+    for (final unit in text.codeUnits) {
+      hash = ((hash ^ unit) * _markPrime) & _markMask;
+    }
+    return hash.toRadixString(16);
+  }
+
+  bool get isAsBuilt => contentMark != null && contentMark == _currentMark;
+
+  bool hasSameWork(WorkoutPlanEntity other) =>
+      _currentMark == other._currentMark;
+
+  WorkoutPlanEntity marked() => copyWith(contentMark: _currentMark);
 
   bool get isCarriedKey => carriedFrom != null;
 
@@ -473,6 +508,7 @@ class WorkoutPlanEntity {
     int? durationMinutes,
     String? name,
     DateTime? carriedFrom,
+    String? contentMark,
   }) => WorkoutPlanEntity(
     id: id,
     date: date ?? this.date,
@@ -491,6 +527,7 @@ class WorkoutPlanEntity {
         ? null
         : rescheduledTo ?? this.rescheduledTo,
     carriedFrom: carriedFrom ?? this.carriedFrom,
+    contentMark: contentMark ?? this.contentMark,
   );
 
   Map<String, dynamic> toJson() => {
@@ -511,6 +548,7 @@ class WorkoutPlanEntity {
       rescheduledToField: AppDateUtils.dateKey(rescheduledTo!),
     if (carriedFrom != null)
       carriedFromField: AppDateUtils.dateKey(carriedFrom!),
+    if (contentMark != null) contentMarkField: contentMark,
   };
 
   static double creditedSetsOf(List<WorkoutEntryEntity> entries) {

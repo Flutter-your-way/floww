@@ -8,6 +8,7 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    TrackedReminders.resumeIfConnected()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -28,6 +29,7 @@ final class HealthKitChannel {
   private static let authorizeMethod = "requestAuthorization"
   private static let samplesMethod = "samples"
   private static let dailyRangesMethod = "dailyRanges"
+  private static let birthDateMethod = "birthDate"
   private static let store = HKHealthStore()
   private static var pendingAuthorizations: [FlutterResult] = []
 
@@ -37,6 +39,8 @@ final class HealthKitChannel {
       switch call.method {
       case authorizeMethod:
         requestAuthorization(result: result)
+      case birthDateMethod:
+        result(birthDate)
       case samplesMethod, dailyRangesMethod:
         guard
           let args = call.arguments as? [String: Any],
@@ -69,6 +73,7 @@ final class HealthKitChannel {
     .oxygenSaturation,
     .respiratoryRate,
     .bodyMass,
+    .height,
     .bodyFatPercentage,
     .leanBodyMass,
     .bodyMassIndex,
@@ -91,12 +96,26 @@ final class HealthKitChannel {
       types.insert(sleep)
     }
     types.insert(HKObjectType.workoutType())
+    if let birthDate = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) {
+      types.insert(birthDate)
+    }
     for key in ["vo2Max", "heartRateRecovery"] {
       if let type = quantity(for: key)?.type {
         types.insert(type)
       }
     }
     return types
+  }
+
+  private static var birthDate: [String: Int]? {
+    guard
+      HKHealthStore.isHealthDataAvailable(),
+      let born = try? store.dateOfBirthComponents(),
+      let year = born.year,
+      let month = born.month,
+      let day = born.day
+    else { return nil }
+    return ["year": year, "month": month, "day": day]
   }
 
   private static func quantity(for key: String) -> (type: HKQuantityType, unit: HKUnit)? {
@@ -142,6 +161,7 @@ final class HealthKitChannel {
 
   private static func finishAuthorization(_ success: Bool) {
     DispatchQueue.main.async {
+      if success { TrackedReminders.start() }
       let waiting = pendingAuthorizations
       pendingAuthorizations = []
       for result in waiting {

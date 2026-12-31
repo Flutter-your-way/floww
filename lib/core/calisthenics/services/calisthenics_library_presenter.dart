@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:floww/core/calisthenics/data/generated/cal_ladders_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/models/cal_library_view_data.dart';
 import 'package:floww/core/calisthenics/models/cal_plan.dart';
@@ -19,8 +18,10 @@ class CalisthenicsLibraryPresenter {
   CalisthenicsLibraryPresenter._();
 
   static const int _maxSearchQueries = 3;
+  static const int _minSearchQueryLength = 2;
   static const int _namedChecksMax = 2;
   static final RegExp _parenthetical = RegExp(r'\s*\([^)]*\)');
+  static final RegExp _nameSeparator = RegExp(r'[/,()&+]');
 
   static const String newBadge = 'New';
 
@@ -111,6 +112,18 @@ class CalisthenicsLibraryPresenter {
     final short = base.replaceAll(_parenthetical, '').trim();
     final skill = CalisthenicsLibrary.skill(exercise?.skillId)?.name;
     return {base, short, ?skill}.take(_maxSearchQueries).toList();
+  }
+
+  static List<String> workoutSearchQueriesOf(String moveId, String name) {
+    final base = name.trim();
+    final parts = base
+        .split(_nameSeparator)
+        .map((part) => part.trim())
+        .where((part) => part.length >= _minSearchQueryLength);
+    return {
+      ...searchQueriesOf(moveId, name: base),
+      ...parts,
+    }.take(_maxSearchQueries).toList();
   }
 
   static String nameOf(String moveId) =>
@@ -248,7 +261,7 @@ class CalisthenicsLibraryPresenter {
   static List<CalLadderItem> laddersOf(CalLevel level) {
     final byId = <String, List<CalLadderStepItem>>{};
     final names = <String, String>{};
-    for (final step in CalLaddersData.steps) {
+    for (final step in CalisthenicsLibrary.ladderSteps) {
       names[step.ladderId] = CalisthenicsCopy.readable(step.track);
       byId
           .putIfAbsent(step.ladderId, () => [])

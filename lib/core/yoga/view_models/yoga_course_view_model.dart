@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:floww/core/training_content/providers/live_content_mixin.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_program_service.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
@@ -9,12 +10,14 @@ import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
 import 'package:floww/core/yoga/services/yoga_plan_mapper.dart';
 
-class YogaCourseViewModel extends ChangeNotifier {
+class YogaCourseViewModel extends ChangeNotifier with LiveContentMixin {
   YogaCourseViewModel(
     this._programService,
     this._catalogService,
     this._courseService,
-  );
+  ) {
+    watchContent();
+  }
 
   final WorkoutProgramService _programService;
   final WorkoutCatalogService _catalogService;

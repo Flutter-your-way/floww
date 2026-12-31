@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:floww/config/constants/app_collection.dart';
@@ -31,6 +33,8 @@ import 'package:floww/core/onboarding/data/onboarding_data.dart';
 import 'package:floww/core/workout/services/secondary_session_builder.dart';
 import 'package:floww/core/workout/services/key_session_planner.dart';
 import 'package:floww/core/workout/services/training_rules.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
+import 'package:floww/core/workout/services/workout_catalog_data.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/settings/services/onboarding_answers_service.dart';
 import 'package:floww/core/workout/models/start_dose.dart';
@@ -327,8 +331,9 @@ class WorkoutPlanService extends WorkoutFirestore {
         latest?['programId'] != document?['programId']) {
       return _storedPlanOf(latest);
     }
-    await savePlan(plan);
-    return plan;
+    final marked = plan.marked();
+    await savePlan(marked);
+    return marked;
   }
 
   Future<WorkoutPlanEntity?> secondaryPlanFor(
@@ -359,7 +364,130 @@ class WorkoutPlanService extends WorkoutFirestore {
       program: program,
       activeProgram: activeProgram,
     );
-    if (plan != null) await savePlan(plan);
+    if (plan != null) await savePlan(plan.marked());
+  }
+
+  Future<bool> refreshForContent() async {
+    final uid = userId;
+    if (uid == null) return false;
+    return guard('refreshForContent', _saveFailure, () async {
+      final state = WorkoutStateEntity.fromJson(
+        (await stateDoc(uid).get()).data() ?? const {},
+      );
+      final active = state.activeProgram;
+      if (active == null || active.id == state.generatedProgramId) return false;
+      final program = await _catalogService.programById(active.id);
+      if (program == null || program.isGenerated || program.isCustom) {
+        return false;
+      }
+      final stamp = '${program.id}|${_stampOf(program)}';
+      if (state.contentStamp == stamp) return false;
+      if (state.contentStamp == null && TrainingContent.current.isEmpty) {
+        return false;
+      }
+      final batch = firestore.batch();
+      final changed = await _refreshInto(batch, uid, program, active);
+      batch.set(stateDoc(uid), {
+        WorkoutStateEntity.contentStampField: stamp,
+      }, SetOptions(merge: true));
+      await batch.commit();
+      return changed;
+    });
+  }
+
+  static String _stampOf(WorkoutProgramEntity program) =>
+      TrainingContent.stampOf(
+        YogaPlanMapper.isYoga(program.course)
+            ? TrainingContent.yoga
+            : CalisthenicsPlanMapper.isCourse(program.course)
+            ? TrainingContent.calisthenics
+            : TrainingContent.gym,
+      );
+
+  Future<bool> _refreshInto(
+    WriteBatch batch,
+    String uid,
+    WorkoutProgramEntity program,
+    ActiveProgramEntry active,
+  ) async {
+    final start = AppDateUtils.dateOnly(DateTime.now());
+    final snapshot = await _plans(uid).orderBy(FieldPath.documentId).startAt([
+      AppDateUtils.dateKey(start),
+    ]).get();
+    if (snapshot.docs.isEmpty) return false;
+    final stored = {for (final doc in snapshot.docs) doc.id: doc.data()};
+    final end = DateTime.parse(snapshot.docs.last.id);
+    final catalog = await _catalogMap();
+    final yoga = await _yogaProfileOf(program);
+    final calisthenics = await _calisthenicsProfileOf(program);
+    final gym = await _gymProfileOf(program);
+    final dose = await _doseOf();
+    WorkoutPlanEntity? build(DateTime date, WorkoutProgramEntity source) =>
+        _planOf(
+          date: date,
+          program: source,
+          activeProgram: active,
+          catalog: catalog,
+          yoga: yoga,
+          calisthenics: calisthenics,
+          gym: gym,
+          dose: dose,
+        );
+    final bundled = TrainingContent.asBundled(
+      () => WorkoutCatalogData.programOf(program.id),
+    );
+    bool isUntouched(WorkoutPlanEntity plan) {
+      if (plan.contentMark != null) return plan.isAsBuilt;
+      if (bundled == null) return false;
+      final original = TrainingContent.asBundled(
+        () => build(plan.date, bundled),
+      );
+      return original != null && original.hasSameWork(plan);
+    }
+
+    final unlocked = <String>{};
+    var changed = false;
+    for (
+      var date = start;
+      !date.isAfter(end);
+      date = AppDateUtils.addDays(date, 1)
+    ) {
+      final key = AppDateUtils.dateKey(date);
+      final document = stored[key];
+      if (document != null) {
+        final plan = document[_idField] == null
+            ? null
+            : _storedPlanOf(document);
+        if (plan == null ||
+            plan.sessionId != null ||
+            plan.programId != program.id ||
+            plan.rescheduledTo != null ||
+            plan.carriedFrom != null ||
+            !isUntouched(plan)) {
+          continue;
+        }
+      }
+      final fresh = build(date, program)?.marked();
+      if (fresh == null) {
+        if (document == null) continue;
+        batch.delete(_plans(uid).doc(key));
+      } else {
+        final json = fresh.toJson();
+        if (document != null &&
+            jsonEncode(WorkoutPlanEntity.fromJson(document).toJson()) ==
+                jsonEncode(json)) {
+          continue;
+        }
+        batch.set(_plans(uid).doc(key), json);
+        unlocked.addAll(fresh.exercises.map((entry) => entry.exerciseId));
+      }
+      changed = true;
+    }
+    _catalogService.unlockInto(batch, uid, [
+      for (final id in unlocked)
+        if (catalog[id]?.isAvailable == false) id,
+    ]);
+    return changed;
   }
 
   static final RegExp _legacyCalisthenicsEntry = RegExp(r'^cal\d-');
@@ -697,7 +825,7 @@ class WorkoutPlanService extends WorkoutFirestore {
       if (plan == null) {
         batch.delete(document);
       } else {
-        batch.set(document, plan.toJson());
+        batch.set(document, plan.marked().toJson());
         scheduledIds.addAll(plan.exercises.map((entry) => entry.exerciseId));
       }
     }
@@ -916,7 +1044,7 @@ class WorkoutPlanService extends WorkoutFirestore {
       : null;
 
   Future<YogaProfile?> _yogaProfileOf(WorkoutProgramEntity? program) async =>
-      YogaPlanMapper.isCourse(program?.course)
+      YogaPlanMapper.isYoga(program?.course)
       ? _yogaService.loadProfile()
       : null;
 
@@ -1029,7 +1157,7 @@ class WorkoutPlanService extends WorkoutFirestore {
           adaptive: adaptive,
         );
       }
-      await savePlan(dosed);
+      final saved = await _saveAdapted(plan, dosed);
       if (result.stages.isNotEmpty) {
         try {
           await _calisthenicsService.stateService.recordStages(result.stages);
@@ -1037,7 +1165,7 @@ class WorkoutPlanService extends WorkoutFirestore {
           debugPrint('recordCalisthenicsStages failed: $error');
         }
       }
-      return dosed;
+      return saved;
     }
     if (GymPlanMapper.isPlan(plan)) {
       final stored = await _gymService.loadProfile();
@@ -1103,8 +1231,7 @@ class WorkoutPlanService extends WorkoutFirestore {
           adaptive: adaptive,
         );
       }
-      await savePlan(dosed);
-      return dosed;
+      return _saveAdapted(plan, dosed);
     }
     final adapted = adaptPlan(
       plan,
@@ -1121,8 +1248,16 @@ class WorkoutPlanService extends WorkoutFirestore {
             rows: gymDoseRowsOf(adapted),
             week: SessionWeek(isDeload: plan.isDeload),
           );
-    await savePlan(dosed);
-    return dosed;
+    return _saveAdapted(plan, dosed);
+  }
+
+  Future<WorkoutPlanEntity> _saveAdapted(
+    WorkoutPlanEntity plan,
+    WorkoutPlanEntity adapted,
+  ) async {
+    final saved = plan.isAsBuilt ? adapted.marked() : adapted;
+    await savePlan(saved);
+    return saved;
   }
 
   Future<WorkoutPlanEntity> _withKeySessions(
@@ -1679,6 +1814,15 @@ class WorkoutPlanService extends WorkoutFirestore {
     required Map<String, ExerciseCatalogEntry> catalog,
     required YogaProfile profile,
   }) {
+    if (!YogaPlanMapper.isCourse(program.course)) {
+      return _yogaClassOf(
+        date: date,
+        day: day,
+        program: program,
+        activeProgram: activeProgram,
+        profile: profile,
+      );
+    }
     final week = YogaCourseService.weekOf(activeProgram, date, profile);
     final courseWeek = YogaModuleData.weekAt(week);
     final classPlan = const YogaClassBuilder().build(
@@ -1708,6 +1852,34 @@ class WorkoutPlanService extends WorkoutFirestore {
       programId: program.id,
       programLabel:
           '${program.name} · Week $week of ${YogaModuleData.weeks.length}',
+    );
+  }
+
+  WorkoutPlanEntity? _yogaClassOf({
+    required DateTime date,
+    required ProgramDayEntry day,
+    required WorkoutProgramEntity program,
+    required ActiveProgramEntry activeProgram,
+    required YogaProfile profile,
+  }) {
+    final entries = YogaPlanMapper.entriesOfDay(day, profile);
+    if (entries.isEmpty) return null;
+    final week = activeProgram.weekAt(date);
+    return WorkoutPlanEntity(
+      id: '${program.id}-${AppDateUtils.dateKey(date)}',
+      date: AppDateUtils.dateOnly(date),
+      name: day.name,
+      focus: day.focus,
+      goal: day.goal.isEmpty ? YogaModuleData.motto : day.goal,
+      insight: [
+        'Week $week of ${program.weeks} in ${program.name}.',
+        for (final caution in profile.cautions)
+          ?YogaModuleData.cautionNotes[caution],
+      ].join('\n\n'),
+      durationMinutes: day.durationMinutes,
+      exercises: entries,
+      programId: program.id,
+      programLabel: '${program.name} · Week $week of ${program.weeks}',
     );
   }
 

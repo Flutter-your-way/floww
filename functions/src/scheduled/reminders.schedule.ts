@@ -1,14 +1,24 @@
-import {DocumentData} from "firebase-admin/firestore";
 import {logger} from "firebase-functions";
 import {onSchedule} from "firebase-functions/scheduler";
 import {addDaysToKey, dayKeyAt, numberOf} from "../common/utils";
 import {usersCollection} from "../constants/collections";
+import {
+  INSIGHT_MINUTE,
+  ReminderContext,
+  ReminderMessage,
+  WATER_MINUTES,
+  WORKOUT_MINUTES,
+  buildInsightReminder,
+  buildWaterReminder,
+  buildWorkoutReminder,
+} from "../helpers/daily.reminder.helper";
 import {
   NotificationId,
   isNotificationEnabled,
   offsetsAtLocalTime,
   sendPush,
   tokensOf,
+  usesPushSlot,
 } from "../helpers/notification.helper";
 import {statsDoc} from "../helpers/stats.helper";
 import {isActiveUser, offsetOf} from "../helpers/user.clock.helper";
@@ -21,16 +31,10 @@ const SUNDAY = 0;
 const MAX_OFFSETS_PER_QUERY = 30;
 const MS_PER_MINUTE = 60_000;
 
-export interface ReminderContext {
-  uid: string;
-  today: string;
-  stats: DocumentData;
-}
-
-type ReminderMessage = {title: string; body: string} | null;
+type StatsContext = Pick<ReminderContext, "uid" | "today" | "stats">;
 
 export const streakAlertOf = (
-  {stats, today}: ReminderContext,
+  {stats, today}: StatsContext,
 ): ReminderMessage => {
   const streak = numberOf(stats.currentStreak);
   const activeToday = stats.today === today && numberOf(stats.todayScore) > 0;
@@ -45,7 +49,7 @@ export const streakAlertOf = (
 const WEEK_DAYS = 7;
 
 export const weeklySummaryOf = (
-  {stats, today}: ReminderContext,
+  {stats, today}: StatsContext,
 ): ReminderMessage => {
   const average = numberOf(stats.weeklyAverage);
   const isRecent = typeof stats.today === "string" &&
@@ -62,7 +66,9 @@ export const weeklySummaryOf = (
 const sendReminders = async (
   id: NotificationId,
   localMinute: number,
-  build: (context: ReminderContext) => ReminderMessage,
+  build: (
+    context: ReminderContext,
+  ) => ReminderMessage | Promise<ReminderMessage>,
   isLocalDay?: (weekday: number) => boolean,
 ): Promise<number> => {
   const now = new Date();
@@ -84,15 +90,22 @@ const sendReminders = async (
       if (!isActiveUser(user) || tokens.length === 0) continue;
       try {
         if (!(await isNotificationEnabled(doc.id, id))) continue;
-        const stats = (await statsDoc(doc.id).get()).data();
-        if (!stats) continue;
-        const message = build({
+        const offsetMinutes = offsetOf(user);
+        const message = await build({
           uid: doc.id,
-          today: dayKeyAt(now, offsetOf(user)),
-          stats,
+          today: dayKeyAt(now, offsetMinutes),
+          stats: (await statsDoc(doc.id).get()).data() ?? {},
+          offsetMinutes,
         });
         if (!message) continue;
-        await sendPush(doc.id, tokens, message.title, message.body, {type: id});
+        await sendPush(
+          doc.id,
+          tokens,
+          message.title,
+          message.body,
+          {type: id},
+          usesPushSlot(id),
+        );
         sent++;
       } catch (error) {
         logger.error("sendReminders: user failed", {uid: doc.id, id, error});
@@ -103,8 +116,29 @@ const sendReminders = async (
 };
 
 export const sendScheduledReminders = onSchedule(
-  {schedule: "0,30 * * * *", timeZone: "UTC"},
+  {schedule: "0,30 * * * *", timeZone: "UTC", timeoutSeconds: 540},
   async () => {
+    const insights = await sendReminders(
+      "wave_insights",
+      INSIGHT_MINUTE,
+      buildInsightReminder,
+    );
+    let workout = 0;
+    for (const minute of WORKOUT_MINUTES) {
+      workout += await sendReminders(
+        "workout_reminder",
+        minute,
+        buildWorkoutReminder(minute),
+      );
+    }
+    let water = 0;
+    for (const minute of WATER_MINUTES) {
+      water += await sendReminders(
+        "water_reminder",
+        minute,
+        buildWaterReminder,
+      );
+    }
     const streak = await sendReminders(
       "streak_alerts",
       STREAK_ALERT_MINUTE,
@@ -116,6 +150,12 @@ export const sendScheduledReminders = onSchedule(
       weeklySummaryOf,
       (weekday) => weekday === SUNDAY,
     );
-    logger.info("sendScheduledReminders: done", {streak, weekly});
+    logger.info("sendScheduledReminders: done", {
+      insights,
+      workout,
+      water,
+      streak,
+      weekly,
+    });
   },
 );

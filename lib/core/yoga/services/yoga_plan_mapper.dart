@@ -2,11 +2,16 @@ import 'dart:math' as math;
 
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_plan_entity.dart';
+import 'package:floww/config/entities/workout_program_entity.dart';
+import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/core/yoga/data/yoga_postures_data.dart';
 import 'package:floww/core/yoga/models/yoga_class_block.dart';
 import 'package:floww/core/yoga/models/yoga_class_section.dart';
+import 'package:floww/core/yoga/models/yoga_family.dart';
+import 'package:floww/core/yoga/models/yoga_profile.dart';
 import 'package:floww/core/yoga/services/yoga_catalog.dart';
+import 'package:floww/core/yoga/services/yoga_class_builder.dart';
 
 class YogaPlanMapper {
   YogaPlanMapper._();
@@ -16,7 +21,62 @@ class YogaPlanMapper {
   static const int _minHold = 15;
   static const int _gentleSuryaRounds = 2;
 
+  static const String classesCourse = 'yoga-classes';
+
   static bool isCourse(String? course) => course == YogaModuleData.courseId;
+
+  static bool isYoga(String? course) =>
+      course == classesCourse || isCourse(course);
+
+  static List<WorkoutEntryEntity> entriesOfDay(
+    ProgramDayEntry day,
+    YogaProfile profile,
+  ) {
+    final entries = <WorkoutEntryEntity>[];
+    for (final planned in day.exercises) {
+      final posture = YogaClassBuilder.resolve(
+        planned.exerciseId,
+        profile.cautions,
+      );
+      final exercise = posture == null ? null : YogaCatalog.entryOf(posture.id);
+      if (posture == null || exercise == null) continue;
+      final section = _sectionOf(planned.section, posture.id, posture.family);
+      entries.add(
+        WorkoutEntryEntity.fromCatalog(
+          exercise,
+          id: section.entryIdFor(posture.id, entries.length),
+          section: section.workoutSection,
+          sets: planned.sets,
+          reps: planned.reps,
+          restSeconds: planned.restSeconds,
+        ),
+      );
+    }
+    return entries;
+  }
+
+  static YogaClassSection _sectionOf(
+    WorkoutSectionKind section,
+    String postureId,
+    YogaFamily family,
+  ) {
+    if (postureId == YogaPosturesData.suryaNamaskarId) {
+      return YogaClassSection.suryaNamaskar;
+    }
+    if (postureId == YogaPosturesData.savasanaId) {
+      return YogaClassSection.relaxation;
+    }
+    return switch (section) {
+      WorkoutSectionKind.warmUp => YogaClassSection.warmUp,
+      WorkoutSectionKind.coolDown => YogaClassSection.supine,
+      _ => switch (family) {
+        YogaFamily.kneeling => YogaClassSection.kneeling,
+        YogaFamily.seated => YogaClassSection.seated,
+        YogaFamily.supine => YogaClassSection.supine,
+        YogaFamily.warmUp || YogaFamily.standing => YogaClassSection.standing,
+      },
+    };
+  }
 
   static List<WorkoutEntryEntity> entriesOf(
     YogaClassPlan plan,
@@ -26,7 +86,7 @@ class YogaPlanMapper {
     for (var index = 0; index < plan.blocks.length; index++) {
       final block = plan.blocks[index];
       final exercise =
-          catalog[block.postureId] ?? YogaCatalog.entryOf(block.postureId);
+          YogaCatalog.entryOf(block.postureId) ?? catalog[block.postureId];
       if (exercise == null) continue;
       entries.add(
         WorkoutEntryEntity.fromCatalog(

@@ -281,6 +281,8 @@ class YogaClassViewModel extends ChangeNotifier {
     final video = await _videoService.find(
       kind: ExerciseVideoKind.yoga,
       queries: [posture.name, ?posture.sanskritName],
+      exerciseId: posture.id,
+      screen: ExerciseVideoScreen.yogaClass,
     );
     _loadingVideos.remove(posture.id);
     if (_disposed) return;

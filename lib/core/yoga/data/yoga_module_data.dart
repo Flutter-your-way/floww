@@ -3,6 +3,9 @@ import 'package:floww/core/yoga/models/surya_namaskar_step.dart';
 import 'package:floww/core/yoga/models/yoga_caution.dart';
 import 'package:floww/core/yoga/models/yoga_class_section.dart';
 import 'package:floww/core/yoga/models/yoga_course_week.dart';
+import 'package:floww/core/training_content/data/generated/training_codecs.dart';
+import 'package:floww/core/training_content/models/content_reader.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class YogaPillar {
   const YogaPillar({required this.name, required this.meaning});
@@ -14,26 +17,99 @@ class YogaPillar {
 class YogaModuleData {
   YogaModuleData._();
 
+  static const String suryaKey = 'surya';
+  static const String stepsGroup = 'steps';
+  static const String copyKey = 'copy';
+  static const String cautionsKey = 'cautions';
+  static const String weekKey = 'week';
+
+  static final Map<String, dynamic> copyBase = {
+    'brand': brandBase,
+    'brandLong': brandLongBase,
+    'title': titleBase,
+    'subtitle': subtitleBase,
+    'motto': mottoBase,
+    'disclaimer': disclaimerBase,
+    'publicationNote': publicationNoteBase,
+    'teachingNote': teachingNoteBase,
+    'suryaIntro': suryaIntroBase,
+    'learningGoals': learningGoalsBase,
+    'safetyEssentials': safetyEssentialsBase,
+    'suryaPacing': suryaPacingBase,
+    'selfCheckStatements': selfCheckStatementsBase,
+    'reflectionQuestions': reflectionQuestionsBase,
+    'classMinutes': classMinutesBase,
+    'shortClassMinutes': shortClassMinutesBase,
+    'longClassMinutes': longClassMinutesBase,
+    'pillars': [
+      for (final pillar in pillarsBase)
+        {'name': pillar.name, 'meaning': pillar.meaning},
+    ],
+  };
+
+  static ContentReader get _module => ContentReader(
+    TrainingContent.patchOf(
+          TrainingContent.yoga,
+          TrainingContent.module,
+          copyKey,
+        ) ??
+        const {},
+    copyBase,
+  );
+
+  static ContentReader get _cautions => ContentReader(
+    TrainingContent.patchOf(
+          TrainingContent.yoga,
+          TrainingContent.module,
+          cautionsKey,
+        ) ??
+        const {},
+  );
+
   static const String courseId = 'hatha-beginner';
   static const String programId = 'nyasp-hatha-foundations';
-  static const String brand = 'NYASP';
-  static const String brandLong = "Neha's Yoga Aatman Sattva Prana";
-  static const String title = 'Hatha Yoga: Beginner';
-  static const String subtitle =
-      'Expanded asana library • Surya Namaskar • 35–45 minute class';
-  static const String motto =
-      'Move with steadiness. Breathe without force. Honour your limits.';
-  static const int classMinutes = 40;
-  static const int shortClassMinutes = 35;
-  static const int longClassMinutes = 45;
+  static const String brandBase = 'NYASP';
 
-  static const List<YogaPillar> pillars = [
+  static String get brand => _module.text('brand');
+  static const String brandLongBase = "Neha's Yoga Aatman Sattva Prana";
+
+  static String get brandLong => _module.text('brandLong');
+  static const String titleBase = 'Hatha Yoga: Beginner';
+
+  static String get title => _module.text('title');
+  static const String subtitleBase =
+      'Expanded asana library • Surya Namaskar • 35–45 minute class';
+
+  static String get subtitle => _module.text('subtitle');
+  static const String mottoBase =
+      'Move with steadiness. Breathe without force. Honour your limits.';
+
+  static String get motto => _module.text('motto');
+  static const int classMinutesBase = 40;
+
+  static int get classMinutes => _module.whole('classMinutes');
+  static const int shortClassMinutesBase = 35;
+
+  static int get shortClassMinutes => _module.whole('shortClassMinutes');
+  static const int longClassMinutesBase = 45;
+
+  static int get longClassMinutes => _module.whole('longClassMinutes');
+
+  static List<YogaPillar> get pillars => _module.items(
+    'pillars',
+    (reader) =>
+        YogaPillar(name: reader.text('name'), meaning: reader.text('meaning')),
+  );
+
+  static const List<YogaPillar> pillarsBase = [
     YogaPillar(name: 'Aatman', meaning: 'inner awareness'),
     YogaPillar(name: 'Sattva', meaning: 'clarity and balance'),
     YogaPillar(name: 'Prana', meaning: 'breath and vitality'),
   ];
 
-  static const List<String> learningGoals = [
+  static List<String> get learningGoals => _module.texts('learningGoals');
+
+  static const List<String> learningGoalsBase = [
     'Learn a wider range of standing, seated, kneeling and supine postures.',
     'Practise a gentle, modified Surya Namaskar sequence with clear '
         'transition options.',
@@ -42,7 +118,9 @@ class YogaModuleData {
     'Use props and modifications rather than forcing range of motion.',
   ];
 
-  static const List<String> safetyEssentials = [
+  static List<String> get safetyEssentials => _module.texts('safetyEssentials');
+
+  static const List<String> safetyEssentialsBase = [
     'Practise on a stable, non-slip surface.',
     'Keep the breath comfortable and movements controlled.',
     'Stop for sharp pain, dizziness, chest pain, unusual breathlessness, '
@@ -57,7 +135,15 @@ class YogaModuleData {
         'require individual advice.',
   ];
 
-  static const Map<YogaCaution, String> cautionNotes = {
+  static Map<YogaCaution, String> get cautionNotes => {
+    for (final caution in YogaCaution.values)
+      if (cautionNotesBase[caution] case final base?)
+        caution: _cautions.text(caution.name).isEmpty
+            ? base
+            : _cautions.text(caution.name),
+  };
+
+  static const Map<YogaCaution, String> cautionNotesBase = {
     YogaCaution.shoulder:
         'Shoulder: WAVE replaces Surya Namaskar with the standing arm-and-'
         'spine warm-up and skips weight-bearing on the arms.',
@@ -72,27 +158,37 @@ class YogaModuleData {
         'Neck: keep neck turns within comfort; Bridge becomes pelvic tilts.',
   };
 
-  static const String disclaimer =
+  static const String disclaimerBase =
       'This guide is educational and is not a substitute for medical advice, '
       'personalised instruction or a teacher-training qualification.';
 
-  static const String publicationNote =
+  static String get disclaimer => _module.text('disclaimer');
+
+  static const String publicationNoteBase =
       'Asana names and variations differ between yoga traditions. This module '
       'is a learning resource, not a certification syllabus, and should be '
       'reviewed by a qualified yoga teacher.';
 
-  static const String teachingNote =
+  static String get publicationNote => _module.text('publicationNote');
+
+  static const String teachingNoteBase =
       'For a 35-minute class, Surya Namaskar is reduced to 2 rounds with '
       'shorter holds. For a 45-minute class, relaxation and transitions are '
       'extended rather than adding intensity.';
 
-  static const String suryaIntro =
+  static String get teachingNote => _module.text('teachingNote');
+
+  static const String suryaIntroBase =
       'Surya Namaskar (Sun Salutation) links movement and breath. This '
       'beginner variation reduces loading and avoids a deep lunge. It is not '
       'suitable for everyone, especially people with active wrist, shoulder, '
       'back or knee symptoms.';
 
-  static const List<String> suryaPacing = [
+  static String get suryaIntro => _module.text('suryaIntro');
+
+  static List<String> get suryaPacing => _module.texts('suryaPacing');
+
+  static const List<String> suryaPacingBase = [
     'Start with 2 slow rounds, resting between rounds.',
     'Coordinate movement with an easy breath, but never hold the breath to '
         'keep up.',
@@ -101,7 +197,20 @@ class YogaModuleData {
     'Avoid using this sequence as a fitness challenge.',
   ];
 
-  static const List<SuryaNamaskarStep> suryaSteps = [
+  static final ContentCache<List<SuryaNamaskarStep>> _steps = ContentCache(
+    () => TrainingContent.replacedRows(
+      domain: TrainingContent.yoga,
+      collection: suryaKey,
+      base: suryaStepsBase,
+      groupOf: (_) => stepsGroup,
+      identityOf: (_) => const {},
+      fromJson: suryaNamaskarStepFrom,
+    ),
+  );
+
+  static List<SuryaNamaskarStep> get suryaSteps => _steps.value;
+
+  static const List<SuryaNamaskarStep> suryaStepsBase = [
     SuryaNamaskarStep(
       number: 1,
       name: 'Prayer Pose',
@@ -190,7 +299,21 @@ class YogaModuleData {
     ),
   ];
 
-  static const List<YogaCourseWeek> weeks = [
+  static final ContentCache<List<YogaCourseWeek>> _weeks = ContentCache(
+    () => TrainingContent.merged(
+      domain: TrainingContent.yoga,
+      collection: TrainingContent.weeks,
+      base: weeksBase,
+      keyOf: (week) => '${week.number}',
+      toJson: yogaCourseWeekTo,
+      fromJson: yogaCourseWeekFrom,
+      keyField: weekKey,
+    ),
+  );
+
+  static List<YogaCourseWeek> get weeks => _weeks.value;
+
+  static const List<YogaCourseWeek> weeksBase = [
     YogaCourseWeek(
       number: 1,
       title: 'Familiarity',
@@ -305,7 +428,10 @@ class YogaModuleData {
     ),
   ];
 
-  static const List<String> selfCheckStatements = [
+  static List<String> get selfCheckStatements =>
+      _module.texts('selfCheckStatements');
+
+  static const List<String> selfCheckStatementsBase = [
     'I could breathe comfortably.',
     'I knew when to modify or stop.',
     'I entered and left poses slowly.',
@@ -313,7 +439,10 @@ class YogaModuleData {
     'I finished feeling settled rather than strained.',
   ];
 
-  static const List<String> reflectionQuestions = [
+  static List<String> get reflectionQuestions =>
+      _module.texts('reflectionQuestions');
+
+  static const List<String> reflectionQuestionsBase = [
     'What felt steady?',
     'Where did I need a modification?',
     'Did I breathe comfortably throughout?',

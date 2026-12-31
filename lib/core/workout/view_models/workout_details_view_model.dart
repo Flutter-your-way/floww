@@ -127,7 +127,7 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
           unit: session.averageHeartRate == null ? '' : 'bpm',
         ),
       ],
-      exerciseCountLabel: '${session.exercises.length} exercises',
+      exerciseCountLabel: _countLabelOf(session.exercises.length),
       sections: [for (final kind in _sections) _sectionOf(kind, session)],
       insightTitle: 'WAVE Insight',
       insightMessage: _insightOf(session),
@@ -179,6 +179,9 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
     return null;
   }
 
+  static String _countLabelOf(int count) =>
+      '$count ${count == 1 ? 'exercise' : 'exercises'}';
+
   WorkoutSectionItem _sectionOf(
     WorkoutSectionKind kind,
     WorkoutSessionEntity session,
@@ -191,7 +194,7 @@ class WorkoutDetailsViewModel extends ChangeNotifier {
       id: kind.id,
       icon: kind.icon,
       title: kind.title,
-      countLabel: '${exercises.length} exercises',
+      countLabel: _countLabelOf(exercises.length),
       status: _statusOf(exercises),
       isExpanded: kind.id == _expandedSectionId,
       exercises: [for (final exercise in exercises) _exerciseOf(exercise)],

@@ -31,5 +31,6 @@ class AppCollection {
   static const String settings = 'settings';
   static const String settingsDoc = 'preferences';
   static const String dietPlanDoc = 'diet_plan';
+  static const String trainingContent = 'training_content';
   static const String safetyDoc = 'safety';
 }

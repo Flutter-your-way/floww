@@ -57,6 +57,7 @@ class WorkoutPlanRequest {
 
   static const String keep = 'keep';
   static const String recommendedSplit = 'Recommended';
+  static const String noEquipment = 'None';
   static const Map<String, CalLevel> _levels = {
     'Beginner': CalLevel.bg,
     'Intermediate': CalLevel.bi,
@@ -90,6 +91,8 @@ class WorkoutPlanRequest {
 
   bool get namesSplit => split != keep && split != recommendedSplit;
 
+  bool get hasNoEquipment => equipment == noEquipment;
+
   bool get namesTrainingType => trainingType != keep;
 
   CalLevel? get wantedLevel => _levels[level];
@@ -98,6 +101,7 @@ class WorkoutPlanRequest {
 
   bool get describesSessions =>
       dayFocus.isNotEmpty ||
+      hasNoEquipment ||
       avoid.isNotEmpty ||
       exercisesPerDay > 0 ||
       sets > 0 ||

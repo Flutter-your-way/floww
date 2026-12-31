@@ -21,6 +21,7 @@ import 'package:floww/core/achievements/view_models/achievements_view_model.dart
 import 'package:floww/core/achievements/views/achievements_view.dart';
 import 'package:floww/core/auth/models/email_auth_mode.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
+import 'package:floww/core/auth/view_models/auth_view_model.dart';
 import 'package:floww/core/auth/views/splash_view.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/habits/view_models/habit_calendar_view_model.dart';
@@ -46,10 +47,9 @@ import 'package:floww/core/nutrition/views/meal_details_view.dart';
 import 'package:floww/core/nutrition/views/weekly_report_view.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/widgets/theme/forced_theme_mode.dart';
-import 'package:floww/core/onboarding/providers/notification_permission_provider.dart';
-import 'package:floww/core/onboarding/services/notification_permission_service.dart';
+import 'package:floww/core/onboarding/providers/onboarding_flow_provider.dart';
 import 'package:floww/core/onboarding/views/connect_wearables_view.dart';
-import 'package:floww/core/onboarding/views/notification_permission_view.dart';
+import 'package:floww/core/onboarding/views/onboarding_view.dart';
 import 'package:floww/core/profile/view_models/edit_daily_targets_view_model.dart';
 import 'package:floww/core/profile/models/profile_edit_data.dart';
 import 'package:floww/core/profile/view_models/edit_personal_info_view_model.dart';
@@ -62,7 +62,6 @@ import 'package:floww/core/premium/services/premium_service.dart';
 import 'package:floww/core/premium/view_models/premium_upgrade_view_model.dart';
 import 'package:floww/core/premium/view_models/premium_view_model.dart';
 import 'package:floww/core/premium/views/premium_upgrade_view.dart';
-import 'package:floww/core/premium/view_models/onboarding_paywall_view_model.dart';
 import 'package:floww/core/premium/views/premium_invoices_view.dart';
 import 'package:floww/core/premium/views/premium_view.dart';
 import 'package:floww/core/premium/widgets/premium_gate.dart';
@@ -127,14 +126,12 @@ import 'package:floww/core/workout/view_models/workout_details_view_model.dart';
 import 'package:floww/core/workout/views/active_workout_view.dart';
 import 'package:floww/core/workout/views/todays_workout_view.dart';
 import 'package:floww/core/workout/views/workout_details_view.dart';
-import 'package:floww/core/onboarding/views/onboarding_question_view.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/auth/views/auth_view.dart';
 import '../core/auth/views/email_sign_in_view.dart';
 import '../core/auth/views/forgot_password_view.dart';
-import '../core/auth/views/meet_waves_view.dart';
 import 'app_router.dart';
 import 'views/main_tab_view.dart';
 
@@ -149,14 +146,6 @@ class AppRouterConfig {
           builder: (_) => const ForcedThemeMode(
             mode: AppThemeMode.flow,
             child: SplashView(),
-          ),
-        );
-      case AppRouter.meetWaves:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const ForcedThemeMode(
-            mode: AppThemeMode.flow,
-            child: MeetWavesView(),
           ),
         );
       case AppRouter.emailSignIn:
@@ -183,37 +172,26 @@ class AppRouterConfig {
           builder: (_) =>
               const ForcedThemeMode(mode: AppThemeMode.flow, child: AuthView()),
         );
-      case AppRouter.onboardingQuestion:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => ForcedThemeMode(
-            mode: AppThemeMode.flow,
-            child: OnboardingQuestionView(),
-          ),
-        );
-      case AppRouter.connectWearables:
-        final fromApp = settings.arguments == true;
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => fromApp
-              ? const ConnectWearablesView(fromApp: true)
-              : const ForcedThemeMode(
-                  mode: AppThemeMode.flow,
-                  child: ConnectWearablesView(),
-                ),
-        );
-      case AppRouter.notificationPermission:
+      case AppRouter.onboarding:
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => ForcedThemeMode(
             mode: AppThemeMode.flow,
             child: ChangeNotifierProvider(
-              create: (_) => NotificationPermissionProvider(
-                NotificationPermissionService(AuthService()),
-              ),
-              child: const NotificationPermissionView(),
+              create: (context) => OnboardingFlowProvider(
+                auth: context.read<AuthViewModel>(),
+                health: context.read<HealthProvider>(),
+                premiumAccess: context.read<PremiumAccessProvider>(),
+                flowMode: context.read<FlowModeController>(),
+              )..load(),
+              child: const OnboardingView(),
             ),
           ),
+        );
+      case AppRouter.connectWearables:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const ConnectWearablesView(),
         );
       case AppRouter.home:
         return MaterialPageRoute(
@@ -667,20 +645,6 @@ class AppRouterConfig {
               context.read<PremiumAccessProvider>(),
             ),
             child: const PremiumUpgradeView(),
-          ),
-        );
-      case AppRouter.onboardingPaywall:
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => ForcedThemeMode(
-            mode: AppThemeMode.flow,
-            child: ChangeNotifierProvider<PremiumUpgradeViewModel>(
-              create: (context) => OnboardingPaywallViewModel(
-                PremiumService(),
-                context.read<PremiumAccessProvider>(),
-              ),
-              child: const PremiumUpgradeView(exitsToHome: true),
-            ),
           ),
         );
       case AppRouter.workoutDetails:

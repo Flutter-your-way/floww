@@ -73,4 +73,7 @@ class WaveReply {
   final String? route;
   final String? aiModel;
   final String? promptVersion;
+
+  bool hasAction(WaveActionKind kind) =>
+      actions.any((action) => action.kind == kind);
 }

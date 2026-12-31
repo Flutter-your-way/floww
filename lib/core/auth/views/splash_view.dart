@@ -1,6 +1,7 @@
 import 'package:floww/config/constants/app_motion.dart';
 import 'package:floww/config/utils/frames/frame_settle.dart';
 import 'package:flutter/material.dart';
+import 'package:floww_onboarding/floww_onboarding.dart';
 import 'package:floww/navigation/app_router.dart';
 import 'package:floww/navigation/services/navigation_service.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
@@ -49,20 +50,14 @@ class _SplashViewState extends State<SplashView>
   void _navigateToNext() async {
     final viewModel = context.read<AuthViewModel>();
     final intro = _intro;
-    final userFuture = viewModel.restoreSession();
-    final introFuture = viewModel.hasSeenIntro();
-    final user = await userFuture;
-    final hasSeenIntro = await introFuture;
+    final user = await viewModel.restoreSession();
+    final next = user == null
+        ? AppRouter.onboarding
+        : AppRouter.routeAfterAuth(user);
+    if (next == AppRouter.onboarding) FlowwOnboarding.warmUp();
     await intro;
     if (!mounted) return;
-
-    if (user == null) {
-      NavigationService.instance.zoomToRoot(
-        hasSeenIntro ? AppRouter.accountSetup : AppRouter.meetWaves,
-      );
-    } else {
-      NavigationService.instance.zoomToRoot(AppRouter.routeAfterAuth(user));
-    }
+    NavigationService.instance.zoomToRoot(next);
   }
 
   @override

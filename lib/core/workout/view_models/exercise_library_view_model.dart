@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:floww/core/workout/services/exercise_name_matcher.dart';
 import 'package:flutter/material.dart';
 
 import 'package:floww/config/entities/exercise_video_entity.dart';
@@ -194,18 +195,15 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
 
   String get equipmentTitle => 'Equipment';
 
-  List<ExerciseCatalogEntry> get _visibleExercises {
-    final query = _query.trim().toLowerCase();
-    return [
-      for (final exercise in _exercises)
-        if (_isListed(exercise) &&
-            (_focus == null || exercise.group == _focus) &&
-            (query.isEmpty || exercise.name.toLowerCase().contains(query)) &&
-            (_equipment == null || exercise.equipment == _equipment) &&
-            _inScope(exercise))
-          exercise,
-    ];
-  }
+  List<ExerciseCatalogEntry> get _visibleExercises => [
+    for (final exercise in _exercises)
+      if (_isListed(exercise) &&
+          (_focus == null || exercise.group == _focus) &&
+          ExerciseNameMatcher.finds(exercise.name, _query) &&
+          (_equipment == null || exercise.equipment == _equipment) &&
+          _inScope(exercise))
+        exercise,
+  ];
 
   bool _inScope(ExerciseCatalogEntry exercise) => switch (_scope) {
     ExerciseScope.all => true,
@@ -387,6 +385,8 @@ class ExerciseLibraryViewModel extends ChangeNotifier {
         exercise.id,
         name: exercise.name,
       ),
+      exerciseId: exercise.id,
+      screen: ExerciseVideoScreen.exerciseLibrary,
     );
     debugPrint(
       'ExerciseLibrary detail video: ${exercise.id} "${exercise.name}" '

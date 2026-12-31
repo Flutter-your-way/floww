@@ -54,12 +54,28 @@ const STALE_TOKEN_CODES = [
   "messaging/invalid-registration-token",
 ];
 
-export type NotificationId = "streak_alerts" | "weekly_summary";
+export type NotificationId =
+  | "streak_alerts"
+  | "weekly_summary"
+  | "workout_reminder"
+  | "water_reminder"
+  | "wave_insights";
+
+const UNCAPPED: readonly NotificationId[] = [
+  "workout_reminder",
+  "water_reminder",
+];
+
+export const usesPushSlot = (id: NotificationId): boolean =>
+  !UNCAPPED.includes(id);
 
 const DEFAULT_ENABLED: Record<NotificationId | "master", boolean> = {
   master: true,
   streak_alerts: false,
   weekly_summary: true,
+  workout_reminder: true,
+  water_reminder: true,
+  wave_insights: true,
 };
 
 export const offsetsAtLocalTime = (
@@ -106,10 +122,11 @@ export const sendPush = async (
   title: string,
   body: string,
   data: Record<string, string>,
+  isCapped = true,
 ): Promise<void> => {
   if (tokens.length === 0) return;
   const now = new Date();
-  if (!(await claimPushSlot(uid, now))) {
+  if (isCapped && !(await claimPushSlot(uid, now))) {
     await holdInApp(uid, title, body, now);
     return;
   }
@@ -117,6 +134,8 @@ export const sendPush = async (
     tokens,
     notification: {title, body},
     data,
+    apns: {payload: {aps: {sound: "default"}}},
+    android: {priority: "high", notification: {defaultSound: true}},
   });
 
   const stale = response.responses

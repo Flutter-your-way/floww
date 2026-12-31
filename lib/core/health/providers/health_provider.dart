@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:floww/core/safety/services/age_policy.dart';
 import 'package:floww/core/settings/services/onboarding_answers_service.dart';
 
+import '../models/health_day_totals.dart';
 import '../models/health_snapshot.dart';
 import '../models/health_vitals.dart';
 import '../services/health_log_service.dart';
@@ -151,6 +152,9 @@ class HealthProvider extends ChangeNotifier {
     }
   }
 
+  Future<List<HealthDayTotals>> pastDays(int days) async =>
+      isConnected ? await _service.fetchPastDays(days) : const [];
+
   Future<void> connect() async {
     if (isConnecting) return;
 
@@ -232,6 +236,19 @@ class HealthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const Duration _syncPoll = Duration(milliseconds: 120);
+
+  Future<HealthSnapshot> syncedSnapshot({
+    Duration limit = const Duration(seconds: 8),
+  }) async {
+    unawaited(refresh());
+    final waited = Stopwatch()..start();
+    while (_isSyncing && waited.elapsed < limit) {
+      await Future<void>.delayed(_syncPoll);
+    }
+    return _snapshot;
+  }
+
   Future<void> refresh() async {
     if (!isConnected || _isSyncing) return;
 
@@ -260,8 +277,7 @@ class HealthProvider extends ChangeNotifier {
 
   static bool _isFromToday(HealthSnapshot snapshot) {
     final syncedAt = snapshot.syncedAt;
-    return syncedAt != null &&
-        AppDateUtils.isSameDay(syncedAt, DateTime.now());
+    return syncedAt != null && AppDateUtils.isSameDay(syncedAt, DateTime.now());
   }
 
   Future<void> _upgradePermissions() async {

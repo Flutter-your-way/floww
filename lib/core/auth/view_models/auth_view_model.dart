@@ -7,13 +7,19 @@ import 'package:floww/config/services/avatar_cache_service.dart';
 import 'package:floww/config/services/legal_link_service.dart';
 import 'package:floww/core/auth/models/email_auth_mode.dart';
 import 'package:floww/core/auth/services/auth_service.dart';
+import 'package:floww/core/onboarding/services/onboarding_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
-  AuthViewModel(this._authService, {LegalLinkService? legalLinks})
-    : _legalLinks = legalLinks ?? const LegalLinkService();
+  AuthViewModel(
+    this._authService, {
+    LegalLinkService? legalLinks,
+    OnboardingService? onboardingService,
+  }) : _legalLinks = legalLinks ?? const LegalLinkService(),
+       _onboardingService = onboardingService ?? OnboardingService();
 
   final AuthService _authService;
   final LegalLinkService _legalLinks;
+  final OnboardingService _onboardingService;
 
   void openTerms() => _legalLinks.openTerms();
 
@@ -21,6 +27,7 @@ class AuthViewModel extends ChangeNotifier {
 
   bool isGoogleLoading = false;
   bool isAppleLoading = false;
+  bool signInCancelled = false;
   String? errorMessage;
   Timer? _cancelTimer;
 
@@ -29,6 +36,7 @@ class AuthViewModel extends ChangeNotifier {
 
   void _showSignInCancelled(String provider) {
     final message = _signInCancelledMessage(provider);
+    signInCancelled = true;
     errorMessage = message;
     _cancelTimer?.cancel();
     _cancelTimer = Timer(AppMotion.notice, () {
@@ -38,7 +46,23 @@ class AuthViewModel extends ChangeNotifier {
     });
   }
 
-  void _clearNotice() => _cancelTimer?.cancel();
+  void _clearNotice() {
+    signInCancelled = false;
+    _cancelTimer?.cancel();
+  }
+
+  Future<void> _openSession(UserModel user) async {
+    currentUser = user;
+    await _authService.registerFcmToken(user.uid);
+    unawaited(_authService.syncDeviceClock(user.uid));
+    _completeSubmittedOnboarding(user);
+    _watchAvatar();
+  }
+
+  void _completeSubmittedOnboarding(UserModel user) {
+    if (user.onboardingCompleted || !user.answersSubmitted) return;
+    unawaited(_onboardingService.completeSubmitted());
+  }
 
   UserModel? currentUser;
   StreamSubscription<String?>? _avatarSubscription;
@@ -175,20 +199,35 @@ class AuthViewModel extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    final signedIn = await signInWithEmail(
+      email: _email,
+      password: _password,
+      createAccount: isCreatingAccount,
+    );
+    if (signedIn) {
+      _password = '';
+      _confirmPassword = '';
+    }
+    return signedIn;
+  }
+
+  Future<bool> signInWithEmail({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
     errorMessage = null;
     infoMessage = null;
+    _clearNotice();
     isEmailLoading = true;
     notifyListeners();
 
     try {
-      currentUser = isCreatingAccount
-          ? await _authService.createAccountWithEmail(_email, _password)
-          : await _authService.signInWithEmail(_email, _password);
-      await _authService.registerFcmToken(currentUser!.uid);
-      unawaited(_authService.syncDeviceClock(currentUser!.uid));
-      _watchAvatar();
-      _password = '';
-      _confirmPassword = '';
+      await _openSession(
+        createAccount
+            ? await _authService.createAccountWithEmail(email, password)
+            : await _authService.signInWithEmail(email, password),
+      );
       return true;
     } on AuthException catch (e) {
       errorMessage = e.message;
@@ -292,8 +331,11 @@ class AuthViewModel extends ChangeNotifier {
   Future<UserModel?> restoreSession() async {
     try {
       currentUser = await _authService.fetchCurrentUserProfile();
-      final uid = currentUser?.uid;
-      if (uid != null) unawaited(_authService.syncDeviceClock(uid));
+      if (currentUser case final user?) {
+        unawaited(_authService.syncDeviceClock(user.uid));
+        unawaited(_authService.registerFcmToken(user.uid));
+        _completeSubmittedOnboarding(user);
+      }
     } catch (_) {
       currentUser = null;
     }
@@ -309,10 +351,7 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      currentUser = await _authService.signInWithGoogle();
-      await _authService.registerFcmToken(currentUser!.uid);
-      unawaited(_authService.syncDeviceClock(currentUser!.uid));
-      _watchAvatar();
+      await _openSession(await _authService.signInWithGoogle());
       return true;
     } on AuthCancelledException {
       _showSignInCancelled('Google');
@@ -362,10 +401,7 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      currentUser = await _authService.signInWithApple();
-      await _authService.registerFcmToken(currentUser!.uid);
-      unawaited(_authService.syncDeviceClock(currentUser!.uid));
-      _watchAvatar();
+      await _openSession(await _authService.signInWithApple());
       return true;
     } on AuthCancelledException {
       _showSignInCancelled('Apple');

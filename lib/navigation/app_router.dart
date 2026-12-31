@@ -4,13 +4,11 @@ class AppRouter {
   AppRouter._();
 
   static const String splash = '/';
-  static const String meetWaves = '/meet_waves';
   static const String accountSetup = '/account_setup';
   static const String emailSignIn = '/email_sign_in';
   static const String forgotPassword = '/forgot_password';
-  static const String onboardingQuestion = '/onboardingQuestion';
+  static const String onboarding = '/onboarding';
   static const String connectWearables = '/connect_wearables';
-  static const String notificationPermission = '/notification_permission';
   static const String home = '/home';
   static const String foodScan = '/food_scan';
   static const String mealDetails = '/meal_details';
@@ -43,7 +41,6 @@ class AppRouter {
   static const String premium = '/premium';
   static const String premiumUpgrade = '/premium_upgrade';
   static const String premiumInvoices = '/premium_invoices';
-  static const String onboardingPaywall = '/onboarding_paywall';
   static const String connectedApps = '/connected_apps';
   static const String notificationSettings = '/notification_settings';
   static const String units = '/units';
@@ -52,9 +49,6 @@ class AppRouter {
   static const String onboardingAnswers = '/onboarding_answers';
   static const String editOnboardingAnswer = '/edit_onboarding_answer';
 
-  static String routeAfterAuth(UserModel user) {
-    if (user.onboardingCompleted) return home;
-    if (user.answersSubmitted) return connectWearables;
-    return onboardingQuestion;
-  }
+  static String routeAfterAuth(UserModel user) =>
+      user.onboardingCompleted || user.answersSubmitted ? home : onboarding;
 }

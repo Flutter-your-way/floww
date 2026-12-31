@@ -8,11 +8,14 @@ import 'package:floww/config/services/app_api_client.dart';
 import 'package:floww/config/utils/text/wave_text.dart';
 import 'package:floww/core/habits/services/habit_catalog_data.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
+import 'package:floww/core/health/services/health_service.dart';
 import 'package:floww/core/profile/services/profile_service.dart';
 import 'package:floww/core/recovery/services/muscle_map_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/onboarding_analysis.dart';
 import '../models/onboarding_wave_request.dart';
+import 'onboarding_progress_store.dart';
 
 class OnboardingException implements Exception {
   OnboardingException(this.message);
@@ -105,6 +108,18 @@ class OnboardingService {
       throw OnboardingException('Something went wrong. Please try again.');
     }
     await _addStarterHabits();
+  }
+
+  Future<void> completeSubmitted() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await markWearablesStepDone(
+        prefs.getBool(HealthService.connectedKey) ?? false,
+      );
+      await OnboardingProgressStore().clear();
+    } catch (e) {
+      debugPrint('completeSubmitted failed: ${e.runtimeType}');
+    }
   }
 
   Future<void> _addStarterHabits() async {

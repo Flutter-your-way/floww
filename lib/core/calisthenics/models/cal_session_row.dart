@@ -19,6 +19,7 @@ class CalSessionRow {
     this.week,
     this.tags = const [],
     this.slot,
+    this.mainLift,
   });
 
   final String programId;
@@ -38,6 +39,7 @@ class CalSessionRow {
   final List<CalLoadTag> tags;
   final double estMinutes;
   final String? slot;
+  final bool? mainLift;
 
   bool get isTemplate => week == null;
 

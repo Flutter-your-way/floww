@@ -14,6 +14,8 @@ import 'package:floww/config/entities/workout_plan_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
 import 'package:floww/config/theme/app_mode.dart';
 import 'package:floww/config/utils/dates/app_date_utils.dart';
+import 'package:floww/core/gym/models/gym_taxonomy.dart';
+import 'package:floww/core/gym/services/gym_profile_builder.dart';
 import 'package:floww/core/habits/models/habit_definition.dart';
 import 'package:floww/core/habits/models/habit_draft.dart';
 import 'package:floww/core/health/services/health_log_service.dart';
@@ -36,6 +38,9 @@ import 'package:floww/core/workout/models/workout_plan_proposal.dart';
 import 'package:floww/core/workout/models/workout_plan_request.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/models/workout_shift_offer.dart';
+import 'package:floww/core/workout/services/exercise_name_matcher.dart';
+import 'package:floww/core/workout/services/exercise_swap_finder.dart';
+import 'package:floww/core/workout/services/joint_safety.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_plan_generator_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
@@ -121,6 +126,7 @@ class WaveActionService {
     WaveAction action,
     WaveContext context, {
     WavePlanPreview? preview,
+    List<String> said = const [],
   }) => switch (action.kind) {
     WaveActionKind.none => Future.value(),
     WaveActionKind.completeAllHabits => _completeHabits(null),
@@ -140,7 +146,7 @@ class WaveActionService {
     WaveActionKind.cancelWorkout => _cancelWorkout(),
     WaveActionKind.logSet => _logSet(action),
     WaveActionKind.logWorkout => _logWorkout(action),
-    WaveActionKind.swapExercise => _swapExercise(action),
+    WaveActionKind.swapExercise => _swapExercise(action, said),
     WaveActionKind.rescheduleWorkout => _reschedule(action.date),
     WaveActionKind.skipToday => _skipToday(),
     WaveActionKind.shiftPlan => _shiftPlan(),
@@ -247,15 +253,15 @@ class WaveActionService {
 
   Future<WaveActionOutcome?> _editHabit(String title, HabitDraft? draft) async {
     if (draft == null) return null;
-    final previous = await _chatService.editHabit(title, draft);
-    if (previous == null) {
+    final edit = await _chatService.editHabit(title, draft);
+    if (edit == null) {
       return WaveActionOutcome('Habit Not Found', 'I could not find $title');
     }
     return WaveActionOutcome(
       'Habit Updated',
-      '${draft.title} · ${_targetLabel(draft)} per day',
+      '${edit.saved.title} · ${_targetLabel(edit.saved)} per day',
       undo: WaveUndo(WaveUndoKind.restoreHabitEdit, {
-        _definitionKey: previous.toJson(),
+        _definitionKey: edit.previous.toJson(),
       }),
     );
   }
@@ -482,7 +488,10 @@ class WaveActionService {
     );
   }
 
-  Future<WaveActionOutcome> _swapExercise(WaveAction action) async {
+  Future<WaveActionOutcome> _swapExercise(
+    WaveAction action,
+    List<String> said,
+  ) async {
     final plan = await _todayPlan();
     final blocked = _blockedOutcome(plan);
     if (blocked != null || plan == null) return blocked!;
@@ -495,12 +504,21 @@ class WaveActionService {
       );
     }
 
+    final joints = await _soreJointsOf(said);
     final catalog = await _catalogService.loadExercises();
-    final alternatives = WorkoutPlanService.alternativesOf(entry, catalog);
-    final replacement =
-        _exerciseNamed(alternatives, action.replacement) ??
-        _exerciseNamed(catalog, action.replacement) ??
-        alternatives.firstOrNull;
+    final options = ExerciseSwapFinder(
+      planned: plan.exercises,
+      catalog: catalog,
+      joints: joints,
+    ).optionsFor(entry);
+    final named =
+        _exerciseNamed(options, action.replacement) ??
+        _exerciseNamed(catalog, action.replacement);
+    final isWanted =
+        named != null &&
+        (!JointSafety.loads(named, joints) ||
+            _isAskedFor(action.replacement, said));
+    final replacement = isWanted ? named : options.firstOrNull;
     if (replacement == null) {
       return WaveActionOutcome(
         'No Alternative Found',
@@ -527,6 +545,16 @@ class WaveActionService {
       undo: WaveUndo(WaveUndoKind.restorePlanDays, {_daysKey: days}),
     );
   }
+
+  Future<Set<GymJoint>> _soreJointsOf(List<String> said) async => {
+    ...GymProfileBuilder.painJointsOf(
+      OnboardingAnswersService.answersOf(await _answersService.loadDetails()),
+    ),
+    ...JointSafety.jointsIn(said),
+  };
+
+  static bool _isAskedFor(String name, List<String> said) =>
+      said.any((text) => ExerciseNameMatcher.mentions(text, name));
 
   Future<WaveActionOutcome> _adjustIntensity(WaveIntensity intensity) async {
     final plan = await _todayPlan();
@@ -1023,7 +1051,7 @@ class WaveActionService {
         if (session == null) return _sessionMovedOn;
         await _sessionService.unlogSession(session);
     }
-    return const WaveActionOutcome('Undone', 'That change was reversed');
+    return WaveActionOutcome.undone;
   }
 
   static String destinationLabelOf(WaveDestination destination) =>

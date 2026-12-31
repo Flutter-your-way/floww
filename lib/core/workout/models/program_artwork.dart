@@ -5,6 +5,7 @@ import 'package:floww/config/entities/workout_session_entity.dart';
 import 'package:floww/core/calisthenics/data/calisthenics_images_data.dart';
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/gym/data/gym_images_data.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
@@ -79,6 +80,7 @@ class ProgramArtwork {
       _byLevel[level] ?? AppImages.programFullBodyPhoto;
 
   static String of(WorkoutProgramEntity program) =>
+      TrainingContent.programImageOf(program.id) ??
       _byProgram[program.id] ??
       _byProgram[program.basedOn] ??
       _byCourse[program.course] ??

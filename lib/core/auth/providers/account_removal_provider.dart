@@ -59,7 +59,7 @@ class AccountRemovalProvider {
       await _authViewModel.forgetRemovedAccount();
       if (NavigationService.navigatorKey.currentState != null) {
         unawaited(
-          NavigationService.instance.pushAndRemoveUntil(AppRouter.accountSetup),
+          NavigationService.instance.pushAndRemoveUntil(AppRouter.onboarding),
         );
       }
     } catch (e, stackTrace) {

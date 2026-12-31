@@ -172,9 +172,13 @@ class _ScoreFactorRow extends StatelessWidget {
             ),
             SizedBox(width: AppSpacing.md),
             Text(
-              '${factor.value}',
+              factor.valueLabel,
               textAlign: TextAlign.right,
-              style: AppTypography.bodyMediumBold,
+              style: factor.hasData
+                  ? AppTypography.bodyMediumBold
+                  : AppTypography.bodyMediumBold.copyWith(
+                      color: colors.textDim,
+                    ),
             ),
           ],
         ),

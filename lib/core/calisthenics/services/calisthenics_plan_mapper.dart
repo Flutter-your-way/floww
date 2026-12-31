@@ -24,6 +24,7 @@ import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/services/session_dose.dart';
 import 'package:floww/core/workout/services/workout_readiness_service.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class CalisthenicsPlanMapper {
   CalisthenicsPlanMapper._();
@@ -32,9 +33,13 @@ class CalisthenicsPlanMapper {
   static const int defaultReserve = 2;
   static final RegExp _reserve = RegExp(r'RIR (\d)');
 
-  static final Map<String, ExerciseCatalogEntry> _builtIn = {
-    for (final exercise in WorkoutCatalogData.exercises) exercise.id: exercise,
-  };
+  static final ContentCache<Map<String, ExerciseCatalogEntry>> _builtIn =
+      ContentCache(
+        () => {
+          for (final exercise in WorkoutCatalogData.exercises)
+            exercise.id: exercise,
+        },
+      );
 
   static bool isCourse(String? course) => CalisthenicsLibrary.isCourse(course);
 
@@ -163,7 +168,7 @@ class CalisthenicsPlanMapper {
   static ExerciseCatalogEntry? exerciseOf(
     String id,
     Map<String, ExerciseCatalogEntry> catalog,
-  ) => CalisthenicsCatalog.entryOf(id) ?? catalog[id] ?? _builtIn[id];
+  ) => CalisthenicsCatalog.entryOf(id) ?? catalog[id] ?? _builtIn.value[id];
 
   static int reserveOf(CalPlannedItem item) {
     if (!item.isMain) return prepReserve;

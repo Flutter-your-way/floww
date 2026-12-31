@@ -41,6 +41,9 @@ class ProgramEditorViewModel extends ChangeNotifier {
   static const int _defaultRestSeconds = 60;
   static const String _generatedCopyName = 'My Workout Plan';
   static const String _loadFailure = 'Could not load this program.';
+  static const String _sessionLetters = 'ABCDEFG';
+  static final RegExp _statedDays = RegExp(r'\d+ days?/wk');
+  static final RegExp _statedSessions = RegExp(r'\d+ custom sessions? a week');
 
   final WorkoutCatalogService _catalogService;
   final WorkoutProgramService _programService;
@@ -61,6 +64,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
   ProgramLevel _level = ProgramLevel.beginner;
   int _weeks = _defaultWeeks;
   List<ProgramDayEntry> _days = [];
+  Map<int, int> _statedMinutes = {};
 
   bool get isLoading => _isLoading;
 
@@ -102,6 +106,10 @@ class ProgramEditorViewModel extends ChangeNotifier {
               ? await _planService.currentDaysOf(source, active)
               : source.days),
         ]..sort((a, b) => a.weekday.compareTo(b.weekday));
+        _statedMinutes = {
+          for (final day in _days)
+            day.weekday: day.durationMinutes - _workMinutesOf(day),
+        };
       }
     } on WorkoutException catch (error) {
       _errorMessage = error.message;
@@ -124,7 +132,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
   WorkoutDiscipline get discipline {
     final source = _source;
     return source == null
-        ? WorkoutDiscipline.gym
+        ? _args.discipline ?? WorkoutDiscipline.gym
         : WorkoutDiscipline.ofProgram(source);
   }
 
@@ -231,16 +239,24 @@ class ProgramEditorViewModel extends ChangeNotifier {
       ),
   ];
 
+  String get _nextSessionName {
+    final taken = {for (final day in _days) day.name.trim()};
+    return [
+      for (final letter in _sessionLetters.split('')) 'Session $letter',
+    ].firstWhere((name) => !taken.contains(name), orElse: () => 'Session');
+  }
+
   void toggleWeekday(int weekday) {
     final existing = _days.indexWhere((day) => day.weekday == weekday);
     if (existing >= 0) {
       _days = [..._days]..removeAt(existing);
+      _statedMinutes.remove(weekday);
     } else {
       _days = [
         ..._days,
         ProgramDayEntry(
           weekday: weekday,
-          name: '${AppDateUtils.weekdayName(_dateOfWeekday(weekday))} Session',
+          name: _nextSessionName,
           focus: _goal.label,
           goal: '',
           durationMinutes: _minDayMinutes,
@@ -285,14 +301,31 @@ class ProgramEditorViewModel extends ChangeNotifier {
   String _targetLabelOf(ProgramExerciseEntry entry) =>
       '${_setsOf(entry)} × ${_repsOf(entry)}${_isTimed(entry) ? 's' : ''}';
 
-  int _minutesOf(ProgramDayEntry day) {
+  int _workMinutesOf(ProgramDayEntry day) {
     var seconds = 0;
     for (final entry in day.exercises) {
       seconds += _setsOf(entry) * (_restOf(entry) + _secondsPerSet);
     }
-    final minutes = (seconds / _secondsPerMinute).round();
+    return (seconds / _secondsPerMinute).round();
+  }
+
+  int _minutesOf(ProgramDayEntry day) {
+    final minutes = _workMinutesOf(day) + (_statedMinutes[day.weekday] ?? 0);
     return minutes < _minDayMinutes ? _minDayMinutes : minutes;
   }
+
+  String get _sessionsLabel =>
+      '${_days.length} custom '
+      '${_days.length == 1 ? 'session' : 'sessions'} a week';
+
+  String get _savedDescription => _description.isEmpty
+      ? _sessionsLabel
+      : _description
+            .replaceFirst(
+              _statedDays,
+              '${_days.length} ${_days.length == 1 ? 'day' : 'days'}/wk',
+            )
+            .replaceFirst(_statedSessions, _sessionsLabel);
 
   List<ProgramEditorDayItem> get days => [
     for (final day in _days)
@@ -302,10 +335,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
           _dateOfWeekday(day.weekday),
         ).toUpperCase(),
         name: day.name,
-        summaryLabel:
-            '${day.exercises.length} '
-            '${day.exercises.length == 1 ? 'exercise' : 'exercises'} · '
-            '~${_minutesOf(day)} min',
+        summaryLabel: '${day.exerciseCountLabel} · ~${_minutesOf(day)} min',
         exercises: [
           for (var i = 0; i < day.exercises.length; i++)
             ProgramEditorExerciseItem(
@@ -442,9 +472,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
     final program = WorkoutProgramEntity(
       id: _programId,
       name: _name.trim(),
-      description: _description.isNotEmpty
-          ? _description
-          : '${_days.length} custom sessions a week',
+      description: _savedDescription,
       level: _level.label,
       weeks: _weeks,
       deloadEvery: _wasAdapted ? 0 : source?.deloadEvery ?? 0,
@@ -453,6 +481,7 @@ class ProgramEditorViewModel extends ChangeNotifier {
       basedOn: _args.editExisting
           ? source?.basedOn
           : source?.course ?? source?.id,
+      discipline: discipline.id,
       lengthDays: _args.editExisting || _isCurrent
           ? source?.lengthDays ?? 0
           : 0,

@@ -6,6 +6,7 @@ import 'package:floww/core/calisthenics/models/cal_gear.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_profile_builder.dart';
 import 'package:floww/core/gym/models/gym_profile.dart';
 import 'package:floww/core/gym/models/gym_taxonomy.dart';
+import 'package:floww/core/gym/services/gym_library.dart';
 import 'package:floww/core/workout/models/custom_exercise.dart';
 import 'package:floww/core/workout/models/custom_plan.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
@@ -17,6 +18,7 @@ import 'package:floww/core/workout/models/workout_plan_request.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
 import 'package:floww/core/workout/services/custom_exercise_finder.dart';
 import 'package:floww/core/workout/services/custom_exercise_pool.dart';
+import 'package:floww/core/workout/services/joint_safety.dart';
 import 'package:floww/core/workout/services/workout_firestore.dart';
 import 'package:floww/core/yoga/services/yoga_class_builder.dart';
 import 'package:floww/core/yoga/services/yoga_course_service.dart';
@@ -37,7 +39,7 @@ class CustomPlanBuilder {
          level: request.wantedLevel ?? profile.level,
          painJoints: {
            ...profile.painJoints,
-           ...CustomExerciseFinder.jointsIn(request.avoid),
+           ...JointSafety.jointsIn(request.avoid),
          },
        ) {
     final all = {
@@ -54,14 +56,11 @@ class CustomPlanBuilder {
               item,
         ],
     };
+    final library = CustomExercisePool.library;
     _avoided = [
       for (final term in request.avoid)
-        if (CustomExerciseFinder.isJoint(term) ||
-            all.values.any(
-              (pool) => pool.any(
-                (item) => CustomExerciseFinder.isAvoided(item, term),
-              ),
-            ))
+        if (JointSafety.isJoint(term) ||
+            library.any((item) => CustomExerciseFinder.isAvoided(item, term)))
           term,
     ];
     _finder = CustomExerciseFinder(
@@ -80,6 +79,7 @@ class CustomPlanBuilder {
   static const int _yogaClassMinutes = 45;
   static const int _maxCount = 9;
   static const int _leastSeconds = 20;
+  static const String _back = 'Back';
   static const List<(int, int)> _countByMinutes = [
     (20, 3),
     (30, 4),
@@ -125,16 +125,30 @@ class CustomPlanBuilder {
   late final CustomExerciseFinder _finder;
   final Set<String> _usedInWeek = {};
   final Set<String> _straining = {};
+  final Set<String> _demanding = {};
 
-  bool get _isBodyweight => style == WorkoutDiscipline.calisthenics;
+  bool get _isBodyweight =>
+      style == WorkoutDiscipline.calisthenics || request.hasNoEquipment;
 
   Set<CalGear> get _gear {
+    if (request.hasNoEquipment) return const {};
     final owned = CalisthenicsProfileBuilder.profileOf(answers).gear;
-    if (owned.isNotEmpty) return owned;
-    return _asked.gymType == GymType.home
-        ? const {}
-        : CustomExercisePool.gymGear;
+    if (owned.isNotEmpty ||
+        WorkoutDiscipline.fromAnswers(answers) ==
+                WorkoutDiscipline.calisthenics &&
+            answers.containsKey(CalisthenicsProfileBuilder.equipmentKey)) {
+      return owned;
+    }
+    final isAtHome =
+        _asked.gymType == GymType.home ||
+        request.equipment == GymType.home.label;
+    return isAtHome ? const {} : CustomExercisePool.gymGear;
   }
+
+  bool get _lacksBar =>
+      _isBodyweight &&
+      days.any((day) => day.muscles.contains(_back)) &&
+      !_pools[true]!.any((item) => item.muscle == _back);
 
   static int countFor(int minutes) {
     for (final (limit, count) in _countByMinutes) {
@@ -178,6 +192,13 @@ class CustomPlanBuilder {
     if (_straining.isNotEmpty)
       '${_straining.join(', ')} can load a joint you reported pain in. Stop '
           'if it hurts.',
+    if (_demanding.isNotEmpty)
+      '${_demanding.join(', ')} ${_demanding.length == 1 ? 'is' : 'are'} '
+          'above your tested level. Start light and stop a set when your form '
+          'slips.',
+    if (_lacksBar)
+      'Without a bar or bands there are no rows or pull-ups, so your back '
+          'gets floor exercises.',
     if (_finder.created.isNotEmpty)
       '${[for (final entry in _finder.created.values) entry.name].join(', ')} '
           '${_finder.created.length == 1 ? 'is' : 'are'} not in the exercise '
@@ -228,6 +249,11 @@ class CustomPlanBuilder {
     );
   }
 
+  bool _isAboveLevel(CustomExercise exercise) {
+    final gym = GymLibrary.exercise(exercise.id);
+    return gym != null && !_profile.level.isAtLeast(gym.minLevel);
+  }
+
   static int _estimateOf(List<ProgramExerciseEntry> entries) => math.max(
     _minMinutes,
     entries.fold(0, (total, entry) => total + (entry.sets ?? 1)) *
@@ -241,9 +267,10 @@ class CustomPlanBuilder {
     for (final named in day.exercises) {
       final exercise = _finder.named(named, muscles);
       if (picked.any((item) => item.id == exercise.id)) continue;
-      if (CustomExercisePool.strains(exercise, _asked)) {
+      if (JointSafety.loads(exercise.entry, _profile.painJoints)) {
         _straining.add(exercise.entry.name);
       }
+      if (_isAboveLevel(exercise)) _demanding.add(exercise.entry.name);
       picked.add(exercise);
       _usedInWeek.add(exercise.id);
       entries.add(_entryOf(exercise, named));
@@ -302,15 +329,27 @@ class CustomPlanBuilder {
     final least = math.min(count, _leastExercises);
     for (final muscle in {...muscles}) {
       if (picked.length >= least) break;
-      final names = _shareNames[muscle] ?? [muscle];
+      final options = _byShare(pool, _shareNames[muscle] ?? [muscle]);
       for (var tries = picked.length; tries < least; tries++) {
-        add([
-          for (final item in pool)
-            if (item.entry.muscleShares.keys.any(names.contains)) item,
-        ]);
+        add(options);
       }
     }
     return picked.sublist(named.length);
+  }
+
+  static List<CustomExercise> _byShare(
+    List<CustomExercise> pool,
+    List<String> names,
+  ) {
+    double shareOf(CustomExercise item) => names.fold(
+      0,
+      (best, name) => math.max(best, item.entry.muscleShares[name] ?? 0),
+    );
+    final shares = [
+      for (final (index, item) in pool.indexed)
+        if (shareOf(item) case final share when share > 0) (item, share, index),
+    ]..sort((a, b) => a.$2 == b.$2 ? a.$3 - b.$3 : b.$2.compareTo(a.$2));
+    return [for (final (item, _, _) in shares) item];
   }
 
   ProgramExerciseEntry _entryOf(
@@ -353,7 +392,10 @@ class CustomPlanBuilder {
     int index, {
     required bool isClass,
   }) {
-    final profile = YogaCourseService.profileOf(answers);
+    final saved = YogaCourseService.profileOf(answers);
+    final profile = saved.withCautions(
+      JointSafety.cautionsOf(_profile.painJoints),
+    );
     final plan = const YogaClassBuilder().build(
       week: profile.startWeek + index,
       minutes: minutes,

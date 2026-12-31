@@ -13,6 +13,7 @@ import 'package:floww/core/workout/models/exercise.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
 import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class CalisthenicsCatalog {
   CalisthenicsCatalog._();
@@ -52,26 +53,34 @@ class CalisthenicsCatalog {
     'Calves': MuscleGroup.legs,
   };
 
-  static final List<ExerciseCatalogEntry> entries = [
-    for (final exercise in CalisthenicsLibrary.exercisesAll) _entryOf(exercise),
-    for (final drill in CalisthenicsLibrary.drills) _drillOf(drill),
-    _drillOf(CalisthenicsSessionBuilder.olderRaise),
-  ];
+  static final ContentCache<List<ExerciseCatalogEntry>> _entriesCache =
+      ContentCache(
+        () => [
+          for (final exercise in CalisthenicsLibrary.exercisesAll)
+            _entryOf(exercise),
+          for (final drill in CalisthenicsLibrary.drills) _drillOf(drill),
+          _drillOf(CalisthenicsSessionBuilder.olderRaise),
+        ],
+      );
 
-  static final Map<String, ExerciseCatalogEntry> _byId = {
-    for (final entry in entries) entry.id: entry,
-  };
+  static List<ExerciseCatalogEntry> get entries => _entriesCache.value;
 
-  static ExerciseCatalogEntry? entryOf(String id) => _byId[id];
+  static final ContentCache<Map<String, ExerciseCatalogEntry>> _byId =
+      ContentCache(() => {for (final entry in entries) entry.id: entry});
+
+  static ExerciseCatalogEntry? entryOf(String id) => _byId.value[id];
 
   static List<CalProgram> get startablePrograms => [
     for (final program in CalisthenicsLibrary.programs)
       if (!program.isAddOn) program,
   ];
 
-  static final List<WorkoutProgramEntity> programs = [
-    for (final program in startablePrograms) programOf(program),
-  ];
+  static final ContentCache<List<WorkoutProgramEntity>> _programsCache =
+      ContentCache(
+        () => [for (final program in startablePrograms) programOf(program)],
+      );
+
+  static List<WorkoutProgramEntity> get programs => _programsCache.value;
 
   static WorkoutProgramEntity programOf(CalProgram program) {
     final days = CalisthenicsLibrary.trainingDaysOf(program.id);

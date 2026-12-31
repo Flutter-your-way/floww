@@ -35,6 +35,7 @@ class AppImages {
   static const String fitbitIcon = '$_iconsBase/fitbit_icon.svg';
   static const String healthConnectIcon = '$_iconsBase/health_connect_icon.svg';
   static const String googleIcon = '$_iconsBase/google_icon.svg';
+  static const String appleLogo = '$_iconsBase/apple_logo.svg';
 
   static const String instagramIcon = '$_iconsBase/instagram_icon.svg';
   static const String stravaIcon = '$_iconsBase/strava_icon.svg';

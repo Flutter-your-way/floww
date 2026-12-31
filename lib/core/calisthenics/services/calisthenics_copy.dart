@@ -1,6 +1,7 @@
 import 'package:floww/core/calisthenics/models/cal_level.dart';
 import 'package:floww/core/calisthenics/models/cal_program.dart';
 import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class CalisthenicsCopy {
   CalisthenicsCopy._();
@@ -30,7 +31,14 @@ class CalisthenicsCopy {
       level.title.replaceAll(' → ', ' to ');
 
   static String programName(CalProgram program) =>
-      _programNames[program.id] ?? program.name;
+      TrainingContent.patchOf(
+            TrainingContent.calisthenics,
+            TrainingContent.programs,
+            program.id,
+          )?[TrainingContent.nameField] !=
+          null
+      ? program.name
+      : _programNames[program.id] ?? program.name;
 
   static String? programNameOf(String? id) {
     final program = CalisthenicsLibrary.program(id);

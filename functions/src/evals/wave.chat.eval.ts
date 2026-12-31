@@ -43,8 +43,10 @@ interface EvalExpectation {
   noActions?: boolean;
   plan?: Partial<Record<keyof PlanRequest, unknown>>;
   says?: string;
+  omits?: string[];
   card?: WaveCard;
   locked?: WavePremiumFeature[];
+  noLocked?: boolean;
 }
 
 interface EvalCase {
@@ -145,6 +147,13 @@ const failuresOf = (
   }
   const unlocked = missing(expect.locked, result.locked);
   if (unlocked.length > 0) failures.push(`not locked ${unlocked.join(", ")}`);
+  if (expect.noLocked && result.locked.length > 0) {
+    failures.push(`offered Premium for ${result.locked.join(", ")}`);
+  }
+  const reply = result.reply.toLowerCase();
+  const said = (expect.omits ?? [])
+    .filter((words) => reply.includes(words.toLowerCase()));
+  if (said.length > 0) failures.push(`reply says "${said.join("\", \"")}"`);
   return failures;
 };
 

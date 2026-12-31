@@ -73,3 +73,8 @@ export const recipePoolCacheCollection =
   firestore.collection("recipe_pool_cache");
 export const dietPlanDoc = (uid: string) =>
   userCollection(uid, USER_COLLECTIONS.settings).doc(DIET_PLAN_DOC);
+export const videoSlotsCollection = firestore.collection("video_slots");
+export const videoConfigCollection = firestore.collection("video_config");
+export const videoUsageDailyCollection =
+  firestore.collection("video_usage_daily");
+export const videoEventsCollection = firestore.collection("video_events");

@@ -29,6 +29,19 @@ const matchesName = (value: string, wanted: string): boolean => {
 const matchesAny = (values: string[], wanted: string): boolean =>
   values.some((value) => matchesName(value, wanted));
 
+const withHabitName = (
+  item: WaveActionItem,
+  facts: WaveFacts,
+): WaveActionItem => {
+  const {habitDraft, target} = item;
+  if (item.action !== "editHabit" || habitDraft.title !== target) return item;
+  const titles = facts.habits.map((habit) => habit.title);
+  const title = titles.find(
+    (name) => name.toLowerCase() === target.toLowerCase(),
+  ) ?? titles.find((name) => matchesName(name, target)) ?? target;
+  return {...item, habitDraft: {...habitDraft, title}};
+};
+
 const verdictOf = (
   item: WaveActionItem,
   facts: WaveFacts,
@@ -99,7 +112,7 @@ export const groundWaveActions = (
     if (verdict === null) {
       if (item.action === "createFood") created.push(item.foodDraft.name);
       if (item.action === "startWorkout") hasStarted = true;
-      grounded.actions.push(item);
+      grounded.actions.push(withHabitName(item, facts));
       continue;
     }
 

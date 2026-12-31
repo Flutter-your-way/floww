@@ -58,6 +58,11 @@ class AuthService {
 
   static const String _introSeenKey = 'app_intro_seen';
 
+  static const Set<String> _hiddenResetCodes = {
+    'user-not-found',
+    'user-disabled',
+  };
+
   Future<bool> hasSeenIntro() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_introSeenKey) ?? false;
@@ -189,7 +194,7 @@ class AuthService {
     try {
       await _auth.sendPasswordResetEmail(email: email.trim());
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found') return;
+      if (_hiddenResetCodes.contains(e.code)) return;
       throw AuthException(_mapFirebaseAuthError(e));
     } catch (_) {
       throw AuthException('Could not send the reset email. Please try again.');
@@ -295,13 +300,19 @@ class AuthService {
     }
   }
 
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({bool needsAppleConfirmation = true}) async {
     final user = _auth.currentUser;
     if (user == null) throw AuthException('Please sign in again.');
 
     _isDeletingAccount = true;
     try {
-      if (_isAppleUser(user)) await _revokeAppleToken();
+      if (_isAppleUser(user)) {
+        try {
+          await _revokeAppleToken();
+        } on AuthException {
+          if (needsAppleConfirmation) rethrow;
+        }
+      }
 
       await _removeFcmToken(user.uid);
       await _requestAccountDeletion(user);

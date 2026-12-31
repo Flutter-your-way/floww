@@ -2,6 +2,7 @@ class HealthPrefill {
   const HealthPrefill({
     this.weightKg,
     this.heightCm,
+    this.birthDate,
     this.averageSteps,
     this.stepDays = 0,
     this.bedtimeMinutes,
@@ -14,6 +15,7 @@ class HealthPrefill {
 
   final double? weightKg;
   final double? heightCm;
+  final DateTime? birthDate;
   final double? averageSteps;
   final int stepDays;
   final int? bedtimeMinutes;

@@ -12,40 +12,149 @@ import 'package:floww/core/yoga/data/yoga_module_data.dart';
 import 'package:floww/core/yoga/services/yoga_catalog.dart';
 import 'package:floww/core/gym/services/gym_catalog.dart';
 import 'package:floww/core/gym/data/gym_images_data.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class WorkoutCatalogData {
   WorkoutCatalogData._();
 
   static const int version = 13;
 
-  static final Map<String, String> _imageById = {
-    for (final exercise in exercises)
-      if (exercise.imageUrl != null) exercise.id: exercise.imageUrl!,
-  };
+  static final ContentCache<Map<String, String>> _imageById = ContentCache(
+    () => {
+      for (final exercise in exercises)
+        if (exercise.imageUrl != null) exercise.id: exercise.imageUrl!,
+    },
+  );
+
+  static final Set<String> _bundledIds = TrainingContent.asBundled(
+    () => {for (final exercise in exercises) exercise.id},
+  );
+
+  static final Set<String> _bundledPrograms = TrainingContent.asBundled(
+    () => {for (final program in programs) program.id},
+  );
+
+  static bool isAddedByContent(String exerciseId) =>
+      !_bundledIds.contains(exerciseId) && entryOf(exerciseId) != null;
+
+  static List<ExerciseCatalogEntry> liveExercises(
+    List<ExerciseCatalogEntry> stored,
+  ) {
+    if (TrainingContent.current.isEmpty) return stored;
+    final known = {for (final exercise in stored) exercise.id};
+    return [
+      for (final exercise in stored) liveExercise(exercise),
+      if (stored.isNotEmpty)
+        for (final exercise in exercises)
+          if (!_bundledIds.contains(exercise.id) &&
+              !known.contains(exercise.id))
+            exercise,
+    ]..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  static ExerciseCatalogEntry liveExercise(ExerciseCatalogEntry stored) {
+    if (stored.isCustom || !TrainingContent.touchesExercise(stored.id)) {
+      return stored;
+    }
+    final live = entryOf(stored.id);
+    if (live == null) return stored;
+    return ExerciseCatalogEntry.fromJson({
+      ...live.toJson(),
+      'isAdded': stored.isAdded,
+      'isUnlocked': stored.isUnlocked,
+    });
+  }
+
+  static WorkoutProgramEntity? programOf(String id) {
+    for (final program in programs) {
+      if (program.id == id) return program;
+    }
+    return null;
+  }
+
+  static WorkoutProgramEntity liveProgram(WorkoutProgramEntity stored) =>
+      stored.isGenerated || stored.isCustom
+      ? stored
+      : programOf(stored.id) ?? stored;
+
+  static List<WorkoutProgramEntity> livePrograms(
+    List<WorkoutProgramEntity> stored,
+  ) {
+    if (TrainingContent.current.isEmpty) return stored;
+    final known = {for (final program in stored) program.id};
+    return [
+      for (final program in stored) liveProgram(program),
+      if (stored.isNotEmpty)
+        for (final program in programs)
+          if (!_bundledPrograms.contains(program.id) &&
+              !known.contains(program.id))
+            program,
+    ]..sort((a, b) => a.name.compareTo(b.name));
+  }
 
   static String? imageFor(String exerciseId) =>
-      _imageById[exerciseId] ??
+      TrainingContent.imageOf(exerciseId) ??
+      _imageById.value[exerciseId] ??
       CalisthenicsImagesData.of(exerciseId) ??
       GymImagesData.of(exerciseId);
 
   static String? imageOf(String exerciseId, String? storedUrl) =>
       imageFor(exerciseId) ?? storedUrl;
 
-  static final Set<String> _poolIds = {
-    for (final exercise in exercises)
-      if (exercise.isPool) exercise.id,
-  };
+  static final ContentCache<Set<String>> _poolIds = ContentCache(
+    () => {
+      for (final exercise in exercises)
+        if (exercise.isPool) exercise.id,
+    },
+  );
 
-  static bool isPool(String exerciseId) => _poolIds.contains(exerciseId);
+  static bool isPool(String exerciseId) => _poolIds.value.contains(exerciseId);
 
-  static final Map<String, ExerciseCatalogEntry> _entryById = {
-    for (final exercise in exercises) exercise.id: exercise,
-  };
+  static final ContentCache<Map<String, ExerciseCatalogEntry>> _entryById =
+      ContentCache(
+        () => {for (final exercise in exercises) exercise.id: exercise},
+      );
 
   static ExerciseCatalogEntry? entryOf(String exerciseId) =>
-      _entryById[exerciseId];
+      _entryById.value[exerciseId];
 
-  static final List<ExerciseCatalogEntry> exercises = [
+  static final ContentCache<List<ExerciseCatalogEntry>> _sharedExercises =
+      ContentCache(
+        () => TrainingContent.merged(
+          domain: TrainingContent.shared,
+          collection: TrainingContent.exercises,
+          base: sharedBase,
+          keyOf: (exercise) => exercise.id,
+          toJson: (exercise) => exercise.toCatalogJson(),
+          fromJson: (reader) => ExerciseCatalogEntry.fromJson(reader.combined),
+        ),
+      );
+
+  static final ContentCache<List<WorkoutProgramEntity>> _sharedPrograms =
+      ContentCache(
+        () => TrainingContent.merged(
+          domain: TrainingContent.shared,
+          collection: TrainingContent.programs,
+          base: programBase,
+          keyOf: (program) => program.id,
+          toJson: (program) => program.toJson(),
+          fromJson: (reader) => WorkoutProgramEntity.fromJson(reader.combined),
+        ),
+      );
+
+  static final ContentCache<List<ExerciseCatalogEntry>> _exercises =
+      ContentCache(
+        () => [
+          ..._sharedExercises.value,
+          ...YogaCatalog.entries,
+          ...CalisthenicsCatalog.entries,
+          ...GymCatalog.entries,
+        ],
+      );
+
+  static List<ExerciseCatalogEntry> get exercises => _exercises.value;
+
+  static final List<ExerciseCatalogEntry> sharedBase = [
     ExerciseCatalogEntry(
       id: 'barbell-back-squat',
       name: 'Barbell Back Squat',
@@ -1157,12 +1266,20 @@ class WorkoutCatalogData {
       ],
       equipmentItems: [ExerciseCueEntry(label: 'Mat', text: 'Yoga mat')],
     ),
-    ...YogaCatalog.entries,
-    ...CalisthenicsCatalog.entries,
-    ...GymCatalog.entries,
   ];
 
-  static final List<WorkoutProgramEntity> programs = [
+  static final ContentCache<List<WorkoutProgramEntity>> _programs =
+      ContentCache(
+        () => [
+          ..._sharedPrograms.value,
+          ...CalisthenicsCatalog.programs,
+          ...GymCatalog.programs,
+        ],
+      );
+
+  static List<WorkoutProgramEntity> get programs => _programs.value;
+
+  static final List<WorkoutProgramEntity> programBase = [
     WorkoutProgramEntity(
       id: 'strength-builder',
       goal: ProgramGoal.strength,
@@ -2509,8 +2626,6 @@ class WorkoutCatalogData {
         ),
       ],
     ),
-    ...CalisthenicsCatalog.programs,
-    ...GymCatalog.programs,
     ...WorkoutExtrasData.challenges,
     ...WorkoutExtrasData.calisthenicsChallenges,
   ];

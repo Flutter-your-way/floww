@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:floww/config/constants/app_integrations.dart';
 
+import '../models/health_day_totals.dart';
 import '../models/health_metric_reading.dart';
 import '../models/health_prefill.dart';
 import '../models/health_snapshot.dart';
@@ -30,10 +31,11 @@ class HealthService {
     : _health = client ?? Health(),
       _healthKit = healthKit ?? const HealthKitChannel();
 
-  static const int permissionsVersion = 4;
+  static const int permissionsVersion = 5;
   static const String connectedKey = 'health_connected';
   static const Duration _vitalsWindow = Duration(days: 30);
   static const Duration _bodyWindow = Duration(days: 365);
+  static const Duration _sleepLead = Duration(hours: 12);
   static const Duration _readTimeout = Duration(seconds: 8);
   static const Duration _authorizationTimeout = Duration(seconds: 90);
 
@@ -216,6 +218,7 @@ class HealthService {
                       permissions: _readAccessOf(readTypes),
                     ))
               .timeout(_authorizationTimeout);
+      if (granted) await _requestBackgroundAccess();
       return granted;
     } on TimeoutException catch (e, stackTrace) {
       debugPrint('requestPermissions timed out: $e\n$stackTrace');
@@ -227,6 +230,19 @@ class HealthService {
       throw HealthServiceException(
         'Could not open $sourceName. Please try again.',
       );
+    }
+  }
+
+  Future<void> _requestBackgroundAccess() async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (!await _health.isHealthDataInBackgroundAvailable()) return;
+      if (await _health.isHealthDataInBackgroundAuthorized()) return;
+      await _health.requestHealthDataInBackgroundAuthorization().timeout(
+        _authorizationTimeout,
+      );
+    } catch (e, stackTrace) {
+      debugPrint('background health access failed: $e\n$stackTrace');
     }
   }
 
@@ -298,7 +314,7 @@ class HealthService {
     try {
       final now = DateTime.now();
       final dayStart = DateTime(now.year, now.month, now.day);
-      final sleepWindowStart = dayStart.subtract(const Duration(hours: 12));
+      final sleepWindowStart = dayStart.subtract(_sleepLead);
 
       final steps = await _health.getTotalStepsInInterval(dayStart, now) ?? 0;
 
@@ -373,6 +389,73 @@ class HealthService {
     }
   }
 
+  Future<List<HealthDayTotals>> fetchPastDays(int days) async {
+    await configure();
+    final now = DateTime.now();
+    final dates = [
+      for (var offset = days; offset > 0; offset--)
+        DateTime(now.year, now.month, now.day - offset),
+    ];
+    if (dates.isEmpty) return const [];
+    try {
+      final steps = await Future.wait([
+        for (final day in dates)
+          _health
+              .getTotalStepsInInterval(
+                day,
+                DateTime(day.year, day.month, day.day + 1),
+              )
+              .timeout(_readTimeout, onTimeout: () => null),
+      ]);
+      final sleep = await _pastSleepOf(dates);
+      return [
+        for (var index = 0; index < dates.length; index++)
+          HealthDayTotals(
+            date: dates[index],
+            steps: steps[index] ?? 0,
+            sleepMinutes: sleep[dates[index]] ?? 0,
+          ),
+      ];
+    } catch (e, stackTrace) {
+      debugPrint('fetchPastDays failed: $e\n$stackTrace');
+      return const [];
+    }
+  }
+
+  Future<Map<DateTime, int>> _pastSleepOf(List<DateTime> dates) async {
+    try {
+      final points = await _health
+          .getHealthDataFromTypes(
+            types: _sleepTypes,
+            startTime: dates.first.subtract(_sleepLead),
+            endTime: DateTime(
+              dates.last.year,
+              dates.last.month,
+              dates.last.day,
+              _noonMinutes ~/ Duration.minutesPerHour,
+            ),
+          )
+          .timeout(_readTimeout);
+      final nights = <DateTime, List<HealthDataPoint>>{};
+      for (final point in points) {
+        final shifted = point.dateTo.add(_sleepLead);
+        nights
+            .putIfAbsent(
+              DateTime(shifted.year, shifted.month, shifted.day),
+              () => [],
+            )
+            .add(point);
+      }
+      return {
+        for (final night in nights.entries)
+          night.key: _sleepMinutesOf(night.value).round(),
+      };
+    } catch (e, stackTrace) {
+      debugPrint('past sleep failed: $e\n$stackTrace');
+      return const {};
+    }
+  }
+
   static const int prefillDays = 14;
   static const int prefillWorkoutDays = 28;
   static const int _minutesPerDay = Duration.minutesPerDay;
@@ -392,6 +475,7 @@ class HealthService {
         today.subtract(const Duration(days: prefillWorkoutDays)),
         now,
       ),
+      _healthKit.birthDate().timeout(_readTimeout, onTimeout: () => null),
     ]);
     final weight = results[0] as HealthMetricReading?;
     final height = results[1] as HealthMetricReading?;
@@ -413,6 +497,7 @@ class HealthService {
       wakeMinutes: sleep.wake,
       sleepNights: sleep.nights,
       workoutDays: results[4] as int?,
+      birthDate: results[5] as DateTime?,
     );
   }
 
@@ -629,9 +714,7 @@ class HealthService {
             endTime: to,
           )
           .timeout(_readTimeout);
-      debugPrint(
-        'HDIAG SLEEP points=${points.length} ${points.take(5).map((p) => '${p.type.name}|${p.sourceName}|${p.dateTo}|${p.value}').join(' ; ')}',
-      );
+      debugPrint('health read sleep: ${points.length} points');
       final nights = <DateTime, List<HealthDataPoint>>{};
       final wokeAt = <DateTime, DateTime>{};
       for (final point in points) {
@@ -673,9 +756,7 @@ class HealthService {
       final points = await _health
           .getHealthDataFromTypes(types: [type], startTime: from, endTime: to)
           .timeout(_readTimeout);
-      debugPrint(
-        'HDIAG ${type.name} points=${points.length} ${points.take(3).map((p) => '${p.sourceName}|${p.dateTo}|${p.value}').join(' ; ')}',
-      );
+      debugPrint('health read ${type.name}: ${points.length} points');
       final samples = <HealthSample>[];
       for (final point in points) {
         final value = point.value;

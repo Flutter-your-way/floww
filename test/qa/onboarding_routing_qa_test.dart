@@ -107,16 +107,16 @@ void main() {
         AppRouter.home,
       );
     });
-    test('answers submitted only goes to connect wearables', () {
+    test('answers submitted only goes home', () {
       expect(
         AppRouter.routeAfterAuth(_user(completed: false, submitted: true)),
-        AppRouter.connectWearables,
+        AppRouter.home,
       );
     });
-    test('neither flag goes to the questionnaire', () {
+    test('neither flag goes to the onboarding', () {
       expect(
         AppRouter.routeAfterAuth(_user(completed: false, submitted: false)),
-        AppRouter.onboardingQuestion,
+        AppRouter.onboarding,
       );
     });
   });

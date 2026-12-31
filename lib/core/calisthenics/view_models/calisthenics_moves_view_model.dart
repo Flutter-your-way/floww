@@ -10,6 +10,7 @@ import 'package:floww/core/calisthenics/services/calisthenics_library.dart';
 import 'package:floww/core/workout/models/exercise_view_data.dart';
 import 'package:floww/core/workout/models/move_library_view_data.dart';
 import 'package:floww/core/workout/view_models/move_library_view_model.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class CalisthenicsMovesViewModel extends MoveLibraryViewModel {
   CalisthenicsMovesViewModel(this._levelOf) : super(initialFocus: levelKey);
@@ -42,16 +43,28 @@ class CalisthenicsMovesViewModel extends MoveLibraryViewModel {
     CalCategory.conditioning: AppImages.burpee,
   };
 
-  static final List<CalExercise> _moves = [
-    for (final move in CalisthenicsLibrary.exercisesAll)
-      if (!_hidden.contains(move.category)) move,
-  ]..sort(_compare);
+  static final ContentCache<List<CalExercise>> _moves = ContentCache(
+    () => [
+      for (final move in CalisthenicsLibrary.exercisesAll)
+        if (!_hidden.contains(move.category) &&
+            !TrainingContent.isHidden(
+              TrainingContent.calisthenics,
+              TrainingContent.exercises,
+              move.id,
+            ))
+          move,
+    ]..sort(_compare),
+  );
 
-  static final List<CalGear> _gear = [
-    for (final gear in CalGear.values)
-      if (_moves.any((move) => move.needs.any((set) => set.contains(gear))))
-        gear,
-  ];
+  static final ContentCache<List<CalGear>> _gear = ContentCache(
+    () => [
+      for (final gear in CalGear.values)
+        if (_moves.value.any(
+          (move) => move.needs.any((set) => set.contains(gear)),
+        ))
+          gear,
+    ],
+  );
 
   final CalLevel Function() _levelOf;
 
@@ -75,7 +88,7 @@ class CalisthenicsMovesViewModel extends MoveLibraryViewModel {
       _labels[category] ?? category.label;
 
   @override
-  String get searchHint => 'Search ${_moves.length} moves...';
+  String get searchHint => 'Search ${_moves.value.length} moves...';
 
   @override
   String get emptyMessage => focusKey == levelKey && !hasQuery
@@ -106,7 +119,7 @@ class CalisthenicsMovesViewModel extends MoveLibraryViewModel {
       isSelected: focusKey == MoveLibraryViewModel.allKey,
     ),
     for (final category in CalCategory.values)
-      if (_moves.any((move) => move.category == category))
+      if (_moves.value.any((move) => move.category == category))
         ExerciseFocusItem(
           kind: ExerciseFocusKind.category,
           key: category.name,
@@ -129,7 +142,7 @@ class CalisthenicsMovesViewModel extends MoveLibraryViewModel {
           label: 'Any',
         ),
         optionOf(groupId: gearGroup, id: noGear, label: 'No equipment'),
-        for (final gear in _gear)
+        for (final gear in _gear.value)
           optionOf(groupId: gearGroup, id: gear.name, label: gear.label),
       ],
     ),
@@ -174,7 +187,7 @@ class CalisthenicsMovesViewModel extends MoveLibraryViewModel {
   List<CalExercise> get _visible {
     final level = this.level;
     return [
-      for (final move in _moves)
+      for (final move in _moves.value)
         if (_fitsFocus(move, level) &&
             _fitsGear(move) &&
             _fitsLevel(move) &&

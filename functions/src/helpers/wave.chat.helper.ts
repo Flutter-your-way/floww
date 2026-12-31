@@ -49,7 +49,7 @@ export interface WaveChatInput {
   memory: WaveMemoryContext;
   access: WaveAccess;
   route: WaveRouteConfig;
-  legacyApp?: boolean;
+  clientVersion?: number;
 }
 
 export interface WaveChatResult {
@@ -175,7 +175,11 @@ const valueOf = (item: WaveActionItem): number => {
   case "logWorkout":
     return clampAmount(item.value, MAX_WORKOUT_MINUTES);
   case "logWeight":
-    return clampDecimal(item.value, MIN_BODY_WEIGHT_KG, MAX_BODY_WEIGHT_KG);
+    return clampDecimal(
+      item.value > 0 ? item.value : item.weightKg,
+      MIN_BODY_WEIGHT_KG,
+      MAX_BODY_WEIGHT_KG,
+    );
   case "logSleep":
     return clampDecimal(item.value, 0.5, MAX_SLEEP_HOURS);
   default:
@@ -200,7 +204,8 @@ const isUsable = (item: WaveActionItem): boolean => {
     return item.exercises.length > 0 ||
       (item.target.length > 0 && item.value > 0);
   case "editHabit":
-    return item.target.length > 0 && item.habitDraft.title.length > 0;
+    return item.target.length > 0 &&
+      (item.habitDraft.target > 0 || item.habitDraft.title !== item.target);
   case "addHabit":
     return item.habitDraft.title.length > 0 && item.habitDraft.target > 0;
   case "createFood":
@@ -226,6 +231,16 @@ const isUsable = (item: WaveActionItem): boolean => {
   default:
     return true;
   }
+};
+
+const sanitizeHabitDraft = (item: WaveActionItem): WaveHabitDraft => {
+  const title = textOf(item.habitDraft.title);
+  const current = item.action === "editHabit" ? textOf(item.target) : "";
+  return {
+    title: title.length > 0 ? title : current,
+    target: clampMacro(item.habitDraft.target),
+    metric: item.habitDraft.metric,
+  };
 };
 
 const sanitizeActionItem = (item: WaveActionItem): WaveActionItem => {
@@ -255,13 +270,7 @@ const sanitizeActionItem = (item: WaveActionItem): WaveActionItem => {
     foodDraft: action === "createFood" ?
       sanitizeFoodDraft(item.foodDraft) :
       EMPTY_FOOD_DRAFT,
-    habitDraft: usesHabitDraft ?
-      {
-        title: textOf(item.habitDraft.title),
-        target: clampMacro(item.habitDraft.target),
-        metric: item.habitDraft.metric,
-      } :
-      EMPTY_HABIT_DRAFT,
+    habitDraft: usesHabitDraft ? sanitizeHabitDraft(item) : EMPTY_HABIT_DRAFT,
     exercises: action === "logWorkout" ?
       sanitizeExercises(item.exercises) :
       [],
@@ -286,10 +295,15 @@ const chunksOf = (chunks: string[]): string[] => {
   return kept;
 };
 
+const cardOf = (answer: WaveModelAnswer): WaveModelAnswer["card"] =>
+  answer.card === "none" && answer.injuryArea !== "none" ?
+    "injurySwap" :
+    answer.card;
+
 export const sanitizeWaveAnswer = (answer: WaveModelAnswer): WaveAnswer => {
   const chunks = chunksOf(answer.chunks.map(withoutDashes));
   const reply = chunks.join(WAVE_CHUNK_SEPARATOR);
-  const card = reply.length === 0 ? "none" : answer.card;
+  const card = reply.length === 0 ? "none" : cardOf(answer);
   const actions = reply.length === 0 ?
     [] :
     answer.actions
@@ -316,7 +330,7 @@ export const answerWaveChat = async (
     input.today,
     input.history,
     input.memory,
-    input.legacyApp,
+    input.clientVersion,
   );
   const identifier = createHash("sha256").update(input.uid).digest("hex");
 

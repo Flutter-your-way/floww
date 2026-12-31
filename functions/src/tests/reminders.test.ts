@@ -1,6 +1,15 @@
 import {strict as assert} from "node:assert";
 import {describe, it} from "node:test";
-import {offsetsAtLocalTime} from "../helpers/notification.helper";
+import {
+  insightMessageOf,
+  waterMessageOf,
+  workoutMessageOf,
+  workoutMinuteOf,
+} from "../helpers/daily.reminder.helper";
+import {
+  offsetsAtLocalTime,
+  usesPushSlot,
+} from "../helpers/notification.helper";
 import {
   streakAlertOf,
   weeklySummaryOf,
@@ -90,5 +99,72 @@ describe("local send time", () => {
     }
     assert.equal(hits.size, (26 * 60) / 15 + 1);
     assert.ok([...hits.values()].every((count) => count === 1));
+  });
+});
+
+describe("water reminder push", () => {
+  it("reports what was logged today and what is left", () => {
+    const message = waterMessageOf(1250, 3000);
+    assert.equal(message?.title, "1.2L of water so far today");
+    assert.match(message?.body ?? "", /^1\.8L to go for your 3L goal/);
+  });
+
+  it("starts the day without a made up number", () => {
+    assert.match(waterMessageOf(0, 2500)?.body ?? "", /goal is 2\.5L/);
+  });
+
+  it("stops once the goal is reached", () => {
+    assert.equal(waterMessageOf(3000, 3000), null);
+    assert.equal(waterMessageOf(0, 0), null);
+  });
+});
+
+describe("workout reminder push", () => {
+  const plan = {name: "Push Day", durationMinutes: 45, exercises: [{id: "a"}]};
+
+  it("names the workout planned for today", () => {
+    const message = workoutMessageOf(plan, false);
+    assert.equal(message?.title, "Push Day is up today");
+    assert.match(message?.body ?? "", /45 minutes/);
+  });
+
+  it("stays quiet when done, moved, resting or unplanned", () => {
+    assert.equal(workoutMessageOf(plan, true), null);
+    assert.equal(
+      workoutMessageOf({...plan, rescheduledTo: "2026-12-15"}, false), null);
+    assert.equal(workoutMessageOf({...plan, exercises: []}, false), null);
+    assert.equal(workoutMessageOf(undefined, false), null);
+  });
+
+  it("follows the preferred time and defaults to the evening", () => {
+    assert.equal(
+      workoutMinuteOf({yogaDetails: {preferredPracticeTime: "Morning"}}), 450);
+    assert.equal(workoutMinuteOf({
+      calisthenicsDetails: {preferredWorkoutTime: "Afternoon"},
+    }), 780);
+    assert.equal(workoutMinuteOf({}), 1020);
+    assert.equal(workoutMinuteOf(undefined), 1020);
+  });
+});
+
+describe("daily insight push", () => {
+  it("names yesterday's score and the lowest pillar", () => {
+    const body = insightMessageOf(
+      {score: 72, body: 80, fuel: 54, balance: 70, hasScore: true})?.body;
+    assert.match(body ?? "", /scored 72 yesterday\. Fuel was lowest at 54/);
+  });
+
+  it("stays quiet without a score", () => {
+    assert.equal(insightMessageOf(undefined), null);
+    assert.equal(insightMessageOf({score: 0, hasScore: false}), null);
+  });
+});
+
+describe("push cap", () => {
+  it("covers WAVE messages but not reminders the user switched on", () => {
+    assert.equal(usesPushSlot("wave_insights"), true);
+    assert.equal(usesPushSlot("streak_alerts"), true);
+    assert.equal(usesPushSlot("water_reminder"), false);
+    assert.equal(usesPushSlot("workout_reminder"), false);
   });
 });

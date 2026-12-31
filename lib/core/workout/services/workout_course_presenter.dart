@@ -35,15 +35,12 @@ class WorkoutCoursePresenter {
       subtitle: courseWeek.summary,
       segments: _segmentsOf(week, total),
       facts: [
-        const WorkoutCourseFact(
-          icon: AppIcons.yoga,
-          text: YogaModuleData.motto,
-        ),
+        WorkoutCourseFact(icon: AppIcons.yoga, text: YogaModuleData.motto),
         for (final caution in profile.cautions)
           if (YogaModuleData.cautionNotes[caution] case final note?)
             WorkoutCourseFact(icon: AppIcons.shield, text: note),
         if (week >= total)
-          const WorkoutCourseFact(
+          WorkoutCourseFact(
             icon: AppIcons.timer,
             text: YogaModuleData.teachingNote,
           ),

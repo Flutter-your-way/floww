@@ -307,7 +307,7 @@ class WorkoutHistoryItem {
   final bool isHighlighted;
 }
 
-enum WorkoutDayMark { completed, missed, rest, planned, beforePlan }
+enum WorkoutDayMark { completed, missed, rest, planned }
 
 class WorkoutDayMarkItem {
   const WorkoutDayMarkItem({
@@ -661,16 +661,26 @@ class WorkoutLevelPeriodItem {
   const WorkoutLevelPeriodItem({
     required this.label,
     required this.sessionsLabel,
-    required this.volumeLabel,
-    required this.effortLabel,
+    required this.detailLabel,
     required this.progress,
   });
 
   final String label;
   final String sessionsLabel;
-  final String volumeLabel;
-  final String effortLabel;
+  final String detailLabel;
   final double? progress;
+}
+
+class WorkoutProgramProgressItem {
+  const WorkoutProgramProgressItem({
+    required this.programName,
+    required this.scheduleLabel,
+    required this.periods,
+  });
+
+  final String programName;
+  final String scheduleLabel;
+  final List<WorkoutLevelPeriodItem> periods;
 }
 
 class WorkoutLevelReportItem {
@@ -679,7 +689,6 @@ class WorkoutLevelReportItem {
     required this.verdictTitle,
     required this.verdictMessage,
     required this.isReady,
-    required this.periods,
     this.actionLabel,
     this.currentLabel,
     this.targetLabel,
@@ -694,7 +703,6 @@ class WorkoutLevelReportItem {
   final String verdictTitle;
   final String verdictMessage;
   final bool isReady;
-  final List<WorkoutLevelPeriodItem> periods;
   final String? actionLabel;
 }
 

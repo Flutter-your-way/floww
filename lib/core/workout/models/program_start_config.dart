@@ -1,3 +1,5 @@
+import 'package:floww/core/workout/models/workout_discipline.dart';
+
 class ProgramStartSetup {
   const ProgramStartSetup({
     required this.programId,
@@ -31,8 +33,13 @@ class ProgramStartConfig {
 }
 
 class ProgramEditorArgs {
-  const ProgramEditorArgs({this.programId, this.editExisting = false});
+  const ProgramEditorArgs({
+    this.programId,
+    this.editExisting = false,
+    this.discipline,
+  });
 
   final String? programId;
   final bool editExisting;
+  final WorkoutDiscipline? discipline;
 }

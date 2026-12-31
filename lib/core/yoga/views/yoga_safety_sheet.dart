@@ -34,7 +34,7 @@ class YogaSafetySheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppBulletCard(
+            AppBulletCard(
               title: 'Safety essentials',
               icon: AppIcons.shield,
               items: YogaModuleData.safetyEssentials,

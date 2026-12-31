@@ -7,6 +7,7 @@ import 'package:floww/config/utils/dates/day_rollover_timer.dart';
 import 'package:floww/core/habits/models/habit.dart';
 import 'package:floww/core/habits/services/habit_service.dart';
 import 'package:floww/core/habits/services/habit_snapshot_builder.dart';
+import 'package:floww/core/health/models/health_day_totals.dart';
 import 'package:floww/core/health/models/health_snapshot.dart';
 import 'package:floww/core/health/providers/health_provider.dart';
 
@@ -32,6 +33,11 @@ class HabitSourceValues {
     );
   }
 
+  factory HabitSourceValues.ofDay(HealthDayTotals day) => HabitSourceValues(
+    steps: day.steps.toDouble(),
+    sleepMinutes: day.sleepMinutes.toDouble(),
+  );
+
   final double steps;
   final double sleepMinutes;
 
@@ -50,6 +56,7 @@ class HabitSourceSync {
     : _habitService = habitService ?? HabitService();
 
   static const double _tolerance = 0.01;
+  static const int _catchUpDays = 14;
 
   final HealthProvider _health;
   final HabitService _habitService;
@@ -61,6 +68,7 @@ class HabitSourceSync {
   DateTime _day = AppDateUtils.dateOnly(DateTime.now());
   bool _isSaving = false;
   bool _hasPendingSync = false;
+  DateTime? _caughtUpOn;
 
   void start() {
     _health.addListener(_onHealthChanged);
@@ -100,20 +108,14 @@ class HabitSourceSync {
     unawaited(_health.refresh());
   }
 
-  Future<void> _sync() async {
-    final records = _records;
-    if (records == null) return;
-    if (_isSaving) {
-      _hasPendingSync = true;
-      return;
-    }
-
-    final today = AppDateUtils.dateOnly(DateTime.now());
-    final values = HabitSourceValues.of(day: today, health: _health.snapshot);
-
+  @visibleForTesting
+  static ({List<Habit> updated, Set<String> changedIds}) applyTo(
+    List<Habit> habits,
+    HabitSourceValues values,
+  ) {
     final changedIds = <String>{};
     final updated = <Habit>[];
-    for (final habit in HabitSnapshot.of(records).habitsFor(today)) {
+    for (final habit in habits) {
       final isDeviceSource =
           HabitSourceValues.deviceSources.contains(habit.source) &&
           !habit.isLimit;
@@ -127,6 +129,50 @@ class HabitSourceSync {
         updated.add(habit);
       }
     }
+    return (updated: updated, changedIds: changedIds);
+  }
+
+  Future<void> _catchUp(HabitRecords records) async {
+    final uid = _habitService.userId;
+    final snapshot = HabitSnapshot.of(records);
+    final days = await _health.pastDays(_catchUpDays);
+    if (days.isEmpty) _caughtUpOn = null;
+    for (final day in days) {
+      if (!day.hasData) continue;
+      final (:updated, :changedIds) = applyTo(
+        snapshot.habitsFor(day.date),
+        HabitSourceValues.ofDay(day),
+      );
+      if (changedIds.isEmpty) continue;
+      if (_habitService.userId != uid) return;
+      try {
+        await _habitService.raiseDay(day.date, updated, changedIds);
+      } on HabitException catch (e) {
+        debugPrint('Habit catch up failed: ${e.message}');
+        _caughtUpOn = null;
+        return;
+      }
+    }
+  }
+
+  Future<void> _sync() async {
+    final records = _records;
+    if (records == null) return;
+    if (_isSaving) {
+      _hasPendingSync = true;
+      return;
+    }
+
+    final today = AppDateUtils.dateOnly(DateTime.now());
+    if (_health.isConnected && _caughtUpOn != today) {
+      _caughtUpOn = today;
+      unawaited(_catchUp(records));
+    }
+    final values = HabitSourceValues.of(day: today, health: _health.snapshot);
+    final (:updated, :changedIds) = applyTo(
+      HabitSnapshot.of(records).habitsFor(today),
+      values,
+    );
     if (changedIds.isEmpty) return;
 
     _isSaving = true;

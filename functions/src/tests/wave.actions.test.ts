@@ -10,6 +10,8 @@ import {waveChatValidator} from "../validators/wave.chat.validator";
 import {WaveFacts, workoutStatusOf} from "../helpers/wave.facts.helper";
 import {groundWaveActions} from "../helpers/wave.ground.helper";
 import {WaveActionItem} from "../models/wave.model";
+import {WaveProfile} from "../helpers/wave.digest.helper";
+import {buildWaveContext} from "../prompts/wave.chat.prompt";
 import {EMPTY_PLAN_REQUEST} from "../models/workout.plan.request.model";
 
 const itemOf = (patch: Partial<WaveActionItem>): WaveActionItem => ({
@@ -70,6 +72,15 @@ describe("WAVE chat actions", () => {
     ]);
   });
 
+  it("saves a weigh-in from either weight field", () => {
+    const weighIns = actionsOf(
+      {action: "logWeight", value: 81.6},
+      {action: "logWeight", weightKg: 81.6},
+      {action: "logWeight"},
+    );
+    assert.deepEqual(weighIns.map((item) => item.value), [81.6, 81.6]);
+  });
+
   it("drops an activity without a duration", () => {
     assert.deepEqual(actionsOf({action: "logWorkout", target: "Run"}), []);
   });
@@ -87,6 +98,27 @@ describe("WAVE chat actions", () => {
     ), facts, FREE_ACCESS);
     assert.deepEqual(grounded.actions.map((item) => item.target), ["Read"]);
     assert.equal(grounded.rejected[0].reason, "notFound");
+  });
+
+  it("keeps the habit's own name when only its target changes", () => {
+    const morning = {
+      ...facts,
+      habits: [{title: "Morning stretch", done: false, due: true,
+        progress: "0/10 minutes"}],
+    } as unknown as WaveFacts;
+    const edit = (title: string, target: number) => actionsOf({
+      action: "editHabit",
+      target: "stretch",
+      habitDraft: {title, target, metric: "minutes"},
+    });
+    const [kept] =
+      groundWaveActions(edit("", 20), morning, FREE_ACCESS).actions;
+    assert.deepEqual(kept.habitDraft,
+      {title: "Morning stretch", target: 20, metric: "minutes"});
+    const [renamed] =
+      groundWaveActions(edit("Yoga flow", 0), morning, FREE_ACCESS).actions;
+    assert.equal(renamed.habitDraft.title, "Yoga flow");
+    assert.deepEqual(edit("", 0), []);
   });
 
   it("starts, logs and finishes a planned workout in one message", () => {
@@ -126,6 +158,51 @@ describe("WAVE chat actions", () => {
     assert.deepEqual(legacy.chunks, [UPDATE_APP_REPLY]);
     assert.equal(legacy.reply, UPDATE_APP_REPLY);
     assert.deepEqual(answerForClient(answer, 2), answer);
+  });
+
+  it("tells an older app about no equipment in words it knows", () => {
+    const answer = sanitizeWaveAnswer({
+      chunks: ["Building it."],
+      card: "none",
+      injuryArea: "none",
+      actions: [itemOf({
+        action: "regeneratePlan",
+        planRequest: {
+          ...EMPTY_PLAN_REQUEST,
+          trainingType: "Calisthenics",
+          equipment: "None",
+        },
+      })],
+      memory: {remember: [], forget: []},
+    });
+    const equipmentFor = (version: number) =>
+      answerForClient(answer, version).actions[0].planRequest.equipment;
+    assert.equal(equipmentFor(1), "Home Gym");
+    assert.equal(equipmentFor(2), "Home Gym");
+    assert.equal(equipmentFor(3), "None");
+  });
+
+  it("shows the pain card whenever a sore area is named", () => {
+    const answerOf = (injuryArea: "none" | "shoulders") => sanitizeWaveAnswer({
+      chunks: ["Skip overhead pressing today."],
+      card: "none",
+      injuryArea,
+      actions: [],
+      memory: {remember: [], forget: []},
+    });
+    assert.equal(answerOf("shoulders").card, "injurySwap");
+    assert.equal(answerOf("shoulders").injuryArea, "shoulders");
+    assert.equal(answerOf("none").card, "none");
+  });
+
+  it("explains undo to each app version", () => {
+    const contextFor = (version?: number) => buildWaveContext(
+      {digest: "Goal: Strength"} as WaveProfile,
+      PREMIUM_ACCESS, undefined, "", undefined, version);
+    assert.match(contextFor(1), /older version of the app/);
+    assert.match(contextFor(2), /one change per undoLast item/);
+    assert.doesNotMatch(contextFor(3), /APP VERSION/);
+    assert.doesNotMatch(contextFor(), /APP VERSION/);
   });
 
   it("keeps today's plan open after training outside it", () => {

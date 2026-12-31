@@ -1,6 +1,8 @@
 import {z} from "zod";
 
 export const PLAN_KEEP = "keep";
+export const HOME_GYM = "Home Gym";
+export const NO_EQUIPMENT = "None";
 
 export const PLAN_FOCUSES = [
   "Full Body",
@@ -48,7 +50,13 @@ export const planRequestSchema = z.object({
   daysPerWeek: z.number(),
   dayFocus: z.array(planDaySchema),
   sessionMinutes: z.number(),
-  equipment: z.enum([PLAN_KEEP, "Full Gym", "Basic Gym", "Home Gym"]),
+  equipment: z.enum([
+    PLAN_KEEP,
+    "Full Gym",
+    "Basic Gym",
+    HOME_GYM,
+    NO_EQUIPMENT,
+  ]),
   split: z.enum([
     PLAN_KEEP,
     "Recommended",

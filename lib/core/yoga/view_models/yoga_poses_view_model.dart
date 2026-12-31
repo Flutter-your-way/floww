@@ -6,6 +6,7 @@ import 'package:floww/core/yoga/data/yoga_postures_data.dart';
 import 'package:floww/core/yoga/models/yoga_family.dart';
 import 'package:floww/core/yoga/models/yoga_posture.dart';
 import 'package:floww/core/yoga/models/yoga_profile.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class YogaPosesViewModel extends MoveLibraryViewModel {
   YogaPosesViewModel(this._profileOf);
@@ -14,21 +15,29 @@ class YogaPosesViewModel extends MoveLibraryViewModel {
   static const String safeOption = 'safe';
   static const String ownedOption = 'owned';
 
-  static final List<YogaPosture> _poses = [
-    for (final pose in YogaPosturesData.all)
-      if (pose.id != YogaPosturesData.suryaNamaskarId) pose,
-  ];
+  static final ContentCache<List<YogaPosture>> _poses = ContentCache(
+    () => [
+      for (final pose in YogaPosturesData.all)
+        if (pose.id != YogaPosturesData.suryaNamaskarId &&
+            !TrainingContent.isHidden(
+              TrainingContent.yoga,
+              TrainingContent.postures,
+              pose.id,
+            ))
+          pose,
+    ],
+  );
 
   final YogaProfile Function() _profileOf;
 
   @override
-  String get searchHint => 'Search ${_poses.length} poses...';
+  String get searchHint => 'Search ${_poses.value.length} poses...';
 
   @override
   String get emptyMessage => 'No poses match these filters.';
 
   static List<YogaPosture> _ofFamily(YogaFamily family) => [
-    for (final pose in _poses)
+    for (final pose in _poses.value)
       if (pose.family == family) pose,
   ];
 

@@ -19,10 +19,10 @@ import 'package:floww/core/nutrition/services/custom_food_service.dart';
 import 'package:floww/core/nutrition/services/diet_plan_service.dart';
 import 'package:floww/core/nutrition/services/nutrition_log_service.dart';
 import 'package:floww/core/recovery/models/muscle_group.dart';
-import 'package:floww/core/workout/models/exercise.dart' as catalog;
 import 'package:floww/core/wave/models/wave_card_data.dart';
 import 'package:floww/core/wave/models/wave_context.dart';
 import 'package:floww/core/wave/models/wave_quick_action.dart';
+import 'package:floww/core/workout/services/exercise_swap_finder.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 import 'package:floww/core/workout/services/workout_plan_service.dart';
 import 'package:floww/core/workout/services/workout_session_service.dart';
@@ -48,12 +48,7 @@ class WaveChatService {
 
   static const double waterQuickAmountMl = 250;
   static const int _maxFlowScore = 100;
-
-  static const List<catalog.Equipment> _lowLoadEquipment = [
-    catalog.Equipment.machine,
-    catalog.Equipment.cable,
-    catalog.Equipment.band,
-  ];
+  static const String _noPlanTitle = 'No plan yet';
 
   static const Map<MuscleGroup, List<String>> _painKeywords = {
     MuscleGroup.shoulders: [
@@ -109,18 +104,27 @@ class WaveChatService {
   WaveDailyBrief briefOf(WaveContext context) {
     final workout = context.workout;
     final nutrition = context.nutrition;
+    final completed = context.snapshot.completedWorkout;
 
     return WaveDailyBrief(
       greeting: greetingFor(DateTime.now()),
-      userName: context.hasName ? context.userName : 'there',
+      userName: context.hasName ? context.firstName : 'there',
       flowScore: context.flowScore,
       modeLabel: context.snapshot.flowMode.mode.name.toUpperCase(),
-      workoutTitle: context.todayCatchUp?.name ?? workout?.title ?? 'Rest day',
+      workoutTitle:
+          context.todayCatchUp?.name ??
+          workout?.title ??
+          completed?.title ??
+          (context.isRestDay ? 'Rest day' : _noPlanTitle),
       workoutDetail: context.todayCatchUp != null
           ? _catchUpDetailOf(context.todayCatchUp!)
-          : workout == null
+          : workout != null
+          ? '${workout.durationLabel} · ${workout.intensityLabel}'
+          : completed != null
+          ? 'Done for today'
+          : context.isRestDay
           ? 'No session scheduled'
-          : '${workout.durationLabel} · ${workout.intensityLabel}',
+          : 'Ask me to build one',
       calories: nutrition.calorieGoal,
       proteinDetail: 'Protein ${nutrition.proteinG}/${context.goal.proteinG}g',
       focusItems: _focusItemsOf(context),
@@ -186,11 +190,16 @@ class WaveChatService {
     return WavePlanItem(
       icon: AppIcons.workouts,
       label: 'WORKOUT',
-      title: catchUp?.name ?? workout?.title ?? 'Rest & recover',
+      title:
+          catchUp?.name ??
+          workout?.title ??
+          (context.isRestDay ? 'Rest & recover' : _noPlanTitle),
       detail: catchUp != null
           ? _catchUpDetailOf(catchUp)
           : workout == null
-          ? 'No session scheduled for today'
+          ? context.isRestDay
+                ? 'No session scheduled for today'
+                : 'Ask me to build one, or start a program'
           : '${workout.durationLabel} · ${workout.intensityLabel}',
       actionLabel: context.hasActiveWorkout
           ? 'Resume Workout'
@@ -212,15 +221,13 @@ class WaveChatService {
         WaveScoreFactor(
           icon: _componentIcon(component.title),
           label: component.title,
-          value: (component.fraction * 100).round(),
-          isLow: component.fraction < _lowFactorThreshold,
+          value: component.score,
         ),
       for (final metric in context.snapshot.recovery.metrics)
         WaveScoreFactor(
           icon: _recoveryIcon(metric.accent),
           label: metric.label,
-          value: metric.percent,
-          isLow: metric.percent < _lowFactorThreshold * 100,
+          value: metric.hasData ? metric.percent : null,
         ),
     ];
 
@@ -256,41 +263,60 @@ class WaveChatService {
     return null;
   }
 
+  WorkoutEntryEntity? loadedBy(WaveContext context, MuscleGroup area) {
+    final plan = context.plan;
+    if (plan == null) return null;
+    return ExerciseSwapFinder(
+      planned: plan.exercises,
+      catalog: const [],
+      joints: ExerciseSwapFinder.jointsOf(area),
+    ).hardestOn(area);
+  }
+
   Future<WaveInjurySwap?> swapFor(
     WaveContext context, {
     required MuscleGroup area,
   }) async {
-    final plan = context.plan;
-    if (plan == null || plan.exercises.isEmpty) return null;
+    final target = loadedBy(context, area);
+    if (target == null || context.plan?.sessionId != null) return null;
 
-    final target = _mostLoadedEntry(plan, area);
-    if (target == null) return null;
-
-    final exercises = await _catalogService.loadExercises();
-    final planned = plan.exercises.map((entry) => entry.exerciseId).toSet();
-    final coarseGroup = _coarseGroupOf(area);
-    final candidates = exercises.where(
-      (exercise) =>
-          exercise.group == coarseGroup &&
-          !planned.contains(exercise.id) &&
-          _lowLoadEquipment.contains(exercise.equipment),
-    );
-    final alternative =
-        candidates.where((exercise) => exercise.isAdded).firstOrNull ??
-        candidates.firstOrNull;
+    final alternative = ExerciseSwapFinder(
+      planned: context.plan!.exercises,
+      catalog: await _catalogService.loadExercises(),
+      joints: ExerciseSwapFinder.jointsOf(area),
+    ).optionsFor(target).firstOrNull;
     if (alternative == null) return null;
 
     return WaveInjurySwap(
       title: 'Detected: ${area.label} discomfort',
-      removing: target.entry.name,
+      removing: target.name,
       adding: alternative.name,
       rationale:
-          'Swapping to ${alternative.equipment.label.toLowerCase()} work keeps '
-          'the same ${area.label.toLowerCase()} stimulus with less '
-          'joint load while you recover.',
-      removingEntryId: target.entry.id,
+          '${alternative.name} keeps you training with less load on the sore '
+          'spot. Stop if it still hurts, and get it checked if the pain stays.',
+      removingEntryId: target.id,
       addingExerciseId: alternative.id,
     );
+  }
+
+  String painReplyOf(WaveContext context, MuscleGroup area) {
+    final spot = area.label.toLowerCase();
+    if (!context.hasActiveWorkout &&
+        context.snapshot.completedWorkout != null) {
+      return 'Today\'s session is already done, so there is nothing left to '
+          'swap. Rest your $spot and tell me if the pain continues.';
+    }
+    if (context.plan == null) {
+      return 'There is no session planned today, so nothing here will load '
+          'your $spot. Rest it and tell me if the pain continues.';
+    }
+    final target = loadedBy(context, area);
+    if (target == null) {
+      return 'Nothing in today\'s plan loads your $spot directly, so there is '
+          'nothing to swap. Rest it and tell me if the pain continues.';
+    }
+    return '${target.name} loads your $spot. Skip it today or swap it from '
+        'the workout screen, and stop if anything hurts.';
   }
 
   Future<Map<String, Map<String, dynamic>?>?> applySwap(
@@ -301,6 +327,7 @@ class WaveChatService {
     final entryId = swap.removingEntryId;
     final exerciseId = swap.addingExerciseId;
     if (plan == null || entryId == null || exerciseId == null) return null;
+    if (plan.sessionId != null) return null;
 
     final replacement = await _catalogService.exerciseById(exerciseId);
     if (replacement == null) return null;
@@ -314,7 +341,9 @@ class WaveChatService {
       replacement,
       section: original.section,
       sets: original.targetSets,
-      reps: original.targetReps,
+      reps: replacement.trackingMode == original.trackingMode
+          ? original.targetReps
+          : null,
       restSeconds: original.restSeconds,
     );
 
@@ -376,28 +405,34 @@ class WaveChatService {
 
   Future<String> addHabit(HabitDraft draft) => _habitService.createHabit(draft);
 
-  Future<HabitDefinition?> editHabit(String title, HabitDraft draft) async {
+  Future<({HabitDefinition previous, HabitDraft saved})?> editHabit(
+    String title,
+    HabitDraft draft,
+  ) async {
     final definition = await habitDefinition(title);
     if (definition == null) return null;
-    await _habitService.updateHabit(
-      definition.id,
-      HabitDraft(
-        title: draft.title,
-        target: draft.target,
-        metric: draft.metric,
-        icon: definition.icon,
-        color: definition.color,
-        emoji: definition.emoji,
-        schedule: definition.schedule,
-        goalType: definition.goalType,
-        source: definition.source.supports(draft.metric)
-            ? definition.source
-            : HabitSource.manual,
-        reminder: definition.reminder,
-        description: draft.description,
-      ),
+    final hasTarget = draft.target > 0;
+    final metric = hasTarget ? draft.metric : definition.metric;
+    final saved = HabitDraft(
+      title: draft.title,
+      target: hasTarget ? draft.target : definition.target,
+      metric: metric,
+      icon: definition.icon,
+      color: definition.color,
+      emoji: definition.emoji,
+      schedule: definition.schedule,
+      goalType: definition.goalType,
+      source: definition.source.supports(metric)
+          ? definition.source
+          : HabitSource.manual,
+      reminder: definition.reminder,
+      description: definition.description,
+      quitDays: definition.quitDays,
+      startDate: definition.startDate,
+      endDate: definition.endDate,
     );
-    return definition;
+    await _habitService.updateHabit(definition.id, saved);
+    return (previous: definition, saved: saved);
   }
 
   Future<HabitDefinition?> deleteHabit(String title) async {
@@ -667,8 +702,6 @@ class WaveChatService {
     );
   }
 
-  static const double _lowFactorThreshold = 0.6;
-
   static String _liters(double ml) => (ml / 1000).toStringAsFixed(1);
 
   static String _potentialLabelOf(int potential) => potential >= _maxFlowScore
@@ -715,19 +748,6 @@ class WaveChatService {
         RecoveryMetricAccent.energy => AppIcons.bolt,
       };
 
-  static catalog.MuscleGroup _coarseGroupOf(MuscleGroup area) => switch (area) {
-    MuscleGroup.chest => catalog.MuscleGroup.chest,
-    MuscleGroup.back || MuscleGroup.traps => catalog.MuscleGroup.back,
-    MuscleGroup.shoulders => catalog.MuscleGroup.shoulders,
-    MuscleGroup.biceps || MuscleGroup.triceps => catalog.MuscleGroup.arms,
-    MuscleGroup.abdominals => catalog.MuscleGroup.core,
-    MuscleGroup.quadriceps ||
-    MuscleGroup.hamstrings ||
-    MuscleGroup.glutes ||
-    MuscleGroup.calves ||
-    MuscleGroup.adductors => catalog.MuscleGroup.legs,
-  };
-
   static WaveMealSlot slotOf(MealType meal) => switch (meal) {
     MealType.breakfast => WaveMealSlot.breakfast,
     MealType.lunch => WaveMealSlot.lunch,
@@ -741,31 +761,4 @@ class WaveChatService {
     WaveMealSlot.dinner => MealType.dinner,
     WaveMealSlot.snack => MealType.snacks,
   };
-
-  static _PlanTarget? _mostLoadedEntry(
-    WorkoutPlanEntity plan,
-    MuscleGroup area,
-  ) {
-    _PlanTarget? best;
-    for (final entry in plan.exercises) {
-      final share = entry.muscleShares[area.name] ?? 0;
-      if (share <= 0) continue;
-      if (best == null || share > best.share) {
-        best = _PlanTarget(entry: entry, group: area, share: share);
-      }
-    }
-    return best;
-  }
-}
-
-class _PlanTarget {
-  const _PlanTarget({
-    required this.entry,
-    required this.group,
-    required this.share,
-  });
-
-  final WorkoutEntryEntity entry;
-  final MuscleGroup group;
-  final double share;
 }

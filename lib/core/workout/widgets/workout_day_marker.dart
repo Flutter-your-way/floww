@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:floww/config/constants/app_opacity.dart';
 import 'package:floww/config/constants/app_sizes.dart';
 import 'package:floww/config/theme/app_theme_tokens.dart';
 import 'package:floww/config/theme/app_typography.dart';
@@ -13,7 +12,6 @@ extension WorkoutDayMarkLabel on WorkoutDayMark {
     WorkoutDayMark.missed => 'Missed',
     WorkoutDayMark.rest => 'Rest',
     WorkoutDayMark.planned => 'Planned',
-    WorkoutDayMark.beforePlan => 'Before plan',
   };
 }
 
@@ -49,7 +47,7 @@ class WorkoutDayMarker extends StatelessWidget {
         isSelected ? colors.textPrimary : colors.destructiveBorder,
       ),
       WorkoutDayMark.planned => (colors.tint, colors.primaryAlt),
-      WorkoutDayMark.rest || WorkoutDayMark.beforePlan => (
+      WorkoutDayMark.rest => (
         Colors.transparent,
         isInStreak || isToday ? colors.textPrimary : colors.textMuted,
       ),
@@ -82,10 +80,6 @@ class WorkoutDayMarker extends StatelessWidget {
     );
 
     final marker = switch (mark) {
-      WorkoutDayMark.beforePlan => Opacity(
-        opacity: AppOpacity.disabled,
-        child: circle,
-      ),
       WorkoutDayMark.planned when !isToday => DashedBorder(
         color: colors.borderAccent,
         radius: size / 2,

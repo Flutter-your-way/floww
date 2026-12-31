@@ -1,11 +1,11 @@
 import 'package:floww/config/entities/workout_exercise_entity.dart';
-import 'package:floww/core/gym/models/gym_taxonomy.dart';
 import 'package:floww/core/gym/services/gym_library.dart';
 import 'package:floww/core/workout/models/custom_exercise.dart';
 import 'package:floww/core/workout/models/exercise.dart';
 import 'package:floww/core/workout/models/workout_exercise_request.dart';
 import 'package:floww/core/workout/services/custom_exercise_pool.dart';
 import 'package:floww/core/workout/services/exercise_name_matcher.dart';
+import 'package:floww/core/workout/services/joint_safety.dart';
 import 'package:floww/core/workout/services/workout_catalog_service.dart';
 
 class CustomExerciseFinder {
@@ -22,6 +22,9 @@ class CustomExerciseFinder {
     'the',
     'work',
     'day',
+    'loading',
+    'lift',
+    'move',
   };
   static const Map<String, String> _common = {
     'squat': 'Barbell back squat',
@@ -65,27 +68,22 @@ class CustomExerciseFinder {
     'ab': ['Core'],
     'cardio': ['Conditioning'],
   };
-  static const Map<String, GymJoint> _joints = {
-    'knee': GymJoint.knee,
-    'elbow': GymJoint.elbow,
-    'wrist': GymJoint.wrist,
-    'neck': GymJoint.neck,
-    'spine': GymJoint.lowerBack,
-  };
-  static const Map<String, GymJoint> _painful = {
-    'shoulder': GymJoint.shoulder,
-    'back': GymJoint.lowerBack,
-  };
-  static const Set<String> _painWords = {
-    'pain',
-    'painful',
-    'injury',
-    'injured',
-    'hurt',
-    'bad',
-    'sore',
-    'lower',
-    'strain',
+  static const String _overhead = 'overhead';
+  static const String _press = 'press';
+  static final RegExp _overheadPress = RegExp(
+    r'overhead.*press|shoulder press|push press|military|arnold|'
+    r'handstand push|pike (push|press|hspu)',
+  );
+  static final RegExp _impact = RegExp(
+    r'jump|landing|\bhops?\b|burpee|explosive|plyo',
+  );
+  static const Set<String> _impactWords = {
+    'jump',
+    'jumping',
+    'plyometric',
+    'plyo',
+    'impact',
+    'high',
   };
   static const Map<String, MuscleGroup> _groups = {
     'Chest': MuscleGroup.chest,
@@ -133,11 +131,18 @@ class CustomExerciseFinder {
     final words = ExerciseNameMatcher.wordsOf(name);
     final usual = _common[words.join(' ')];
     final entries = [for (final item in pool) item.entry];
+    final library = [for (final item in _byId.values) item.entry];
+    final exact =
+        ExerciseNameMatcher.exact(entries, usual ?? name) ??
+        ExerciseNameMatcher.exact(library, name) ??
+        ExerciseNameMatcher.exact([
+          for (final item in CustomExercisePool.library) item.entry,
+        ], name);
+    if (exact != null) return exact;
     if (usual != null) {
       final match = ExerciseNameMatcher.match(entries, usual);
       if (match != null) return match;
     }
-    final library = [for (final item in _byId.values) item.entry];
     final match =
         ExerciseNameMatcher.match(entries, name) ??
         ExerciseNameMatcher.match(library, name) ??
@@ -175,25 +180,19 @@ class CustomExerciseFinder {
     );
   }
 
-  static Set<GymJoint> jointsIn(List<String> terms) => {
-    for (final term in terms) ..._jointsOf(ExerciseNameMatcher.wordsOf(term)),
-  };
-
-  static Set<GymJoint> _jointsOf(Set<String> words) => {
-    for (final word in words) ...{
-      ?_joints[word],
-      if (words.any(_painWords.contains)) ?_painful[word],
-    },
-  };
-
-  static bool isJoint(String term) => jointsIn([term]).isNotEmpty;
-
   static bool isAvoided(CustomExercise exercise, String term) {
+    if (JointSafety.isOnlyJoint(term)) return false;
     final words = ExerciseNameMatcher.wordsOf(term).difference(_fillers);
     if (words.isEmpty) return false;
     if (words.every(_muscleWords.containsKey)) {
       return words.any((word) => _muscleWords[word]!.contains(exercise.muscle));
     }
+    final name = exercise.entry.name.toLowerCase();
+    if (_isOverhead(words)) {
+      return _overheadPress.hasMatch(name) ||
+          (!words.any(_isPress) && name.contains(_overhead));
+    }
+    if (words.every(_impactWords.contains)) return _impact.hasMatch(name);
     final own = {
       ...ExerciseNameMatcher.wordsOf(exercise.entry.name),
       exercise.entry.equipment.name,
@@ -202,4 +201,11 @@ class CustomExerciseFinder {
       (word) => own.any((item) => ExerciseNameMatcher.sharesStem(word, item)),
     );
   }
+
+  static bool _isPress(String word) => word.startsWith(_press);
+
+  static bool _isOverhead(Set<String> words) =>
+      words.every((word) => word == _overhead || _isPress(word)) &&
+          words.contains(_overhead) ||
+      words.length == 2 && words.contains('shoulder') && words.any(_isPress);
 }

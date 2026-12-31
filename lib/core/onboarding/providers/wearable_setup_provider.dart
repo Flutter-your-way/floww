@@ -9,7 +9,7 @@ import 'package:floww/core/settings/services/onboarding_answers_service.dart';
 import '../data/wearable_guides.dart';
 import '../models/wearable_device.dart';
 
-enum WearableSetupAction { connect, allowAccess, close, finish }
+enum WearableSetupAction { connect, allowAccess, close }
 
 class WearableSetupStep {
   const WearableSetupStep({
@@ -28,7 +28,6 @@ class WearableSetupStep {
 class WearableSetupProvider extends ChangeNotifier with WidgetsBindingObserver {
   WearableSetupProvider(
     this._health, {
-    required this.fromApp,
     OnboardingAnswersService? answers,
     bool? ios,
   }) : _answers = answers ?? OnboardingAnswersService(),
@@ -40,7 +39,6 @@ class WearableSetupProvider extends ChangeNotifier with WidgetsBindingObserver {
   final HealthProvider _health;
   final OnboardingAnswersService _answers;
   final bool _ios;
-  final bool fromApp;
 
   WearableDevice? _device;
   bool _isLoading = true;
@@ -132,13 +130,8 @@ class WearableSetupProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get isChecking => _health.isSyncing;
 
-  bool get showSkip => !fromApp && !_connected;
-
-  String get skipLabel => 'Skip for now';
-
   WearableSetupAction get primaryAction {
     if (!_connected) return WearableSetupAction.connect;
-    if (!fromApp) return WearableSetupAction.finish;
     if (!_health.hasAllPermissions) return WearableSetupAction.allowAccess;
     return WearableSetupAction.close;
   }
@@ -147,7 +140,6 @@ class WearableSetupProvider extends ChangeNotifier with WidgetsBindingObserver {
     WearableSetupAction.connect => 'Connect $sourceName',
     WearableSetupAction.allowAccess => 'Allow Access',
     WearableSetupAction.close => 'Done',
-    WearableSetupAction.finish => 'Continue',
   };
 
   bool get isConnecting => _health.isConnecting;

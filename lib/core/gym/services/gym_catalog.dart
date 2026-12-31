@@ -11,6 +11,7 @@ import 'package:floww/core/workout/models/exercise.dart';
 import 'package:floww/core/workout/models/program_goal.dart';
 import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/models/workout_section_kind.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 
 class GymCatalog {
   GymCatalog._();
@@ -76,20 +77,27 @@ class GymCatalog {
     GymPattern.mobility: 2.3,
   };
 
-  static final List<ExerciseCatalogEntry> entries = [
-    for (final exercise in GymLibrary.exercises) _entryOf(exercise),
-    for (final drill in GymLibrary.drills) _drillOf(drill),
-  ];
+  static final ContentCache<List<ExerciseCatalogEntry>> _entriesCache =
+      ContentCache(
+        () => [
+          for (final exercise in GymLibrary.exercises) _entryOf(exercise),
+          for (final drill in GymLibrary.drills) _drillOf(drill),
+        ],
+      );
 
-  static final Map<String, ExerciseCatalogEntry> _byId = {
-    for (final entry in entries) entry.id: entry,
-  };
+  static List<ExerciseCatalogEntry> get entries => _entriesCache.value;
 
-  static ExerciseCatalogEntry? entryOf(String id) => _byId[id];
+  static final ContentCache<Map<String, ExerciseCatalogEntry>> _byId =
+      ContentCache(() => {for (final entry in entries) entry.id: entry});
 
-  static final List<WorkoutProgramEntity> programs = [
-    for (final program in GymLibrary.programs) programOf(program),
-  ];
+  static ExerciseCatalogEntry? entryOf(String id) => _byId.value[id];
+
+  static final ContentCache<List<WorkoutProgramEntity>> _programsCache =
+      ContentCache(
+        () => [for (final program in GymLibrary.programs) programOf(program)],
+      );
+
+  static List<WorkoutProgramEntity> get programs => _programsCache.value;
 
   static Equipment equipmentOf(GymExercise exercise) {
     final kit = exercise.equipment.toLowerCase();

@@ -14,6 +14,7 @@ class HealthKitChannel {
   static const String _authorizeMethod = 'requestAuthorization';
   static const String _samplesMethod = 'samples';
   static const String _dailyRangesMethod = 'dailyRanges';
+  static const String _birthDateMethod = 'birthDate';
 
   Future<bool> requestAuthorization() async {
     if (!Platform.isIOS) return false;
@@ -24,6 +25,25 @@ class HealthKitChannel {
     } on PlatformException catch (e, stackTrace) {
       debugPrint('health kit authorization failed: $e\n$stackTrace');
       return false;
+    }
+  }
+
+  Future<DateTime?> birthDate() async {
+    if (!Platform.isIOS) return null;
+    try {
+      final parts = await _channel.invokeMapMethod<String, int>(
+        _birthDateMethod,
+      );
+      final year = parts?['year'];
+      final month = parts?['month'];
+      final day = parts?['day'];
+      if (year == null || month == null || day == null) return null;
+      return DateTime(year, month, day);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e, stackTrace) {
+      debugPrint('health kit birth date failed: ${e.code}\n$stackTrace');
+      return null;
     }
   }
 

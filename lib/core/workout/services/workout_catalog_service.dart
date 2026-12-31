@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:floww/config/constants/app_collection.dart';
 import 'package:floww/config/entities/workout_exercise_entity.dart';
 import 'package:floww/config/entities/workout_program_entity.dart';
+import 'package:floww/core/training_content/services/training_content.dart';
 import 'package:floww/core/workout/models/exercise.dart';
 import 'package:floww/core/workout/models/set_type.dart';
 import 'package:floww/core/workout/services/workout_catalog_data.dart';
@@ -67,14 +70,17 @@ class WorkoutCatalogService extends WorkoutFirestore {
         return;
       }
 
+      final (exercises, programs) = TrainingContent.asBundled(
+        () => (WorkoutCatalogData.exercises, WorkoutCatalogData.programs),
+      );
       final writes = <void Function(WriteBatch batch)>[
-        for (final exercise in WorkoutCatalogData.exercises)
+        for (final exercise in exercises)
           (batch) => batch.set(
             _exercises(uid).doc(exercise.id),
             exercise.toCatalogJson(),
             SetOptions(merge: true),
           ),
-        for (final program in WorkoutCatalogData.programs)
+        for (final program in programs)
           (batch) =>
               batch.set(_programs(uid).doc(program.id), program.toJson()),
       ];
@@ -98,6 +104,45 @@ class WorkoutCatalogService extends WorkoutFirestore {
     });
   }
 
+  Map<String, dynamic> _addedJsonOf(String id) =>
+      WorkoutCatalogData.isAddedByContent(id)
+      ? WorkoutCatalogData.entryOf(id)!.toCatalogJson()
+      : const {};
+
+  Stream<List<T>> _live<T>(
+    Stream<List<T>> stored,
+    List<T> Function(List<T> items) resolve,
+  ) {
+    List<T>? latest;
+    StreamSubscription<List<T>>? source;
+    StreamSubscription<void>? content;
+    late final StreamController<List<T>> controller;
+    controller = StreamController(
+      onListen: () {
+        source = stored.listen(
+          (items) {
+            latest = items;
+            controller.add(resolve(items));
+          },
+          onError: controller.addError,
+          onDone: () {
+            content?.cancel();
+            controller.close();
+          },
+        );
+        content = TrainingContent.changes.listen((_) {
+          final items = latest;
+          if (items != null) controller.add(resolve(items));
+        });
+      },
+      onCancel: () async {
+        await content?.cancel();
+        await source?.cancel();
+      },
+    );
+    return controller.stream;
+  }
+
   Future<void> _commitChunk(Iterable<void Function(WriteBatch batch)> writes) {
     final batch = firestore.batch();
     for (final write in writes) {
@@ -110,6 +155,7 @@ class WorkoutCatalogService extends WorkoutFirestore {
     for (final id in exerciseIds.toSet()) {
       if (!WorkoutCatalogData.isPool(id)) continue;
       batch.set(_exercises(uid).doc(id), {
+        ..._addedJsonOf(id),
         'isUnlocked': true,
       }, SetOptions(merge: true));
     }
@@ -133,15 +179,18 @@ class WorkoutCatalogService extends WorkoutFirestore {
   Stream<List<ExerciseCatalogEntry>> watchExercises() {
     final uid = userId;
     if (uid == null) return Stream.value(const []);
-    return _exercises(uid)
-        .orderBy('name')
-        .snapshots()
-        .map(
-          (snapshot) => parseAll(
-            snapshot.docs.map((doc) => doc.data()),
-            ExerciseCatalogEntry.fromJson,
+    return _live(
+      _exercises(uid)
+          .orderBy('name')
+          .snapshots()
+          .map(
+            (snapshot) => parseAll(
+              snapshot.docs.map((doc) => doc.data()),
+              ExerciseCatalogEntry.fromJson,
+            ),
           ),
-        );
+      WorkoutCatalogData.liveExercises,
+    );
   }
 
   Future<List<ExerciseCatalogEntry>> loadExercises() async {
@@ -149,9 +198,11 @@ class WorkoutCatalogService extends WorkoutFirestore {
     if (uid == null) return const [];
     return guard('loadExercises', _loadFailure, () async {
       final snapshot = await _exercises(uid).orderBy('name').get();
-      return parseAll(
-        snapshot.docs.map((doc) => doc.data()),
-        ExerciseCatalogEntry.fromJson,
+      return WorkoutCatalogData.liveExercises(
+        parseAll(
+          snapshot.docs.map((doc) => doc.data()),
+          ExerciseCatalogEntry.fromJson,
+        ),
       );
     });
   }
@@ -162,7 +213,14 @@ class WorkoutCatalogService extends WorkoutFirestore {
     return guard('exerciseById', _loadFailure, () async {
       final document = await _exercises(uid).doc(id).get();
       final data = document.data();
-      return data == null ? null : ExerciseCatalogEntry.fromJson(data);
+      if (data == null || data['name'] == null) {
+        return WorkoutCatalogData.isAddedByContent(id)
+            ? WorkoutCatalogData.entryOf(id)
+            : null;
+      }
+      return WorkoutCatalogData.liveExercise(
+        ExerciseCatalogEntry.fromJson(data),
+      );
     });
   }
 
@@ -171,9 +229,10 @@ class WorkoutCatalogService extends WorkoutFirestore {
     await guard(
       'setAdded',
       _saveFailure,
-      () => _exercises(
-        uid,
-      ).doc(id).set({'isAdded': isAdded}, SetOptions(merge: true)),
+      () => _exercises(uid).doc(id).set({
+        ..._addedJsonOf(id),
+        'isAdded': isAdded,
+      }, SetOptions(merge: true)),
     );
   }
 
@@ -233,15 +292,18 @@ class WorkoutCatalogService extends WorkoutFirestore {
   Stream<List<WorkoutProgramEntity>> watchPrograms() {
     final uid = userId;
     if (uid == null) return Stream.value(const []);
-    return _programs(uid)
-        .orderBy('name')
-        .snapshots()
-        .map(
-          (snapshot) => parseAll(
-            snapshot.docs.map((doc) => doc.data()),
-            WorkoutProgramEntity.fromJson,
+    return _live(
+      _programs(uid)
+          .orderBy('name')
+          .snapshots()
+          .map(
+            (snapshot) => parseAll(
+              snapshot.docs.map((doc) => doc.data()),
+              WorkoutProgramEntity.fromJson,
+            ),
           ),
-        );
+      WorkoutCatalogData.livePrograms,
+    );
   }
 
   String newProgramId() => _programs(requireUserId).doc().id;
@@ -270,7 +332,10 @@ class WorkoutCatalogService extends WorkoutFirestore {
     return guard('programById', _loadFailure, () async {
       final document = await _programs(uid).doc(id).get();
       final data = document.data();
-      return data == null ? null : WorkoutProgramEntity.fromJson(data);
+      if (data == null) return WorkoutCatalogData.programOf(id);
+      return WorkoutCatalogData.liveProgram(
+        WorkoutProgramEntity.fromJson(data),
+      );
     });
   }
 

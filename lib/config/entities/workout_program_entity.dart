@@ -105,6 +105,22 @@ class ProgramDayEntry {
   final int durationMinutes;
   final List<ProgramExerciseEntry> exercises;
 
+  String get exerciseCountLabel {
+    final main = exercises
+        .where((entry) => entry.section == WorkoutSectionKind.main)
+        .length;
+    if (main == 0 || main == exercises.length) {
+      return _countOf(exercises.length);
+    }
+    final hasWarmUp = exercises.any(
+      (entry) => entry.section == WorkoutSectionKind.warmUp,
+    );
+    return '${_countOf(main)} + ${hasWarmUp ? 'warm-up' : 'cool-down'}';
+  }
+
+  static String _countOf(int count) =>
+      '$count ${count == 1 ? 'exercise' : 'exercises'}';
+
   ProgramDayEntry copyWith({
     int? weekday,
     String? name,
@@ -142,6 +158,7 @@ class WorkoutProgramEntity {
     this.goal = ProgramGoal.strength,
     this.isCustom = false,
     this.basedOn,
+    this.discipline,
     this.lengthDays = 0,
     this.isGenerated = false,
     this.course,
@@ -163,6 +180,7 @@ class WorkoutProgramEntity {
         goal: ProgramGoal.fromId(json['goal'] as String?),
         isCustom: json['isCustom'] as bool? ?? false,
         basedOn: json['basedOn'] as String?,
+        discipline: json['discipline'] as String?,
         lengthDays: (json['lengthDays'] as num? ?? 0).toInt(),
         isGenerated: json['isGenerated'] as bool? ?? false,
         course: json['course'] as String?,
@@ -179,6 +197,7 @@ class WorkoutProgramEntity {
   final ProgramGoal goal;
   final bool isCustom;
   final String? basedOn;
+  final String? discipline;
   final int lengthDays;
   final bool isGenerated;
   final String? course;
@@ -256,6 +275,7 @@ class WorkoutProgramEntity {
     goal: goal ?? this.goal,
     isCustom: isCustom ?? this.isCustom,
     basedOn: basedOn ?? this.basedOn,
+    discipline: discipline,
     lengthDays: lengthDays ?? this.lengthDays,
     isGenerated: isGenerated,
     course: course,
@@ -273,6 +293,7 @@ class WorkoutProgramEntity {
     'goal': goal.id,
     'isCustom': isCustom,
     if (basedOn != null) 'basedOn': basedOn,
+    'discipline': ?discipline,
     if (lengthDays > 0) 'lengthDays': lengthDays,
     if (isGenerated) 'isGenerated': isGenerated,
     if (course != null) 'course': course,
@@ -401,8 +422,8 @@ class ActiveProgramEntry {
     'totalWeeks': totalWeeks,
     'daysPerWeek': daysPerWeek,
     'shiftDays': shiftDays,
-    if (weekdays.isNotEmpty) 'weekdays': weekdays,
-    if (totalDays > 0) 'totalDays': totalDays,
+    'weekdays': weekdays,
+    'totalDays': totalDays,
   };
 }
 
@@ -412,7 +433,10 @@ class WorkoutStateEntity {
     this.activeProgram,
     this.generatedProgramId,
     this.hasStoppedProgram = false,
+    this.contentStamp,
   });
+
+  static const String contentStampField = 'contentStamp';
 
   static const empty = WorkoutStateEntity();
 
@@ -425,6 +449,7 @@ class WorkoutStateEntity {
           : null,
       generatedProgramId: json['generatedProgramId'] as String?,
       hasStoppedProgram: json.containsKey('activeProgram') && program == null,
+      contentStamp: json[contentStampField] as String?,
     );
   }
 
@@ -432,6 +457,7 @@ class WorkoutStateEntity {
   final ActiveProgramEntry? activeProgram;
   final String? generatedProgramId;
   final bool hasStoppedProgram;
+  final String? contentStamp;
 
   bool get hasGeneratedPlan => generatedProgramId != null;
 
@@ -439,5 +465,6 @@ class WorkoutStateEntity {
     'catalogVersion': catalogVersion,
     'activeProgram': activeProgram?.toJson(),
     if (generatedProgramId != null) 'generatedProgramId': generatedProgramId,
+    if (contentStamp != null) contentStampField: contentStamp,
   };
 }
