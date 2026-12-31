@@ -1,0 +1,19 @@
+name: floww_onboarding
+description: The FLOWW onboarding, exactly as designed, as a drop-in Flutter screen. Works offline.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.12.0
+  webview_flutter_android: ^4.5.0
+  webview_flutter_wkwebview: ^3.20.0
+
+flutter:
+  assets:
+    - assets/onboarding.html

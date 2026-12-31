@@ -1,0 +1,31 @@
+/* Meditation: one candle. Two real renders of the same scene, one in cool room light and one lit only by the flame, are added together,
+   so when you say yes the wax really glows from inside and lights the floor. The flame flickers up, settles and stands still. Pictures: pics.js */
+const CALM_F = `precision highp float;uniform vec2 uR;uniform float uD,uF,uH,uT,uA,uS;uniform sampler2D uDay,uFire;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,uR.y-gl_FragCoord.y)*440./uR.x,s=p/vec2(440.,330.);vec3 d=texture2D(uDay,s).rgb,f=texture2D(uFire,s).rgb;d=max(vec3(0.),d*d*mix(d,vec3(1.),.2)-.0035);f=max(vec3(0.),f*f*mix(f,vec3(1.),.2)-.0010);
+  vec2 w=vec2(220.,116.),b=vec2((p.x-220.)/59.4,0.);float foot=272.+16.8*sqrt(max(0.,1.-b.x*b.x)),in0=smoothstep(161.,162.2,p.x)*smoothstep(279.2,278.,p.x)*smoothstep(foot+.8,foot-.8,p.y)*smoothstep(104.,107.,p.y);vec3 c=(d*uD+f*uF*1.05)*in0;
+  if(uH>.01){                                                                     /* the flame: blue at the foot, clear round the wick, gold above */
+    float H=64.*uH,y=(w.y-p.y)/H,sw=uA*(sin(uT*3.1)*1.8+sin(uT*7.3)*.8)*max(y,0.)*max(y,0.),x=p.x-w.x-sw;
+    if(y>-.12&&y<1.){float t=clamp((y+.10)/1.10,0.,1.),W=9.2*pow(t,.55)*pow(1.-t,.80)*1.75*(.6+.4*uH),q=abs(x)/max(W,.35),in_=1.-smoothstep(.78,1.04,q),core=1.-smoothstep(0.,.95,q);
+      vec3 k=mix(vec3(1.,.36,.05),vec3(1.,.80,.40),pow(core,.8)*smoothstep(.10,.42,t));k=mix(k,vec3(1.,.93,.74),pow(core,1.8)*smoothstep(.20,.50,t)*(1.-smoothstep(.72,1.,t)));k=mix(k,vec3(.10,.17,.62),(1.-smoothstep(.02,.20,t))*.85);
+      float a=in_*mix(.55,1.,smoothstep(.12,.36,t))*smoothstep(0.,.05,t)*(1.-smoothstep(.93,.995,t));a*=1.-.55*exp(-(x*x)/6.)*(1.-smoothstep(.12,.30,t));c=mix(c,k*k*1.5,a);}
+    float r=length((p-vec2(w.x,w.y-H*.45))*vec2(1.,.86));c+=vec3(1.,.52,.18)*.085*exp(-r*r/420.)*uH;}
+  if(uS>0.&&uS<1.){                                                               /* one thread of smoke when it goes out */
+    float y=(w.y-p.y)/104.,g=uS*1.5;if(y>0.&&y<1.){float x=p.x-w.x-(n(vec2(y*3.6-uT*.9,2.))-.5)*34.*y-sin(y*8.-uT*2.2)*4.*y,W=1.1+9.*y*y;float a=exp(-x*x/(W*W))*smoothstep(g+.02,g-.35,y)*(1.-smoothstep(.45,1.,y))*smoothstep(1.,.55,uS)*.13;c+=vec3(.75,.78,.9)*a;}}
+  float e=smoothstep(0.,56.,p.x)*smoothstep(0.,56.,440.-p.x)*smoothstep(0.,34.,p.y)*smoothstep(0.,74.,330.-p.y);c=1.-exp(-c*1.28);c=pow(c,vec3(1./2.2))*e;float al=max(c.r,max(c.g,c.b));c=max(vec3(0.),c+(h(gl_FragCoord.xy)-.5)/255.*step(.002,al));al=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,al);}`;
+function candle(cv, api) {                                                // api: alive(), scale, reduced(), lit true | false | null
+  const k = Math.min(2.5, Math.max(1, api.scale * (devicePixelRatio || 1))); cv.width = Math.round(440 * k); cv.height = Math.round(330 * k); const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) return null;
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error('candle', gl.getShaderInfoLog(x)); return x; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, CALM_F)); gl.linkProgram(p); gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, cv.width, cv.height); const U = Object.fromEntries(['uR', 'uD', 'uF', 'uH', 'uT', 'uA', 'uS', 'uDay', 'uFire'].map(n => [n, gl.getUniformLocation(p, n)])); gl.uniform2f(U.uR, cv.width, cv.height); gl.uniform1i(U.uDay, 0); gl.uniform1i(U.uFire, 1);
+  let ready = false, lit = api.lit, h = lit ? 1 : 0, v = 0, day = lit ? .50 : lit === false ? .85 : 1.3, since = 9, smoke = 0, t = 0, busy = false, last = 0;
+  Promise.all(['candleDay', 'candleFire'].map(async (n, i) => { const q = await PIC(n); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, q); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); })).then(() => { ready = true; draw(); cv.classList.add('on'); });
+  const draw = () => { const am = lit ? Math.max(0, 1 - since / 4.6) ** 1.4 : 0, fl = 1 + am * (.10 * Math.sin(t * 9.1) + .07 * Math.sin(t * 15.7 + 1)); gl.uniform1f(U.uD, day); gl.uniform1f(U.uH, Math.max(0, h) * (1 + am * .05 * Math.sin(t * 11.3))); gl.uniform1f(U.uF, Math.max(0, h) * fl); gl.uniform1f(U.uA, am); gl.uniform1f(U.uT, t); gl.uniform1f(U.uS, smoke); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  const run = now => {
+    if (!api.alive()) { busy = false; return; } const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60; last = now; t += dt; since += dt; const to = lit ? 1 : 0, S = lit ? 62 : 90, C = lit ? 7.5 : 19; for (let q = 0; q < 4; q++) { v += ((to - h) * S - v * C) * dt / 4; h += v * dt / 4; } if (!lit && h < 0) { h = 0; v = 0; }
+    day += ((lit ? .50 : .85) - day) * (1 - Math.exp(-dt * 3.2)); if (smoke > 0) smoke = smoke + dt / 2.4 >= 1 ? 0 : smoke + dt / 2.4; if (ready) draw(); if (lit ? since < 5 : smoke > 0 || since < 1.8) requestAnimationFrame(run); else { h = to; draw(); busy = false; }
+  };
+  const gone = setInterval(() => { if (!api.alive()) { clearInterval(gone); setTimeout(() => gl.getExtension('WEBGL_lose_context')?.loseContext(), 900); } }, 500);
+  return on => { if (on === lit) return; if (!on && h > .3) smoke = .001; lit = on; since = 0; if (api.reduced()) { h = on ? 1 : 0; since = 9; smoke = 0; day = on ? .5 : .85; if (ready) draw(); return; } if (!busy) { busy = true; last = 0; requestAnimationFrame(run); } };
+}

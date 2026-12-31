@@ -1,0 +1,11 @@
+name: floww_onboarding_example
+publish_to: none
+environment:
+  sdk: ^3.6.0
+dependencies:
+  flutter:
+    sdk: flutter
+  floww_onboarding:
+    path: ../
+flutter:
+  uses-material-design: true
